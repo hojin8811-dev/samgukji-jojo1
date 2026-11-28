@@ -10124,3 +10124,24 @@ body.tut-on #screen-city .city-commands { position: relative; z-index: 41; }
   border: 1px dashed rgba(168, 68, 58, 0.45); }
 .advice-cap > b { display: block; font-size: 9.5px; color: #8a3a20; margin-bottom: 2px; }
 .advice-cap p { margin: 0; font-size: 9px; line-height: 1.45; color: #6d4a34; }
+
+/* ═══════════════════════════════════════════════════════════════
+   v6.14d — 내정 탭 상단 [군사 조언 · 내정 실행] 진입 버튼
+   · 장수 탭에만 있던 조언 진입을 내정 탭에서도 한 번에 누른다
+   · [⚡ 전체 자동 내정] 띠와 같은 모양, 색만 목판(갈색·금테)으로
+   ═══════════════════════════════════════════════════════════════ */
+.dom-entry {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  margin: 0 0 6px; padding: 8px 10px; border-radius: 11px; text-align: left;
+  border: 1px solid #a9803c;
+  background: linear-gradient(180deg, #5a3f1e, #38240f);
+  color: #f7ecd2; box-shadow: inset 0 1px 0 rgba(255, 236, 200, 0.26), 0 2px 7px rgba(0, 0, 0, 0.22);
+}
+.dom-entry:active { transform: translateY(1px); }
+.dom-entry .de-ic { flex: 0 0 auto; font-size: 17px; line-height: 1; }
+.dom-entry .de-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dom-entry .de-tx b { font-size: 13px; letter-spacing: -0.01em; color: #fff4d8; }
+.dom-entry .de-tx small { font-size: 9.5px; font-weight: 700; color: #e0cc9c; }
+.dom-entry .de-go { flex: 0 0 auto; font-size: 13px; color: #f6d98a; }
+/* 군단 위임 성에서는 다른 내정 영역처럼 잠긴 모습으로 (누르면 위임 안내만 뜬다) */
+#screen-city.corps-locked .dom-entry { opacity: .5; filter: grayscale(.4); }

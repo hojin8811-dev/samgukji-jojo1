@@ -5043,7 +5043,8 @@
   /* ══════════════════════════════════════════════════════════════
      v6.14b — 시설 레벨별 내정 상한 (사용자 합의 2026-11-28)
      · 농원 Lv ↔ 농업(agri) · 시장 Lv ↔ 상업(comm) · 순찰소 Lv ↔ 치안(order) · 성벽 Lv ↔ 성벽(def)
-     · 농원·시장·순찰소 Lv.1 60 · Lv.2 75 · Lv.3 90 · Lv.4~5 100
+     · 농원·시장 Lv.1 60 · Lv.2 75 · Lv.3 90 · Lv.4~5 100
+     · 치안만 따로 부드럽게 (v6.14d) — Lv.1 65 · Lv.2 78 · Lv.3 90 · Lv.4~5 100
      · 성벽만 따로 부드럽게 (v6.14c) — Lv.1 75 · Lv.2 85 · Lv.3 92 · Lv.4~5 100
      · 그 시설이 없는 성은 Lv.1로 본다 — 소도시는 순찰소·성벽이 기본으로 없으므로
        치안·성벽을 더 올리려면 공터에 그 시설을 먼저 지어야 한다.
@@ -5053,6 +5054,11 @@
   const DOM_CAP_STEPS = [60, 75, 90, 100, 100];
   /* v6.14c — 성벽(def)만 상한을 더 부드럽게 (사용자 지시 2026-11-28): 75 / 85 / 92 / 100 / 100 */
   const DOM_CAP_STEPS_DEF = [75, 85, 92, 100, 100];
+  /* v6.14d — 치안(order)도 따로 부드럽게 (사용자 지시 2026-11-29): 65 / 78 / 90 / 100 / 100
+     순찰소가 없는 성이 많아 초반에 60에서 전부 잠기던 문제를 성벽과 같은 방식으로 푼다. */
+  const DOM_CAP_STEPS_ORDER = [65, 78, 90, 100, 100];
+  /* stat → 상한표 한 곳 (농원·시장 공용 · 치안 전용 · 성벽 전용) */
+  const DOM_CAP_TABLE = { agri: DOM_CAP_STEPS, comm: DOM_CAP_STEPS, order: DOM_CAP_STEPS_ORDER, def: DOM_CAP_STEPS_DEF };
   const DOM_CAP_FAC = { agri: 'farm', comm: 'market', order: 'patrol', def: 'wall' };
   const DOM_CAP_NAME = { agri: '농업', comm: '상업', order: '치안', def: '성벽' };
   function domCapSlot(cs, stat) {
@@ -5064,9 +5070,9 @@
     const sl = domCapSlot(cs, stat);
     return clamp(sl ? (Number(sl.lv) || 1) : 1, 1, 5);
   }
-  /* stat별 상한표 — 성벽만 DOM_CAP_STEPS_DEF, 나머지는 DOM_CAP_STEPS */
+  /* stat별 상한표 — 성벽 DOM_CAP_STEPS_DEF · 치안 DOM_CAP_STEPS_ORDER · 농원·시장 DOM_CAP_STEPS */
   function domCapStep(stat, lv) {
-    const steps = stat === 'def' ? DOM_CAP_STEPS_DEF : DOM_CAP_STEPS;
+    const steps = DOM_CAP_TABLE[stat] || DOM_CAP_STEPS;
     return steps[clamp(Number(lv) || 1, 1, 5) - 1];
   }
   function domCapOf(cs, stat) { return domCapStep(stat, domCapLv(cs, stat)); }
@@ -5085,18 +5091,43 @@
     const sl = domCapSlot(cs, stat);
     return `${domCapFacName(stat)} ${sl ? `Lv.${domCapLv(cs, stat)}` : '없음(Lv.1)'} 상한 ${domCapOf(cs, stat)}`;
   }
+  /* v6.14d — 그 시설 슬롯이 아예 없으면 '증축'이 아니라 '건설'부터 안내한다
+     (사용자 제보 2026-11-29: 영안·개성처럼 성벽이 없는 성에 "성벽을 증축하십시오"가 떴다) */
+  function domCapHasSlot(cs, stat) { return !!domCapSlot(cs, stat); }
+  /* '시설을 어떻게 올리라'는 한 줄 — 조언·토스트·상세창이 같은 말을 쓴다 */
+  function domCapActionLine(cs, stat) {
+    const fac = domCapFacName(stat);
+    const cur = Math.round(Number(cs[stat]) || 0);
+    const cap = domCapOf(cs, stat);
+    if (!domCapHasSlot(cs, stat)) {
+      return cur > cap
+        ? `[시설 관리]에서 ${josa(fac, 'eul')} 건설하고 Lv.2 상한(${domCapStep(stat, 2)})까지 올려야 합니다.`
+        : `[시설 관리]에서 ${josa(fac, 'eul')} 건설하십시오.`;
+    }
+    const lv = domCapLv(cs, stat);
+    return lv < 5
+      ? `[시설]에서 ${josa(fac, 'eul')} Lv.${lv + 1}(상한 ${domCapStep(stat, lv + 1)})로 증축하십시오.`
+      : `${fac}은 이미 최고 상한(100)입니다.`;
+  }
   /* 막힌 이유 — 명령 가드·조언 안내·상세창이 같은 문장을 쓴다 */
   function domCapWhy(cs, stat) {
     const cap = domCapOf(cs, stat);
     const cur = Math.round(Number(cs[stat]) || 0);
-    const lv = domCapLv(cs, stat);
     const fac = domCapFacName(stat);
-    const sl = domCapSlot(cs, stat);
-    const head = `${fac} ${sl ? `Lv.${lv}` : '미건설(Lv.1)'} 상한(${cap})`;
+    const name = DOM_CAP_NAME[stat];
+    /* v6.14d — 시설이 없는 성은 '건설'로 분기 (지어도 Lv.1이라 상한 위 값은 Lv.2까지 안내) */
+    if (!domCapHasSlot(cs, stat)) {
+      const head = `${fac} 미건설(Lv.1) 상한(${cap})`;
+      return cur > cap
+        ? `${head} — 지금 ${name} ${cur}, 상한 위입니다. [시설 관리]에서 ${josa(fac, 'eul')} 건설하고 Lv.2 상한(${domCapStep(stat, 2)})까지 올려야 더 오릅니다.`
+        : `${head} 도달 — 지금 ${name} ${cur}. [시설 관리]에서 ${josa(fac, 'eul')} 건설해야 더 올릴 수 있습니다.`;
+    }
+    const lv = domCapLv(cs, stat);
+    const head = `${fac} Lv.${lv} 상한(${cap})`;
     const next = lv < 5 ? `${fac} Lv.${lv + 1} 상한(${domCapStep(stat, lv + 1)})` : `${fac} 최고 상한(100)`;
     return cur > cap
-      ? `${head} — 지금 ${DOM_CAP_NAME[stat]} ${cur}, 상한 위입니다. ${next}으로 증축해야 더 오릅니다.`
-      : `${head} 도달 — 지금 ${DOM_CAP_NAME[stat]} ${cur}. ${next}으로 증축해야 더 올릴 수 있습니다.`;
+      ? `${head} — 지금 ${name} ${cur}, 상한 위입니다. ${next}으로 증축해야 더 오릅니다.`
+      : `${head} 도달 — 지금 ${name} ${cur}. ${next}으로 증축해야 더 올릴 수 있습니다.`;
   }
   /* 상한에 막혀 내정을 못 할 때 월정산·자동 내정이 쓰는 한 줄 (없으면 빈 문자열) */
   function domCapIdleNote(cs) {
@@ -5104,7 +5135,10 @@
     const growHit = ['agri', 'comm', 'order', 'def'].filter((st) => domCapped(cs, st));
     const list = (hit.length ? hit : []).map((k) => domCapLabel(cs, DOM_ACT_STAT[k]));
     const uniq = Array.from(new Set(list.length ? list : growHit.map((st) => domCapLabel(cs, st))));
-    return uniq.length ? `${uniq.slice(0, 2).join(' · ')}에 닿아 증축이 필요합니다` : '';
+    /* v6.14d — 시설이 없는 성은 '증축'이 아니라 '건설'이 필요하다 */
+    const hitStats = (hit.length ? hit : []).map((k) => DOM_ACT_STAT[k]).concat(growHit);
+    const needBuild = hitStats.some((st) => !domCapHasSlot(cs, st));
+    return uniq.length ? `${uniq.slice(0, 2).join(' · ')}에 닿아 ${needBuild ? '건설' : '증축'}이 필요합니다` : '';
   }
   /* 내정 명령 키 → 상한이 걸리는 수치 (farm=개간 · trade=상업 · repair=성벽 보수) */
   const DOM_ACT_STAT = { farm: 'agri', trade: 'comm', repair: 'def' };
@@ -5114,7 +5148,11 @@
   }
   SK.DOM_CAP_STEPS = DOM_CAP_STEPS;
   SK.DOM_CAP_STEPS_DEF = DOM_CAP_STEPS_DEF;
+  SK.DOM_CAP_STEPS_ORDER = DOM_CAP_STEPS_ORDER;
+  SK.DOM_CAP_TABLE = DOM_CAP_TABLE;
   SK.domCapStep = domCapStep;
+  SK.domCapHasSlot = domCapHasSlot;
+  SK.domCapActionLine = domCapActionLine;
   SK.DOM_CAP_FAC = DOM_CAP_FAC;
   SK.DOM_CAP_NAME = DOM_CAP_NAME;
   SK.DOM_ACT_STAT = DOM_ACT_STAT;
@@ -8562,8 +8600,8 @@
   /* ── v5.8 물음표 도움말 — 민심·치안·훈련도·대수확·세율 옆의 ? 버튼 ── */
   const HELP_TIPS = {
     loyal: { t: '민심', lines: ['백성이 다스림을 따르는 마음입니다. 세수와 인구가 민심을 따라 오르내립니다.', '40 아래로 떨어지면 소란이 나 병력이 줄고, 70을 넘으면 세수 15%가 붙습니다. [관아 → 백성 위로]로 올립니다.', '<b>치안과 함께 60을 넘으면 인구가 더 빨라지고, 둘 다 90이면 인구 증가가 최대 1.7배</b>까지 붙습니다.'] },
-    order: { t: '치안', lines: ['성안이 얼마나 안전한지입니다. 동시에 <b>적의 계략(첩보·이간·유언비어)을 막는 힘</b>입니다 — 50부터 오르기 시작해 100이면 +25%. 성벽 방어와 합쳐 <b>최대 80%</b>까지만 막히고, 100% 차단은 없습니다.', '40 아래면 계략 방어가 <b>0%</b>가 되고 <b>도적</b>이 들어 금·병력이 새어 나갑니다. 순찰소에 장수를 배속하면 달마다 오르고, 배속이 없으면 조금씩 풀립니다.', '<b>민심과 함께 60을 넘으면 인구가 빨리 늘고, 둘 다 90이면 최대 1.7배</b> — 다스림이 고를수록 사람이 모입니다.', '<b>시설 상한</b> — 치안은 <b>순찰소 Lv</b>이 정합니다: Lv.1 <b>60</b> · Lv.2 <b>75</b> · Lv.3 <b>90</b> · Lv.4~5 <b>100</b>. 순찰소가 없는 성(소도시 등)은 Lv.1(60)로 보고, 상한에 닿으면 순찰소를 지어 올려야 더 오릅니다.'] },
-    wall: { t: '성벽 · 계략 방어', lines: ['성을 지키는 높이(방어도)이자, 적의 첩보·이간·유언비어를 걸러 내는 그물입니다.', '성벽 Lv과 담당 통솔이 높을수록 더 막습니다(최대 55%). 여기에 <b>치안이 최대 +25%</b>, <b>관아 머리의 지력이 최대 +6%</b>를 더하지만, 모두 합쳐도 <b>80%까지</b>입니다 — 아무리 높여도 적 계략이 20%는 통합니다.', '<b>시설 상한</b> — 성벽 수치는 <b>성벽 Lv</b>이 정합니다: Lv.1 <b>75</b> · Lv.2 <b>85</b> · Lv.3 <b>92</b> · Lv.4~5 <b>100</b> (성벽은 농원·시장·순찰소보다 상한이 조금 높습니다 — Lv.1 75부터). 이미 상한보다 높게 시작한 성(장안·낙양·성도 등)은 수치를 깎지 않고 그대로 두며, 성벽을 증축해야 더 보수할 수 있습니다.'] },
+    order: { t: '치안', lines: ['성안이 얼마나 안전한지입니다. 동시에 <b>적의 계략(첩보·이간·유언비어)을 막는 힘</b>입니다 — 50부터 오르기 시작해 100이면 +25%. 성벽 방어와 합쳐 <b>최대 80%</b>까지만 막히고, 100% 차단은 없습니다.', '40 아래면 계략 방어가 <b>0%</b>가 되고 <b>도적</b>이 들어 금·병력이 새어 나갑니다. 순찰소에 장수를 배속하면 달마다 오르고, 배속이 없으면 조금씩 풀립니다.', '<b>민심과 함께 60을 넘으면 인구가 빨리 늘고, 둘 다 90이면 최대 1.7배</b> — 다스림이 고를수록 사람이 모입니다.', '<b>시설 상한</b> — 치안은 <b>순찰소 Lv</b>이 정합니다: Lv.1 <b>65</b> · Lv.2 <b>78</b> · Lv.3 <b>90</b> · Lv.4~5 <b>100</b> (성벽처럼 조금 넉넉하게 잡았습니다). 순찰소가 없는 성(소도시·관문 등)은 Lv.1(65)로 보며, 상한에 닿으면 <b>[시설 관리]에서 순찰소를 건설</b>하고 필요하면 증축해야 더 오릅니다.'] },
+    wall: { t: '성벽 · 계략 방어', lines: ['성을 지키는 높이(방어도)이자, 적의 첩보·이간·유언비어를 걸러 내는 그물입니다.', '성벽 Lv과 담당 통솔이 높을수록 더 막습니다(최대 55%). 여기에 <b>치안이 최대 +25%</b>, <b>관아 머리의 지력이 최대 +6%</b>를 더하지만, 모두 합쳐도 <b>80%까지</b>입니다 — 아무리 높여도 적 계략이 20%는 통합니다.', '<b>시설 상한</b> — 성벽 수치는 <b>성벽 Lv</b>이 정합니다: Lv.1 <b>75</b> · Lv.2 <b>85</b> · Lv.3 <b>92</b> · Lv.4~5 <b>100</b> (성벽은 농원·시장·순찰소보다 상한이 조금 높습니다 — Lv.1 75부터). 이미 상한보다 높게 시작한 성(장안·낙양·성도 등)은 수치를 깎지 않고 그대로 두며, 성벽이 없는 성은 <b>[시설 관리]에서 성벽을 건설</b>하고(그래도 모자라면 Lv.2까지 증축) 더 보수할 수 있습니다.'] },
     train: { t: '훈련도', lines: [
       '이 성 병사들의 숙련도입니다. <b>전장에서는 50이 기준(100%)</b>이고, 50을 중심으로 <b>연속 비례</b>해서 공·방이 오르내립니다. <b>100 → 공·방 +12% · 치명 +4%p</b>, 75 → +6%, 50 → 0%, 25 → −5%, 0 → −10%.',
       '<b>[병영 → 훈련]</b> 또는 연병장으로 올립니다. 출진할 때 이 수치가 부대 훈련도로 그대로 넘어갑니다.',
@@ -8572,8 +8610,8 @@
     harvest: { t: '10월 대수확', lines: ['한 해 군량은 10월에 한 번에 들어옵니다. 농업도·민심·농원 Lv가 많을수록 많이 걷습니다.', '그 전까지는 <b>농원 증축(시설 관리)</b>·[탐색]·[군량 상인]으로 버티고, 병력 유지비는 매달 나갑니다.'] },
     tax: { t: '세율', lines: ['세금을 많이 걷으면 금은 빨리 모이지만 민심이 달마다 떨어집니다.', '낮게 두면 당장 금은 줄어도 민심이 올라 다음 달 세수와 인구가 늘어납니다.'] },
     pop: { t: '인구', lines: ['인구가 많을수록 <b>최대 병력 상한(인구의 17%)</b>과 <b>월 세수</b>가 커집니다.', '민심이 높으면 매달 인구가 빨리 늘고, 전쟁·기근·낮은 민심이면 줄어듭니다.', '<b>민심·치안이 함께 60을 넘는 순간부터 인구 증가가 비례해 붙고, 둘 다 90 이상이면 최대 1.7배(＋70%)</b>까지 빨라집니다. 인구 상한은 성 등급이 정합니다.', '<b>주둔병이 최대 병력까지 가득 차면</b> 징병은 멈추지만, 그동안 <b>인구가 ×1.35~×1.50으로 더 빨리</b> 늘어나 상한이 올라갑니다(병영 Lv.5 ×1.50 · 병영이 없으면 ×1.35). 민심·치안 가속과 함께 적용됩니다.'] },
-    agri: { t: '농업', lines: ['<b>10월 대수확 때 들어오는 군량(쌀) 양</b>을 키웁니다.', '<b>시설 관리 → 농원 증축</b>이나 [농원] 담당 배속, 장수 내정(개간)으로 올립니다.', '<b>시설 상한</b> — 농업은 <b>농원 Lv</b>이 정합니다: Lv.1 <b>60</b> · Lv.2 <b>75</b> · Lv.3 <b>90</b> · Lv.4~5 <b>100</b>. 상한에 닿으면 개간이 막히니 농원을 증축하세요(농원이 없는 성은 Lv.1인 60).'] },
-    comm: { t: '상업', lines: ['<b>매달 들어오는 금(세금) 수입</b>을 키웁니다.', '[상업 진흥]이나 [시장] 담당 배속으로 올립니다.', '<b>시설 상한</b> — 상업은 <b>시장 Lv</b>이 정합니다: Lv.1 <b>60</b> · Lv.2 <b>75</b> · Lv.3 <b>90</b> · Lv.4~5 <b>100</b>. 상한에 닿으면 상업 명령이 막히니 시장을 증축하세요.'] },
+    agri: { t: '농업', lines: ['<b>10월 대수확 때 들어오는 군량(쌀) 양</b>을 키웁니다.', '<b>시설 관리 → 농원 증축</b>이나 [농원] 담당 배속, 장수 내정(개간)으로 올립니다.', '<b>시설 상한</b> — 농업은 <b>농원 Lv</b>이 정합니다: Lv.1 <b>60</b> · Lv.2 <b>75</b> · Lv.3 <b>90</b> · Lv.4~5 <b>100</b>. 상한에 닿으면 개간이 막히니 농원을 증축하세요(농원이 없는 성은 Lv.1인 60 — [시설 관리]에서 먼저 건설).'] },
+    comm: { t: '상업', lines: ['<b>매달 들어오는 금(세금) 수입</b>을 키웁니다.', '[상업 진흥]이나 [시장] 담당 배속으로 올립니다.', '<b>시설 상한</b> — 상업은 <b>시장 Lv</b>이 정합니다: Lv.1 <b>60</b> · Lv.2 <b>75</b> · Lv.3 <b>90</b> · Lv.4~5 <b>100</b>. 상한에 닿으면 상업 명령이 막히니 시장을 증축하세요(시장이 없는 성은 [시설 관리]에서 먼저 건설).'] },
     office: { t: '관아 — 성의 본부', lines: [
       '관아는 <b>시설 칸(6/8/10)을 쓰지 않는 성의 본부 건물</b>입니다. 본성은 <b>군주</b>가, 지성은 임명한 <b>태수</b>가 자동으로 관아 머리에 앉습니다(태수가 없으면 [태수 임명]으로 배속).',
       '머리 자리에 앉았다고 그 달 행동을 잠그지는 않습니다 — 군주·태수는 내정도 출진도 그대로 할 수 있습니다.',
@@ -8796,6 +8834,23 @@
       if (heal) heal.onclick = (e) => { e.stopPropagation(); SK.sfx.play('ui'); openHealWounded(cityId); };
       const upBtn = info.querySelector('#btn-city-upgrade');
       if (upBtn) upBtn.onclick = (e) => { e.stopPropagation(); SK.sfx.play('ui'); openCityUpgrade(cityId); };
+    }
+    /* v6.14d — 내정 탭 상단 [군사 조언 · 내정 실행]
+       장수 탭에만 있던 조언 진입을 내정 탭에서도 한눈에 보게 한다.
+       누르면 그 성 군사의 조언 창(민심·병력·성벽·이웃 적을 읽은 지금 할 일)이 열린다. */
+    const domEntry = $('#btn-dom-advice');
+    if (domEntry) {
+      const advG = cityGens(cityId).find((g) => g.uid === cs.advisor) || null;
+      const advName = advG ? advG.name : (cityGens(cityId).length ? '군사' : '군사 없음');
+      const titleEl = domEntry.querySelector('#de-title');
+      if (titleEl) titleEl.textContent = `${advName} 조언 · 내정 실행`;
+      domEntry.title = advG ? `${advG.name}의 조언을 열기` : '군사를 임명하고 조언 보기';
+      domEntry.onclick = (e) => {
+        e.stopPropagation();
+        SK.sfx.play('ui');
+        if (!advG) { openAdvisorPick(cityId); return; }
+        openAdvice(cityId);
+      };
     }
     const lvEl = $('#city-level');
     if (lvEl) { lvEl.textContent = `Lv.${lv}`; lvEl.dataset.lv = lv; }
@@ -12244,11 +12299,20 @@
     const topFoe = foes[0] || null;
     const weakFoe = foes.slice().sort((a, b) => a.troops - b.troops)[0] || null;
     const capGap = cap - cs.troops;
+    const trainNow = Math.round(cs.train == null ? 50 : cs.train);
+    const troopPct = cap > 0 ? Math.round((cs.troops / cap) * 100) : 100;
     const canRecruit = s.gold >= 150 && s.food >= 120 && cs.pop > 12000 && capGap > 300;
     const threat = topFoe && topFoe.troops > cs.troops * 0.8;
+    /* v6.14d — 징병 급함의 무한 고리 탈출
+       · 우리 성 병력이 상한(cap)의 78%를 넘었으면 징병은 인구를 깎아 상한만 내린다 → 권하지 않는다
+       · 민심 55 미만·훈련도 45 미만이면 징병보다 민심 위로·훈련이 먼저다 */
+    const troopRoom = cap > 0 && cs.troops < cap * 0.78 && capGap > 300;
+    const needCare = cs.loyalty < 55 || trainNow < 45;
+    /* 바로 노릴 수 있는 성(약한 이웃) — 출진 권장이 급한 내정에 묻히지 않게 따로 기억한다 */
+    const sortieReady = ready > 0 && weakFoe && cs.troops >= Math.max(1500, weakFoe.troops * 1.05) && cs.def >= 42;
 
     if (cs.loyalty < 58) {
-      push({ key: 'comfort', tone: cs.loyalty < 42 ? 'urgent' : 'warn',
+      push({ key: 'comfort', tone: cs.loyalty < 55 ? 'urgent' : 'warn',
         title: `민심이 ${Math.round(cs.loyalty)}까지 내려앉았습니다`,
         body: `백성이 등을 돌리면 징병도 세수도 줄어듭니다. 관아에서 백성을 위로하면 금 100으로 민심을 5 올릴 수 있습니다.`,
         label: '관아 · 백성 위로 (금 100)', short: '민심 위로' });
@@ -12257,11 +12321,25 @@
     if (threat) {
       const stronger = topFoe.troops > cs.troops;
       const threatWord = stronger ? '보다 많습니다' : '에 맞먹습니다';
-      if (canRecruit) {
+      if (needCare) {
+        /* v6.14d — 민심·훈련도가 낮으면 징병을 멈추고 그쪽을 먼저 권한다 */
+        if (trainNow < 45) {
+          push({ key: 'train', tone: 'urgent',
+            title: `징병보다 훈련부터 — 지금 훈련도 ${trainNow}`,
+            body: `이웃 ${topFoe.name}의 병력 ${fmt(topFoe.troops)}이 우리 ${fmt(cs.troops)}${threatWord}. 다만 지금 징병하면 인구가 줄어 병력 상한이 내려가고 민심·훈련도만 더 깎입니다. 연병장에서 훈련(금 80)해 훈련도를 50 위로 올리면 전장 공·방이 함께 오릅니다.`,
+            label: '병영 · 훈련 (금 80)', short: '훈련' });
+        }
+      } else if (canRecruit && troopRoom) {
         push({ key: 'recruit', tone: 'urgent',
           title: `이웃 ${topFoe.name}의 병력 ${fmt(topFoe.troops)}이 우리 ${fmt(cs.troops)}${threatWord}`,
-          body: `성벽 ${Math.round(cs.def)}도 넉넉하지 않습니다. 병영에서 징병해 병력을 채우고(금 150 · 군량 120), ${domCapped(cs, 'def') ? '성벽은 지금 시설 상한이니 [시설]에서 성벽을 증축하십시오.' : '다음 달에 성벽을 보수하십시오.'}`,
+          body: `성벽 ${Math.round(cs.def)}도 넉넉하지 않습니다. 병영에서 징병해 병력을 채우고(금 150 · 군량 120), ${domCapped(cs, 'def') ? `성벽은 지금 시설 상한이니 ${domCapActionLine(cs, 'def')}` : '다음 달에 성벽을 보수하십시오.'}`,
           label: '병영 · 징병 (금 150 · 군량 120)', short: '징병' });
+      } else if (!troopRoom) {
+        /* v6.14d — 병력이 상한의 78% 이상: 더 징병하기보다 훈련으로 버틴다 */
+        push({ key: 'train', tone: 'warn',
+          title: `병력이 상한의 ${troopPct}% — 이제 징병은 헛수고입니다`,
+          body: `이웃 ${topFoe.name}의 병력 ${fmt(topFoe.troops)}이 우리 ${fmt(cs.troops)}${threatWord}. 그래도 병력은 인구의 17%인 ${fmt(cap)}에서 멈추고, 더 징병하면 인구가 줄어 상한이 오히려 내려갑니다. 연병장 훈련(금 80)으로 훈련도를 올리고 ${domCapped(cs, 'def') ? domCapActionLine(cs, 'def') : '성벽을 보수해'} 버티십시오.`,
+          label: '병영 · 훈련 (금 80)', short: '훈련' });
       } else if (s.gold >= 120 && cs.def < 95) {
         push({ key: 'repair', tone: 'urgent',
           title: `이웃 ${topFoe.name}이 병력 ${fmt(topFoe.troops)}으로 노리고 있습니다`,
@@ -12303,7 +12381,7 @@
         label: '주점 · 인재 등용', short: '인재 등용' });
     }
 
-    if (ready > 0 && weakFoe && cs.troops >= Math.max(1500, weakFoe.troops * 1.05) && cs.def >= 42) {
+    if (sortieReady) {
       push({ key: 'sortie', target: weakFoe.id, tone: 'good',
         title: `${weakFoe.name}을 노려볼 만합니다`,
         body: `우리 병력 ${fmt(cs.troops)} · 성벽 ${Math.round(cs.def)}, ${weakFoe.name}은 병력 ${fmt(weakFoe.troops)}입니다. 지금 출진하면 이길 만합니다.`,
@@ -12316,7 +12394,15 @@
         body: `민심 ${Math.round(cs.loyalty)} · 병력 ${fmt(cs.troops)}/${fmt(cap)} · 성벽 ${Math.round(cs.def)} · 금 ${fmt(s.gold)} · 군량 ${fmt(s.food)}. 급한 곳은 없으니 훈련으로 장수들을 키우십시오.`,
         label: '병영 · 훈련 (금 80)', short: '훈련' });
     }
-    return (() => { const top = items.slice(0, 4); top.capNotes = capNotes; return top; })();
+    /* v6.14d — 네 줄로 자를 때 '바로 할 수 있는 출진'이 뒤로 밀려 사라지지 않게 정렬한다
+       (급한 일 최대 2개 → 출진 → 나머지 → 밀린 급한 일 순) */
+    const urgentRows = items.filter((x) => x.tone === 'urgent');
+    const sortieRows = items.filter((x) => x.key === 'sortie' && x.tone !== 'urgent');
+    const restRows = items.filter((x) => x.tone !== 'urgent' && x.key !== 'sortie');
+    const ordered = urgentRows.slice(0, 2).concat(sortieRows, restRows, urgentRows.slice(2));
+    const top = ordered.slice(0, 4);
+    top.capNotes = capNotes;
+    return top;
   }
 
   const TONE_LABEL = { urgent: '급함', warn: '주의', info: '권장', good: '기회' };
@@ -15800,12 +15886,14 @@
       }
       /* 내정 — 농업·상업·치안 (시설 상한 안에서) */
       const aiDomCap = domCapStep('agri', aiFacLv);
+      /* v6.14d — 치안은 치안 전용 표(65/78/90/100/100)를 쓴다 */
+      const aiOrdCap = domCapStep('order', aiFacLv);
       const pollCap = Math.min(95 + Math.round(5 * boost), aiDomCap);
       const pollP = 0.62 + 0.3 * boost;
       if (st.agri < pollCap) st.agri = domGrow(st.agri || 50, Math.random() < pollP ? 1 : 0, pollCap);
       if (st.comm < pollCap) st.comm = domGrow(st.comm || 50, Math.random() < pollP ? 1 : 0, pollCap);
       const oq = st.order == null ? 55 : st.order;
-      if (oq < Math.min(92, aiDomCap)) st.order = domGrow(oq, Math.random() < 0.45 + 0.3 * boost ? 1 : 0, Math.min(100, aiDomCap));
+      if (oq < Math.min(92, aiOrdCap)) st.order = domGrow(oq, Math.random() < 0.45 + 0.3 * boost ? 1 : 0, Math.min(100, aiOrdCap));
       if (st.loyalty < 82 && Math.random() < 0.35) st.loyalty = clamp(st.loyalty + 1, 0, 100);
       /* 장수 성장 — 경험치·공훈치·레벨업 */
       aiGenBook(st);
