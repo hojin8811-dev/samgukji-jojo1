@@ -323,7 +323,8 @@
   function reveal() {
     var btn = document.getElementById(BTN_ID);
     if (btn) {
-      /* v6.20 — 열전은 일반 유저에게도 공개한다 (스토리 모드). DEV 전체 열기만 관리자 전용 */
+      /* v6.20 — 열전은 일반 유저에게도 공개한다 (스토리 모드). DEV 전체 열기만 관리자 전용
+         v6.25 — 입구를 시나리오 화면 2막 카드(#sc-story-yan)로 옮겼다. 표지 버튼이 없는 판에서도 안전하다 */
       btn.hidden = false;
       var publicNow = !data || !data.entry || data.entry.public !== false;
       btn.innerHTML = '🐯 엄백호전 <em>' + (publicNow ? '스토리 모드' : '열전 · DEV') + '</em>';
@@ -334,13 +335,31 @@
         : '열전 (개발 중)';
     }
   }
+  /* v6.25 — 시나리오 화면 2막 카드가 읽는 진도 (네트워크 없이 저장만 본다) */
+  function progress() {
+    var s = readSave();
+    var list = (data && data.chapters) || [];
+    var clear = 0;
+    for (var i = 0; i < list.length; i++) if (list[i].stage && s[list[i].id] && s[list[i].id].clear) clear += 1;
+    if (!list.length) {
+      /* 아직 데이터를 안 불렀어도 저장 키(yan_01~yan_10)로 센다 */
+      for (var n = 1; n <= 10; n++) { var k = 'yan_' + (n < 10 ? '0' + n : n); if (s[k] && s[k].clear) clear += 1; }
+    }
+    var ser = data ? seriesInfo() : null;
+    return {
+      clear: clear,
+      playable: list.length || 10,
+      partEnd: (ser && ser.partEnd) || 10,
+      total: (ser && ser.total) || 50,
+    };
+  }
   /* 표지 제목 5연타 — 관리자 모드와 열전 입구를 함께 연다 (expedition.js 가 부른다) */
   SK.adminUnlock = function (silent) {
     SK.adminMode = true;
     reveal();
     var exp = document.getElementById('btn-expedition');
     if (exp) exp.hidden = false;
-    if (!silent && SK.toast) SK.toast('🔓 관리자 모드 — 표지에 🐯 엄백호전 입구가 열렸습니다');
+    if (!silent && SK.toast) SK.toast('🔓 관리자 모드 — 시나리오 화면 2막에 🐯 엄백호전 입구가 있습니다');
     if (!silent) devMenu();
   };
   /* 개발 입구 — 5연타 직후 어디로 갈지 한 번에 고른다 */
@@ -349,7 +368,7 @@
     var m = SK.modal({
       kicker: 'DEV · 관리자 모드',
       title: '어디로 들어갈까',
-      body: '<p class="modal-p">열전 《엄백호전》과 원정 시나리오는 개발 중 콘텐츠입니다. 표지에도 입구가 남아 있으니 다음부터는 버튼으로 바로 들어갈 수 있습니다.</p>',
+      body: '<p class="modal-p">열전 《엄백호전》은 시나리오 화면의 2막 카드에서 들어갑니다(1부 1~10화 공개). 원정 시나리오는 개발 중 콘텐츠입니다.</p>',
       actions: [
         { label: '🐯 엄백호전', primary: true, onClick: function () { open(); } },
         { label: '⚔️ 원정 시나리오', onClick: function () { if (window.Expedition) window.Expedition.open(); } },
@@ -359,7 +378,7 @@
     return m;
   }
   SK.StoryYan = {
-    open: open, close: close, isOpen: function () { return isOpen; },
+    open: open, close: close, isOpen: function () { return isOpen; }, progress: progress,
     startChapter: startChapter, unlock: reveal, devMenu: devMenu,
     /* battle.js 가 부르는 두 자리 — 열전 전투의 이벤트와 결산 */
     battleTick: battleTick, battleEnd: battleEnd,
@@ -528,6 +547,7 @@
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
     });
   }
+  var openedFrom = null;      // v6.25 — 어느 화면에서 열었는지 (닫으면 그 화면으로 돌아간다)
   function open() {
     load().then(function (ok) {
       if (!ok) {
@@ -535,6 +555,15 @@
         return;
       }
       refreshHeroes();
+      var cur = document.querySelector('.screen.active');
+      openedFrom = cur ? cur.id : null;
+      /* v6.25 — 시나리오 화면에서 들어왔으면 뒤로 버튼도 '시나리오'로 맞춘다 */
+      var backBtn = document.getElementById('sy-back');
+      if (backBtn) {
+        var fromSc = openedFrom === 'screen-scenario';
+        backBtn.textContent = fromSc ? '← 2막' : '← 표지';
+        backBtn.setAttribute('aria-label', fromSc ? '시나리오 화면으로 돌아가기' : '표지로 돌아가기');
+      }
       isOpen = true;
       reveal();
       /* 들어올 때는 이어서 할 화의 시대부터 보여 준다 (전부 깼으면 마지막 화의 시대) */
@@ -547,6 +576,13 @@
   }
   function close() {
     isOpen = false;
+    /* v6.25 — 시나리오 화면 2막 카드에서 들어왔으면 그 화면으로 돌아간다 */
+    if (openedFrom === 'screen-scenario' && document.getElementById('screen-scenario')) {
+      openedFrom = null;
+      SK.show('screen-scenario');
+      return;
+    }
+    openedFrom = null;
     SK.show('screen-title');
   }
   function render() {

@@ -3051,9 +3051,9 @@
   const SC_ACT = { 190: '1막', 200: '2막', 208: '3막', 220: '4막' };
   /* v6.4a — 말투는 다시 귀엽고 코믹한 난투 컨셉 (거친 표현만 순화) */
   const actOf = (sc) => SC_ACT[sc && sc.year] || '난투';
-  /* v5.18 — 지금 열려 있는 것은 1막뿐. 2·3·4막 자리는 '새 컨텐츠 준비중' 카드로 둔다 */
+  /* v5.18 — 지금 열려 있는 것은 1막뿐. 남은 막 자리는 '새 컨텐츠 준비중' 카드로 둔다
+     v6.25 — 2막 자리는 열전 《엄백호전》(스토리 모드)로 열었다. 공사중 카드는 3·4막에만 남는다 */
   const SOON_ACTS = [
-    { act: '2막', art: 'scen_200', color: '#2b3f6b' },
     { act: '3막', art: 'scen_208', color: '#8a2f24' },
     { act: '4막', art: 'scen_220', color: '#4b2f6b' },
   ];
@@ -3061,6 +3061,27 @@
   function scenarioLine(sc) {
     const n = (sc.factions || []).length;
     return `${n}개 세력 · 전 영웅 집합!`;
+  }
+
+  /* v6.25 — 2막 자리 = 열전 《엄백호전》 카드.
+     · 표지에 있던 🐯 엄백호전 버튼을 이 자리로 옮겼다(공사중 잠금 해제)
+     · 공개 범위는 1부 1~10화(10스테이지)까지 — 11화부터는 대기실에서 잠금으로 남는다
+     · 진도는 열전 전용 저장(samgukji-jojo-story-v1)에서 읽어 카드에 N/10으로 적는다 */
+  function storyCard() {
+    const prog = (SK.StoryYan && SK.StoryYan.progress) ? SK.StoryYan.progress() : null;
+    const clear = prog ? prog.clear : 0;
+    const partEnd = (prog && prog.partEnd) || 10;
+    return `<button class="scbn story" id="sc-story-yan" data-story="1" type="button" style="--ac:#2b3f6b">
+        <span class="scbn-art"><img src="assets/scenarios/scen_200.webp" alt="" /></span>
+        <span class="scbn-new" aria-hidden="true">NEW</span>
+        <span class="scbn-body">
+          <span class="scbn-year">2막</span>
+          <span class="scbn-name">🐯 엄백호전</span>
+          <span class="scbn-sub">스토리 모드 · 제1부 1~${partEnd}화</span>
+          <span class="scbn-meta">클리어 ${clear}/${partEnd} · ${partEnd + 1}화부터 준비 중</span>
+        </span>
+        <span class="scbn-go" aria-hidden="true">›</span>
+      </button>`;
   }
 
   function soonCard(s) {
@@ -3165,12 +3186,18 @@
         </span>
         <span class="scbn-go" aria-hidden="true">›</span>
       </button>` : '';
-      list.innerHTML = act1 + koreaPackCardHtml() + SOON_ACTS.map(soonCard).join('');
+      list.innerHTML = act1 + koreaPackCardHtml() + storyCard() + SOON_ACTS.map(soonCard).join('');
       list.scrollTop = 0;
       const btn = list.querySelector('.scbn[data-sc]');
       if (btn) btn.onclick = () => openFactionPicker(open);
       const pkBtn = list.querySelector('#sc-pack-korea');
       if (pkBtn) pkBtn.onclick = () => openKoreaCampaign();
+      /* v6.25 — 2막 카드 = 열전 《엄백호전》 입구 (스토리 대기실) */
+      const stBtn = list.querySelector('#sc-story-yan');
+      if (stBtn) stBtn.onclick = () => {
+        if (SK.StoryYan && SK.StoryYan.open) SK.StoryYan.open();
+        else SK.toast('열전을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
+      };
       list.querySelectorAll('.scbn[data-soon]').forEach((b) => {
         b.onclick = () => SK.toast(`${b.dataset.soon}은 새 컨텐츠 준비중입니다. 곧 업데이트됩니다!`);
       });

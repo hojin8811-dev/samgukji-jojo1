@@ -2403,6 +2403,25 @@ b { font-weight: 700; }
   font-size: 15px; line-height: 1; opacity: 0.82;
   filter: grayscale(0.35) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   v6.25 — 시나리오 2막 자리 = 열전 《🐯 엄백호전》 카드 (공사중 해제 · 1~10화 공개)
+   · .scbn.story : 공사중(.soon)이 아니라 열린 카드 — 금테 그대로, NEW 꼬리표만 붙인다
+   · 카드 본문은 .scbn-body 의 40% 안에 들어간다(모바일 390px 기준 4줄)
+   ══════════════════════════════════════════════════════════════════════ */
+.scbn.story { border-color: #d3ac56; }
+.scbn.story .scbn-art img { object-position: 24% 50%; }
+.scbn.story .scbn-body { gap: 4px; }
+.scbn.story .scbn-year { background-color: #2b3f6b; }
+.scbn.story .scbn-sub { color: #7a4a14; font-size: 9px; }
+.scbn-new {
+  position: absolute; left: 12px; top: 10px; z-index: 3;
+  display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 10px;
+  font-family: var(--sans); font-size: 9px; font-weight: 900; letter-spacing: 0.04em;
+  color: #2b1608; background: linear-gradient(180deg, #ffe6a2, #e0b652);
+  border: 1px solid rgba(255, 244, 208, 0.82);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
 .sc-foot {
   margin: 0; padding: 6px 14px calc(9px + env(safe-area-inset-bottom));
   text-align: center; font-size: 10px; color: #c4a877; letter-spacing: -0.01em;
