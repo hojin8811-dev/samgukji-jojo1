@@ -8509,16 +8509,20 @@
     /* v5.36 — 보낼 성도 지도에서 고른다 (배지: 받을 수 있는 병력 자리) */
     const src = s.cities[cityId];
     const ids = [], chips = {};
+    let corpsN = 0;
     dests.forEach((c) => {
       const st = s.cities[c.id];
       const room = Math.max(0, cityCap(st) - (st.troops || 0));
       ids.push(c.id);
-      chips[c.id] = `빈자리 ${shortNum(room)}`;
+      /* v6.24c — 총도독(군단) 위임 성은 ⚑ 로 구분한다. 고를 수 있고 받을 수 있다(보내는 성이 직할이면). */
+      const inCorps = !!(SK.corpsLockOf && SK.corpsLockOf(c.id));
+      if (inCorps) corpsN += 1;
+      chips[c.id] = `${inCorps ? '⚑ ' : ''}빈자리 ${shortNum(room)}`;
     });
     const ok = pickCityOnMap({
       kicker: `${CITY[cityId].name} 수송`,
       title: '어디로 보낼까',
-      hint: `이 성의 병력 ${fmt(src.troops)} / ${fmt(cityCap(src))} · 금 ${fmt(s.gold)} · 군량 ${fmt(s.food)}. 내 성 중 하나를 누르면 병력·금·군량과 전출 장수를 정합니다.`,
+      hint: `이 성의 병력 ${fmt(src.troops)} / ${fmt(cityCap(src))} · 금 ${fmt(s.gold)} · 군량 ${fmt(s.food)}. 내 성 중 하나를 누르면 병력·금·군량과 전출 장수를 정합니다.${corpsN ? '&nbsp;<b>⚑</b> 는 총도독이 맡은 성입니다 — 그곳에도 수송할 수 있습니다(도착분은 총도독이 이어서 관리).' : ''}`,
       origin: cityId, ids, chips,
       block: '내 성으로만 수송할 수 있습니다.',
       onPick: (id) => openTransportAmount(cityId, id),
@@ -8529,7 +8533,10 @@
   SK.openTransportAmount = openTransportAmount;   // v5.59 — 검수에서 지도 선택 없이 바로 여는 훅
   function openTransportAmount(from, to) {
     if (SK.corpsGuard && SK.corpsGuard(from)) return;
-    if (SK.corpsGuard && SK.corpsGuard(to)) return;
+    /* v6.24c — 받는 성(to)이 총도독(군단) 위임 성이어도 수송은 막지 않는다.
+       군단 위임은 '그 성에 명령을 내리지 못한다'는 뜻이지, 보낸 물자를 받지 못한다는 뜻이 아니다.
+       보내는 성이 직할이면 총도독 성으로 병력·금·군량·장수를 그대로 실어 보낼 수 있다
+       (도착분은 총도독의 자동 내정·군단 운영이 이어서 맡는다). */
     SK.setPurse(from);
     const s = SK.state;
     const src = s.cities[from];
@@ -8576,6 +8583,7 @@
         ${amtRow('금', 'g', g, '')}
         ${amtRow('군량', 'f', f, '')}
         <p class="talent-note">보내는 성 병력 ${fmt(src.troops)} / ${fmt(cityCap(src))} · 받는 성 병력 ${fmt(dst.troops)} / ${fmt(cityCap(dst))} — 남는 자리 <b>${fmt(room)}</b>.</p>
+        ${(() => { const lk = SK.corpsLockOf ? SK.corpsLockOf(to) : null; return lk ? `<p class="talent-note tr-corps">⚑ <b>${CITY[to].name}</b>은(는) <b>${lk.name}</b>${lk.gov ? ` (총도독 ${lk.gov.name})` : ''}에 맡긴 성입니다 — 도착한 병력·금·군량은 그 성에 그대로 들어가고, 전출 장수는 총도독의 자동 내정·군단 운영에 합류합니다.</p>` : ''; })()}
         <p class="talent-note tr-eta">길이 <b>${transitTurns(from, to)}칸</b>이라 <b>${transitTurns(from, to)}개월</b> 뒤에 도착합니다 — 실은 병력·금·군량은 지금 출발 성에서 빠지고, 도착한 달 정산에 받는 성으로 들어갑니다.</p>
       </div>
       <div class="deploy-section"><span>호송 장수</span><em>한 명을 고르십시오 — 통솔이 높으면 많이 실어 나릅니다</em></div>
@@ -12143,6 +12151,77 @@
     return rows;
   }
   SK.autoSupplyNeighbors = autoSupplyNeighbors;
+
+  /* v6.24c — 후방 → 전방 자동 전방수송 (사용자 요청 2026-11-30)
+     "전략적으로 주변에 적군이 없으면 병력이랑 소수의 금·쌀은 자동 전방수송"
+     · 보내는 쪽: 내 성 중 **이웃에 적(적성·재야성)이 하나도 없는 후방 성**.
+       수동 직할 성은 유저 의사를 존중해 건드리지 않는다 — 위임(auto) 성·수송 중시(policy==='supply')
+       성만 보낸다. 수도는 [수도 자동 내정]이 켜져 있거나 수송 중시일 때만.
+     · 남기는 바닥: 병력 max(1000, 상한 22%) · 금 400 · 군량 max(600, 4개월 유지비).
+       바닥 위 잉여가 충분할 때만(병력 잉여 800 이상 또는 금·군량 잉여) 나간다.
+     · 보내는 양: 병력 잉여의 45% · 금·군량 잉여의 30%.
+     · 받는 쪽: 이웃에 적이 있는 내 전방 성 중 길이 가깝고 병력이 적은 곳(자리 있는 성).
+     · 길(육로·해로)을 따라 transitQueue 로 가므로 도착은 transitTurns 개월 뒤다. */
+  function autoRearSupply(s, opts) {
+    const rows = [];
+    if (!s || !Array.isArray(s.heroes)) return rows;
+    const maxTrips = Math.max(1, (opts && opts.max) || 3);
+    const upkeepPer = (cs) => Math.ceil((cs.troops || 0) / 1000 * ECON.upkeepPer1000);
+    const isFront = (id) => SK.allNeighbors(id).some((n) => s.cities[n] && s.cities[n].owner !== PF()
+      && !(SK.isSealed && SK.isSealed(n)));
+    const fronts = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === PF() && isFront(c.id)).map((c) => c.id);
+    if (!fronts.length) return rows;
+    const pending = {};   // 이번에 이미 보낸 병력 (받는 성 자리 계산용)
+    const rears = SK.CITY_LIST.filter((c) => {
+      const cs = s.cities[c.id];
+      if (!cs || cs.owner !== PF()) return false;
+      if (fronts.indexOf(c.id) >= 0 || isFront(c.id)) return false;
+      if (c.id === s.playerCapital) return s.capitalAuto === true || policyOf(cs) === 'supply';
+      /* 군단 위임 성은 총도독이 자기 후방→전방 수송을 따로 한다 — 두 번 빼지 않게 건너뛴다 */
+      if (SK.corpsOfCity && SK.corpsOfCity(c.id)) return false;
+      return cs.auto !== false || policyOf(cs) === 'supply';
+    });
+    const queue = rears.map((c) => {
+      const cs = s.cities[c.id];
+      const keepT = Math.max(1000, Math.round(cityCap(cs) * 0.22));
+      const keepG = 400;
+      const keepF = Math.max(600, upkeepPer(cs) * 4);
+      return {
+        id: c.id, name: c.name, cs,
+        surplusT: Math.round((cs.troops || 0) - keepT),
+        surplusG: Math.round((cs.gold || 0) - keepG),
+        surplusF: Math.round((cs.food || 0) - keepF),
+      };
+    }).filter((r) => r.surplusT >= 800 || r.surplusG >= 150 || r.surplusF >= 300)
+      .sort((a, b) => (b.surplusT - a.surplusT) || (b.surplusF - a.surplusF));
+    for (const r of queue) {
+      if (rows.length >= maxTrips) break;
+      const cand = fronts.map((fid) => {
+        const tcs = s.cities[fid];
+        const room = Math.max(0, cityCap(tcs) - Math.round(tcs.troops || 0) - (pending[fid] || 0));
+        return { fid, room, turns: transitTurns(r.id, fid), troops: Math.round(tcs.troops || 0) };
+      }).filter((t) => t.room > 0 && t.turns < 99)
+        .sort((a, b) => (a.turns - b.turns) || (a.troops - b.troops));
+      if (!cand.length) continue;
+      const t = cand[0];
+      const sendT = Math.max(0, Math.min(Math.round(Math.max(0, r.surplusT) * 0.45), t.room));
+      const sendG = r.surplusG >= 150 ? Math.round(r.surplusG * 0.3) : 0;
+      const sendF = r.surplusF >= 300 ? Math.round(r.surplusF * 0.3) : 0;
+      if (sendT < 300 && !sendG && !sendF) continue;
+      r.cs.troops = Math.max(0, Math.round((r.cs.troops || 0) - sendT));
+      r.cs.gold = Math.max(0, Math.round((r.cs.gold || 0) - sendG));
+      r.cs.food = Math.max(0, Math.round((r.cs.food || 0) - sendF));
+      pending[t.fid] = (pending[t.fid] || 0) + sendT;
+      transitPush(s, { kind: 'supply', from: r.id, to: t.fid, left: t.turns, total: t.turns, troops: sendT, gold: sendG, food: sendF, heroes: [] });
+      const parts = [];
+      if (sendT) parts.push(`병력 +${fmt(sendT)}`);
+      if (sendG) parts.push(`금 +${fmt(sendG)}`);
+      if (sendF) parts.push(`군량 +${fmt(sendF)}`);
+      rows.push({ from: r.name, to: CITY[t.fid].name, turns: t.turns, text: parts.join(' · ') });
+    }
+    return rows;
+  }
+  SK.autoRearSupply = autoRearSupply;
 
   const DELEGATE_LIMIT = 10;
 
@@ -18791,7 +18870,7 @@
       /* ② 후방 → 전방 수송 (병력·금·군량) */
       const front = ids.filter((id) => enemyNeighborsOf(id).length > 0);
       const rear = ids.filter((id) => enemyNeighborsOf(id).length === 0);
-      let moved = 0;
+      let moved = 0, movedG = 0, movedF = 0;
       if (front.length && rear.length) {
         const targetId = front.slice().sort((a, b) => (s.cities[a].troops || 0) - (s.cities[b].troops || 0))[0];
         const tc = s.cities[targetId];
@@ -18802,29 +18881,51 @@
           const sendG = Math.max(0, Math.round(((rc.gold || 0) - 300) * 0.5));
           const sendF = Math.max(0, Math.round(((rc.food || 0) - 420) * 0.5));
           if (sendT > 0) { rc.troops -= sendT; tc.troops = (tc.troops || 0) + sendT; moved += sendT; }
-          if (sendG > 0) { rc.gold -= sendG; tc.gold = (tc.gold || 0) + sendG; }
-          if (sendF > 0) { rc.food -= sendF; tc.food = (tc.food || 0) + sendF; }
+          if (sendG > 0) { rc.gold -= sendG; tc.gold = (tc.gold || 0) + sendG; movedG += sendG; }
+          if (sendF > 0) { rc.food -= sendF; tc.food = (tc.food || 0) + sendF; movedF += sendF; }
         });
-        if (moved > 0) acts.push(`수송 ${SK.CITY[targetId].name} 병력 +${fmt(moved)}`);
+        if (moved || movedG || movedF) {
+          const parts = [];
+          if (moved) parts.push(`병력 +${fmt(moved)}`);
+          if (movedG) parts.push(`금 +${fmt(movedG)}`);
+          if (movedF) parts.push(`군량 +${fmt(movedF)}`);
+          acts.push(`후방 전방수송 ${SK.CITY[targetId].name} ${parts.join(' · ')}`);
+        }
       }
-      /* ③ 적극 공세면 이웃 적성 하나를 자동 공략 (군단당 달 1회) */
+      /* ③ 적극 공세면 이웃 적성 하나를 자동 공략 (군단당 달 1회)
+         v6.24c — 승산 없는 출진 금지: 상대 성 수비 전력을 보고 이길 만할 때만 나간다.
+         예전에는 병력 3,200만 있으면 재야성 수비 8,000~10,000에도 66%만 들고 무조건
+         출진해 전멸했다(사용자 제보: "병력도 얼마없는데 자꾸 재야성 공격해서 죽음"). */
       if (cp.policy !== 'grow') {
+        let holdNote = false;
         for (const id of front) {
           const cs = s.cities[id];
           const troops = Math.round(cs.troops || 0);
           const food = Math.round(cs.food || 0);
           if (troops < 3200 || food < 600) continue;
+          const send = Math.round(troops * 0.66);
           const cands = enemyNeighborsOf(id).filter((tid) => {
-            const f = s.cities[tid].owner;
-            if (f === 'neutral') return true;
-            if (s.truce && s.truce[f] > (s.turn || 1)) return false;
-            if (s.pacts && s.pacts[f] && s.pacts[f].kind === 'pact') return false;
+            const tcs = s.cities[tid];
+            if (!tcs) return false;
+            const f = tcs.owner;
+            if (f !== 'neutral') {
+              if (s.truce && s.truce[f] > (s.turn || 1)) return false;
+              if (s.pacts && s.pacts[f] && s.pacts[f].kind === 'pact') return false;
+            }
+            /* v6.24c — ① 보내는 병력이 상대 수비병의 1.1배(최소 2,400) 이상
+               ② 공격력(send × 총도독 × 보물)이 성 전력의 1.05배 이상 — 실제 결산의
+                  난수 하한(×0.92)으로도 이기도록 잡아 헛된 패배를 막는다 */
+            const needT = Math.max(2400, Math.round((tcs.troops || 0) * 1.1));
+            if (send < needT) return false;
+            if (send * govMul * (1 + setB.atk) * 0.92 < cityPower(tcs) * 1.05) return false;
             return true;
           }).sort((a, b) => cityPower(s.cities[a]) - cityPower(s.cities[b]));
-          if (!cands.length) continue;
+          if (!cands.length) {
+            if (!holdNote) { acts.push('공세 보류 — 이웃 성 수비가 만만치 않아 징병·내정에 집중'); holdNote = true; }
+            continue;
+          }
           const tid = cands[0];
           const tcs = s.cities[tid];
-          const send = Math.round(troops * 0.66);
           /* v6.12 — 장수가 있는 군단 성은 '실제 전장'으로 출진한다.
              달 바꿈 중에는 창을 띄울 수 없어 큐에 넣고, 월정산 뒤에
              [관전하기] / [자동결산]을 고르게 한다 (예전에는 화면 없이 숫자로만 결산됐다). */
@@ -19627,6 +19728,8 @@
     /* v5.11 — 굶주리거나 금고가 빈 성에 이웃 내 성이 자동 보급 수송
        v6.11 — 세력 전체 잉여로 이미 긴급 보급한 성은 군랑을 또 보내지 않는다 */
     const supplyLog = autoSupplyNeighbors(s, { skipFood: new Set(reliefLog.map((r) => r.toId).filter(Boolean)) });
+    /* v6.24c — 주변이 평온한 후방 성의 잉여 병력·금·군량을 전방 성으로 자동 수송 */
+    const rearLog = autoRearSupply(s, { max: 3 });
     /* v5.11 — 억류 포로: 충성 하락 · 탈출 · 몸값 제안 */
     const prisonNews = SK.prisonTick(s);
     const foodAfter = SK.totalFood(s);
@@ -19736,6 +19839,8 @@
         ${famine ? `<div class="mr-row famine"><span>${famineNames(famine)} 군량 바닥!</span><b class="minus">민심 −${ECON.famineLoyalty} · 병력 −${fmt(famine.lost)} 이탈</b></div>` : ''}
         ${supplyLog.length ? `<div class="mr-auto"><p class="mr-auto-title">이웃 성 자동 보급</p>
           ${supplyLog.map((r) => `<div class="mr-auto-row"><b>${r.from} → ${r.to}</b><span>${r.text}</span></div>`).join('')}</div>` : ''}
+        ${rearLog.length ? `<div class="mr-auto"><p class="mr-auto-title">후방 전방수송 <em>주변에 적이 없는 성의 잉여를 전방으로 보냈습니다</em></p>
+          ${rearLog.map((r) => `<div class="mr-auto-row"><b>${r.from} → ${r.to}</b><span>${r.text}${r.turns > 1 ? ` · ${r.turns}개월 뒤 도착` : ' · 다음 달 도착'}</span></div>`).join('')}</div>` : ''}
         ${prisonNews.length ? `<div class="mr-auto"><p class="mr-auto-title">포로 동향 <em>탈출 · 몸값</em></p>
           ${prisonNews.map((n) => `<div class="mr-auto-row"><b>${n.kind === 'escape' ? '탈출' : n.kind === 'offer' ? '제안' : '종결'}</b><span>${n.text}</span></div>`).join('')}</div>` : ''}
         ${!isHarvest ? `<p class="mr-note">다음 가을 대수확까지 ${monthsUntilHarvest(s)}개월 — 그때 1년치 군량이 한 번에 들어옵니다. 그 전에는 <b>시설 관리 → 농원 증축</b>과 [탐색]으로 버팁니다.</p>` : ''}

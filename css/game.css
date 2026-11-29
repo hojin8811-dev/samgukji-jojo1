@@ -11270,3 +11270,6 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
   opacity: 0.42; filter: grayscale(0.35); cursor: not-allowed; box-shadow: none;
 }
 .cp-form-foot .btn[disabled]:active { transform: none; }
+
+/* v6.24c — 수송 창에서 받는 성이 총도독(군단) 위임 성일 때의 안내 줄 */
+.talent-note.tr-corps { color: #7a5a1d; background: rgba(217, 185, 111, 0.16); border-left: 3px solid #d9b96f; border-radius: 6px; padding: 5px 8px; }
