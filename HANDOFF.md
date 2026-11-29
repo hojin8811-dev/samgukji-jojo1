@@ -1367,6 +1367,8 @@ HP 40% 이하: ① 아군 마을(+15%)·아군 본진(+20%)·망루·본성(+15%
 - `.prison-row` 가로 넘침 0 · 문서 가로 넘침 0 · `.modal-body` 800 > 572 로 스크롤 → 맨 아래 `초선` 행까지 보임(`report/evidence/samgukji-prison-uncap/local_02_prison_bottom.png`)
 - `[다음 달]` 로 turn 1 → 2 정산해도 10명 그대로(첫 달은 탈출 불가)
 - `js/battle.js` 안에 `PRISON_CAP`·`6명까지`·`자리 가득`·`포로 명부 최대 6명` **0**, `억류 ${n}명`·`인원 제한 없음` 존재 · 콘솔 오류 0 · HTTP 4xx 0
+- **실제 생포 처리 창**(`tools/v627_capture.py` → `SKBattle.debug.openPrisoners([gid])`, 라이브 **8항목 0 FAIL**): 포로 6명을 채운 상태에서 7번째(서성) 창을 띄우면 — 안내문 `③ 포로 억류(포로 명부 인원 제한 없음 · 3개월 탈출 불가 뒤엔 매달 탈출 판정)`, 버튼 `억류 6명 · 3개월 탈출 불가 · 매달 설득`, **[포로 억류] 누르면 7명 등록**되고 결과 로그는 `서성 — 포로 억류. 영안 순찰소에 가뒀습니다…`(자리·6명 문구 0). 스샷 `report/evidence/samgukji-prison-uncap/live_10_capture_window.png`·`live_11_capture_hold7.png`
+- 라이브(`?v=180`) 검수도 같은 18항목 전부 PASS — 2026-11-30 03:2x 배포 직후 확인
 
 ### ③ 손대지 않은 것
 
