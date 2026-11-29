@@ -27,7 +27,7 @@
   /* { yan_01: { clear, at, turns, best, kills }, roster: { <castId>: { lv, exp, treasures:[id] } } }
      v6.15의 옛 기록(화 키만 있는 객체)도 그대로 읽는다. */
   var SAVE_KEY = 'samgukji-jojo-story-v1';
-  var SAVE_VER = 620;           // v6.20 — 1~5화 전면 리워크 판 (옛 기록이면 새 캠페인을 권한다)
+  var SAVE_VER = 624;           // v6.24 — 6~10화 강동 패권전 재편 판 (옛 기록이면 새 캠페인을 권한다)
   var BTN_ID = 'btn-story-yan';
   var LV_CAP = 12;
 
