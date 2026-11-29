@@ -11614,8 +11614,7 @@
     if (lab) lab.textContent = '필살기';
   }
 
-  function openUltMenu() {
-    const u = B && B.sel;
+  function openUltMenu() {    const u = B && B.sel;
     if (!B || B.phase !== 'ally' || B.over) return;
     if (!u || u.side !== 'ally' || u.acted) { SK.toast('먼저 내 부대를 선택하세요.'); return; }
     const spec = ultOf(u);
@@ -11648,6 +11647,22 @@
     SKBattle.refreshUI();
     wait(() => { if (B && !B.over) nextUnitOrWait(); }, 450);   // v5.16 — B=null 보호
   }
+
+  /* v6.26 — AI(아군 자동·적군)의 군량 사용. 아군 버튼과 같은 32% 회복, 한 번에 1개. */
+  function aiItem(u) {
+    if (!B || !u || u.acted || !(u.items > 0)) return false;
+    u.items -= 1;
+    const heal = Math.round(u.maxHp * 0.32 * (1 + fxPct(u, 'heal')));
+    u.hp = Math.min(u.maxHp, u.hp + heal);
+    addHeal(u, heal, u);
+    addFloat((u.x + 0.5) * TILE, (u.y + 0.4) * TILE, '+' + heal, '#a8f0b8');
+    addFx({ kind: 'heal', x: (u.x + 0.5) * TILE, y: (u.y + 0.5) * TILE, life: 650 });
+    try { SK.sfx.play('heal'); } catch (e) { /* ignore */ }
+    feed(`${u.name} — 군량으로 병력 ${heal} 회복 (${u.items}회 남음)`, u.side === 'ally' ? 'good' : 'bad');
+    u.acted = true;
+    return true;
+  }
+  SK.aiItem = aiItem;
 
   function waitUnit() {
     if (!B) return;   // v5.16 — 전투가 닫힌 뒤 호출 보호
@@ -12148,10 +12163,13 @@
     const set = (B.reachCache && B.reachCache.uid === u.id) ? B.reachCache.set : reachSet(u);
     /* v5.22 — 수성전 수비 역할(원거리·보조)은 성 밖 칸을 후보에 넣지 않는다 */
     const allow = defenseAllowFor(u);
+    /* v6.26 — 공성전 수비측 적도 문이 살아 있으면 문 밖 칸으로 책략·필살기 이동을 못 한다 */
+    const defLine = enemySiegeDefense();
     set.forEach((k) => {
       const [x, y] = k.split(',').map(Number);
       if (B.units.some((o) => o.alive && o.x === x && o.y === y)) return;
       if (allow && !allow(x, y)) return;
+      if (defLine && u.side === 'enemy' && u.y <= defLine.row && y > defLine.row) return;
       tiles.push({ x, y });
     });
     return tiles;
@@ -12476,22 +12494,39 @@
     const out = list.slice().sort((a, b) => (b.row || 0) - (a.row || 0))[0];
     return !!out && out.hp <= 0;
   }
+  /* v6.26 — 수성 교착 판정: 아군이 마지막으로 적을 때린 뒤 지난 턴 수.
+     단, 적이 성 아래(gateRow+2 안)까지 붙은 뒤부터 센다 — 적이 아직 멀 때
+     '한 대도 못 때렸다'는 것은 교착이 아니라 접근 중이기 때문이다. */
+  function defenseQuietTurns(home) {
+    if (!B) return 0;
+    const h = home || defenseHome();
+    const foes = B.units.filter((o) => o.alive && o.side !== 'ally');
+    const pressed = !!(h && foes.some((f) => f.y <= (h.gateRow || 0) + 2));
+    const hit = B.allyHits || 0;
+    if (B._defQuietHit !== hit || !pressed) { B._defQuietHit = hit; B._defQuietFrom = B.turn || 1; }
+    if (B._defQuietFrom == null) B._defQuietFrom = B.turn || 1;
+    return Math.max(0, (B.turn || 1) - B._defQuietFrom);
+  }
+  SK.defenseQuietTurns = defenseQuietTurns;
   /* v5.33 — 수성전 교착 판정: 적이 성 밖 원거리·공성 병과로만 버티거나,
      적이 2부대 이하로 줄었거나, 아군 병력이 적의 두 배 이상이면 문을 열고 나가 섬멸한다.
-     (사용자 제보: 성문이 살아 있는 채 적 발석 1부대만 성 밖에 남아 자동전투가 12턴째 멈춤) */
+     (사용자 제보: 성문이 살아 있는 채 적 발석 1부대만 성 밖에 남아 자동전투가 12턴째 멈춤)
+     v6.26 — '아군이 두 배 이상'만으로 1턴째에 전원이 나가던 조건을 빼고,
+     성문이 뚫렸거나 2턴 넘게 한 대도 못 때릴 때만 나가게 한다 (성문·성벽 사수). */
   function defenseSortieNeeded(home) {
     if (!B || !home) return false;
     const foes = B.units.filter((o) => o.alive && o.side !== 'ally');
     if (!foes.length) return false;
-    if (foes.length <= 2) return true;
-    const mine = B.units.filter((o) => o.alive && o.side === 'ally');
-    const myHp = mine.reduce((a, o) => a + Math.max(0, o.hp), 0);
-    const foeHp = foes.reduce((a, o) => a + Math.max(0, o.hp), 0);
-    if (myHp >= foeHp * 2) return true;
+    if (outerGateBroken()) return true;
+    /* 적이 성 아래까지 붙기 전에는 문을 열지 않는다 */
+    const pressed = foes.some((f) => f.y <= (home.gateRow || 0) + 2);
+    if (!pressed) return false;
+    if (defenseQuietTurns(home) < 2) return false;
     const rangedCls = { pocha: 1, balseokcha: 1, gungsu: 1, gunggi: 1, yeonnobyung: 1, chaeksa: 1, dosa: 1 };
     const allStandoff = foes.every((f) => (rangedCls[f.cls] || effRng(f) > 1) && f.y >= home.insideY);
+    if (foes.length <= 2) return true;
     if (allStandoff) return true;
-    return false;
+    return defenseQuietTurns(home) >= 3;
   }
   SK.defenseSortieNeeded = defenseSortieNeeded;
 
@@ -12510,11 +12545,12 @@
       if (!row || row[x] == null || row[x] === 'C' || row[x] === 'H') return false;
       return true;
     };
-    const uOut = !!(u && u.y > line);
+    const uOut = !!(u && u.y > (home.gateRow != null ? home.gateRow : line));
     const foesNear = (x, y) => B.units.some((o) => o.alive && o.side !== 'ally' && manh(x, y, o.x, o.y) <= 3);
     if (role === 'keep') {
-      /* 교착이면 보조도 문 밖으로 나가 출격한 아군을 받쳐 준다 */
-      if (sortie) return openField;
+      /* v6.26 — 교착이어서 근접이 나가더라도 보조·원거리는 성문 밖으로 나가지 않는다.
+         (사용자 지시: 원거리·보조는 성벽·안쪽에서 사격·지원) */
+      if (sortie) return (x, y) => inside(x, y) && B.tiles[y][x] !== 'G';
       /* v5.27 — 보조 부대(책사·풍수사·도사·군악대·무희)가 본진 6칸 안에 묶여
          성문 앞 아군에게 회복·버프가 닿지 않던 문제. 이제 성 안쪽 어디든
          적의 지금 사거리 밖(근접 +2·원거리 +1 여유)이면 전진해 지원한다. */
@@ -12694,6 +12730,12 @@
       sc += o.kind === 'granary' ? 44 : 36;
       why = 'objective-' + o.kind;
     }
+    /* v6.26 — 성을 지키는 쪽은 망루·성문·본성을 선호한다 (버티는 자리) */
+    if (isDefendingSide(u) && (ch === 'T' || ch === 'G' || ch === 'K')) {
+      if (ch === 'T' && effRng(u) >= 2) { sc += 9; if (!why) why = 'tower-hold'; }
+      else if (ch === 'G' && attackKind(u) === 'melee') { sc += 6; if (!why) why = 'gate-hold'; }
+      else if (ch === 'K') { sc += 4; if (!why) why = 'base-hold'; }
+    }
     return { sc, why };
   }
   function aiNote(u, plan) {
@@ -12709,6 +12751,185 @@
     return plan;
   }
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.26 — AI 판단 3종: 위협도(무리한 돌격 회피) · 팀 라인 · 일점사
+     · threatAt    : 이 칸에 서면 다음 턴 몇 부대가 때릴 수 있고 예상 피해가 얼마인가
+     · rashPenalty : 병력이 적거나 고립된 채 여러 적 사거리에 드는 칸의 감점
+     · outrunPenalty: 아군 최전선보다 3칸 이상 혼자 앞서 나가는 칸의 감점
+     · focusBonusAt : 아군 여럿이 동시에 때릴 수 있거나 이미 크게 다친 적의 가산점
+     값은 '높을수록 좋은' 점수(아군) 기준으로 돌려준다. 적 AI는 부호를 뒤집어 쓴다.
+     ══════════════════════════════════════════════════════════════ */
+  function sideHpOf(side) {
+    if (!B) return 0;
+    return B.units.reduce((a, u) => a + (u.alive && u.side === side ? Math.max(0, u.hp) : 0), 0);
+  }
+  function sideIsWeak(u) {
+    if (!B || !u) return false;
+    const other = u.side === 'ally' ? 'enemy' : 'ally';
+    return sideHpOf(u.side) < sideHpOf(other) * 0.8;
+  }
+  function isDefendingSide(u) {
+    if (!B || !u || !SK.isSiegeType(B.type)) return false;
+    return u.side === (B.defense ? 'ally' : 'enemy');
+  }
+  function threatAt(u, x, y, foes) {
+    const out = { n: 0, dmg: 0, melee: 0 };
+    if (!B || !u || !foes) return out;
+    const ch = tileAt(x, y);
+    const tr = SK.TERRAIN[ch] || { def: 0 };
+    let terr = 1 - (Number(tr.def) || 0);
+    if (ch === 'T' || ch === 'K') terr *= 0.62;            // 망루·본성은 방어 +45%
+    terr = clamp(terr, 0.35, 1.05);
+    const key = u.uid || u.id || u.name;
+    foes.forEach((f) => {
+      if (!f || !f.alive) return;
+      const jumps = Math.min(8, Math.max(2, Number(f.mov) || 3));
+      const d = manh(x, y, f.x, f.y);
+      if (d > effRng(f) + jumps) return;
+      out.n += 1;
+      if (attackKind(f) === 'melee') out.melee += 1;
+      f._estVs = f._estVs || {};
+      if (f._estVs[key] == null) f._estVs[key] = estBasicDmg(f, u);
+      out.dmg += f._estVs[key] * terr;
+    });
+    out.dmg = Math.round(out.dmg);
+    return out;
+  }
+  function allySupportAt(u, x, y, allies) {
+    return (allies || []).filter((a) => a !== u && a.alive && manh(a.x, a.y, x, y) <= 3).length;
+  }
+  /* 무리한 돌격 감점 — 킬각이 보이는 칸은 거의 탓하지 않는다.
+     v6.26 — 건강한 부대까지 너무 겁을 먹어 전진을 멈추지 않도록 두 단계로 나뉜다.
+     · 병력 45% 이하: 적 2부대 이상·고립·집중 피해에 큰 감점 (후퇴 우선)
+     · 그 위: 고립되거나 3부대 이상 사거리에 들 때만 가볍게 감점 */
+  function rashPenalty(u, x, y, foes, allies, opt) {
+    const o = opt || {};
+    const t = o.threat || threatAt(u, x, y, foes);
+    if (!t.n) return 0;
+    const hpR = Math.max(0, u.hp) / Math.max(1, u.maxHp);
+    const sup = allySupportAt(u, x, y, allies);
+    const burst = t.dmg / Math.max(1, u.hp);
+    let pen = 0;
+    if (hpR <= 0.45) {
+      if (t.n >= 2) pen += (t.n - 1) * 10;
+      if (t.n >= 3) pen += 10;
+      if (!sup) pen += 15;
+      pen += Math.min(30, burst * 40);
+    } else {
+      if (t.n >= 3) pen += (t.n - 2) * 4;
+      if (!sup && t.n >= 2) pen += 12;
+      pen += Math.min(12, burst * 10);
+    }
+    if (sup >= 2) pen *= 0.55;
+    else if (sup === 1) pen *= 0.8;
+    if (o.canKill) pen *= 0.25;                    // 이번 턴 적을 확실히 지우는 자리
+    if (o.gatePush && t.n <= 2) pen *= 0.45;       // 성문을 두드리는 동안은 버틴다
+    return Math.round(pen);
+  }
+  /* 혼자 아군 최전선보다 3칸 이상 앞서 나가는 칸 감점 */
+  function outrunPenalty(u, x, y, foes, allies) {
+    const others = (allies || []).filter((a) => a !== u && a.alive);
+    if (!others.length || !foes.length) return 0;
+    const near = (ax, ay) => Math.min.apply(null, foes.map((f) => manh(ax, ay, f.x, f.y)));
+    const my = near(x, y);
+    const line = Math.min.apply(null, others.map((a) => near(a.x, a.y)));
+    const gap = line - my;
+    if (gap < 3) return 0;
+    return Math.round((gap - 2) * (sideIsWeak(u) ? 9 : 5));
+  }
+  /* 일점사 가산 — 아군 여럿이 같은 적을 때릴 수 있거나 그 적이 이미 많이 다쳤다 */
+  function focusBonusAt(e, allies) {
+    if (!e || !e.alive) return 0;
+    const helpers = (allies || []).filter((a) => a !== e && a.alive && a.side !== e.side
+      && canStrikeFrom(a, a.x, a.y, [e], effRng(a), a.minRng || 1)).length;
+    let b = Math.min(3, helpers) * 8;
+    const r = e.hp / Math.max(1, e.maxHp);
+    if (r <= 0.5) b += 10;
+    if (r <= 0.3) b += 8;
+    return b;
+  }
+  /* ══════════ v6.26 — 기지·군량고·무기고·봉화대 선점 가치 ══════════
+     미점령/적 점령 시설을 밟으면 그 진영 전체가 버프를 받는다. 마을은 villageValueAt가
+     따로 값을 매기므로 여기서는 본진(기지)·군량고·무기고·봉화대만 계산한다. */
+  function captureValueAt(u, x, y) {
+    if (!B || !u) return { val: 0, why: '' };
+    let val = 0, why = '';
+    const s = siteAt(x, y);
+    if (s && !s.captured) {
+      if (s.type === 'enemyHQ' && u.side === 'ally') { val = 70; why = 'capture-hq'; }
+      else if (s.type === 'allyHQ' && u.side === 'enemy') { val = 70; why = 'capture-hq'; }
+    }
+    const o = objAt(x, y);
+    if (o && !o.done && o.owner !== u.side) {
+      const v = o.kind === 'granary' ? 48 : o.kind === 'armory' ? 42 : o.kind === 'beacon' ? 30 : 0;
+      if (v > val) { val = v; why = 'capture-' + o.kind; }
+    }
+    return { val: val, why: why };
+  }
+  SK.captureValueAt = captureValueAt;
+  SK.threatAt = threatAt;
+  SK.rashPenalty = rashPenalty;
+  SK.outrunPenalty = outrunPenalty;
+
+  /* ══════════ v6.26 — 딸피 생존: 회복 거점 · 거리 벌리기 · 군량 ══════════
+     · 회복 타일: 아군 마을(턴 +15%) · 아군 본진(+20%) · 망루·본성(+15%)
+     · 위험하면(다음 턴 적 사거리 안) 회복 거점이나 적과 먼 칸으로 빼고,
+       안전하면 군량(u.items, 최대 병력 32% 회복)을 쓴다. */
+  function healRateAt(u, x, y) {
+    if (!B || !u) return 0;
+    const s = siteAt(x, y);
+    if (s) {
+      if (s.type === 'village' && s.owner === u.side) return 0.15;
+      if (s.type === (u.side === 'ally' ? 'allyHQ' : 'enemyHQ')) return 0.20;
+    }
+    const ch = tileAt(x, y);
+    if (ch === 'T' || ch === 'K') return 0.15;
+    return 0;
+  }
+  function healTileAt(u, x, y) { return healRateAt(u, x, y) > 0; }
+  /* 딸피(40% 이하) 부대의 이번 턴 행동 — 회복 거점 > 거리 벌리기 > 군량 */
+  function woundedPlan(u, tiles) {
+    if (!B || !u) return null;
+    const hpR = Math.max(0, u.hp) / Math.max(1, u.maxHp);
+    if (hpR > 0.40) return null;
+    const foes = B.units.filter((o) => o.alive && o.side !== u.side);
+    const allies = B.units.filter((o) => o.alive && o.side === u.side);
+    const curTh = threatAt(u, u.x, u.y, foes);
+    const list = (tiles && tiles.length) ? tiles : [{ x: u.x, y: u.y }];
+    /* 이미 회복 타일 위면 군량부터 */
+    if (healTileAt(u, u.x, u.y) && u.items > 0 && hpR <= 0.35) {
+      return { kind: 'item', x: u.x, y: u.y, why: 'field-ration', recover: true };
+    }
+    /* ① 도달할 수 있는 회복 거점 — 적 위협이 적은 곳 */
+    let best = null;
+    list.forEach((t) => {
+      const rate = healRateAt(u, t.x, t.y);
+      if (rate <= 0) return;
+      const th = threatAt(u, t.x, t.y, foes);
+      const pen = rashPenalty(u, t.x, t.y, foes, allies, { threat: th });
+      const sc = rate * 260 - pen * 2 - th.n * 4;
+      if (!best || sc > best.sc) best = { x: t.x, y: t.y, sc: sc };
+    });
+    if (best) return { x: best.x, y: best.y, kind: 'move', why: 'retreat-heal', recover: true };
+    /* ② 거점이 없으면 적과 거리 벌리기 (지금 위협받을 때) */
+    if (curTh.n > 0) {
+      let far = null;
+      list.forEach((t) => {
+        const th = threatAt(u, t.x, t.y, foes);
+        const nd = foes.length ? Math.min.apply(null, foes.map((f) => manh(t.x, t.y, f.x, f.y))) : 12;
+        let sc = -th.dmg * 1.2 - th.n * 16 - (th.melee ? 55 : 0) + Math.min(10, nd) * 2.2;
+        if (t.x === u.x && t.y === u.y) sc += 0.5;   // 제자리보다는 한 칸이라도 벗어난다
+        if (!far || sc > far.sc) far = { x: t.x, y: t.y, sc: sc };
+      });
+      if (far) return { x: far.x, y: far.y, kind: 'move', why: 'retreat-gap', recover: true };
+    }
+    /* ③ 이미 안전하면 군량 */
+    if (u.items > 0) return { kind: 'item', x: u.x, y: u.y, why: 'field-ration', recover: true };
+    return null;
+  }
+  SK.woundedPlan = woundedPlan;
+  SK.healRateAt = healRateAt;
+
   function planAuto(u) {
     /* v5.17 — 책략보다 실제 공격·성문 공략을 먼저 본다.
        (예전엔 광역 버프가 늘 앞서서 성문 앞에서 버프만 되풀이하는 자동전투 교착이 있었다.
@@ -12721,12 +12942,16 @@
     const stormGate = isGateAttacker(u);
     const foes = B.units.filter((o) => o.alive && o.side !== u.side);
     const allies = B.units.filter((o) => o.alive && o.side === u.side);
+    /* v6.26 — 전력이 크게 열세면 앞으로 밀지 말고 지형·아군 라인에서 버틴다 */
+    const weakSide = sideIsWeak(u);
     /* v5.22 — 수성전 수비 역할: 원거리·보조는 성 밖으로 나가지 않는다 */
     const defRole = defenseRoleOf(u);
     const home = defRole ? defenseHome() : null;
     const allow = defRole ? defenseAllowFor(u) : null;
     const tiles = [{ x: u.x, y: u.y }];
-    (B.reachCache && B.reachCache.set ? B.reachCache.set : new Set()).forEach((k) => {
+    /* v6.26 — 다른 부대의 낡은 이동범위 캐시를 쓰지 않는다 (uid가 이 부대일 때만) */
+    const reachNow = (B.reachCache && B.reachCache.set && B.reachCache.uid === u.id) ? B.reachCache.set : reachSet(u);
+    reachNow.forEach((k) => {
       const [x, y] = k.split(',').map(Number);
       if (B.units.some((o) => o.alive && o.x === x && o.y === y)) return;
       if (allow && !allow(x, y)) return;
@@ -12734,7 +12959,7 @@
     });
     if (allow && tiles.length <= 1) {
       /* 역할 자리에 한 칸도 못 닿으면 성 안 아무 곳이나 — 밖으로는 나가지 않는다 */
-      (B.reachCache && B.reachCache.set ? B.reachCache.set : new Set()).forEach((k) => {
+      reachNow.forEach((k) => {
         const [x, y] = k.split(',').map(Number);
         if (B.units.some((o) => o.alive && o.x === x && o.y === y)) return;
         const ch = B.tiles[y] && B.tiles[y][x];
@@ -12743,8 +12968,10 @@
         tiles.push({ x, y });
       });
     }
-    /* v5.36 — 마지막 적 우선 (사용자 제보: 허창 공성전 11턴·적 368 포차를 남겨 두고 허저가 안쪽 성문을 침)
-       생존 적이 2부대 이하로 줄면, 이번 턴에 적을 때릴 수 있거나 적이 성문 안쪽이 아닌 쪽에 있으면
+    /* v6.26 — 딸피(40% 이하)면 공격보다 생존: 회복 거점 → 거리 벌리기 → 군량 */
+    const woundPlan = woundedPlan(u, tiles);
+    if (woundPlan) return aiNote(u, woundPlan);
+    /* v5.36 — 마지막 적 우선 (사용자 제보: 허창 공성전 11턴·적 368 포차를 남겨 두고 허저가 안쪽 성문을 침)       생존 적이 2부대 이하로 줄면, 이번 턴에 적을 때릴 수 있거나 적이 성문 안쪽이 아닌 쪽에 있으면
        성문 후보를 아예 포기하고 적 부대 섬멸을 먼저 한다. */
     const fewFoes = stormGate && gateIntact() && foes.length > 0 && foes.length <= 2;
     let foeBehindGate = false;
@@ -12772,15 +12999,17 @@
     const kind = attackKind(u);
     /* v5.49 — 마을 값. 수성전 성벽·본진 역할은 제자리를 지키는 게 우선이라 조금만 반영한다 */
     const vMul = defRole === 'wall' ? 0.4 : defRole === 'keep' ? 0.6 : 1;
+    /* v6.26 — 수성전 성벽·후방 역할은 시설 선점 욕심도 줄인다 (제자리 사수 우선) */
+    const capMul = defRole === 'wall' ? 0.45 : defRole === 'keep' ? 0.6 : 1;
     const vv = (t, canStrike) => villageValueAt(u, t.x, t.y, { foes, canStrike }) * vMul;
     tiles.forEach((t) => {
-      const home = t.x === u.x && t.y === u.y;
+      const here = t.x === u.x && t.y === u.y;
       foes.forEach((e) => {
         const d = manh(t.x, t.y, e.x, e.y);
         if (d < minR || d > rng) return;
         if (wallBlocked({ x: t.x, y: t.y }, e) && !canShootOut({ x: t.x, y: t.y, cls: u.cls, side: u.side })) return;
         const est = calcDamage(u, e, {}).dmg;
-        let score = (est / Math.max(1, e.maxHp)) * 100 + (1 - e.hp / Math.max(1, e.maxHp)) * 55 + (home ? 12 : 0);
+        let score = (est / Math.max(1, e.maxHp)) * 100 + (1 - e.hp / Math.max(1, e.maxHp)) * 55 + (here ? 12 : 0);
         /* v6.0 — 고지대에서 내려치는 자리를 더 높게 (피해 +15%가 실제로 붙는 자리) */
         if (tileAt(t.x, t.y) === 'U' && tileAt(e.x, e.y) !== 'U' && tileAt(e.x, e.y) !== 'M') score += 9;
         /* v5.56 — 사기 20 밑으로 몰린 적을 한 대 더 때려 '사기 붕괴'를 유도한다 */
@@ -12798,7 +13027,10 @@
         score += vv(t, true);
         /* v5.33 — 후방 문관·보조에게 3칸 안으로 붙은 적을 먼저 친다 (전투 병과만) */
         if (!SUPPORT_CLS_SET[u.cls] && allies.some((a) => a !== u && SUPPORT_CLS_SET[a.cls] && manh(e.x, e.y, a.x, a.y) <= 3)) score += 24;
-        if (!best || score > best.score) best = { x: t.x, y: t.y, target: e, score, kind: 'hit' };
+        /* v6.26 — 일점사: 아군이 여럿 때릴 수 있거나 크게 다친 적을 우선 */
+        score += focusBonusAt(e, allies);
+        const lethal = est >= e.hp;
+        if (!best || score > best.score) best = { x: t.x, y: t.y, target: e, score, kind: 'hit', lethal: lethal };
       });
       if (stormGate && gateIntact() && !skipGate) {
         /* v6.0 — 정면 문만 두드리지 않는다. 살아 있는 모든 성문(정문·동·서 샛문)을 후보로 두고,
@@ -12807,21 +13039,42 @@
         strikeGates.forEach((gate) => {
           gate.tiles.forEach((g) => {
             if (manh(t.x, t.y, g.x, g.y) > rng) return;
-            let sc = (kind === 'rock' ? 130 : kind === 'melee' ? 105 : 55) + (home ? 4 : 0);
+            let sc = (kind === 'rock' ? 130 : kind === 'melee' ? 105 : 55) + (here ? 4 : 0);
             if (gate.side) sc += 14;
             if (ngx) sc -= Math.min(6, manh(t.x, t.y, ngx.tile.x, ngx.tile.y) * 0.4);
-            if (!best || sc > best.score) best = { x: t.x, y: t.y, gate: { x: g.x, y: g.y }, score: sc, kind: 'gate', why: gate.side ? 'side-gate' : 'main-gate' };
+            if (!best || sc > best.score) best = { x: t.x, y: t.y, gate: { x: g.x, y: g.y }, score: sc, kind: 'gate', lethal: false, why: gate.side ? 'side-gate' : 'main-gate' };
           });
         });
       }
     });
+    /* v6.26 — 기지·군량고·무기고·봉화대 선점 후보: 이번 턴 밟을 수 있는 시설 중 가장 값진 칸.
+       확실한 킬각이나 성문 돌파(105점)가 아니면 일반 공격보다 먼저 선점한다.
+       단, 적 여러 부대 사거리 한복판이면 선점도 포기한다(병력 보존). */
+    let capPick = null;
+    if (B._aiScoreDebug) B._aiScoreDebug._tiles = tiles.map((t) => [t.x, t.y]);
+    tiles.forEach((t) => {
+      const c = captureValueAt(u, t.x, t.y);
+      const cv = Math.round(c.val * capMul);
+      if (c.val >= 40 && cv >= 20 && (!capPick || cv > capPick.cap)) {
+        capPick = { x: t.x, y: t.y, score: 0, kind: 'move', cap: cv, why: c.why };
+      }
+    });
+    if (capPick) {
+      const capPen = rashPenalty(u, capPick.x, capPick.y, foes, allies, { gatePush: stormGateRow != null });
+      /* 딸피면 위험한 선점은 포기, 건강하면 상당한 위협까지는 밟고 점령한다 */
+      const capLimit = (u.hp / Math.max(1, u.maxHp) <= 0.45) ? 10 : 34;
+      if (capPen >= capLimit) capPick = null;
+    }
     /* v6.0 — 갈대밭 위의 적에게는 화공(화계·포격)을 먼저 쓴다. 불이 번져 피해가 크게 늘어난다. */
     if (sup && sup.kind === 'skill' && sup.mode === 'damage' && sup.fire && sup.target
       && tileAt(sup.target.x, sup.target.y) === 'J' && !burningAt(sup.target.x, sup.target.y)) {
       sup.why = 'fire-on-reeds';
       return aiNote(u, sup);
     }
-    if (best) return aiNote(u, best);
+    /* v6.26 — 검수용: 마지막 선점 후보 (null이면 후보 없음) */
+    B._lastCapPick = capPick ? { x: capPick.x, y: capPick.y, cap: capPick.cap } : null;
+    if (best && capPick && best.kind === 'hit' && !best.lethal && best.score < 92) return aiNote(u, capPick);    if (best) return aiNote(u, best);
+    if (capPick) return aiNote(u, capPick);
     if (sup) return aiNote(u, sup);
     /* v5.91 — 칠 적도 없고 성문도 사거리 밖이면, 사거리 안의 망루를 공략한다 */
     const twPlan = planTowerStrike(u);
@@ -12920,7 +13173,33 @@
       /* v6.0 — 고지대·연소·군량고·무기고 값. 새 지형을 AI가 실제로 읽는다 */
       const tz = terrainAiScore(u, t.x, t.y);
       score += tz.sc;
-      if (!pick || score > pick.score) { pick = { x: t.x, y: t.y, score, kind: 'move' }; pickWhy = tz.why || ''; }
+      /* v6.26 — 기지·군량고·무기고·봉화대 선점(이동 단계의 상시 가중) */
+      const cap = captureValueAt(u, t.x, t.y);
+      const capScore = Math.round(cap.val * capMul);
+      score += capScore;
+      /* v6.26 — 무리한 돌격·고립 회피, 아군 최전선 유지, 열세 시 지형 방어 */
+      if (!defRole) {
+        const th = threatAt(u, t.x, t.y, foes);
+        const canKillHere = foes.some((e) => {
+          const dd = manh(t.x, t.y, e.x, e.y);
+          if (dd < minR || dd > rng) return false;
+          if (wallBlocked({ x: t.x, y: t.y }, e) && !canShootOut({ x: t.x, y: t.y, cls: u.cls, side: u.side })) return false;
+          return estBasicDmg(u, e) >= e.hp;
+        });
+        score -= rashPenalty(u, t.x, t.y, foes, allies, { threat: th, canKill: canKillHere, gatePush: stormGateRow != null });
+        score -= outrunPenalty(u, t.x, t.y, foes, allies);
+        if (weakSide) {
+          const tr0 = SK.TERRAIN[tileAt(t.x, t.y)] || { def: 0 };
+          score += (Number(tr0.def) || 0) * 26;
+          if (d <= 2) score -= 10;
+        }
+      }
+      if (!pick || score > pick.score) { pick = { x: t.x, y: t.y, score, kind: 'move', cap: capScore }; pickWhy = cap.why || tz.why || ''; }
+      /* v6.26 — 검수용: B._aiScoreDebug 를 켜 두면 칸별 점수를 남긴다 */
+      if (B._aiScoreDebug) {
+        const dbg = (B._aiScoreDebug[u.name] = B._aiScoreDebug[u.name] || []);
+        dbg.push({ x: t.x, y: t.y, score: Math.round(score), cap: capScore, tz: tz.sc, d: d });
+      }
     });
     if (pick) pick.why = pickWhy;
     return aiNote(u, pick);
@@ -12975,6 +13254,12 @@
       }
     }
     const plan = planAuto(u);
+    /* v6.26 — 딸피 생존 행동: 군량 사용 */
+    if (plan && plan.kind === 'item') {
+      if (!aiItem(u)) { u.acted = true; SKBattle.refreshUI(); }
+      autoTimer = wait(autoStep, 420);
+      return;
+    }
     if (plan && plan.kind === 'skill') {
       if (plan.x !== u.x || plan.y !== u.y) {
         autoPending = { uid: u.uid, skill: plan.key, x: plan.x, y: plan.y, sx: plan.tx, sy: plan.ty };
@@ -13149,6 +13434,37 @@
     return allyHQ || null;
   }
 
+  /* v6.26 — 적 AI 딸피 생존 행동. 아군 자동전투와 같은 기준(woundedPlan)을 쓴다. */
+  function enemyWoundedRetreat(e, done) {
+    if (!B || !e || e.hp > e.maxHp * 0.40) return false;
+    const defHere = enemySiegeDefense();
+    const tiles = [{ x: e.x, y: e.y }];
+    reachSet(e).forEach((k) => {
+      const [x, y] = k.split(',').map(Number);
+      if (B.units.some((o) => o.alive && o.x === x && o.y === y)) return;
+      const ch = B.tiles[y] && B.tiles[y][x];
+      if (!ch || ch === 'C' || ch === 'H') return;
+      if (defHere && e.y <= defHere.row && y > defHere.row) return;   // 문이 살아 있으면 밖으로 나가지 않는다
+      tiles.push({ x, y });
+    });
+    const p = woundedPlan(e, tiles);
+    if (!p) return false;
+    if (p.kind === 'item') {
+      if (!aiItem(e)) return false;
+      finishCheck();
+      done();
+      return true;
+    }
+    if (p.x === e.x && p.y === e.y) { e.acted = true; finishCheck(); done(); return true; }
+    animatePath(e, findPath(e, p.x, p.y), { step: 88, onDone: () => wait(() => {
+      if (!B || B.over) { done(); return; }
+      e.acted = true;
+      finishCheck();
+      done();
+    }, 180) });
+    return true;
+  }
+
   function enemyAct(e, done) {
     if (!e.alive) { done(); return; }
     if (e.acted) { done(); return; }          // v5.31 — 기절한 적은 이번 턴 쉰다
@@ -13162,7 +13478,9 @@
     /* v5.88 — 성을 지키는 적(공성전 수비측)의 수비선 */
     const defSiegeNow = enemySiegeDefense();
     /* v5.33 — 적 전투 병과도 자기 문관을 노리는 아군을 먼저 친다
-       v5.81 — 일점사: 킬각(한 방에 잡히는 아군) > 피 적은 아군 > 힐러·원거리 > 가까운 순 */
+       v5.81 — 일점사: 킬각(한 방에 잡히는 아군) > 피 적은 아군 > 힐러·원거리 > 가까운 순
+       v6.26 — 아군 여럿이 동시에 때릴 수 있는 적(일점사 대상)에 가산 */
+    const mates = B.units.filter((o) => o.alive && o.side === e.side);
     let target = targets.reduce((best, t) => {
       const d = manh(e.x, e.y, t.x, t.y);
       let sc = d;
@@ -13181,6 +13499,8 @@
       if (t.morale != null && t.morale <= 32) sc -= 2.5;
       /* v6.0 — 적 책사는 갈대밭에 선 아군에게 화계를 우선 건다 (불이 붙으면 크게 탄다) */
       if (e.cls === 'chaeksa' && tileAt(t.x, t.y) === 'J' && !burningAt(t.x, t.y)) sc -= 6;
+      /* v6.26 — 일점사: 아군 여럿이 때릴 수 있거나 크게 다친 적을 우선 */
+      sc -= focusBonusAt(t, mates);
       return !best || sc < best.sc ? { t, d, sc } : best;
     }, null).t;
     const aiGoal = aiGoalOf(e);
@@ -13196,6 +13516,8 @@
       const near = Math.min.apply(null, targets.map((t) => manh(e.x, e.y, t.x, t.y)));
       if (near > (Number(e.holdRange) || 4)) { e.acted = true; finishCheck(); done(); return; }
     }
+    /* v6.26 — 딸피면 공격보다 생존: 회복 거점 → 거리 벌리기 → 군량 */
+    if (enemyWoundedRetreat(e, done)) return;
 
     /* v5.54 — S급 적장은 필살기를 먼저 꺼낸다 (사거리 안에 값진 대상이 있을 때만) */
     const ultp = planUlt(e);
@@ -13286,8 +13608,9 @@
     const reach = reachSet(e);
     const freeTiles = [];
     /* v5.88 — 공성전 수비측: 문이 살아 있는 동안 성 밖(문 너머)으로 나가는 칸은 버린다.
-       적이 2부대 이하로 줄었거나 모든 문이 뚫리면 나가서 맞는다. */
-    const fewFoesNow = targets.length <= 2;
+       v6.26 — 적이 2부대 이하로 줄어도 문이 살아 있으면 나가지 않는다.
+       (성을 지키는 쪽은 버티기만 해도 턴 한도로 이긴다 — 밖으로 쫓아나가 성벽을 비울 이유가 없다) */
+    const fewFoesNow = targets.length <= 2 && !gateIntact();
     reach.forEach((k) => {
       const [x, y] = k.split(',').map(Number);
       const occ = B.units.find((o) => o.alive && o.x === x && o.y === y);
@@ -13330,12 +13653,32 @@
       const etz = terrainAiScore(e, t.x, t.y);
       score -= etz.sc;
       if (etz.why) B._lastAiWhy = etz.why;
-      if (!best || score < best.score) best = { t, score, inRange, vv };
+      /* v6.26 — 기지·군량고·무기고·봉화대 선점 (낮을수록 좋은 점수라 뺀다) */
+      const capv = captureValueAt(e, t.x, t.y);
+      score -= capv.val;
+      if (capv.why) B._lastAiWhy = capv.why;
+      /* v6.26 — 무리한 돌격·고립 회피, 아군 최전선 유지 */
+      const th = threatAt(e, t.x, t.y, targets);
+      const canKillHere = targets.some((u) => {
+        const dd = manh(t.x, t.y, u.x, u.y);
+        if (dd < minR || dd > rng) return false;
+        if (wallBlocked({ x: t.x, y: t.y }, u) && !canShootOut({ x: t.x, y: t.y, cls: e.cls, side: e.side })) return false;
+        return estBasicDmg(e, u) >= u.hp;
+      });
+      score += rashPenalty(e, t.x, t.y, targets, mates, { threat: th, canKill: canKillHere, gatePush: !!defSiegeNow || (isGateAttacker(e) && gateIntact()) });
+      if (!defSiegeNow) score += outrunPenalty(e, t.x, t.y, targets, mates);
+      if (sideIsWeak(e)) {
+        const tr0 = SK.TERRAIN[tileAt(t.x, t.y)] || { def: 0 };
+        score -= (Number(tr0.def) || 0) * 26;
+        if (d <= 2) score += 10;
+      }
+      if (!best || score < best.score) best = { t, score, inRange, vv, capv: capv.val };
     });
     let moveTo = already ? null : (best && best.t);
     /* v5.49 — 이미 사거리 안이어도, 마을을 밟으면서 그대로 칠 수 있는 칸이면 그리로 옮긴다
-       (예전엔 사거리에 들면 그 턴에 아예 움직이지 않아 옆 마을을 그냥 지나쳤다) */
-    if (already && best && best.vv >= 20 && best.inRange && best.t
+       (예전엔 사거리에 들면 그 턴에 아예 움직이지 않아 옆 마을을 그냥 지나쳤다)
+       v6.26 — 기지·군량고·무기고도 같은 방식으로 밟고 지나가며 점령한다 */
+    if (already && best && (best.vv >= 20 || best.capv >= 40) && best.inRange && best.t
       && (best.t.x !== e.x || best.t.y !== e.y)) moveTo = best.t;
     const finishMove = () => {
       const path = moveTo ? findPath(e, moveTo.x, moveTo.y) : [];
@@ -14417,8 +14760,11 @@
     if (found) return found;
     if (s.prisoners.length >= PRISON_CAP) return null;
     /* v5.17 — 몸값 제안은 "누가 잡았나"가 아니라 "원 소속 세력"이 보낸다.
-       사로잡은 순간의 상대 세력을 by에 남겨 두고, 그 세력이 멸망했으면 외교 제안을 끊는다. */
-    const by = (B && B.faction) || (g.faction !== '재야' ? g.faction : '') || '';
+       사로잡은 순간의 상대 세력을 by에 남겨 두고, 그 세력이 멸망했으면 외교 제안을 끊는다.
+       v6.26 — 전장 세력(B.faction)이 비어 있거나 중립(연무·열전)이면 장수 자신의 소속으로 채운다. */
+    const bf = (B && B.faction) || '';
+    const gf = (g.faction && g.faction !== '재야' && g.faction !== 'neutral') ? g.faction : '';
+    const by = (bf && bf !== 'neutral' && bf !== '재야') ? bf : gf;
     const rec = { gid: g.id, name: g.name, tier: g.tier || 'C', faction: g.faction || '', by: by,
       city: cityId || s.lastCity, months: 0, loyal: SK.enemyLoyal ? SK.enemyLoyal(g) : 72,
       offer: null, recruitTried: false };
@@ -16203,6 +16549,7 @@
         const u = B && B.units.find((o) => o.name === name && o.alive);
         if (!u) return false;
         u.x = x; u.y = y; u.rx = x; u.ry = y;
+        B.reachCache = null;   // v6.26 — 자리를 옮겼으면 이동범위도 다시 잡는다
         return true;
       },
       /* v6.20 — 검수용: 아군을 이동시키지 않고 tactPhase 만 돌린다 (함정·봉화대 판정) */

@@ -5533,6 +5533,8 @@
     if (res) return `연구중 ${Math.max(0, Number(res.monthsLeft) || 0)}개월`;
     const cs = SK.state.cities[cityId || h.city];
     if (cs && Array.isArray(cs.trainCrew) && cs.trainCrew.indexOf(h.uid) >= 0) return '연병장 수련';
+    /* v6.26 — 수련관 수련생도 '수련관 수련'으로 보인다 (대기로 표시되지 않게) */
+    if (cs && SK.academySlotOf && SK.academySlotOf(cs, h.uid)) return '수련관 수련';
     const sl = cs && (cs.slots || []).find((x) => x.uid === h.uid);
     const dsl = cs && (cs.slots || []).find((x) => x.deputy === h.uid);
     if (sl || dsl) {
@@ -5569,6 +5571,7 @@
       return `${nm} ${sl.uid === g.uid ? '담당' : '부장'}`;
     }
     const cs = SK.state.cities[cityId];
+    if (cs && SK.academySlotOf && SK.academySlotOf(cs, g.uid)) return '수련관 수련';
     if (cs && Array.isArray(cs.trainCrew) && cs.trainCrew.indexOf(g.uid) >= 0) return '연병장 수련';
     return '';
   }
@@ -11116,7 +11119,7 @@
   SK.prisonEscapeChance = prisonEscapeChance;
 
 
-  /* v5.17 — 포로를 잡았던 세력(rec.by)이 아직 살아 있는가, 그 세력의 이름은 무엇인가 */
+  /* v5.17 — 포로의 원래 소속 세력(rec.by)이 아직 살아 있는가, 그 세력의 이름은 무엇인가 */
   function offerFactionAlive(rec, g) {
     const s = SK.state || {};
     const id = rec && rec.by ? rec.by : '';
@@ -11151,7 +11154,7 @@
       if (!offerFactionAlive(rec, SK.GEN_BY_ID[rec.gid])) {
         if (!rec.orphan) {
           rec.orphan = true;
-          news.push({ kind: 'orphan', text: `${josa(rec.name, 'eul')} 잡았던 세력이 사라져 몸값 제안이 끊겼습니다 — 이제는 [설득]과 [석방]뿐입니다.` });
+          news.push({ kind: 'orphan', text: `${josa(rec.name, 'ui')} 원래 소속 세력이 사라져 몸값 제안이 끊겼습니다 — 이제는 [설득]과 [석방]뿐입니다.` });
         }
         rec.offer = null;
       }
@@ -13808,6 +13811,15 @@
     return (s && s.campaignMode === MODE_KOREA) ? MODE_KOREA : MODE_JUNGWON;
   }
   SK.campaignModeOf = campaignModeOf;
+  /* v6.26 — 한국 캠페인 국경 차단: 중국 보스 봉인이 풀리기 전에는 중원 측 세력이
+     요동·한반도 거점을 칠 수 없다 (빈 성 포함). 한국 5왕조는 회랑을 거쳐 평원까지 진격 가능. */
+  function koreaBorderBlocked(s, fid, cityId) {
+    if (campaignModeOf(s) !== MODE_KOREA || !s || s.chinaBoss) return false;
+    const c = SK.CITY[cityId];
+    if (!c || (c.region !== '한국' && c.region !== '요동')) return false;
+    return SK.factionGroup(fid) !== '한국';
+  }
+  SK.koreaBorderBlocked = koreaBorderBlocked;
   function koreaCityIds() { return SK.CITY_LIST.filter((c) => c.region === '한국').map((c) => c.id); }
   function nonKoreaCityIds() { return SK.CITY_LIST.filter((c) => c.region !== '한국').map((c) => c.id); }
   SK.koreaCityIds = koreaCityIds;
@@ -16440,6 +16452,11 @@
      ══════════════════════════════════════════════════════════════ */
   const AI_GRACE_TURNS = 4;       // 1~4월은 플레이어 적응 보호
   const AI_CITY_RESERVE = 900;    // 성을 비우지 않을 최소 병력
+  /* v6.26 — AI 침공 최소 전력비. 실제 동원 병력이 목표 성 전력의 1.15배 미만이면
+     무모한 자살 침공으로 보고 나가지 않는다 (사용자 지시: 적이 병력도 안 모으고
+     강한 성을 치며 병력을 갈아버리는 문제). 이보다 약한 세력은 내정·징병·훈련으로
+     병력을 모으거나 더 약한 이웃 성을 노린다. */
+  const AI_MIN_ATTACK_MUL = 1.15;
 
   /* v5.93 — 요새 거점은 성벽이 두 배로 버틴다 (cs.wallMul = 2 · 일반 성 1) */
   function cityPower(cs) { return (cs.troops || 0) + (cs.def || 0) * 6 * (cs.wallMul || 1) + 300; }
@@ -16911,6 +16928,8 @@
         const ts = s.cities[tid];
         if (!ts || ts.owner === fid || ts.owner === PF()) return;
         if (SK.isSealed && SK.isSealed(tid)) return;      // v6.14 — 봉인된 땅은 치지 않는다
+        /* v6.26 — 한국 캠페인: 중국 보스 해금 전 중원 세력은 요동·한반도로 넘어오지 않는다 */
+        if (koreaBorderBlocked(s, fid, tid)) return;
         /* v5.72 — 동맹·휴전 중인 AI 세력의 성은 후보에서 뺀다 */
         if (aiPactLive(s, fid, ts.owner)) return;
         const ratio = strength / cityPower(ts);
@@ -16919,6 +16938,10 @@
         const want = (smallFaction && (ts.owner === 'neutral' || (ts.troops || 0) < strength * 0.8))
           ? Math.min(needRatio, 1.20) : needRatio;
         if (ratio < want) return;
+        /* v6.26 — 실제로 내보낼 병력(resolveAiRaid가 strength×0.8을 쓴다)이
+           목표 성 전력의 1.15배도 안 되면 자살 침공이다 — 내정·징병으로 병력을 모으고
+           더 약한 이웃을 찾는다 (사용자 지시: 무리한 싸움으로 병력을 갈지 않게). */
+        if (strength * 0.8 < cityPower(ts) * AI_MIN_ATTACK_MUL) return;
         /* v5.66 — 중후반에는 마지막 한 성만 남은 약소 세력을 마무리하는 쪽에 가산점
            (세력 수가 자연히 줄어 대국 중심으로 재편된다) */
         const finish = (ts.owner !== 'neutral' && countBy[ts.owner] === 1) ? (0.2 + 0.2 * late) * late : 0;
@@ -16934,11 +16957,17 @@
   function resolveAiRaid(s, plan, fid) {
     const as = s.cities[plan.from];
     const ts = s.cities[plan.target];
+    /* v6.26 — 한국 캠페인 국경 차단 (AI 판단 단계와 실제 출진 단계 둘 다 막는다) */
+    if (koreaBorderBlocked(s, fid, plan.target)) return { aborted: true, from: plan.from, target: plan.target, faction: fid };
     const commit = Math.round(plan.strength * 0.8);
+    /* v6.26 — 실제 동원 병력이 목표 성 전력의 1.15배 미만이면 병력을 버리지 않고 거둔다 */
+    if (commit < cityPower(ts) * AI_MIN_ATTACK_MUL) return { aborted: true, from: plan.from, target: plan.target, faction: fid };
     as.troops = Math.max(AI_CITY_RESERVE, (as.troops || 0) - commit);
-    /* v5.66 — 중후반 교전은 우세한 쪽이 더 자주 이긴다 (같은 배율이면 예전과 같은 식) */
+    /* v5.66 — 중후반 교전은 우세한 쪽이 더 자주 이긴다 (같은 배율이면 예전과 같은 식)
+       v6.26 — 1.15배 문턱을 겨우 넘긴 침공이 거의 지기만 하던 것을 고쳐,
+       문턱을 넘은 군세는 최소 45%는 해볼 만하게 둔다 (병력만 태우는 반복 공격 방지). */
     const needRatio = plan.needRatio != null ? plan.needRatio : 1.45 - 0.30 * aiAggroPhase(s);
-    const winP = clamp(0.32 + (plan.ratio - needRatio) * 0.5, 0.25, 0.92);
+    const winP = clamp(0.45 + (plan.ratio - needRatio) * 0.5, 0.30, 0.92);
     const win = Math.random() < winP;
     if (win) {
       const prev = ts.owner;
@@ -17042,6 +17071,8 @@
         (byF[as.owner] = byF[as.owner] || []).push({ id: aid, strength, front: true });
       });
       Object.keys(byF).forEach((fid) => {
+        /* v6.26 — 한국 캠페인: 중원 세력은 중국 보스 해금 전 한국 성을 노리지 않는다 */
+        if (koreaBorderBlocked(s, fid, pc.id)) return;
         const crew = byF[fid].sort((a, b) => b.strength - a.strength || (b.front ? 1 : 0) - (a.front ? 1 : 0));
         const lead = crew.find((c) => c.front) || crew[0];
         const sum = crew.reduce((a, c) => a + c.strength, 0);
@@ -17054,10 +17085,14 @@
         /* v5.35 — 지킬 수 없는 규모가 매달 몰려오지 않게 대상 전력의 2.4배로 묶는다
            v5.75 — 내 평균 병력이 큰 중후반에는 상한도 조금 풀어 큰 군세가 실제로 온다 */
         const capTroops = Math.max(1200, Math.round(cityPower(s.cities[pc.id]) * INVASION_POWER_CAP * (1 + 0.3 * Math.max(0, pScale - 1))));
+        const commitTroops = Math.min(capTroops, Math.round(sum * 0.7 * (0.9 + 0.25 * (aggr - 1) + (pc.id === weakestId ? 0.06 : 0))));
+        /* v6.26 — 실제로 보낼 병력이 성 전력의 1.15배 미만이면 무모한 침공이다.
+           이번 성은 건너뛰고 병력을 모으거나 더 약한 성을 노린다. */
+        if (commitTroops < cityPower(s.cities[pc.id]) * AI_MIN_ATTACK_MUL) return;
         found.push({
           from: lead.id, target: pc.id, faction: fid, ratio, need,
           raid: pc.id === weakestId,
-          troops: Math.min(capTroops, Math.round(sum * 0.7 * (0.9 + 0.25 * (aggr - 1) + (pc.id === weakestId ? 0.06 : 0)))),
+          troops: commitTroops,
           cap: capTroops,
           helpers: crew.filter((c) => c.id !== lead.id).slice(0, 2).map((c) => c.id),
         });
@@ -17119,7 +17154,8 @@
       warns.forEach((w) => {
         const ts = s.cities[w.target], as = s.cities[w.from];
         if (!(ts && as && ts.owner === PF() && as.owner === w.faction)) return;
-        /* v5.13 — 예고한 인접+주변 성이 함께 출진한다 (경고 병력과 실제 병력이 어긋나지 않게)
+        /* v6.26 — 예고 뒤 봉인이 바뀌었거나 국경 차단 대상이면 출진하지 않는다 */
+        if (koreaBorderBlocked(s, w.faction, w.target)) return;        /* v5.13 — 예고한 인접+주변 성이 함께 출진한다 (경고 병력과 실제 병력이 어긋나지 않게)
            v5.35 — 예고한 상한(w.cap)을 넘지 않게 출진분을 비례해서 깎는다 */
         const helpers = (w.helpers || []).filter((id) => { const hs = s.cities[id]; return hs && hs.owner === w.faction; });
         const srcs = [{ cs: as, part: Math.round((as.troops || 0) * 0.55) }];
@@ -17133,6 +17169,11 @@
           const k = cap / commit;
           srcs.forEach((x) => { x.part = Math.round(Math.max(0, x.part) * k); });
           commit = srcs.reduce((a, x) => a + x.part, 0);
+        }
+        /* v6.26 — 예고한 뒤라도 실제 동원 병력이 성 전력의 1.15배 미만이면 거둔다 */
+        if (commit < cityPower(ts) * AI_MIN_ATTACK_MUL) {
+          news.push({ kind: 'warn', text: `${SK.josa(SK.factionName(w.faction), 'i')} 병력이 모자라 ${SK.josa(CITY[w.target].name, 'eul')} 침공을 거두었습니다` });
+          return;
         }
         srcs.forEach((x) => { x.cs.troops = Math.max(AI_CITY_RESERVE, Math.round((x.cs.troops || 0) - x.part)); });
         SK.pushInvasion(s, {
@@ -17167,6 +17208,8 @@
         const plan = aiAttackPlan(s, fid);
         if (!plan) return;
         const r = resolveAiRaid(s, plan, fid);
+        /* v6.26 — 병력이 모자라 거둔 침공은 출진 횟수도, 소식도 남기지 않는다 */
+        if (r.aborted) return;
         if (isSmall) {
           /* 소국의 출진은 raids를 깎지 않는다 — 대국 몫을 축내지 않게 */
           const used = v590RaidUsed(s);
@@ -17897,6 +17940,18 @@
   }
   SK.launchInvasionIntercept = launchInvasionIntercept;
 
+  /* v6.26 — 총도독(군단 위임)의 방어 방식 판단.
+     · 길목 요격은 수비병의 35%를 성에 남기고 65%만 내보낸다 — 그 나갈 병력이
+       적 침공군의 1.1배를 넘을 때만 요격을 고른다 (총 병력 1.7배 이상).
+     · 그렇지 않으면 성문을 닫고 성벽·망루에서 버틴다. */
+  function corpsDefenseStyle(inv, ts, gens) {
+    const mine = Math.floor((ts && ts.troops) || 0);
+    const theirs = Math.max(1, Math.round(Number(inv && inv.troops) || 0));
+    if (!gens || !gens.length || mine < 1200) return 'defense';
+    return (mine >= theirs * 1.7) ? 'intercept' : 'defense';
+  }
+  SK.corpsDefenseStyle = corpsDefenseStyle;
+
   function openPendingInvasion() {
     const s = SK.state;
     if (!s || !s.pendingInvasion) return;
@@ -17907,10 +17962,13 @@
     const c = CITY[inv.target];
     const f = SK.factionInfo(inv.faction);
     const gens = cityGens(inv.target);
-    /* v5.88 — 군단 위임 성은 플레이어에게 지원을 청하지 않는다. 총도독이 성을 스스로 지킨다. */
+    /* v5.88 — 군단 위임 성은 플레이어에게 지원을 청하지 않는다. 총도독이 성을 스스로 지킨다.
+       v6.26 — 요격/수성전 선택도 총도독이 직접 판단한다. 플레이어 팝업은 [건너뛰기]·[관전하기] 두 개만. */
     const invCorps = corpsOfCity(inv.target);
     if (invCorps) {
       const govHero = invCorps.governorId ? (s.heroes || []).find((h) => h.uid === invCorps.governorId) : null;
+      const style = corpsDefenseStyle(inv, ts, gens);
+      const styleName = style === 'intercept' ? '길목 요격' : '수성전';
       SK.modal({
         kicker: `${c.name} · 군단 위임`,
         title: '총도독 전쟁 — 관전하시겠습니까?',
@@ -17918,22 +17976,26 @@
           <h4>${SK.josa(f.name, 'i')} ${SK.josa(c.name, 'euro')} 진군했습니다</h4>
           <p><b>${invCorps.name}</b>${govHero ? ` (총도독 ${govHero.name})` : ''}에 맡긴 성이라 <b>지원 요청을 띄우지 않습니다</b> — 총도독이 주둔 장수·수비병으로 성을 직접 지킵니다.</p>
           <div class="invasion-nums"><span>적 병력 <b>${fmt(inv.troops)}</b></span><span>우리 수비병 <b>${fmt(ts.troops)}</b></span><span>성벽 <b>${Math.round(ts.def)}</b></span><span>주둔 장수 <b>${gens.length}명</b></span></div>
+          <p class="talent-note"><b>총도독 판단 — ${styleName}</b><br>수비병과 적 병력을 비교해 ${style === 'intercept' ? '성문을 닫기 전에 길목에서 먼저 맞는 쪽' : '성문을 닫고 성벽에서 버티는 쪽'}을 골랐습니다. 요격과 수성전 중 무엇을 할지는 총도독이 정합니다.</p>
           <p class="talent-note"><b>[관전하기]</b> — AI 자동전투로만 진행됩니다. <b>직접 조작은 불가능</b>합니다(관전 전용 배너가 뜨고 명령 버튼이 잠깁니다).<br><b>[건너뛰기]</b> — 전장을 지켜보지 않고 결과만 빠르게 자동 결산합니다(같은 전투 엔진).</p>
-          ${(gens.length && (ts.troops || 0) >= 1200) ? '<p class="talent-note"><b>[길목 요격]</b> — 성문을 닫기 전에 수비병을 길목에 내보내 먼저 맞습니다. 이기면 성벽 피해 없이 침공이 꺾입니다. 관전과 자동결산을 모두 고를 수 있습니다.</p>' : ''}
-          <p class="talent-note">직접 지휘·철수·요격을 하려면 이 성을 군단에서 빼 직할로 회수한 뒤 다음 침공부터 고르면 됩니다.</p>
+          <p class="talent-note">직접 지휘·철수·요격을 고르려면 이 성을 군단에서 빼 직할로 회수한 뒤 다음 침공부터 고르면 됩니다.</p>
         </div>`,
         actions: [
-          { label: '건너뛰기 (자동 결산)', onClick: () => { setTimeout(() => startDefense(inv, null, { skip: true }), 80); } },
-          (gens.length && (ts.troops || 0) >= 1200) ? { label: '길목 요격 — 자동결산', onClick: () => {
+          { label: '건너뛰기 (자동 결산)', onClick: () => {
             s.pendingInvasion = null; SK.save();
-            setTimeout(() => { if (!launchInvasionIntercept(inv, { skip: true })) startDefense(inv, null, { skip: true }); }, 80);
-          } } : null,
-          (gens.length && (ts.troops || 0) >= 1200) ? { label: '길목 요격 — 관전', onClick: () => {
+            setTimeout(() => {
+              if (style === 'intercept' && launchInvasionIntercept(inv, { skip: true })) return;
+              startDefense(inv, null, { skip: true });
+            }, 80);
+          } },
+          { label: '관전하기', primary: true, onClick: () => {
             s.pendingInvasion = null; SK.save();
-            setTimeout(() => { if (!launchInvasionIntercept(inv, { spectate: true })) startDefense(inv, null, { spectate: true }); }, 80);
-          } } : null,
-          { label: '관전하기 (수성전)', primary: true, onClick: () => { setTimeout(() => startDefense(inv, null, { spectate: true }), 80); } },
-        ].filter(Boolean),
+            setTimeout(() => {
+              if (style === 'intercept' && launchInvasionIntercept(inv, { spectate: true })) return;
+              startDefense(inv, null, { spectate: true });
+            }, 80);
+          } },
+        ],
         dismissible: false,
       });
       return;
@@ -18510,6 +18572,11 @@
         /* v5.11 — 행군·지원군·연병장 수련 중인 장수는 '대기'가 아니다 */
         if (h.marchId || h.rfgTo) return;
         if ((cs.trainCrew || []).indexOf(h.uid) >= 0) return;
+        /* v6.26 — 수련관 수련생(sl.trainees)도 '대기'가 아니다 (사용자 제보) */
+        if (SK.academySlotOf && SK.academySlotOf(cs, h.uid)) return;
+        /* v6.26 — 기술 연구(연구소)에 전담된 장수도 '대기'가 아니다.
+           (사용자 제보: 연구 중인 장수까지 대기 인원에 세어 [다음 달] 확인 창이 떴다) */
+        if (SK.researchOf && SK.researchOf(h)) return;
         if (slots.some((sl) => sl.uid === h.uid || sl.deputy === h.uid)) return;
         n += 1;
       });

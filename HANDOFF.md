@@ -1,6 +1,6 @@
 # 인수인계 — 《삼국지-꼬마영웅 난타전》 (`samgukji-jojo1`)
 
-> 기준 **v6.25 · 2026-11-30 · 라이브 `?v=178`** (최신 커밋 해시는 `git log -1 --oneline`)
+> 기준 **v6.26 · 2026-11-30 · 라이브 `?v=179`** (최신 커밋 해시는 `git log -1 --oneline`)
 > 이 문서는 "바로 이어서 개발"용 요약본입니다. 버전별 상세 이력은 `README.md`, 예전(v5.75) 상세 인수인계서는 `HANDOFF_ARCHIVE_v575.md`, 복붙용 지시서는 `HANDOFF_PROMPT.md`에 있습니다.
 > **수익화 정책(광고 노출 규칙·무뽑기)과 유료 상품 5대 축은 §1-1에 사용자가 확정한 그대로 적혀 있다(2026-11-28 갱신: 전투 3판마다 5초 스킵 전면 광고 1회 + 광고 제거 패스). 협업 AI는 임의로 바꾸지 않는다.**
 
@@ -103,10 +103,10 @@
 
 ---
 
-## 2. 지금 상태 — 실제로 확인한 값 (2026-11-30 v6.25 기준)
+## 2. 지금 상태 — 실제로 확인한 값 (2026-11-30 v6.26 기준)
 
-- **최신 커밋**: `v6.25 — 🐯 엄백호전을 시나리오 화면 2막 카드로 이동(공사중 해제 · 1~10화 공개) (?v=178)` — 2026-11-30 `main` HEAD. 그 아래 `v6.24e — 🏗️ 총도독·태수·적 AI 공터 건설·시설 증축 + 세이브 슬롯 두 줄 배치 (?v=177)` — 2026-11-30 `main` HEAD. 그 아래 `v6.24d — 🗺️ 한국 캠페인 길목·보스 땅 수정(진양 보스 땅 · 요동 길목 · 회랑 6곳 · 관문 업·평원) (?v=176)` · `v6.24c — 🚚 총도독 성 수송 허용 · 자살 출진 방지 · 후방 자동 전방수송 (?v=175)` · `v6.24b — 열전 기록 ver 624 — 새 캠페인 안내 (?v=174)` · `v6.24a — 🚨 요동 봉인해제 · 밸런스 1~4 · 사소버그 4건 (?v=173)` — 2026-11-30. 그 아래 `v6.24 — 열전 1부(6~10화)를 강동 패권전으로 재편 · 총 50관문 표기 (?v=172)` — 2026-11-30 · `v6.23c — 열전 6·8·9·10화 브리핑에 두목 집중 타격 안내 한 줄 (데이터만)` · `v6.23b — 포로 등용 실패 시 순찰소 억류 (?v=171)` — 2026-11-29. 그 아래 `v6.23 — 열전 《🐯 엄백호전》 6~10화 완결(손권·유비·조조)·본편 연계 특전·상점 밸런스·오성 본진 대청 (?v=170)` — 2026-11-29. 그 아래 `v6.22 — 🌶️ 매운맛 남만 9성 반란 · 장수 50명 투항 · 보물 자동 회수 + 한국 캠페인 1성 출발 (?v=169)` — 그 아래 `v6.21 — 봉인 대륙 랜덤 통일 보스 · 평균 Lv.+3 침공 · 긴급 파발 컷씬 (?v=168)` · `v6.20 — 열전 1~5화 매복·전략지형·작전분기 리워크 + 표지 공개 (?v=167)` · `v6.19c — 튜토리얼 천하통일 오발동 긴급 수정 (?v=166)` · `v6.19b — 열전 조조전식 지도·산적소굴·상인·등용 동료 (?v=165)` · `v6.19 — 한국 2거점 익산·춘천, 85→87거점 (?v=164)` · `v6.18 — 열전 《엄백호전》 2~5화·주태 합류·성장/보물 계승 (?v=163)` · `v6.17 — 열전 1화 (?v=162)`
-- **`index.html`**: `css/game.css?v=178`, `js/*.js?v=178`(**20개** — v6.17에 `js/story_yan.js` 추가), `manifest start_url "./index.html?v=178"`, 서비스워커 등록도 `sw.js?v=178`. 표지 버전 표기(`#title-ver`)는 `v6.25`.
+- **최신 커밋**: `v6.26 — 🛠️ 전투 AI 대개편(성문 사수·시설 선점·무리한 싸움 회피·딸피 회복) + 월드맵 자살 침공·한국 국경 차단 + 대기 장수 제외 (?v=179)` — 2026-11-30 `main` HEAD. 그 아래 `v6.25 — 🐯 엄백호전을 시나리오 화면 2막 카드로 이동(공사중 해제 · 1~10화 공개) (?v=178)` — 2026-11-30 `main` HEAD. 그 아래 `v6.24e — 🏗️ 총도독·태수·적 AI 공터 건설·시설 증축 + 세이브 슬롯 두 줄 배치 (?v=177)` — 2026-11-30 `main` HEAD.
+- **`index.html`**: `css/game.css?v=179`, `js/*.js?v=179`(**20개**), `manifest start_url "./index.html?v=179"`, 서비스워커 등록도 `sw.js?v=179`. 표지 버전 표기(`#title-ver`)는 `v6.26`.
 - **열전 《🐯 엄백호전》 입구 (v6.25부터)**: 표지 버튼 `#btn-story-yan` 은 **없앴다**. 입구는 **시나리오 화면(`#screen-scenario`)의 2막 카드 `#sc-story-yan`** 하나이고, 공사중 잠금을 풀어 **1부 1~10화(10스테이지)** 만 공개한다(11~50화는 대기실에서 잠금). 3막·4막은 `🚧 공사중` 그대로. 입구에 들어가려면 표지 **[새로 시작]** → 시나리오 화면이며, 시나리오 화면에서 열면 대기실 **[‹]** 가 시나리오 화면으로 돌아온다(`js/story_yan.js` `openedFrom`). `?story=1`·`?admin=1`·표지 제목 5연타는 예전처럼 관리자·검수용으로 살아 있다.
 - **초상 캐시는 따로 관리**: `js/data.js`의 `SK.ASSET_V = '141'`(v6.16에서 초상을 새로 그려 +1). v6.18·v6.19·v6.19b는 **초상 파일을 새로 그리거나 덮어쓰지 않아 그대로 141**이다(주태는 이미 있던 v2 초상·top100 SD, 열전 등용 동료 장흠 `v589a/275`·여범 `v579/100`·능조 `v579/88` 초상과 `units/unified/275·100·88` SD도 기존 파일). v6.19b가 새로 그린 4장은 초상이 아니라 **열전 전용 배경**(`assets/story/yan/`: 산적 소굴 `den_hall`·강동 지도 `gangdong_map`·연대기 `era_scroll`·상인 `merchant`)이라 경로가 새 파일이므로 `ASSET_V`와 무관하다. **초상 파일을 실제로 덮어썼을 때만** `ASSET_V`를 올린다.
 - **`sw.js`**: 캐시를 쌓지 않는 **통과형(network)** 서비스워커. `CACHE` 상수 없음, 파일 주석에 배포별 이력만 남는다.
@@ -174,6 +174,7 @@
 
 | 커밋 | 날짜 | 내용 |
 | --- | --- | --- |
+| **v6.26** | 11-30 | **🛠️ 전투 AI 대개편 + 월드맵 자살 침공·한국 국경 차단 + 대기 장수 제외 (?v=179)** — 사용자 지시 6건(*"다 같이 해줘… 무리한 싸움"* · *"전쟁… 적이 나보다 많은데 공격해"* · *"딸피면… 기지나 마을에서 피채우기"* · *"중원은 요동에서 더이상 못들어오게"* · *"수련생이되어도 대기장수 제외"* · *"포로 문구·총도독 팝업"*). ① `pendingCount`에서 **기술 연구 전담·수련관 수련생(`sl.trainees`)** 제외 + `dutyOf`/`dutyLabelOf` 표시 ② 수성전 **성문 사수**(`home` 가림 버그·`defenseSortieNeeded` 교착 조건·`uOut` 문칸 오판·`moveTiles` 적 수비 필살기/책략 이동 차단) ③ `captureValueAt` — 기지·군량고·무기고·봉화대 선점(킬각·성문 돌파 예외) ④ `threatAt`·`rashPenalty` — 무리한 돌격·다굴 회피(딸피/고립에 큰 감점) ⑤ `outrunPenalty`·`focusBonusAt` — 팀 라인 유지·일점사 ⑥ `woundedPlan`·`enemyWoundedRetreat`·`aiItem` — 딸피 후퇴·회복 타일·군량 ⑦ 월드맵 `AI_MIN_ATTACK_MUL=1.15` — 실제 동원 병력이 성 전력의 1.15배 미만이면 출진 금지(예고 침공도 거둠) ⑧ `koreaBorderBlocked` — 중국 보스 해금 전 중원 세력의 요동·한반도 침공/빈 성 점령 차단 ⑨ 포로 문구 `원래 소속 세력`·`rec.by` 보정 ⑩ 총도독 방어 팝업 `[건너뛰기]·[관전하기]` 2개 + `corpsDefenseStyle` 자동 판단 · 검수(로컬 390×844) 연구/수련생 대기 0 · 수성전 4턴 문 밖 0 · 공성전 4턴 적 수비대 문 밖 0 · 보급대 습격전 `capture-granary/armory/hq` 실제 점령 · 딸피 `retreat-heal/gap`·군량 · 한국 8개월 요동/한반도 추가 점령 0 · 월드맵 24개월 자살 침공 0 · 콘솔 0 |
 | **v6.25** | 11-30 | **🐯 엄백호전 → 시나리오 화면 2막 카드로 이동 · 공사중 해제 · 1~10화 공개 (?v=178)** — 사용자 지시 *"엄백호전을 공사중인곳으로 옮겨줘. 2막 새컨텐츠 로"* + *"공사중 풀고 10스테이지 까지만 오픈"*. ① 표지 `.title-actions` 의 `#btn-story-yan` 삭제 ② 시나리오 화면 `SOON_ACTS` 에서 2막 제거 → `storyCard()`(신규, `#sc-story-yan`)가 그 자리에 — `2막 / 🐯 엄백호전 / 스토리 모드 · 제1부 1~10화 / 클리어 N/10 · 11화부터 준비 중`, `🚧 공사중`·`🔒` 없음, `.scbn-new` NEW 꼬리표 ③ 누르면 `SK.StoryYan.open()` — 열전 대기실. 닫으면 시나리오 화면으로 복귀(`openedFrom`) ④ 3막·4막은 공사중 유지 ⑤ `SK.StoryYan.progress()`(신규) — 저장 키만 보고 카드에 N/10 ⑥ 검수 `tools/v625_card.py` 12항목 0 FAIL(로컬·라이브) · 스샷 `preview/v625/`·`report/evidence/samgukji-eombaekho-move/` |
 | **v6.24e** | 11-30 | **🏗️ 총도독·태수·적 AI 공터 건설 · 시설 증축 + 세이브 슬롯 두 줄 배치 (?v=177)** — ① **공터 건설 공통 규칙** `autoBuildPick`·`autoBuildAt`(신규): 금 ≥ 220+120, 없는 시설부터 정책 순서(상업→시장·농업→농원·전시→병영), 같은 시설 2채까지, 그 성 금고에서 220 ② **총도독 군단** `runCorpsTurn` ⓪: 달마다 건설 1칸+증축 1칸(내정·징병보다 먼저), 새 건물 담당 배속(`fillEmptyDuty`), 보고 `시설 건설 1칸 · 증축 1칸 — 공터 순찰소 Lv.1, 시장 Lv.2` ③ **태수 자동 내정**: 증축 뒤 공터 1칸 + 보고 칩 `건설 주점 Lv.1 완공 · 금 −220` ④ **적 AI** `aiBuildFacilities`(신규): boost 곡선(12개월 Lv.1 → 60개월 Lv.5)으로 실제 `st.slots` 건설·증축, `aiFacLv = max(1+boost×4, maxSlotLv)` 로 약해지지 않음 → 적 성 점령 때 시설이 살아 있음 ⑤ **세이브 슬롯 두 줄 배치**: 정보 칸 218px·한 줄(17px)·6줄 한 화면, 버튼 줄 분리 · 검수 `tools/v624e_browser.py` **60항목 0 FAIL** · 스샷 `preview/v624e/` |
 | **v6.24d** | 11-30 | **🗺️ 한국 캠페인 길목·보스 땅 수정 — 진양은 보스 땅, 요동은 길목 (?v=176)** — 사용자 지시 *"진양은 보스땅으로 하고 요동이 길목인데 보스땅으로 되어있어"*. ① **회랑 7 → 6곳** `KOREA_CORRIDOR`(산해관·북평·계·남피·업·평원)에서 `jinyang` 제거 → 진양은 중원 봉인·보스 땅 ② **보스전 관문 3 → 2곳** `KOREA_GATEWAYS`(`ye`·`pingyuan`) — 한반도 + 업·평원이면 `bossGate()==='china'` ③ **요동은 어느 경우에도 보스 땅 아님** — `sealedRegionIds`·`seedSealedBoss` 에서 `liaodong` 명시 제외(region `요동` 은 요동·산해관) ④ **진행 중 세이브 이관** `migrateKoreaSealLayout()`(신규, `SK.load` 가 호출) — 요동이 `sealedBossFid` 소유면 **재야(공백지)** 로(수비병은 `neutralGarrisonOf` · 시설 Lv.1 · 성벽 62 · 내 성이면 그대로), 진양은 **보스 땅으로 편입**(시설 Lv.5·내정 100·풀병력·보스 장수 2명·`sealClear()`), `chinaBoss` 깨어진 판은 손대지 않음 ⑤ 문구 일괄 `업·진양·평원` → **`업·평원`**(`sealedNote`·`mapHintText`·보스 창·상점·시나리오 안내·`korea_campaign.json` `historyNote`) · 검수 `tools/v624d_browser.py` **62항목 0 FAIL**(랜덤 보스 4회 연속) · 스샷 `preview/v624d/` |
@@ -1280,6 +1281,63 @@
 ### ⑤ 검수 훅
 
 `SK.autoRearSupply(s, {max})` · `SK.corpsLockOf(cityId)` · `SK.corpsOfCity(cityId)` · `SK.cityPower(cs)` · `SK.transitStep(s)` · `SK.cityCap(cs)` · `SK.ECON.upkeepPer1000`.
+
+## 6-26. v6.26 — 🛠️ 전투 AI 대개편 · 월드맵 자살 침공·한국 국경 차단 · 대기 장수 제외 (2026-11-30 · `?v=179`)
+
+### ① 대기 장수 카운트 — `js/app.js` `pendingCount`
+
+`[다음 달]` 확인창의 "아직 대기 중인 장수가 N명"에서 **기술 연구 전담 장수(`SK.researchOf`)·수련관 수련생(`sl.trainees`, `SK.academySlotOf`)** 을 제외한다. `dutyOf`·`dutyLabelOf`도 각각 `연구중 N개월`·`수련관 수련`으로 표시한다. 검수: 14명 전원 대기 → 연구 1명·나머지 행동 완료 시 `pendingCount()=0`, 수련생 배치 후에도 0, 확인창 `모든 장수가 이번 달 일을 마쳤습니다`.
+
+### ② 수성전·공성전 성문 사수 — `js/battle.js`
+
+| 원인 | 수정 |
+| --- | --- |
+| `planAuto`의 `tiles.forEach` 안 `const home = t.x===u.x…`가 바깥 `home`(수성전 본진)을 가려 성벽·후방 역할 점수가 **이동 칸에 적용되지 않음** | 변수명 `here`로 바꾸고 역할 점수가 모든 후보 칸에 적용 |
+| `defenseSortieNeeded`가 **아군 병력 2배**만으로 1턴째 전원 출격 | 성문이 뚫렸거나, 적이 `gateRow+2` 안까지 붙은 뒤 **2턴 넘게 한 대도 못 때릴 때**만 출격. `defenseQuietTurns(home)`가 교착 턴을 센다 |
+| `uOut = u.y > line`이 **성문 칸(문 위에 선 부대)을 밖으로 오판** → 문칸에 서면 적 곁으로 새어 나감 | `uOut = u.y > home.gateRow`로 바꿔 문칸은 안쪽으로 본다 |
+| 적 수비대의 **필살기·책략 이동(`planUlt`·`planSupportSkill` → `moveTiles`)이 문 밖 금지를 무시** | `moveTiles`에 `enemySiegeDefense()` 수비선 검사 추가 — 문이 살아 있으면 문 밖 칸을 후보에서 뺀다 |
+| 보조·원거리가 교착 때 `openField`로 문 밖까지 나감 | `keep` 역할은 교착이어도 `inside`만 — 성 안에서 사격·지원 |
+| `planAuto`가 **다른 부대의 낡은 `B.reachCache`** 를 쓰면 이동 후보가 어긋남 | `B.reachCache.uid === u.id`일 때만 쓰고 아니면 `reachSet(u)` 재계산. `debug.place`는 캐시를 비운다 |
+
+검수: 수성전(진류, 8부대) 4턴 — 성문 파괴 전 아군 `y > gateRow` 0 · 망루 `tower-hold`·성문 `gate-hold` 유지. 공성전(평양, 10수비) 4턴 — 문 파괴 전 적 수비대 `y > gateRow` 0(수정 전에는 기병 세조가 y27까지 나감).
+
+### ③ 기지·시설 선점 — `captureValueAt`
+
+`적 본진(기지) 70 · 군량고 48 · 무기고 42 · 봉화대 30`(마을은 기존 `villageValueAt`). 이번 턴 밟을 수 있는 칸 중 가장 값진 시설을 `capPick`으로 잡고, **확실한 킬각·성문 돌파(105점)가 아니면 일반 공격보다 먼저** 선점한다. 위험도(`rashPenalty`)가 크면 포기(딸피 10, 건강 34). 수성전 성벽·후방 역할은 `capMul` 0.45·0.6으로 욕심을 줄인다. 검수: 보급대 습격전 T5 군량고·T6 무기고·기지 `capture-hq` 실제 점령, `obj owner` ally 전환.
+
+### ④ 무리한 싸움·다굴 회피 — `threatAt`·`rashPenalty`
+
+이동 칸마다 다음 턴 때릴 수 있는 적 수(`effRng + mov`), 예상 집중 피해(지형 방어 보정), 3칸 안 아군 지원 수를 센다. **병력 45% 이하**는 적 2부대 이상·고립·집중 피해에 큰 감점, 그 위는 3부대 이상·고립에만 가볍게. 킬각은 ×0.25, 성문 돌파 중은 ×0.45. (초기 튜닝이 너무 세서 건강한 부대까지 전진을 멈추던 것을 두 단계로 완화.)
+
+### ⑤ 팀 라인·일점사 — `outrunPenalty`·`focusBonusAt`
+
+아군 최전선(다른 부대의 최근접 적 거리)보다 3칸 이상 앞서면 감점(열세면 9/칸, 우세 5/칸). `focusBonusAt`은 아군 여럿이 같은 적을 때릴 수 있으면 +8/부대(최대 3), 적 HP 50% 이하 +10·30% 이하 +8.
+
+### ⑥ 딸피 생존 — `woundedPlan`·`enemyWoundedRetreat`·`aiItem`
+
+HP 40% 이하: ① 아군 마을(+15%)·아군 본진(+20%)·망루·본성(+15%) 중 위협이 적은 칸으로 후퇴 ② 없으면 적과 거리 벌리기 ③ 안전하면 군량 32% 회복(`u.items`, 아군 2·적 1). 이미 회복 타일 위면 35% 이하에서 군량을 먼저 쓴다. 아군 자동(`autoStep`)과 적 AI(`enemyAct`) 모두 같은 기준. 검수: 조조·하후연 28% → `item`(616→1320), 전위 28% → `retreat-gap`→`retreat-heal`, 적 25% → 후퇴.
+
+### ⑦ 월드맵 자살 침공 차단 — `js/app.js`
+
+- `AI_MIN_ATTACK_MUL = 1.15` — `aiAttackPlan`은 `strength × 0.8 < cityPower(target) × 1.15`면 후보에서 뺀다. `planPlayerInvasion`은 실제 `commitTroops`가 같은 문턱 미만이면 건너뛴다. 예고(`invasionWarns`) 뒤 병력이 모자라면 `침공을 거두었습니다` 소식만 남기고 출진하지 않는다. `resolveAiRaid`도 같은 검사를 한 번 더 한다.
+- `resolveAiRaid` 승률 바닥 0.32 → **0.45**(문턱을 겨우 넘긴 침공이 거의 지기만 해 병력만 태우던 것 완화).
+- 검수: 24개월 시뮬레이션 `aiAttackPlan` 위반 0, 플레이어 침공 위반 0.
+
+### ⑧ 한국 캠페인 국경 차단 — `koreaBorderBlocked(s, fid, cityId)`
+
+`campaignMode==='korea' && !s.chinaBoss`일 때, `SK.factionGroup(fid) !== '한국'`인 세력은 `region`이 `한국`·`요동`인 성을 칠 수 없다. `aiAttackPlan`(AI vs AI)·`planPlayerInvasion`(플레이어 침공 경고)·`runAiCampaigns`(예고 출진)·`resolveAiRaid`(실제 결산) 네 곳에 모두 건다. 한국 5왕조와 플레이어는 막지 않으므로 회랑(산해관→북평→계→남피→평원) 진격은 그대로. 검수: 고구려 한국 캠페인 8개월 — 중원 세력의 요동/한반도 추가 점령 0, `koreaBorderBlocked('gongsunzan','ansiseong'/'liaodong')=true`, 플레이어 평원 false, 회랑 인접 체인 5/5, `chinaBoss` 뒤에는 false.
+
+### ⑨ 포로 문구·소속 — `js/app.js`·`js/battle.js`
+
+월정산 `"…잡았던 세력이 사라져…"` → `"…원래 소속 세력이 사라져…"`. `addPrisoner`는 `B.faction`이 비었거나 `neutral`/`재야`면 장수 자신의 소속(`g.faction`)으로 `rec.by`를 채운다.
+
+### ⑩ 총도독 방어 팝업 — `corpsDefenseStyle`
+
+군단 위임 성 침공 팝업은 **[건너뛰기 (자동 결산)] · [관전하기]** 두 개만. `corpsDefenseStyle`이 수비병 ≥ 적의 1.7배(요격 나갈 65%가 적의 1.1배)면 길목 요격, 아니면 성문을 닫고 수성전. 팝업에 `총도독 판단 — 길목 요격/수성전`을 적는다.
+
+### 검수 훅
+
+`SK.threatAt` · `SK.captureValueAt` · `SK.rashPenalty` · `SK.outrunPenalty` · `SK.woundedPlan` · `SK.healRateAt` · `SK.aiItem` · `SK.defenseQuietTurns` · `SK.koreaBorderBlocked` · `SK.corpsDefenseStyle` · `SK.aiAttackPlan` · `SK.cityPower` · `SK.pendingCount` · `SK.academySlotOf` · `SK.researchOf`. 전투 중 `SKBattle.debug.plan(name)`·`tileScore`·`reach(name)`·`aiLog`.
 
 ## 6. 작업 마칠 때 체크리스트
 
