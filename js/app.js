@@ -12412,12 +12412,12 @@
       + (g.gold ? '<i>' + (g.city ? g.city + ' 금고에 ' : '') + '금 +' + g.gold.toLocaleString('ko-KR') + ' · 군량 +' + g.food.toLocaleString('ko-KR') + '</i>' : '') + '</li>').join('');
     SK.modal({
       kicker: '열전 연계 · 본편 특전',
-      title: '🎁 엄백호전 완주 특전이 해금되었습니다',
-      body: '<div class="story-gift"><p class="story-gift-lead">열전 《엄백호전》을 완주한 기록으로 본편에 특전이 도착했습니다.</p>'
+      title: '🎁 엄백호전 1부 완료 특전이 해금되었습니다',
+      body: '<div class="story-gift"><p class="story-gift-lead">열전 《엄백호전》 1부(1~10화)를 완주한 기록으로 본편에 특전이 도착했습니다.</p>'
         + '<ul>' + rows + '</ul><p class="story-gift-note">보물함(보물 도감)에 이미 들어가 있습니다 — 장수에게 장착해 쓰세요.</p></div>',
       actions: [{ label: '받았습니다', primary: true }],
     });
-    if (SK.toast) SK.toast('🎁 열전 완주 특전 — ' + got.map((g) => '「' + g.treasure + '」').join(' · '));
+    if (SK.toast) SK.toast('🎁 열전 1부 완료 특전 — ' + got.map((g) => '「' + g.treasure + '」').join(' · '));
   }
   SK.announceStoryGift = announceStoryGift;
   /* 특전 지급 — 이미 받았으면 null. 받은 것이 있으면 요약을 돌려준다 */
@@ -12454,7 +12454,7 @@
         cityName = (SK.CITY && SK.CITY[capId] && SK.CITY[capId].name) || '본성';
       }
       s.storyGift.ten = Date.now();
-      got.push({ level: 10, label: '10화 완주 특전', treasure: t ? t.name : '옥새', effect: t ? t.effect : '',
+      got.push({ level: 10, label: '1부(1~10화) 완료 특전', treasure: t ? t.name : '옥새', effect: t ? t.effect : '',
         gold: STORY_GIFT_GOLD, food: STORY_GIFT_FOOD, city: cityName });
     }
     if (!got.length) return null;

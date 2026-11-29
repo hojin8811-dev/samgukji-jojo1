@@ -1905,7 +1905,7 @@
     if (!g.five && !g.ten) return '';
     var rows = [];
     if (g.five) rows.push('<li class="on">🎁 <b>5화 완주 특전</b> — 「호피망토」 본편 보물 지급</li>');
-    if (g.ten) rows.push('<li class="on">🏆 <b>10화 완주 특전</b> — 「옥새」 + 엄백호 특전(금·군량)</li>');
+    if (g.ten) rows.push('<li class="on">🏆 <b>1부(1~10화) 완료 특전</b> — 「옥새」 + 엄백호 특전(금·군량)</li>');
     if (!g.ten) rows.push('<li>🔒 10화를 완주하면 최종 특전이 열립니다</li>');
     return '<div class="sy-gift-box"><b>본편 연계 특전</b><ul>' + rows.join('') + '</ul>'
       + '<small>본편 지도로 들어가면 자동으로 지급됩니다.</small></div>';
@@ -2037,7 +2037,7 @@
     var pickTxt = pick === 'red' ? '야심의 길(패왕)' : '덕의 길(덕왕)';
     var giftRows = [
       '<li class="' + (g.five ? 'on' : '') + '">🎁 5화 완주 — 본편 보물 「호피망토」' + (g.five ? ' ✔' : '') + '</li>',
-      '<li class="' + (g.ten ? 'on' : '') + '">🏆 10화 완주 — 「옥새」 + 엄백호 특전(금 +3,000 · 군량 +3,000)' + (g.ten ? ' ✔' : '') + '</li>'
+      '<li class="' + (g.ten ? 'on' : '') + '">🏆 1부(1~10화) 완료 특전 — 「옥새」 + 엄백호 특전(금 +3,000 · 군량 +3,000)' + (g.ten ? ' ✔' : '') + '</li>'
     ].join('');
     SK.modal({
       kicker: esc(ser.finaleKicker) + ' · ' + pickTxt,
