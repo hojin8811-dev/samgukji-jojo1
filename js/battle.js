@@ -9224,6 +9224,8 @@
       + fxPct(u, 'crit') + trainCritBonus(u) + classCrit(u) + pasFx(u, 'crit') + amb
       /* v6.15 — 열전 특기 (엄여 「백호의 송곳니」: 숲·산지·갈대밭 치명 +20%p) */
       + ((u.storyFx && u.storyFx.critTerrain && 'FMJ'.indexOf(vpCh(u)) >= 0) ? Number(u.storyFx.critTerrain) : 0)
+      /* v6.19 — 열전 동료 특기·상점 장비의 상시 치명 (장흠 「백보의 명사수」·산채의 뿔피리) */
+      + ((u.storyFx && u.storyFx.crit) ? Number(u.storyFx.crit) : 0)
       /* v5.86 — 운(매력) + 병과·장수 숨은 치명 */
       + charmCritOf(u) + extraCritOf(u);
   }

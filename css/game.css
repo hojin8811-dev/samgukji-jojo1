@@ -10481,3 +10481,403 @@ body:has(#screen-story.active) .adm-fab {
 /* v6.18 — 관리자 FAB이 열전 화 목록 카드를 가리지 않게 오른쪽 여백을 비운다 (관리자 모드에서만) */
 body:has(#screen-story.active) .adm-fab { right: 4px; }
 body:has(#screen-story.active):has(#adm-fab:not([hidden])) .sy-scroll { padding-right: 74px; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   v6.19 — 열전 《🐯 엄백호전》 조조전식 개편
+   ① 시대 연표 배너(.sy-era) ② 강동 지도·거점 핀(.sy-map/.sy-pin)
+   ③ 산적 소굴 무대(.sy-den/.sy-sd/.sy-mch) ④ 탭(.sy-tabs/.sy-pane)
+   ⑤ 시대 연대기 컷인(.sy-eracut) ⑥ 산채 상점(.sy-shop) ⑦ 장수 상세(.sy-hi)
+   파일 끝 추가형 — v6.15~6.18 규칙은 건드리지 않는다. 390×844 세로 기준.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── 머리 군자금 칩 ── */
+.sy-coin {
+  flex: none; display: inline-flex; align-items: center; gap: 2px;
+  padding: 4px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; color: #ffe6ac;
+  background: rgba(46, 32, 14, 0.94); border: 1px solid rgba(227, 189, 99, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.16);
+}
+.sy-coin b { font-size: 11px; color: #ffd97a; }
+
+/* ── ① 시대 연표 ── */
+.sy-era { display: flex; flex-direction: column; gap: 6px; }
+.sy-era-card {
+  position: relative; display: flex; align-items: center; gap: 9px; overflow: hidden;
+  padding: 9px 10px 9px 9px; border-radius: 13px;
+  background:
+    radial-gradient(circle at 8% 0%, rgba(214, 158, 64, 0.28), transparent 60%),
+    linear-gradient(120deg, rgba(70, 46, 20, 0.96), rgba(34, 24, 13, 0.96));
+  border: 1px solid rgba(227, 189, 99, 0.46);
+  box-shadow: inset 0 1px 0 rgba(255, 233, 180, 0.16), 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+.sy-era-card::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.1;
+  background-image: repeating-linear-gradient(90deg, rgba(255, 236, 190, 0.5) 0 1px, transparent 1px 7px);
+}
+.sy-era-seal {
+  flex: none; width: 42px; height: 42px; display: grid; place-items: center;
+  font-family: var(--serif); font-size: 24px; font-weight: 900; color: #fbe6b4;
+  background: linear-gradient(180deg, #8e2f22, #5d1c14);
+  border: 1.5px solid #d8a75a; border-radius: 8px;
+  box-shadow: inset 0 0 0 2px rgba(255, 226, 160, 0.22), 0 3px 9px rgba(0, 0, 0, 0.45);
+  transform: rotate(-4deg);
+}
+.sy-era-main { flex: 1 1 auto; min-width: 0; }
+.sy-era-act { display: block; font-style: normal; font-size: 8.5px; font-weight: 800; letter-spacing: 0.1em; color: #d9b877; }
+.sy-era-line { margin: 1px 0 1px; display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap; }
+.sy-era-year { font-family: var(--serif); font-size: 12px; color: #ffd98f; }
+.sy-era-title { font-family: var(--serif); font-size: 17px; font-weight: 900; color: #fff0cd; letter-spacing: -0.01em; }
+.sy-era-sub { margin: 0; font-size: 9.5px; line-height: 1.4; color: #c9b48c; }
+.sy-era-more {
+  flex: none; align-self: stretch; padding: 3px 7px; border-radius: 9px;
+  font-size: 8.5px; font-weight: 800; line-height: 1.25; color: #2b200c;
+  background: linear-gradient(180deg, #f0d392, #c9a259); border: 1px solid #8a5f16;
+}
+.sy-era-more:active { transform: translateY(1px); filter: brightness(0.95); }
+.sy-era-chips { display: flex; gap: 5px; }
+.sy-era-chip {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  padding: 5px 8px; border-radius: 9px; text-align: left;
+  background: rgba(28, 21, 11, 0.7); border: 1px solid rgba(200, 160, 83, 0.3);
+}
+.sy-era-chip em { font-style: normal; font-size: 8px; font-weight: 800; letter-spacing: 0.08em; color: #a8916a; }
+.sy-era-chip span { font-size: 9.5px; font-weight: 800; color: #cbb589; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.sy-era-chip.on {
+  background: linear-gradient(180deg, rgba(122, 82, 30, 0.9), rgba(64, 42, 18, 0.9));
+  border-color: #d8a75a;
+}
+.sy-era-chip.on em { color: #e7c884; }
+.sy-era-chip.on span { color: #ffeec6; }
+
+/* ── ② 강동 지도 ── */
+.sy-mapwrap { margin: 0 -2px; }
+.sy-map {
+  position: relative; width: 100%; aspect-ratio: 3 / 2; overflow: hidden;
+  border-radius: 14px; border: 1px solid rgba(227, 189, 99, 0.5);
+  background: #2a1d10; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+.sy-map-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: sepia(0.12) contrast(1.04) brightness(0.96); }
+.sy-map-frame {
+  position: absolute; inset: 0; pointer-events: none; border-radius: 14px;
+  box-shadow: inset 0 0 26px rgba(20, 12, 4, 0.7), inset 0 0 0 6px rgba(60, 40, 18, 0.28);
+}
+.sy-map-route { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.sy-rt-base { fill: none; stroke: rgba(88, 56, 20, 0.78); stroke-width: 2.4; stroke-dasharray: 4 5; stroke-linecap: round; }
+.sy-rt-done {
+  fill: none; stroke: #f0cf88; stroke-width: 2.6; stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(255, 214, 120, 0.85));
+}
+.sy-pins { position: absolute; inset: 0; }
+.sy-pin {
+  position: absolute; transform: translate(-50%, -50%); width: 24px; height: 24px; padding: 0;
+  border: none; background: none; -webkit-tap-highlight-color: transparent;
+}
+.sy-pin-dot {
+  display: grid; place-items: center; width: 22px; height: 22px; margin: 1px;
+  font-size: 10px; font-weight: 900; color: #33240b; border-radius: 50%;
+  background: linear-gradient(180deg, #f4d891, #cfa044); border: 1.5px solid #7a5312;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 250, 226, 0.7);
+}
+.sy-pin.cleared .sy-pin-dot { background: linear-gradient(180deg, #bfe6a8, #6fae59); border-color: #3d6b2c; color: #12260c; }
+.sy-pin.lock .sy-pin-dot { background: linear-gradient(180deg, #6d6152, #4a4136); border-color: #2e2820; color: #cdbfa6; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+.sy-pin.now .sy-pin-dot::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  border-radius: 50%; border: 2px solid rgba(255, 220, 140, 0.9);
+  animation: syPulse 1.5s ease-out infinite;
+}
+@keyframes syPulse {
+  0% { transform: scale(1); opacity: 0.9; }
+  70% { transform: scale(2.1); opacity: 0; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+.sy-pin.flash .sy-pin-dot { animation: syPinFlash 0.42s ease-in-out 3; }
+@keyframes syPinFlash {
+  0%, 100% { transform: scale(1); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
+  50% { transform: scale(1.35); box-shadow: 0 0 14px rgba(255, 224, 150, 0.95); }
+}
+.sy-pin-lab {
+  position: absolute; left: 50%; top: 26px; transform: translateX(-50%);
+  display: none; flex-direction: column; align-items: center; gap: 0;
+  padding: 2px 6px; border-radius: 7px; white-space: nowrap;
+  background: rgba(24, 16, 8, 0.88); border: 1px solid rgba(227, 189, 99, 0.6);
+}
+.sy-pin.sel .sy-pin-lab, .sy-pin.now .sy-pin-lab, .sy-pin.flash .sy-pin-lab { display: flex; }
+.sy-pin-lab b { font-size: 9px; color: #ffeec6; }
+.sy-pin-lab i { font-style: normal; font-size: 7.5px; color: #c2ab80; }
+.sy-map-cap {
+  position: absolute; left: 8px; right: 8px; bottom: 7px; display: flex; align-items: baseline; gap: 6px;
+  padding: 4px 8px; border-radius: 9px; background: linear-gradient(90deg, rgba(20, 13, 6, 0.86), rgba(20, 13, 6, 0.5));
+  border: 1px solid rgba(200, 160, 83, 0.35);
+}
+.sy-map-cap b { flex: none; font-family: var(--serif); font-size: 10.5px; color: #ffe3a8; }
+.sy-map-cap small { flex: 1 1 auto; min-width: 0; font-size: 8.5px; line-height: 1.3; color: #c6b189;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── ③ 산적 소굴 무대 ── */
+.sy-den {
+  position: relative; height: 302px; margin: 0 -2px; overflow: hidden;
+  border-radius: 15px; border: 1px solid rgba(227, 189, 99, 0.5);
+  background: #14100a; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+.sy-den-bg { position: absolute; inset: 0; }
+.sy-den-bg img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; display: block; }
+.sy-den-veil {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(12, 8, 4, 0.55) 0%, rgba(12, 8, 4, 0) 32%, rgba(12, 8, 4, 0) 46%, rgba(10, 7, 3, 0.72) 100%),
+    radial-gradient(circle at 50% 42%, rgba(255, 176, 80, 0.14), transparent 62%);
+}
+.sy-den-tag {
+  position: absolute; left: 9px; top: 9px; display: flex; align-items: center; gap: 5px;
+  padding: 4px 8px 4px 5px; border-radius: 999px;
+  background: rgba(18, 12, 6, 0.8); border: 1px solid rgba(227, 189, 99, 0.5);
+}
+.sy-den-tag em {
+  font-style: normal; font-size: 8px; font-weight: 900; letter-spacing: 0.06em; color: #2b200c;
+  background: linear-gradient(180deg, #efd191, #c9a259); border-radius: 999px; padding: 2px 6px;
+}
+.sy-den-tag b { font-family: var(--serif); font-size: 10.5px; color: #ffeec6; }
+.sy-den-tag span { font-size: 8.5px; font-weight: 800; color: #c9b48c; }
+.sy-den-stage { position: absolute; inset: 0; }
+.sy-den-foot {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 9px 4px;
+  background: linear-gradient(180deg, rgba(10, 7, 3, 0), rgba(10, 7, 3, 0.9));
+  pointer-events: none;
+}
+.sy-den-foot span { font-size: 8px; line-height: 1.25; color: #bda88a; }
+
+/* 소굴에 선 동료 SD */
+.sy-sd {
+  position: absolute; width: 96px; padding: 0; border: none; background: none;
+  transform: translateX(-50%); -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  display: flex; flex-direction: column; align-items: center;
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.55));
+  transition: transform 0.12s ease-out;
+}
+.sy-sd img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: contain; display: block; pointer-events: none; }
+.sy-sd::after {
+  content: ''; position: absolute; left: 50%; bottom: 16px; width: 44px; height: 9px;
+  transform: translateX(-50%); border-radius: 50%; background: rgba(0, 0, 0, 0.42); filter: blur(2px); z-index: -1;
+}
+.sy-sd:active { transform: translateX(-50%) translateY(2px) scale(0.96); }
+.sy-sd-tag {
+  display: inline-flex; align-items: baseline; gap: 2px; margin-top: -16px; padding: 0 4px;
+  border-radius: 999px; background: rgba(16, 11, 5, 0.82); border: 1px solid rgba(220, 178, 100, 0.6);
+  white-space: nowrap;
+}
+.sy-sd-tag b { font-size: 8px; font-weight: 800; color: #ffeec6; }
+.sy-sd-tag i { font-style: normal; font-size: 7px; font-weight: 700; color: #f0cf88; }
+.sy-sd.lord .sy-sd-tag { border-color: #f2d287; background: rgba(70, 44, 10, 0.9); }
+.sy-sd.back img { filter: brightness(0.86) saturate(0.95); }
+.sy-sd.back .sy-sd-tag { opacity: 0.94; }
+.sy-sd-empty {
+  position: absolute; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center;
+  padding: 4px 6px; border-radius: 9px; border: 1px dashed rgba(220, 190, 140, 0.5);
+  background: rgba(14, 10, 4, 0.4);
+}
+.sy-sd-empty b { font-size: 13px; color: rgba(240, 214, 160, 0.75); line-height: 1; }
+.sy-sd-empty i { font-style: normal; font-size: 7.5px; color: rgba(220, 198, 150, 0.8); }
+
+/* 산채 상인 */
+.sy-mch {
+  position: absolute; right: 4px; bottom: 16px; width: 62px; padding: 0; border: none; background: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  display: flex; flex-direction: column; align-items: center;
+  filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.6));
+  transition: transform 0.12s ease-out;
+}
+.sy-mch img {
+  width: 62px; height: 68px; object-fit: cover; object-position: 50% 20%; display: block;
+  border-radius: 9px; border: 1.5px solid #d8a75a; background: #2a1c10;
+}
+.sy-mch-sign {
+  position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+  padding: 1px 6px; border-radius: 4px; font-size: 7.5px; font-weight: 900; letter-spacing: 0.1em;
+  color: #2b200c; background: linear-gradient(180deg, #f2d89b, #caa45c); border: 1px solid #7a5312;
+  white-space: nowrap;
+}
+.sy-mch-tag {
+  margin-top: -6px; padding: 1px 5px; border-radius: 999px;
+  background: rgba(16, 11, 5, 0.86); border: 1px solid rgba(220, 178, 100, 0.6); white-space: nowrap;
+}
+.sy-mch-tag b { font-size: 8px; color: #ffeec6; }
+.sy-mch-tag i { font-style: normal; font-size: 7.5px; color: #9ee0ac; margin-left: 2px; }
+.sy-mch:active { transform: translateY(2px) scale(0.96); }
+
+/* ── ④ 탭 ── */
+.sy-tabs {
+  display: flex; gap: 5px; padding: 3px; border-radius: 11px;
+  background: rgba(26, 19, 10, 0.82); border: 1px solid rgba(200, 160, 83, 0.3);
+}
+.sy-tabs button {
+  flex: 1 1 0; padding: 7px 4px; border-radius: 8px; font-size: 11px; font-weight: 800; color: #bfa87e;
+  background: none; border: 1px solid transparent;
+}
+.sy-tabs button b {
+  display: inline-block; margin-left: 2px; padding: 0 5px; border-radius: 999px;
+  font-size: 8.5px; font-weight: 900; color: #2b200c; background: #c9a259;
+}
+.sy-tabs button.on {
+  color: #ffeec6; background: linear-gradient(180deg, rgba(122, 82, 30, 0.92), rgba(64, 42, 18, 0.92));
+  border-color: #d8a75a; box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.2);
+}
+.sy-pane[hidden] { display: none; }
+/* v6.19 — 스크롤 칸 안의 큰 블록(지도·소굴 무대)이 flex 로 눌려 줄어들지 않게 */
+#sy-scroll > * { flex: 0 0 auto; }
+.sy-pane { display: flex; flex-direction: column; gap: 7px; }
+.sy-pane .sy-sec-h { margin: 2px 0 0; }
+
+/* 화 카드의 시대·군자금·등용 줄 */
+.sy-ch-era { margin: 3px 0 2px; display: flex; align-items: center; gap: 6px; font-size: 8.5px; font-weight: 800; color: #cfb681; letter-spacing: 0.02em; }
+.sy-ch-coin { margin-left: auto; font-size: 9px; font-weight: 900; color: #ffd97a; }
+.sy-ch-recruit { margin: -2px 0 6px; font-size: 9px; color: #bcd9ff; }
+.sy-ch-recruit em { font-style: normal; font-size: 8px; font-weight: 900; color: #0e2a0f; background: #9ee0ac; border-radius: 999px; padding: 1px 5px; margin-left: 3px; }
+
+/* ── ⑤ 시대 연대기 컷인 ── */
+.sy-eracut[hidden] { display: none; }
+body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
+.sy-eracut {
+  position: fixed; inset: 0; z-index: 78; display: grid; place-items: center;
+  background: rgba(6, 4, 2, 0.9); opacity: 1; transition: opacity 0.26s;
+}
+.sy-eracut.out { opacity: 0; }
+.sy-eracut-inner {
+  position: relative; width: 100%; height: 100%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; overflow: hidden;
+}
+.sy-eracut-art {
+  position: absolute; inset: 0; background-size: cover; background-position: 50% 45%;
+  opacity: 0.72; filter: sepia(0.3) contrast(1.05) brightness(0.8);
+  animation: syEraZoom 5s ease-out forwards;
+}
+@keyframes syEraZoom { from { transform: scale(1.12); } to { transform: scale(1); } }
+.sy-eracut-inner::before {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 50% 46%, rgba(10, 7, 3, 0.35), rgba(6, 4, 2, 0.88) 72%),
+    linear-gradient(180deg, rgba(6, 4, 2, 0.85), rgba(6, 4, 2, 0.25) 30%, rgba(6, 4, 2, 0.2) 60%, rgba(6, 4, 2, 0.9));
+}
+.sy-eracut-box {
+  position: relative; z-index: 2; width: min(320px, 82%); padding: 16px 16px 14px; text-align: center;
+  border-top: 1px solid rgba(227, 189, 99, 0.5); border-bottom: 1px solid rgba(227, 189, 99, 0.5);
+  animation: syEraBox 0.9s cubic-bezier(.2, .9, .3, 1) both;
+}
+@keyframes syEraBox { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.sy-eracut-seal {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; margin-bottom: 6px;
+  font-family: var(--serif); font-size: 20px; font-weight: 900; color: #fbe6b4;
+  background: linear-gradient(180deg, #93321f, #5d1c14); border: 1.5px solid #d8a75a; border-radius: 6px;
+  box-shadow: inset 0 0 0 2px rgba(255, 226, 160, 0.2);
+  transform: rotate(-5deg);
+}
+.sy-eracut-kicker { display: block; font-style: normal; font-size: 9px; font-weight: 800; letter-spacing: 0.28em; color: #d9b877; }
+.sy-eracut-year {
+  display: block; margin: 6px 0 0; font-family: var(--serif); font-size: 15px; font-weight: 800;
+  letter-spacing: 0.24em; color: #f6dda0;
+}
+.sy-eracut-title {
+  display: block; margin: 2px 0 8px; font-family: var(--serif); font-size: 30px; font-weight: 900;
+  letter-spacing: 0.04em; color: #fff3d4; text-shadow: 0 2px 10px rgba(255, 190, 90, 0.35), 0 0 2px rgba(0, 0, 0, 0.8);
+}
+.sy-eracut-line {
+  margin: 0; min-height: 2.8em; font-size: 11px; line-height: 1.55; color: #e3d3ae;
+  transition: opacity 0.2s;
+}
+.sy-eracut-hint {
+  position: absolute; z-index: 3; bottom: calc(env(safe-area-inset-bottom, 0px) + 42px);
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.1em; color: rgba(240, 216, 160, 0.75);
+  animation: syEraHint 1.6s ease-in-out infinite;
+}
+@keyframes syEraHint { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+/* ── ⑥ 브리핑 추가분 ── */
+.sy-brief-era {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 9px;
+  background: #f3e4c4; border: 1px solid #c9a259;
+}
+.sy-brief-seal {
+  flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 5px;
+  font-family: var(--serif); font-size: 15px; font-weight: 900; color: #fbe6b4;
+  background: linear-gradient(180deg, #93321f, #5d1c14); border: 1px solid #b8862f;
+}
+.sy-brief-era em { display: block; font-style: normal; font-size: 8px; font-weight: 800; letter-spacing: 0.08em; color: #8a6a24; }
+.sy-brief-era b { display: block; font-family: var(--serif); font-size: 13px; color: #4a3413; }
+.sy-bench-wrap { display: flex; flex-direction: column; gap: 4px; }
+.sy-bench-h { font-style: normal; font-size: 9.5px; font-weight: 900; color: #6b4c10; }
+.sy-bench-h small { font-size: 8.5px; font-weight: 700; color: #8a7448; margin-left: 3px; }
+.sy-bench-row { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; }
+.sy-bench {
+  flex: none; width: 52px; padding: 3px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; gap: 0;
+  background: #f0e3c6; border: 1px solid #cbb489;
+}
+.sy-bench img { width: 44px; height: 44px; object-fit: cover; object-position: 50% 14%; border-radius: 6px; display: block; filter: grayscale(0.55) brightness(0.95); }
+.sy-bench b { font-size: 8.5px; color: #6b5836; margin-top: 1px; }
+.sy-bench i { font-style: normal; font-size: 7.5px; color: #8a7448; }
+.sy-bench em { font-style: normal; font-size: 7.5px; font-weight: 900; color: #8a7448; }
+.sy-bench.on { background: #fff6e2; border-color: #b8862f; box-shadow: 0 2px 6px rgba(120, 90, 30, 0.25); }
+.sy-bench.on img { filter: none; }
+.sy-bench.on b { color: #3d2c0d; }
+.sy-bench.on em { color: #2f6b3f; }
+.sy-brief-sup { margin: 0; padding: 5px 8px; border-radius: 8px; font-size: 10px; font-weight: 800; color: #4a3a1a; background: #eef6e4; border: 1px solid #bcd3a5; }
+.sy-brief-sup small { font-weight: 700; color: #6b7c56; }
+.sy-brief-rec { margin: 0; padding: 5px 8px; border-radius: 8px; font-size: 10px; font-weight: 800; color: #2b4670; background: #e8f0fb; border: 1px solid #b3c8e4; }
+
+/* 승리 창 군자금·등용 */
+.sy-gain-coin { font-size: 10.5px; font-weight: 900; color: #6b4c10; }
+.sy-gain-coin span { font-weight: 700; font-size: 9px; color: #8a7448; }
+.sy-gain-rec { font-size: 10px; font-weight: 800; color: #2b4670; }
+
+/* ── ⑦ 산채 상점 ── */
+.sy-shop { display: flex; flex-direction: column; gap: 8px; }
+.sy-shop-head { display: flex; gap: 8px; align-items: flex-start; padding: 7px; border-radius: 10px; background: #f3e4c4; border: 1px solid #c9a259; }
+.sy-shop-face { flex: none; width: 46px; height: 52px; object-fit: cover; object-position: 50% 16%; border-radius: 8px; border: 1.5px solid #b8862f; background: #2a1c10; }
+.sy-shop-hi { flex: 1 1 auto; min-width: 0; }
+.sy-shop-hi b { display: block; font-family: var(--serif); font-size: 13px; color: #4a3413; }
+.sy-shop-hi em { display: block; font-style: normal; font-size: 8.5px; font-weight: 800; color: #8a6a24; }
+.sy-shop-hi p { margin: 2px 0 0; font-size: 9.5px; line-height: 1.4; color: #6b5836; }
+.sy-shop-coin { flex: none; padding: 3px 7px; border-radius: 999px; font-size: 10px; font-weight: 900; color: #3b2a0a; background: linear-gradient(180deg, #f2d287, #cf9c37); border: 1px solid #8a5f16; }
+.sy-shop-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.sy-shop-row { display: flex; align-items: center; gap: 7px; padding: 6px 7px; border-radius: 9px; background: #fbf2dd; border: 1px solid #ddc79b; }
+.sy-shop-row.off { opacity: 0.62; }
+.sy-shop-ic { flex: none; width: 26px; height: 26px; display: grid; place-items: center; font-size: 16px; border-radius: 7px; background: #f0e3c6; border: 1px solid #ddc79b; }
+.sy-shop-tx { flex: 1 1 auto; min-width: 0; }
+.sy-shop-tx b { display: block; font-size: 11.5px; font-weight: 900; color: #3d2c0d; }
+.sy-shop-tx em { display: block; font-style: normal; font-size: 8px; font-weight: 800; color: #8a6a24; }
+.sy-shop-tx i { display: block; font-style: normal; font-size: 9px; line-height: 1.35; color: #6b5836; }
+.sy-shop-buy, .sy-shop-sell {
+  flex: none; padding: 6px 8px; border-radius: 8px; font-size: 10px; font-weight: 900; color: #3b2a0a;
+  background: linear-gradient(180deg, #f4d891, #cfa044); border: 1px solid #8a5f16; white-space: nowrap;
+}
+.sy-shop-buy:disabled { color: #8a7a5e; background: #e2d6bd; border-color: #bda98a; }
+.sy-shop-sell { background: linear-gradient(180deg, #d9e7c4, #a8c286); border-color: #6d8a4a; }
+.sy-shop-sec h4 { margin: 2px 0 4px; font-size: 10px; font-weight: 900; color: #6b4c10; }
+.sy-shop-none { padding: 7px; font-size: 9.5px; color: #8a7448; list-style: none; text-align: center; background: #f6ecd4; border-radius: 8px; border: 1px dashed #c9a259; }
+
+/* ── ⑧ 장수 상세 ── */
+.sy-hi { display: flex; flex-direction: column; gap: 7px; }
+.sy-hi-top { display: flex; gap: 9px; }
+.sy-hi-face { flex: none; width: 62px; height: 76px; border-radius: 9px; overflow: hidden; border: 1.5px solid #b8862f; background: #2a1c10; }
+.sy-hi-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; display: block; }
+.sy-hi-id { flex: 1 1 auto; min-width: 0; }
+.sy-hi-name { margin: 0; display: flex; align-items: baseline; gap: 5px; font-family: var(--serif); font-size: 17px; font-weight: 900; color: #3d2c0d; }
+.sy-hi-name em { font-style: normal; font-size: 9px; font-weight: 800; color: #2b200c; background: #e8cd8d; border-radius: 999px; padding: 1px 6px; }
+.sy-hi-role { margin: 1px 0 3px; font-size: 9.5px; color: #7a6335; }
+.sy-hi-lv { margin: 0; font-size: 9.5px; font-weight: 800; color: #6b4c10; }
+.sy-hi-lv span { display: block; font-weight: 700; color: #8a7448; }
+.sy-hi-stats { display: flex; gap: 4px; flex-wrap: wrap; }
+.sy-hi-stats span { font-size: 9px; color: #5a4826; background: #f3e4c4; border: 1px solid #ddc79b; border-radius: 6px; padding: 2px 5px; }
+.sy-hi-stats b { font-size: 10.5px; color: #3d2c0d; }
+.sy-hi-pass, .sy-hi-skill { margin: 0; font-size: 10px; line-height: 1.45; color: #4a3a1a; }
+.sy-hi-pass em, .sy-hi-skill em { font-style: normal; font-size: 8.5px; font-weight: 900; color: #2b200c; background: #d9b96f; border-radius: 5px; padding: 1px 5px; margin-right: 4px; }
+.sy-hi-skill em { background: #c9a3e0; }
+.sy-hi-pass span, .sy-hi-skill span { display: block; margin-top: 1px; font-size: 9.5px; color: #6b5836; }
+.sy-hi-sec h4 { margin: 0 0 4px; font-size: 10px; font-weight: 900; color: #6b4c10; }
+.sy-hi-sec h4 small { font-size: 8.5px; font-weight: 700; color: #8a7448; margin-left: 3px; }
+.sy-hi-sec ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sy-hi-tre { display: flex; align-items: center; gap: 6px; padding: 5px 7px; border-radius: 8px; background: #fbf2dd; border: 1px solid #ddc79b; }
+.sy-hi-tre-n { flex: 1 1 auto; min-width: 0; font-size: 10px; color: #4a3413; }
+.sy-hi-tre-n b { font-weight: 900; }
+.sy-hi-tre-n i { display: block; font-style: normal; font-size: 8.5px; color: #7a6335; }
+.sy-hi-btn { flex: none; padding: 4px 8px; border-radius: 7px; font-size: 9.5px; font-weight: 900; color: #2b4670; background: #e8f0fb; border: 1px solid #b3c8e4; }
+.sy-hi-btn.off { color: #8c2d22; background: #fbeceb; border-color: #e2b6b0; }
+.sy-hi-none { padding: 6px; font-size: 9px; color: #8a7448; text-align: center; background: #f6ecd4; border-radius: 8px; border: 1px dashed #c9a259; }

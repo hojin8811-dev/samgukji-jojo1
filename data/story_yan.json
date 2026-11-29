@@ -91,7 +91,8 @@
       },
       "skills": [
         "sy_yeokhak"
-      ]
+      ],
+      "joinAfter": "yan_01"
     },
     "zhoutai": {
       "name": "주태",
@@ -119,6 +120,94 @@
       },
       "skills": [
         "sy_ilseom"
+      ],
+      "joinAfter": "yan_03"
+    },
+    "zhangxin": {
+      "name": "장흠",
+      "uid": "story_zhangxin",
+      "cls": "gungsu",
+      "role": "궁수 · 태호 물길의 명사수",
+      "lv": 3,
+      "troops": 1500,
+      "joinAfter": "yan_02",
+      "stat": {
+        "tong": 76,
+        "wu": 81,
+        "ji": 69,
+        "pol": 64,
+        "cha": 73
+      },
+      "portrait": "assets/portraits/v589a/275.webp",
+      "unit": "assets/units/unified/275.webp",
+      "passive": {
+        "title": "백보의 명사수",
+        "summary": "치명 +12%p · 회피 +5%p · 원거리에서 흔들리지 않는다",
+        "fx": {
+          "crit": 0.12,
+          "evade": 0.05
+        }
+      },
+      "skills": [
+        "sy_baeksu"
+      ]
+    },
+    "lvfan": {
+      "name": "여범",
+      "uid": "story_lvfan",
+      "cls": "pungsusa",
+      "role": "풍수사 · 산채의 약초지기",
+      "lv": 3,
+      "troops": 1450,
+      "joinAfter": "yan_04",
+      "stat": {
+        "tong": 71,
+        "wu": 52,
+        "ji": 84,
+        "pol": 80,
+        "cha": 74
+      },
+      "portrait": "assets/portraits/v579/100.webp",
+      "unit": "assets/units/unified/100.webp",
+      "passive": {
+        "title": "지맥의 눈",
+        "summary": "매 턴 기력 +3 · 방어 +6% · 아군 회복 책략 위력 상승",
+        "fx": {
+          "mpRegen": 3,
+          "def": 0.06
+        }
+      },
+      "skills": [
+        "sy_sancheonjin"
+      ]
+    },
+    "nengcao": {
+      "name": "능조",
+      "uid": "story_nengcao",
+      "cls": "gibi",
+      "role": "기병 · 산채의 말발굽",
+      "lv": 4,
+      "troops": 1800,
+      "joinAfter": "yan_05",
+      "stat": {
+        "tong": 74,
+        "wu": 84,
+        "ji": 51,
+        "pol": 44,
+        "cha": 68
+      },
+      "portrait": "assets/portraits/v579/88.webp",
+      "unit": "assets/units/unified/88.webp",
+      "passive": {
+        "title": "달리는 말발굽",
+        "summary": "적 부대 격파 시 사기 +10 · 측면·배후 공격 +18%",
+        "fx": {
+          "killMorale": 10,
+          "flank": 0.18
+        }
+      },
+      "skills": [
+        "sy_hwalseung"
       ]
     }
   },
@@ -183,6 +272,48 @@
         "q": "물속에서는 숨을 참아라. 창은 이미 네 등 뒤에 있다.",
         "c": "120,196,255",
         "v": "tide_slash"
+      }
+    },
+    "sy_baeksu": {
+      "name": "백보 관통",
+      "mp": 12,
+      "kind": "power",
+      "range": 3,
+      "minRange": 2,
+      "power": 1.62,
+      "defPierce": 0.2,
+      "desc": "2~3칸 적 하나를 꿰뚫는 162% 사격 · 방어 20% 관통",
+      "storyCutin": {
+        "q": "백 걸음이든 천 걸음이든 — 내 화살은 네 목줄만 본다.",
+        "c": "255,214,140",
+        "v": "slash_crimson"
+      }
+    },
+    "sy_sancheonjin": {
+      "name": "산천대진",
+      "mp": 22,
+      "kind": "healAll",
+      "healPct": 0.14,
+      "desc": "전장 아군 전체 병력 14% 회복 · 지맥을 끌어올린다",
+      "storyCutin": {
+        "q": "땅이 살아 있으면 사람도 산다. 지맥을 따라 — 산천대진!",
+        "c": "150,230,180",
+        "v": "royal_aura"
+      }
+    },
+    "sy_hwalseung": {
+      "name": "강동 돌격",
+      "mp": 12,
+      "kind": "power",
+      "range": 1,
+      "power": 1.72,
+      "root": 25,
+      "slow": 1,
+      "desc": "말발굽으로 짓밟는 172% 돌격 · 25% 이동불가",
+      "storyCutin": {
+        "q": "멈추는 법은 나중에 배우겠다 — 지금은 달릴 때다!",
+        "c": "255,150,90",
+        "v": "slash_crimson"
       }
     }
   },
@@ -255,6 +386,105 @@
       },
       "effect": "통솔 +5 · 정치 +4 · 공·방 +5%",
       "from": "제5화 클리어"
+    },
+    "sy_dagger": {
+      "name": "산적의 단검",
+      "type": "상점 장비",
+      "grade": "일반",
+      "statBonus": {
+        "war": 3
+      },
+      "fx": {
+        "atk": 0.04
+      },
+      "effect": "무력 +3 · 공격력 +4%",
+      "from": "산채 상인",
+      "shopOnly": true
+    },
+    "sy_armor": {
+      "name": "철갑옷",
+      "type": "상점 장비",
+      "grade": "희귀",
+      "statBonus": {
+        "leadership": 3
+      },
+      "fx": {
+        "def": 0.06
+      },
+      "effect": "통솔 +3 · 방어 +6%",
+      "from": "산채 상인",
+      "shopOnly": true
+    },
+    "sy_manual": {
+      "name": "병법서",
+      "type": "상점 장비",
+      "grade": "희귀",
+      "statBonus": {
+        "intel": 3
+      },
+      "fx": {
+        "magic": 0.08
+      },
+      "effect": "지력 +3 · 책략 위력 +8%",
+      "from": "산채 상인",
+      "shopOnly": true
+    },
+    "sy_horseshoe": {
+      "name": "적토마 편자",
+      "type": "상점 장비",
+      "grade": "희귀",
+      "statBonus": {
+        "leadership": 2,
+        "charm": 2
+      },
+      "fx": {
+        "evade": 0.05
+      },
+      "effect": "통솔·매력 +2 · 회피 +5%p",
+      "from": "산채 상인",
+      "shopOnly": true
+    },
+    "sy_ribbon": {
+      "name": "산채의 붉은 띠",
+      "type": "상점 장비",
+      "grade": "일반",
+      "statBonus": {
+        "charm": 2
+      },
+      "fx": {
+        "killMorale": 8
+      },
+      "effect": "매력 +2 · 적 부대 격파 시 사기 +8",
+      "from": "산채 상인",
+      "shopOnly": true
+    },
+    "sy_waterbook": {
+      "name": "강동 수전서",
+      "type": "상점 장비",
+      "grade": "영웅",
+      "statBonus": {
+        "intel": 2
+      },
+      "fx": {
+        "mpRegen": 2
+      },
+      "effect": "지력 +2 · 매 턴 기력 +2",
+      "from": "산채 상인",
+      "shopOnly": true
+    },
+    "sy_horn": {
+      "name": "산채의 뿔피리",
+      "type": "상점 장비",
+      "grade": "영웅",
+      "statBonus": {
+        "charm": 3
+      },
+      "fx": {
+        "crit": 0.06
+      },
+      "effect": "매력 +3 · 치명 +6%p",
+      "from": "산채 상인",
+      "shopOnly": true
     }
   },
   "chapters": [
@@ -397,12 +627,14 @@
       "reward": {
         "exp": 200,
         "treasure": "sy_sanchae",
-        "to": "yanyu"
+        "to": "yanyu",
+        "coin": 220
       },
       "next": {
         "title": "제2화 · 태호 물가의 수적",
         "text": "산 너머 물가에서 배 세 척이 사라졌다. 물에는 황건 잔당이 숨었고, 그 물길에는 아직 만나지 못한 창이 하나 있다."
-      }
+      },
+      "era": "act1"
     },
     {
       "id": "yan_02",
@@ -537,12 +769,15 @@
       "reward": {
         "exp": 240,
         "treasure": "sy_mulgil",
-        "to": "wuban"
+        "to": "wuban",
+        "coin": 260,
+        "recruit": "zhangxin"
       },
       "next": {
         "title": "제3화 · 어지러운 오군의 마지막 밤",
         "text": "산 너머에서 황건 총대장이 마지막 불을 지핀다. 어지러운 오군의 마지막 밤 — 네 사람이 처음으로 어깨를 맞댄다."
-      }
+      },
+      "era": "act1"
     },
     {
       "id": "yan_03",
@@ -688,12 +923,14 @@
         "exp": 320,
         "treasure": "sy_hope",
         "to": "yanbaihu",
-        "title": "제1막 완결"
+        "title": "제1막 완결",
+        "coin": 320
       },
       "next": {
         "title": "제4화 · 빈집을 노려라!",
         "text": "손견이 낙양으로 떠났다. 빈 강동, 그 빈집을 노리는 칼이 우리뿐인 줄 아나?"
-      }
+      },
+      "era": "act1"
     },
     {
       "id": "yan_04",
@@ -797,12 +1034,15 @@
       "reward": {
         "exp": 300,
         "treasure": "sy_bocho",
-        "to": "yanyu"
+        "to": "yanyu",
+        "coin": 360,
+        "recruit": "lvfan"
       },
       "next": {
         "title": "제5화 · 강동의 불꽃, 오성 점령",
         "text": "성문 하나, 성벽 한 겹. 그 안에 손견군 수비대장이 서 있다. 오늘 강동의 불꽃은 성 안에서 피어난다."
-      }
+      },
+      "era": "act2"
     },
     {
       "id": "yan_05",
@@ -917,12 +1157,15 @@
         "exp": 380,
         "treasure": "sy_oseong",
         "to": "zhoutai",
-        "title": "제2막 하이라이트"
+        "title": "제2막 하이라이트",
+        "coin": 420,
+        "recruit": "nengcao"
       },
       "next": {
         "title": "제6화 · 유요와 왕랑, 강동의 두 얼굴 — 준비 중",
         "text": "유요는 곡식을 쥐고, 왕랑은 성벽을 쥐었다. 두 얼굴이 서로를 물어뜯는 사이, 우리는 밥상을 차린다. (다음 업데이트에서 이어집니다)"
-      }
+      },
+      "era": "act2"
     },
     {
       "id": "yan_06",
@@ -932,7 +1175,11 @@
       "title": "유요와 왕랑, 강동의 두 얼굴",
       "stage": null,
       "where": "준비 중",
-      "teaser": "유요는 곡식을 쥐고, 왕랑은 성벽을 쥐었다. 두 얼굴 사이에서 엄백호의 밥상이 시험대에 오른다."
+      "teaser": "유요는 곡식을 쥐고, 왕랑은 성벽을 쥐었다. 두 얼굴 사이에서 엄백호의 밥상이 시험대에 오른다.",
+      "era": "act2",
+      "reward": {
+        "coin": 240
+      }
     }
   ],
   "roadmap": [
@@ -1259,5 +1506,333 @@
     "name": "황건 잔당 두목",
     "portrait": null,
     "cls": "sanjeok"
+  },
+  "eras": [
+    {
+      "id": "act1",
+      "act": "제1막",
+      "label": "제1막 · 황건적 소탕",
+      "year": "서기 184년",
+      "title": "황건적의 난",
+      "seal": "亂",
+      "sub": "천하가 어지럽고 도적이 들끓는 시대",
+      "lines": [
+        "장각의 황건적이 열두 주를 휩쓸자, 천하는 하루아침에 도적의 바다가 되었다.",
+        "관군은 아직 오군 어귀까지 오지 않았고, 흩어진 잔당이 마을을 태우고 곡식을 빼앗는다.",
+        "산적 왕 엄백호 — 사람들은 그를 두려워하지만, 그는 오군 백성을 식구라 부른다."
+      ],
+      "more": "황건적의 난은 184년 정월, 태평도 장각이 「창천이사, 황천당립(蒼天已死 黃天當立)」을 외치며 일으킨 대규모 민란이다. 십상시의 정권 남용과 흉년이 불을 댕겼고, 난은 진압되었으나 나라의 힘은 이미 빠져나간 뒤였다."
+    },
+    {
+      "id": "act2",
+      "act": "제2막",
+      "label": "제2막 · 반동탁",
+      "year": "서기 190년",
+      "title": "반동탁연합",
+      "seal": "盟",
+      "sub": "손견이 연합군으로 북상하며 강동이 빈 시대",
+      "lines": [
+        "동탁이 낙양을 불태우고 천자를 장안으로 옮기자, 열여덟 제후가 의병을 일으켰다.",
+        "강동의 손견도 정예를 이끌고 북상했다 — 오군에는 노인과 아이만 남았다.",
+        "빈집을 노리는 자들이 들끓는 지금, 산채의 칼이 다시 필요해졌다."
+      ],
+      "more": "190년, 원소를 맹주로 한 반동탁 연합군이 결성되었다. 손견은 예주·양주를 거쳐 낙양으로 진격해 화웅을 베고 전승했지만, 연합군은 각자 이익을 챙기며 흩어졌다. 그 틈에 강동은 비었고, 유요·왕랑 같은 자들이 성을 나눠 가졌다."
+    }
+  ],
+  "map": {
+    "art": "assets/story/yan/gangdong_map.webp",
+    "label": "강동 · 오군 일대",
+    "note": "거점을 누르면 그 화의 시대 연표와 브리핑이 열립니다",
+    "pins": [
+      {
+        "ch": "yan_01",
+        "x": 17.5,
+        "y": 71.0,
+        "name": "오군 산채",
+        "sub": "여울과 부교"
+      },
+      {
+        "ch": "yan_02",
+        "x": 32.0,
+        "y": 51.5,
+        "name": "태호 물가",
+        "sub": "물길과 수적"
+      },
+      {
+        "ch": "yan_03",
+        "x": 11.5,
+        "y": 60.0,
+        "name": "산채의 마지막 밤",
+        "sub": "목책과 군량고"
+      },
+      {
+        "ch": "yan_04",
+        "x": 40.0,
+        "y": 26.0,
+        "name": "손견군 빈 진영",
+        "sub": "북상한 연합군"
+      },
+      {
+        "ch": "yan_05",
+        "x": 57.5,
+        "y": 53.0,
+        "name": "오성",
+        "sub": "강동의 성"
+      }
+    ],
+    "route": [
+      [
+        17.5,
+        71.0
+      ],
+      [
+        32.0,
+        51.5
+      ],
+      [
+        11.5,
+        60.0
+      ],
+      [
+        40.0,
+        26.0
+      ],
+      [
+        57.5,
+        53.0
+      ]
+    ]
+  },
+  "den": {
+    "art": "assets/story/yan/den_hall.webp",
+    "label": "오군 산채 · 막사",
+    "note": "장수를 눌러 능력치·특기·보물을 보고, 상인을 눌러 물건을 사고파세요",
+    "merchant": {
+      "name": "행상 진씨",
+      "title": "산채 상인 · 군수상",
+      "art": "assets/story/yan/merchant.webp",
+      "greet": "어서 오시게, 산채 왕 나리. 오늘은 좋은 물건이 들어왔지."
+    }
+  },
+  "recruits": [
+    {
+      "cast": "zhangxin",
+      "after": "yan_02",
+      "title": "명사수 장흠",
+      "kicker": "동료 등용 · 궁수",
+      "line": "태호 물길에서 쏘아 온 화살 한 대가 두목의 목줄을 꿰었다. 그 활을 든 사내가 산채 문 앞에 섰다.",
+      "lines": [
+        {
+          "cast": "zhangxin",
+          "side": "ally",
+          "text": "……이름은 장흠. 물가에서 배를 지키던 활잡이다. 네가 곡식 배를 되찾아 줬지."
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "활 잘 쏘는 놈이 왜 산적 문을 두드리나. 관군에 가면 출세할 텐데."
+        },
+        {
+          "cast": "zhangxin",
+          "side": "ally",
+          "text": "관군은 벌써 반 년째 월급을 안 줬다. 밥을 주는 쪽을 따라가는 게 이 시대의 충절이다."
+        },
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "형님! 활 든 사람이 오면 나랑 사냥은 내가 먼저다!"
+        }
+      ]
+    },
+    {
+      "cast": "lvfan",
+      "after": "yan_04",
+      "title": "풍수사 여범",
+      "kicker": "동료 등용 · 풍수사",
+      "line": "손견군의 빈 진영에서 병사들을 먹이던 사내가 산채로 왔다. 그는 칼보다 지맥을 믿는다.",
+      "lines": [
+        {
+          "cast": "lvfan",
+          "side": "ally",
+          "text": "여범이라고 합니다. 빈 진영에 남은 곡식을 세다가, 이 산채만 곡식이 남아 있더군요."
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "주군, 이 사람은 점을 보는 게 아니라 땅을 읽습니다. 군량고 자리를 잡는 눈입니다."
+        },
+        {
+          "cast": "lvfan",
+          "side": "ally",
+          "text": "사람이 쓰러지면 약으로 살립니다. 땅이 쓰러지면 다섯 해가 걸리지요. 저는 앞쪽을 맡겠습니다."
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "좋다. 산채에 약초밭 하나 생겼군. 우번, 네 점괘보다 그게 낫다."
+        }
+      ]
+    },
+    {
+      "cast": "nengcao",
+      "after": "yan_05",
+      "title": "기병 능조",
+      "kicker": "동료 등용 · 기병",
+      "line": "오성 성문이 열리고, 성 밖 먼지 속에서 말 한 필이 내달려 왔다. 창을 든 기병이 말에서 뛰어내렸다.",
+      "lines": [
+        {
+          "cast": "nengcao",
+          "side": "ally",
+          "text": "능조다. 손견군의 말을 먹이던 놈인데, 성이 비었으니 말도 주인이 없다."
+        },
+        {
+          "cast": "zhoutai",
+          "side": "ally",
+          "text": "물길은 내가 안다. 뭍에서 빨리 달릴 놈은 이자를 처음 본다."
+        },
+        {
+          "cast": "nengcao",
+          "side": "ally",
+          "text": "달리는 건 자신 있다. 다만 멈추는 법은 아직 못 배웠지."
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "멈추는 건 내가 가르친다. 오늘부터 산채의 말발굽은 전부 네 것이다!"
+        }
+      ]
+    }
+  ],
+  "shop": {
+    "sell_ratio": 0.5,
+    "max_treasures": 4,
+    "items": [
+      {
+        "id": "sy_item_rice",
+        "name": "군량 보급",
+        "kind": "consumable",
+        "icon": "🍚",
+        "price": 60,
+        "desc": "다음 출진 아군 전원 병력 +12% · 사기 +5",
+        "effect": "다음 출진 아군 전원 병력 +12%",
+        "max": 3
+      },
+      {
+        "id": "sy_item_wine",
+        "name": "산채의 술",
+        "kind": "consumable",
+        "icon": "🍶",
+        "price": 80,
+        "desc": "다음 출진 아군 전원 사기 +10",
+        "effect": "다음 출진 아군 전원 사기 +10",
+        "max": 3
+      },
+      {
+        "id": "sy_dagger",
+        "name": "산적의 단검",
+        "kind": "gear",
+        "icon": "🗡",
+        "price": 180,
+        "grade": "일반",
+        "statBonus": {
+          "war": 3
+        },
+        "fx": {
+          "atk": 0.04
+        },
+        "effect": "무력 +3 · 공격력 +4%"
+      },
+      {
+        "id": "sy_armor",
+        "name": "철갑옷",
+        "kind": "gear",
+        "icon": "🛡",
+        "price": 220,
+        "grade": "희귀",
+        "statBonus": {
+          "leadership": 3
+        },
+        "fx": {
+          "def": 0.06
+        },
+        "effect": "통솔 +3 · 방어 +6%"
+      },
+      {
+        "id": "sy_manual",
+        "name": "병법서",
+        "kind": "gear",
+        "icon": "📕",
+        "price": 240,
+        "grade": "희귀",
+        "statBonus": {
+          "intel": 3
+        },
+        "fx": {
+          "magic": 0.08
+        },
+        "effect": "지력 +3 · 책략 위력 +8%"
+      },
+      {
+        "id": "sy_horseshoe",
+        "name": "적토마 편자",
+        "kind": "gear",
+        "icon": "🧲",
+        "price": 260,
+        "grade": "희귀",
+        "statBonus": {
+          "leadership": 2,
+          "charm": 2
+        },
+        "fx": {
+          "evade": 0.05
+        },
+        "effect": "통솔·매력 +2 · 회피 +5%p"
+      },
+      {
+        "id": "sy_ribbon",
+        "name": "산채의 붉은 띠",
+        "kind": "gear",
+        "icon": "🎏",
+        "price": 200,
+        "grade": "일반",
+        "statBonus": {
+          "charm": 2
+        },
+        "fx": {
+          "killMorale": 8
+        },
+        "effect": "매력 +2 · 적 부대 격파 시 사기 +8"
+      },
+      {
+        "id": "sy_waterbook",
+        "name": "강동 수전서",
+        "kind": "gear",
+        "icon": "🌊",
+        "price": 300,
+        "grade": "영웅",
+        "statBonus": {
+          "intel": 2
+        },
+        "fx": {
+          "mpRegen": 2
+        },
+        "effect": "지력 +2 · 매 턴 기력 +2"
+      },
+      {
+        "id": "sy_horn",
+        "name": "산채의 뿔피리",
+        "kind": "gear",
+        "icon": "📯",
+        "price": 280,
+        "grade": "영웅",
+        "statBonus": {
+          "charm": 3
+        },
+        "fx": {
+          "crit": 0.06
+        },
+        "effect": "매력 +3 · 치명 +6%p"
+      }
+    ]
   }
 }

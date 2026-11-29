@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   js/story_yan.js — 열전 《🐯 엄백호전》 (v6.18)
+   js/story_yan.js — 열전 《🐯 엄백호전》 (v6.19)
    · 조조전식 시나리오 캠페인. 제1막 1~3화 + 제2막 4~5화(6화 예고)를 연다.
    · 데이터(주인공 4인방 능력치·고유 특기·전용 책략·보물·대사·적 편성·무대)는
      data/story_yan.json 하나가 들고 있다. 이 파일은 그것을 게임에 붙인다.
@@ -10,6 +10,13 @@
        - 전장은 battle.js 의 type:'story' 경로 (성·영토·금·전적에 아무것도 남기지 않는다)
    · v6.18 성장/계승: 레벨·경험치·보물을 localStorage(같은 키의 roster)에 남기고
      다음 화 출진 때 그대로 이어 쓴다. 대기실 카드에 레벨·EXP·보유 보물을 보여 준다.
+   · v6.19 조조전식 개편:
+       ① 시대 연표(184 황건적의 난 / 190 반동탁연합) + 연대기 컷인
+       ② 강동 지도 위 거점 핀 5개·행군 경로 — 핀을 누르면 연표→브리핑으로 이어진다
+       ③ 산적 소굴 막사 무대에 합류한 동료 SD가 도열(터치하면 상세·보물 관리)
+          + 산채 상인 NPC → 열전 전용 상점(군자금·회복약·장비 사고팔기·장착)
+       ④ 화가 끝날 때마다 병과가 다른 동료가 등용된다(장흠 궁수 · 여범 풍수사 · 능조 기병)
+       ⑤ 화 목록·장수·줄거리는 아래 탭으로 정리
    · 입장은 관리자 전용: ?admin=1 · 표지 제목 5연타 · ?story=1
      일반 접속에서는 표지에 버튼이 절대 나타나지 않는다.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -31,6 +38,12 @@
   var lastReport = null;
   var lastGain = null;        // 마지막 클리어의 성장 결과 (검수·표시용)
   var devOpen = false;        // ?admin=1 개발 모드: 미클리어 화도 바로 출진
+  var curEra = 'act1';        // 지금 배너에 걸린 시대 (핀·화를 고르면 바뀐다)
+  var eraShown = {};          // 이번 접속에서 이미 연대기 컷인을 보여 준 시대
+  var cutinTimer = null;      // 연대기 컷인 자동 닫힘 타이머
+  var curTab = 'chapters';    // 화 목록 / 장수 / 줄거리
+  var CAST_ORDER = ['yanbaihu', 'yanyu', 'wuban', 'zhangxin', 'zhoutai', 'lvfan', 'nengcao'];
+  var MAX_TREASURE = 4;       // 장수 한 명이 낄 수 있는 보물·장비 수
 
   /* ───────────────────────────── 데이터 ───────────────────────────── */
   function load() {
@@ -91,6 +104,117 @@
     return r[id];
   }
   function treasureOf(tid) { return (data && data.treasures && data.treasures[tid]) || null; }
+
+  /* ── v6.19 열전 군자금(금화) · 보관함 · 보급 · 출진 편성 ─────────── */
+  function coinOf() { var n = Number(readSave().coin); return isFinite(n) && n > 0 ? Math.round(n) : 0; }
+  function setCoin(n) { var s = readSave(); s.coin = Math.max(0, Math.round(Number(n) || 0)); writeSave(s); return s.coin; }
+  function addCoin(n) { return setCoin(coinOf() + (Number(n) || 0)); }
+  function bagAll() { var b = readSave().bag; return (b && typeof b === 'object') ? b : {}; }
+  function bagCount(id) { return Math.max(0, Number(bagAll()[id]) || 0); }
+  function bagAdd(id, n) {
+    var s = readSave(); var b = (s.bag && typeof s.bag === 'object') ? s.bag : (s.bag = {});
+    var v = Math.max(0, (Number(b[id]) || 0) + (n == null ? 1 : n));
+    if (v) b[id] = v; else delete b[id];
+    writeSave(s); return v;
+  }
+  function bagList() {
+    var b = bagAll();
+    return Object.keys(b).filter(function (k) { return Number(b[k]) > 0; }).map(function (k) {
+      return { id: k, count: Number(b[k]), item: shopItem(k) || treasureOf(k) || { name: k } };
+    });
+  }
+  /* 이 보물·장비가 어디든(장수 장착·보관함) 있는지 — 클리어 보물 중복 지급 방지 */
+  function hasItemAnywhere(id) {
+    if (bagCount(id) > 0) return true;
+    var r = rosterAll();
+    return Object.keys(r).some(function (k) {
+      var t = (r[k] && r[k].treasures) || [];
+      return t.indexOf(id) >= 0;
+    });
+  }
+  /* 보급은 보관함의 회복약 수량 그대로다 — 출진할 때 실제로 꺼내 쓴다(소모). */
+  function supplyOf() {
+    return { rice: Math.min(3, bagCount('sy_item_rice')), wine: Math.min(3, bagCount('sy_item_wine')) };
+  }
+  function spendSupply() {
+    var sp = supplyOf();
+    if (sp.rice) bagAdd('sy_item_rice', -sp.rice);
+    if (sp.wine) bagAdd('sy_item_wine', -sp.wine);
+    return sp;
+  }
+  function benchAll() { var b = readSave().bench; return Array.isArray(b) ? b.slice() : []; }
+  function toggleBench(id) {
+    var s = readSave(); var b = Array.isArray(s.bench) ? s.bench.slice() : [];
+    var i = b.indexOf(id);
+    if (i >= 0) b.splice(i, 1); else b.push(id);
+    s.bench = b; writeSave(s); return b;
+  }
+  function shopItem(id) {
+    var list = (data && data.shop && data.shop.items) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function shopItems() { return (data && data.shop && data.shop.items) || []; }
+  function maxTreasure() { return Math.max(1, Number((data && data.shop && data.shop.max_treasures) || MAX_TREASURE)); }
+
+  /* ── 합류(등용) — 가입 조건은 cast.joinAfter(그 화 클리어) 또는 등용 기록 ── */
+  function joinedOf(id) {
+    var c = (data && data.cast && data.cast[id]) || null;
+    if (!c) return false;
+    if (!c.joinAfter) return true;
+    var s = readSave();
+    if (s.recruited && s.recruited[id]) return true;
+    return clearedOf(c.joinAfter);
+  }
+  function members() {
+    return CAST_ORDER.filter(function (id) { return data.cast[id] && joinedOf(id); });
+  }
+  /* 그 화를 깨면 합류하는 장수 (recruits 목록에 없는 우번·주태도 찾는다) */
+  function joinCastAfter(chId) {
+    var cast = (data && data.cast) || {};
+    if (recruitOf(chId)) return recruitOf(chId).cast;
+    var ids = Object.keys(cast);
+    for (var i = 0; i < ids.length; i++) if (cast[ids[i]].joinAfter === chId) return ids[i];
+    return null;
+  }
+  function recruitOf(chId) {
+    var list = (data && data.recruits) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].after === chId) return list[i];
+    return null;
+  }
+  function grantRecruit(castId) {
+    var s = readSave();
+    var r = (s.recruited && typeof s.recruited === 'object') ? s.recruited : (s.recruited = {});
+    r[castId] = true;
+    writeSave(s);
+    return ((data.cast || {})[castId] || {}).name || castId;
+  }
+  /* 이 화에 함께 나설 장수 — 무대 고정 인원 + 등용 동료 중 편성에서 뺀 사람 제외 */
+  function partyOf(ch) {
+    var stage = (data.stage || {})[(ch && ch.stage) || ''] || {};
+    var out = (stage.allies || []).map(function (a) { return a.cast; });
+    var bench = benchAll();
+    members().forEach(function (id) {
+      if (out.indexOf(id) >= 0) return;
+      if (bench.indexOf(id) >= 0) return;
+      out.push(id);
+    });
+    return out;
+  }
+  function eraOf(id) {
+    var list = (data && data.eras) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return list[0] || null;
+  }
+  function chapterByNo(n) { return ((data && data.chapters) || [])[n] || null; }
+  /* 지금 눌러야 할 화 (앞에서부터 아직 클리어하지 않은 첫 화) */
+  function nextChapter() {
+    var list = playableChapters();
+    for (var i = 0; i < list.length; i++) {
+      if (!clearedOf(list[i].id) && (unlockedOf(list[i]) || devOpen)) return list[i];
+    }
+    return list[list.length - 1] || null;
+  }
   /* 보유 보물 목록 → [{id, name, effect, grade, type}] */
   function heroTreasures(id) {
     return rosterOf(id).treasures.map(function (tid) {
@@ -224,6 +348,13 @@
     battleTick: battleTick, battleEnd: battleEnd,
     heroes: function () { return (data && data._heroes) || []; },
     heroInfo: heroInfo,
+    /* v6.19 — 대기실 개편 API (검수·관리자용) */
+    pickChapter: pickChapter, openHero: openHero, openShop: openShop,
+    buy: buyItem, sell: sellItem, equip: equipItem, unequip: unequipItem,
+    coin: coinOf, members: members, showEra: function (id) { if (id) { curEra = id; renderEra(); renderMap(); } return curEra; },
+    eraCutin: function (id) { showEraCutin(eraOf(id || curEra), true); },
+    skipEraCutin: closeEraCutin,
+    tab: setTab,
     get data() { return data; },
   };
 
@@ -282,6 +413,8 @@
       var rw = ch.reward || {};
       if (!ch.stage || !rw.treasure || !clearedOf(ch.id)) return;
       var to = rw.to || 'yanbaihu';
+      /* v6.19 — 이미 보관함에 있거나 다른 장수가 끼고 있으면 다시 주지 않는다 */
+      if (hasItemAnywhere(rw.treasure)) return;
       r[to] = r[to] || {};
       var list = Array.isArray(r[to].treasures) ? r[to].treasures : (r[to].treasures = []);
       if (list.indexOf(rw.treasure) < 0 && treasureOf(rw.treasure)) { list.push(rw.treasure); changed = true; }
@@ -304,6 +437,9 @@
       }
       refreshHeroes();
       isOpen = true;
+      /* 들어올 때는 이어서 할 화의 시대부터 보여 준다 (전부 깼으면 마지막 화의 시대) */
+      var nc = nextChapter();
+      if (nc && nc.era) curEra = nc.era;
       render();
       SK.show('screen-story');
       try { if (window.JojoBGM) JojoBGM.play('map'); } catch (e) { /* ignore */ }
@@ -317,19 +453,20 @@
     if (!data) return;
     var badge = document.getElementById('sy-clear-badge');
     if (badge) badge.textContent = clearCount() + ' / ' + playableChapters().length + ' 클리어';
+    renderCoin();
+    renderEra();
+    renderMap();
+    renderDen();
     renderCast();
     renderChapters();
     renderRoad();
     renderDevBtn();
+    renderTabs();
     var start = document.getElementById('sy-start');
     if (start) {
-      /* 이어서 할 화: 아직 클리어하지 않은 첫 화 (없으면 1화 다시) */
+      /* 이어서 할 화: 아직 클리어하지 않은 첫 화 (없으면 마지막 화 다시) */
       var list = playableChapters();
-      var next = null;
-      for (var i = 0; i < list.length; i++) {
-        if (!clearedOf(list[i].id) && (unlockedOf(list[i]) || devOpen)) { next = list[i]; break; }
-      }
-      if (!next) next = list[list.length - 1] || null;
+      var next = nextChapter();
       start.hidden = !next;
       if (next) {
         var b = start.querySelector('b'), sm = start.querySelector('small');
@@ -350,7 +487,7 @@
   function renderCast() {
     var box = document.getElementById('sy-cast');
     if (!box) return;
-    var order = ['yanbaihu', 'yanyu', 'wuban', 'zhoutai'];
+    var order = members();
     box.innerHTML = order.map(function (id) {
       var c = data.cast[id];
       if (!c) return '';
@@ -418,18 +555,34 @@
       var rwTxt = (rw.treasure && treasureOf(rw.treasure))
         ? '<p class="sy-ch-reward">🎁 클리어 보물 「' + esc(treasureOf(rw.treasure).name) + '」 · ' + esc(treasureOf(rw.treasure).effect || '') + '</p>'
         : '';
-      return '<article class="' + cls + '">'
+      var era = eraOf(c.era);
+      var rc = recruitOf(c.id);
+      var rcCast = rc ? rc.cast : joinCastAfter(c.id);
+      var recTxt = rcCast ? '<p class="sy-ch-recruit">🤝 등용 「' + esc(((data.cast || {})[rcCast] || {}).name || '') + '」 · '
+        + esc(roleName((data.cast || {})[rcCast] || {})) + (joinedOf(rcCast) ? ' <em>합류</em>' : '') + '</p>' : '';
+      var coinTxt = rw.coin ? '<span class="sy-ch-coin">💰 ' + (cleared ? '재출진 ' : '') + Math.round(rw.coin * (cleared ? 0.35 : 1)) + '</span>' : '';
+      return '<article class="' + cls + '" data-ch="' + c.id + '">'
         + '<div class="sy-ch-top"><span class="sy-ch-label">' + esc(c.label) + '</span>'
         + '<b class="sy-ch-title">' + esc(c.title) + '</b>' + tag
         + '</div>'
+        + '<p class="sy-ch-era">' + (era ? esc(era.year + ' · ' + era.title) : '') + coinTxt + '</p>'
         + '<p class="sy-ch-act">' + esc(c.act || '') + ' · ' + esc(c.where || '') + ' · ' + (c.turns ? c.turns + '턴' : '—') + '</p>'
         + '<p class="sy-ch-teaser">' + esc(c.teaser || '') + '</p>'
-        + rwTxt
+        + rwTxt + recTxt
         + btn
         + '</article>';
     }).join('');
     box.querySelectorAll('.sy-ch-go').forEach(function (b) {
-      b.onclick = function () { startChapter(b.dataset.ch); };
+      b.onclick = function (e) {
+        if (e) e.stopPropagation();
+        startChapter(b.dataset.ch, { fromList: true });
+      };
+    });
+    box.querySelectorAll('.sy-ch').forEach(function (card) {
+      card.onclick = function (e) {
+        if (e && e.target && e.target.closest && e.target.closest('.sy-ch-go')) return;
+        pickChapter(card.dataset.ch, { silent: true });
+      };
     });
   }
   function renderRoad() {
@@ -440,26 +593,513 @@
     }).join('');
   }
 
+
+  /* ═══════════════════ v6.19 — 조조전식 대기실 ═══════════════════ */
+
+  function renderCoin() {
+    var el = document.getElementById('sy-coin');
+    if (el) el.innerHTML = '💰 <b>' + coinOf() + '</b>';
+  }
+
+  /* ── ① 시대 연표 배너 ───────────────────────────────────── */
+  function renderEra() {
+    var box = document.getElementById('sy-era');
+    if (!box) return;
+    var list = (data && data.eras) || [];
+    var era = eraOf(curEra) || list[0];
+    if (!era) { box.innerHTML = ''; return; }
+    var chips = list.map(function (e) {
+      return '<button type="button" class="sy-era-chip' + (e.id === era.id ? ' on' : '') + '" data-era="' + e.id + '">'
+        + '<em>' + esc(e.act) + '</em><span>' + esc(e.year.replace('서기 ', '')) + ' · ' + esc(e.title) + '</span></button>';
+    }).join('');
+    box.innerHTML = '<div class="sy-era-card" data-era="' + era.id + '">'
+      + '<span class="sy-era-seal" aria-hidden="true">' + esc(era.seal) + '</span>'
+      + '<div class="sy-era-main">'
+      + '<em class="sy-era-act">' + esc(era.label) + '</em>'
+      + '<p class="sy-era-line"><b class="sy-era-year">' + esc(era.year) + '</b><strong class="sy-era-title">' + esc(era.title) + '</strong></p>'
+      + '<p class="sy-era-sub">' + esc(era.sub) + '</p>'
+      + '</div>'
+      + '<button type="button" class="sy-era-more" data-era="' + era.id + '">연대기<br>▸</button>'
+      + '</div>'
+      + '<div class="sy-era-chips" role="tablist" aria-label="시대 연표">' + chips + '</div>';
+    box.querySelectorAll('.sy-era-chip').forEach(function (b) {
+      b.onclick = function () {
+        curEra = b.dataset.era;
+        renderEra(); renderMap();
+        if (SK.sfx) SK.sfx.play('tap');
+      };
+    });
+    var more = box.querySelector('.sy-era-more');
+    if (more) more.onclick = function () { showEraCutin(eraOf(curEra) || era, true); };
+  }
+
+  /* ── ② 강동 지도 + 거점 핀 ──────────────────────────────── */
+  function renderMap() {
+    var box = document.getElementById('sy-pins');
+    var svg = document.getElementById('sy-map-route');
+    if (!box || !data || !data.map) return;
+    var pins = data.map.pins || [];
+    var next = nextChapter();
+    var lastCleared = -1;
+    pins.forEach(function (p, i) { if (clearedOf(p.ch)) lastCleared = Math.max(lastCleared, i); });
+    /* 지도 위 행군 경로 — 지나온 구간은 금빛, 남은 구간은 흐린 점선 */
+    if (svg) {
+      var pts = (data.map.route || []).map(function (q) { return q[0] + ',' + q[1]; }).join(' ');
+      var donePts = (data.map.route || []).slice(0, Math.max(1, lastCleared + 1)).map(function (q) { return q[0] + ',' + q[1]; }).join(' ');
+      svg.innerHTML = '<polyline class="sy-rt-base" points="' + pts + '" vector-effect="non-scaling-stroke"></polyline>'
+        + '<polyline class="sy-rt-done" points="' + donePts + '" vector-effect="non-scaling-stroke"></polyline>';
+    }
+    box.innerHTML = pins.map(function (p, i) {
+      var ch = chapterOf(p.ch);
+      var cleared = clearedOf(p.ch);
+      var isNow = !!(next && next.id === p.ch) && !cleared;
+      var open = unlockedOf(ch) || devOpen;
+      var cls = 'sy-pin' + (cleared ? ' cleared' : '') + (open ? '' : ' lock') + (isNow ? ' now' : '');
+      return '<button type="button" class="' + cls + '" data-ch="' + p.ch + '" style="left:' + p.x + '%;top:' + p.y + '%" '
+        + 'aria-label="' + esc((ch ? ch.label + ' ' : '') + p.name) + '">'
+        + '<span class="sy-pin-dot">' + (cleared ? '✔' : (i + 1)) + '</span>'
+        + '<span class="sy-pin-lab"><b>' + esc(p.name) + '</b><i>' + esc(p.sub) + '</i></span>'
+        + '</button>';
+    }).join('');
+    box.querySelectorAll('.sy-pin').forEach(function (b) {
+      b.onclick = function () { pickChapter(b.dataset.ch); };
+    });
+    var lab = document.getElementById('sy-map-label');
+    var note = document.getElementById('sy-map-note');
+    if (lab) lab.textContent = data.map.label || '강동 · 오군 일대';
+    if (note) note.textContent = data.map.note || '';
+    var art = document.getElementById('sy-map-art');
+    if (art && data.map.art) art.src = data.map.art;
+  }
+
+  function flashPin(chId) {
+    var box = document.getElementById('sy-pins');
+    if (!box) return;
+    var pin = box.querySelector('.sy-pin[data-ch="' + chId + '"]');
+    if (!pin) return;
+    pin.classList.add('flash', 'sel');
+    setTimeout(function () { pin.classList.remove('flash'); }, 1300);
+    box.querySelectorAll('.sy-pin.sel').forEach(function (p) { if (p !== pin) p.classList.remove('sel'); });
+    curEra = (chapterOf(chId) || {}).era || curEra;
+    var lab = document.getElementById('sy-map-note');
+    var pinData = (data.map.pins || []).filter(function (p) { return p.ch === chId; })[0];
+    var ch = chapterOf(chId);
+    if (lab && ch) lab.textContent = (pinData ? pinData.name + ' · ' : '') + ch.where + ' · ' + (ch.turns || 15) + '턴';
+  }
+
+  /* ── ③ 산적 소굴 무대 (동료 SD 도열 + 산채 상인) ───────────── */
+  function renderDen() {
+    var stage = document.getElementById('sy-den-stage');
+    if (!stage || !data || !data.den) return;
+    var art = document.getElementById('sy-den-art');
+    if (art && data.den.art) art.src = data.den.art;
+    var lab = document.getElementById('sy-den-label');
+    if (lab) lab.textContent = data.den.label || '오군 산채 · 막사';
+    var note = document.getElementById('sy-den-note');
+    if (note) note.textContent = data.den.note || '';
+    var ids = members();
+    var n = ids.length;
+    var cn = document.getElementById('sy-den-n');
+    if (cn) cn.textContent = n + '인';
+    var castN = document.getElementById('sy-cast-n');
+    if (castN) castN.textContent = String(n);
+    /* 도열: 합류 순서대로. 4인 이상이면 두 줄(앞줄·뒷줄)로 서서 영채 같은 대형이 된다 */
+    var front = [], back = [];
+    ids.forEach(function (id, i) { (i % 2 === 0 ? front : back).push(id); });
+    var twoRow = n >= 4;
+    var size = n <= 3 ? 98 : (n <= 5 ? 84 : 74);
+    /* 한 줄에 사람이 적으면 가운데로 모으고(간격 최대 24%), 뒷줄은 반 칸 비켜 세운다 */
+    function spread(j, k, lo, hi, shift) {
+      var c0 = (lo + hi) / 2 + (shift || 0);
+      if (k <= 1) return c0;
+      var span = Math.min(hi - lo, 24 * (k - 1));
+      return c0 - span / 2 + span * (j / (k - 1));
+    }
+    function sdBtn(id, j, k, lo, hi, bottom, sz, z, isBack) {
+      var h = heroById(id) || {};
+      var c = (data.cast || {})[id] || {};
+      var x = spread(j, k, lo, hi, isBack ? 5 : 0);
+      var tagLv = k >= 5 ? '' : '<i>Lv.' + (h.lv || 1) + '</i>';
+      return '<button type="button" class="sy-sd' + (id === 'yanbaihu' ? ' lord' : '') + (isBack ? ' back' : '') + '" data-cast="' + id + '" '
+        + 'style="left:' + x.toFixed(2) + '%;bottom:' + bottom + 'px;z-index:' + z + ';width:' + sz + 'px" '
+        + 'aria-label="' + esc(h.name || id) + ' 상세">'
+        + '<img src="' + SK.ptSrc(c.unit || (SK.CLASS_UNIT && SK.CLASS_UNIT[c.cls]) || 'assets/units/unified/285.webp') + '" alt="">'
+        + '<span class="sy-sd-tag"><b>' + esc(h.name || id) + '</b>' + tagLv + '</span>'
+        + '</button>';
+    }
+    var sdHtml = '';
+    if (!twoRow) {
+      sdHtml += ids.map(function (id, j) { return sdBtn(id, j, ids.length, 26, 56, 30, size, 30 + j, false); }).join('');
+    } else {
+      sdHtml += back.map(function (id, j) { return sdBtn(id, j, back.length, 17, 62, 62, Math.round(size * 0.84), 10 + j, true); }).join('');
+      sdHtml += front.map(function (id, j) { return sdBtn(id, j, front.length, 12, 66, 22, size, 30 + j, false); }).join('');
+    }
+    /* 아직 등용하지 않은 동료 자리 — 앞으로 늘어날 자리를 점선으로 보여 준다 */
+    var waiting = CAST_ORDER.filter(function (id) { return data.cast[id] && !joinedOf(id); });
+    var slotHtml = waiting.length
+      ? '<span class="sy-sd-empty" style="left:9%;bottom:40px" aria-hidden="true"><b>＋</b><i>' + waiting.length + '명<br>등용 대기</i></span>'
+      : '';
+    var mch = data.den.merchant || {};
+    var mchHtml = '<button type="button" class="sy-mch" id="sy-merchant" aria-label="' + esc(mch.title || '산채 상인') + ' 상점 열기">'
+      + '<span class="sy-mch-sign">상인</span>'
+      + '<img src="' + (mch.art || 'assets/story/yan/merchant.webp') + '" alt="">'
+      + '<span class="sy-mch-tag"><b>' + esc(mch.name || '행상') + '</b><i>상점</i></span>'
+      + '</button>';
+    stage.innerHTML = slotHtml + sdHtml + mchHtml;
+    stage.querySelectorAll('.sy-sd').forEach(function (b) {
+      b.onclick = function () { openHero(b.dataset.cast); };
+    });
+    var mb = document.getElementById('sy-merchant');
+    if (mb) mb.onclick = function () { openShop(); };
+  }
+
+  /* ── 탭 ────────────────────────────────────────────────── */
+  function renderTabs() {
+    var nav = document.getElementById('sy-tabs');
+    if (!nav) return;
+    nav.querySelectorAll('button[data-tab]').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.tab === curTab);
+      b.onclick = function () { setTab(b.dataset.tab); };
+    });
+    document.querySelectorAll('#screen-story .sy-pane').forEach(function (p) {
+      p.hidden = p.dataset.pane !== curTab;
+    });
+  }
+  function setTab(name) {
+    curTab = name || 'chapters';
+    renderTabs();
+    var sc = document.getElementById('sy-scroll');
+    if (sc) {
+      var nav = document.getElementById('sy-tabs');
+      if (nav) sc.scrollTop = Math.max(0, nav.offsetTop - 8);
+    }
+  }
+
+  /* ── 시대 연대기 컷인 ──────────────────────────────────── */
+  var eraCutin = null;   // { era, done }
+  function showEraCutin(era, force, done) {
+    if (!era) { if (done) done(); return; }
+    var back = typeof force === 'function' ? force : null;
+    var cb = typeof done === 'function' ? done : back;
+    if (!force || force === true) { /* 그대로 연다 */ }
+    var box = document.getElementById('sy-eracut');
+    if (!box) { if (cb) cb(); return; }
+    var art = document.getElementById('sy-eracut-art');
+    if (art) art.style.backgroundImage = 'url("assets/story/yan/era_scroll.webp")';
+    var seal = document.getElementById('sy-eracut-seal');
+    var kick = document.getElementById('sy-eracut-kicker');
+    var year = document.getElementById('sy-eracut-year');
+    var title = document.getElementById('sy-eracut-title');
+    var line = document.getElementById('sy-eracut-line');
+    var hint = document.getElementById('sy-eracut-hint');
+    if (seal) seal.textContent = era.seal || '史';
+    var rec = recruitOf((nextChapter() || {}).id);
+    if (kick) kick.textContent = era.label + ' · 시대 연표';
+    if (year) year.textContent = era.year;
+    if (title) title.textContent = era.title;
+    if (line) line.textContent = (era.lines || [])[0] || era.sub || '';
+    if (hint) hint.textContent = '눌러서 계속 ▸';
+    eraCutin = { era: era, done: cb || null };
+    eraShown[era.id] = true;
+    box.hidden = false;
+    box.setAttribute('aria-hidden', 'false');
+    box.classList.remove('out');
+    /* 두 번째 문장은 잠시 뒤에 이어 붙인다 (연대기 낭독 느낌) */
+    var lines = era.lines || [];
+    if (cutinTimer) { clearTimeout(cutinTimer); cutinTimer = null; }
+    var t2 = setTimeout(function () {
+      if (!eraCutin || line == null) return;
+      if (lines[1]) line.textContent = lines[1];
+    }, 1400);
+    var t3 = setTimeout(function () {
+      if (!eraCutin) return;
+      if (lines[2]) line.textContent = lines[2];
+    }, 2800);
+    cutinTimer = setTimeout(function () { closeEraCutin(); }, 4600);
+    box._t2 = t2; box._t3 = t3;
+    if (SK.sfx) { try { SK.sfx.play('drum'); } catch (e) { /* ignore */ } }
+  }
+  function closeEraCutin() {
+    var box = document.getElementById('sy-eracut');
+    if (!box || box.hidden) return;
+    if (cutinTimer) { clearTimeout(cutinTimer); cutinTimer = null; }
+    if (box._t2) clearTimeout(box._t2);
+    if (box._t3) clearTimeout(box._t3);
+    box.classList.add('out');
+    var it = eraCutin; eraCutin = null;
+    setTimeout(function () {
+      box.hidden = true;
+      box.classList.remove('out');
+      box.setAttribute('aria-hidden', 'true');
+    }, 260);
+    if (it && it.done) setTimeout(it.done, 200);
+  }
+
+  /* ── 화 고르기: 핀 반짝 → (연대기) → 브리핑 ─────────────────── */
+  function pickChapter(chId, opt) {
+    var ch = chapterOf(chId);
+    if (!ch) return;
+    curEra = ch.era || curEra;
+    renderEra();
+    flashPin(chId);
+    if (!ch.stage) { if (SK.toast) SK.toast('제' + ((ch.no || 0) + 1) + '화는 다음 업데이트에서 이어집니다.'); return; }
+    if (!unlockedOf(ch) && !devOpen) { if (SK.toast) SK.toast('앞 화를 먼저 클리어하면 열립니다.'); return; }
+    startChapter(chId, { fromMap: true, silent: opt && opt.silent });
+  }
+
+  /* ── 장수 상세 (능력치·특기·전용 책략·레벨·보물 관리) ────────── */
+  function openHero(castId) {
+    if (!data) return;
+    var c = (data.cast || {})[castId];
+    if (!c) return;
+    var h = heroById(castId);
+    if (!h) return;
+    var ro = rosterOf(castId);
+    var bonus = treasureStats(ro.treasures);
+    var sk = (data.skills || {})[(c.skills || [])[0]] || {};
+    var need = needExp(h.lv);
+    var maxT = maxTreasure();
+    var eq = heroTreasures(castId);
+    var eqHtml = eq.length ? eq.map(function (t) {
+      return '<li class="sy-hi-tre"><span class="sy-hi-tre-n">' + (t.type === '상점 장비' ? '🗡' : '🎁') + ' <b>' + esc(t.name) + '</b><i>' + esc(t.effect || '') + '</i></span>'
+        + '<button type="button" class="sy-hi-btn off" data-unequip="' + t.id + '">해제</button></li>';
+    }).join('') : '<li class="sy-hi-none">아직 낀 보물이 없습니다.</li>';
+    var bag = bagList().filter(function (b) { return b.item && (b.item.kind === 'gear' || b.item.type); });
+    var bagHtml = bag.length ? bag.map(function (b) {
+      var it = b.item;
+      return '<li class="sy-hi-tre"><span class="sy-hi-tre-n">🗡 <b>' + esc(it.name) + '</b><i>' + esc(it.effect || '') + '</i></span>'
+        + '<button type="button" class="sy-hi-btn" data-equip="' + b.id + '">장착 ×' + b.count + '</button></li>';
+    }).join('') : '<li class="sy-hi-none">보관함이 비었습니다. 산채 상인에게서 사세요.</li>';
+    var statOf = function (label, base, add) {
+      return '<span>' + label + ' <b>' + (base || 0) + '</b>' + (add ? '<i class="sy-plus">+' + add + '</i>' : '') + '</span>';
+    };
+    var html = '<div class="sy-hi">'
+      + '<div class="sy-hi-top">'
+      + '<span class="sy-hi-face tf"><img src="' + SK.ptSrc(c.portrait) + '" alt="' + esc(c.name) + '"></span>'
+      + '<div class="sy-hi-id"><p class="sy-hi-name">' + esc(c.name) + '<em>' + esc(roleName(c)) + '</em></p>'
+      + '<p class="sy-hi-role">' + esc(c.role || '') + '</p>'
+      + '<p class="sy-hi-lv">Lv.' + h.lv + ' · EXP ' + h.exp + ' / ' + need + '<span>출진 ' + (ro.clears || 0) + '회</span></p>'
+      + '</div></div>'
+      + '<div class="sy-hi-stats">' + statOf('통솔', c.stat && c.stat.tong, bonus.tong) + statOf('무력', c.stat && c.stat.wu, bonus.wu)
+      + statOf('지력', c.stat && c.stat.ji, bonus.ji) + statOf('정치', c.stat && c.stat.pol, bonus.pol) + statOf('매력', c.stat && c.stat.cha, bonus.cha) + '</div>'
+      + '<p class="sy-hi-pass"><em>고유 특기</em>「' + esc((c.passive && c.passive.title) || '') + '」<span>' + esc((c.passive && c.passive.summary) || '') + '</span></p>'
+      + (sk.name ? '<p class="sy-hi-skill"><em>전용 책략</em>「' + esc(sk.name) + '」<span>' + esc(sk.desc || '') + '</span></p>' : '')
+      + '<div class="sy-hi-sec"><h4>낀 보물 · 장비 <small>' + eq.length + ' / ' + maxT + '</small></h4><ul>' + eqHtml + '</ul></div>'
+      + '<div class="sy-hi-sec"><h4>보관함에서 장착 <small>장비는 한 명당 ' + maxT + '개까지</small></h4><ul>' + bagHtml + '</ul></div>'
+      + '</div>';
+    var m = SK.modal({
+      kicker: '산채 식구 · ' + roleName(c), title: c.name + ' 상세', wide: true, body: html,
+      scrollHint: true,
+      actions: [{ label: '닫기', ghost: true }],
+    });
+    var root = m && m.el;
+    if (!root) return;
+    root.querySelectorAll('[data-equip]').forEach(function (b) {
+      b.onclick = function () { equipItem(castId, b.dataset.equip); if (m.close) m.close(); openHero(castId); };
+    });
+    root.querySelectorAll('[data-unequip]').forEach(function (b) {
+      b.onclick = function () { unequipItem(castId, b.dataset.unequip); if (m.close) m.close(); openHero(castId); };
+    });
+  }
+
+  function equipItem(castId, itemId) {
+    var ro = rosterOf(castId);
+    if (ro.treasures.length >= maxTreasure()) { if (SK.toast) SK.toast('보물은 한 명당 ' + maxTreasure() + '개까지 낄 수 있습니다. 먼저 하나를 해제하세요.'); return false; }
+    if (bagCount(itemId) <= 0) { if (SK.toast) SK.toast('보관함에 없는 물건입니다.'); return false; }
+    bagAdd(itemId, -1);
+    setRoster(castId, { treasures: ro.treasures.concat([itemId]) });
+    refreshHeroes(); renderDen(); renderCast();
+    var nm = ((shopItem(itemId) || treasureOf(itemId) || {}).name) || itemId;
+    if (SK.toast) SK.toast('🗡 ' + nm + ' — ' + (((data.cast || {})[castId] || {}).name || '') + '에게 장착했습니다');
+    return true;
+  }
+  function unequipItem(castId, itemId) {
+    var ro = rosterOf(castId);
+    var i = ro.treasures.indexOf(itemId);
+    if (i < 0) return false;
+    var list = ro.treasures.slice(); list.splice(i, 1);
+    setRoster(castId, { treasures: list });
+    bagAdd(itemId, 1);
+    refreshHeroes(); renderDen(); renderCast();
+    var nm = ((shopItem(itemId) || treasureOf(itemId) || {}).name) || itemId;
+    if (SK.toast) SK.toast('🎒 ' + nm + ' — 보관함으로 옮겼습니다');
+    return true;
+  }
+
+  /* ── 산채 상인 상점 ───────────────────────────────────── */
+  function shopHtml() {
+    var mch = (data.den && data.den.merchant) || {};
+    var items = shopItems();
+    var coin = coinOf();
+    var rows = items.map(function (it) {
+      var owned = it.kind === 'consumable' ? bagCount(it.id) : bagCount(it.id);
+      var cap = it.kind === 'consumable' ? Math.max(0, Math.min(3, Number(it.max) || 3) - owned) : 99;
+      var can = coin >= it.price && cap > 0;
+      return '<li class="sy-shop-row' + (can ? '' : ' off') + '">'
+        + '<span class="sy-shop-ic" aria-hidden="true">' + esc(it.icon || '📦') + '</span>'
+        + '<span class="sy-shop-tx"><b>' + esc(it.name) + '</b>'
+        + '<em>' + (it.kind === 'consumable' ? '회복·보급' : '장비') + (it.grade ? ' · ' + esc(it.grade) : '')
+        + (owned ? ' · 보유 ' + owned : '') + '</em>'
+        + '<i>' + esc(it.desc || it.effect || '') + '</i></span>'
+        + '<button type="button" class="sy-shop-buy" data-buy="' + it.id + '"' + (can ? '' : ' disabled') + '>💰 ' + it.price + '</button>'
+        + '</li>';
+    }).join('');
+    var bag = bagList();
+    var sellRows = bag.length ? bag.map(function (b) {
+      var it = b.item;
+      var price = Math.max(1, Math.floor((Number(it.price) || 60) * Number((data.shop || {}).sell_ratio || 0.5)));
+      return '<li class="sy-shop-row sell"><span class="sy-shop-ic">📦</span>'
+        + '<span class="sy-shop-tx"><b>' + esc(it.name) + '</b><em>보유 ' + b.count + '</em><i>' + esc(it.effect || '') + '</i></span>'
+        + '<button type="button" class="sy-shop-sell" data-sell="' + b.id + '">팔기 +' + price + '</button></li>';
+    }).join('') : '<li class="sy-shop-none">보관함이 비었습니다.</li>';
+    return '<div class="sy-shop">'
+      + '<div class="sy-shop-head">'
+      + '<img class="sy-shop-face" src="' + (mch.art || 'assets/story/yan/merchant.webp') + '" alt="">'
+      + '<div class="sy-shop-hi"><b>' + esc(mch.name || '행상 진씨') + '</b><em>' + esc(mch.title || '산채 상인') + '</em>'
+      + '<p>' + esc(mch.greet || '') + '</p></div>'
+      + '<span class="sy-shop-coin">💰 <b>' + coin + '</b></span>'
+      + '</div>'
+      + '<ul class="sy-shop-list">' + rows + '</ul>'
+      + '<div class="sy-shop-sec"><h4>보관함 · 팔기</h4><ul class="sy-shop-list">' + sellRows + '</ul></div>'
+      + '</div>';
+  }
+  function openShop() {
+    if (!data) return;
+    var m = SK.modal({
+      kicker: '산채 상인 · 열전 군자금', title: '산채 상점', wide: true,
+      body: shopHtml(), actions: [{ label: '닫기', ghost: true }],
+    });
+    if (!m || !m.el) return;
+    bindShop(m.el);
+    m.el._refresh = function () {
+      var b = m.el.querySelector('.modal-body');
+      if (!b) return;
+      b.innerHTML = shopHtml();
+      bindShop(m.el);
+    };
+    return m;
+  }
+  function bindShop(root) {
+    root.querySelectorAll('[data-buy]').forEach(function (b) {
+      b.onclick = function () { buyItem(b.dataset.buy); refreshShopBtns(root); };
+    });
+    root.querySelectorAll('[data-sell]').forEach(function (b) {
+      b.onclick = function () { sellItem(b.dataset.sell); refreshShopBtns(root); };
+    });
+  }
+  function refreshShopBtns(root) {
+    if (!root) return;
+    var body = root.querySelector('.modal-body');
+    if (!body) return;
+    var scroll = body.scrollTop;
+    body.innerHTML = shopHtml();
+    body.scrollTop = scroll;
+    bindShop(root);
+  }
+  function buyItem(id) {
+    var it = shopItem(id);
+    if (!it) return null;
+    if (coinOf() < it.price) { if (SK.toast) SK.toast('군자금이 모자랍니다 — 화를 클리어해 모으세요.'); return null; }
+    if (it.kind === 'consumable') {
+      var cap = Math.max(0, Math.min(3, Number(it.max) || 3) - bagCount(id));
+      if (cap <= 0) { if (SK.toast) SK.toast('더 살 수 없습니다 (최대 3개)'); return null; }
+    }
+    addCoin(-it.price);
+    bagAdd(id, 1);
+    renderCoin(); renderCast(); renderDen();
+    if (SK.toast) SK.toast('🛒 ' + it.name + ' 구입 — 군자금 ' + coinOf());
+    return { id: id, coin: coinOf() };
+  }
+  function sellItem(id) {
+    if (bagCount(id) <= 0) return null;
+    var it = shopItem(id) || treasureOf(id) || {};
+    var price = Math.max(1, Math.floor((Number(it.price) || 60) * Number((data.shop || {}).sell_ratio || 0.5)));
+    bagAdd(id, -1);
+    addCoin(price);
+    renderCoin(); renderCast(); renderDen();
+    if (SK.toast) SK.toast('💰 ' + (it.name || id) + ' 판매 +' + price + ' (군자금 ' + coinOf() + ')');
+    return { id: id, coin: coinOf() };
+  }
+
   /* ─────────────────────────── 화 시작 ─────────────────────────── */
+  /* v6.19 — 브리핑: 시대 연표 머리 + 출진 편성(등용 동료 켜고 끄기) + 보급 상태 */
   function briefHtml(ch) {
     var stage = (data.stage || {})[ch.stage] || {};
-    var allyHtml = (stage.allies || []).map(function (a) {
-      var h = heroById(a.cast);
+    var party = partyOf(ch);
+    var joinCast = stage.join && stage.join.cast;
+    var joinAlready = joinCast ? party.indexOf(joinCast) >= 0 : false;
+    var allyHtml = party.map(function (id) {
+      var h = heroById(id);
       if (!h) return '';
       return '<span class="sy-bp tf"><img src="' + SK.ptSrc(h.portrait) + '" alt="' + esc(h.name) + '"><em>' + esc(h.name) + '</em><i>Lv.' + h.lv + '</i></span>';
     }).join('');
-    var joinHero = stage.join ? heroById(stage.join.cast) : null;
+    var joinHero = (joinCast && !joinAlready) ? heroById(joinCast) : null;
     var foe = (stage.enemies || []).filter(function (e) { return e.boss; })[0];
+    var fixed = (stage.allies || []).map(function (a) { return a.cast; });
+    var bench = benchAll();
+    var optional = members().filter(function (id) { return fixed.indexOf(id) < 0 && id !== joinCast; });
+    var chips = optional.map(function (id) {
+      var h = heroById(id) || {};
+      var on = bench.indexOf(id) < 0;
+      return '<button type="button" class="sy-bench' + (on ? ' on' : '') + '" data-bench="' + id + '">'
+        + '<img src="' + SK.ptSrc(h.portrait) + '" alt=""><b>' + esc(h.name) + '</b><i>Lv.' + (h.lv || 1) + '</i>'
+        + '<em>' + (on ? '참전' : '대기') + '</em></button>';
+    }).join('');
+    var era = eraOf(ch.era);
+    var sup = supplyOf();
+    var supTxt = (sup.rice || sup.wine)
+      ? '<p class="sy-brief-sup">🍚 보급 적용 — '
+        + [sup.rice ? '군량 +' + (12 * sup.rice) + '%' : '', sup.wine ? '사기 +' + (10 * sup.wine) : ''].filter(Boolean).join(' · ')
+        + ' <small>(이번 출진에서 소모)</small></p>'
+      : '';
+    var rc = recruitOf(ch.id);
+    var rcTxt = rc ? '<p class="sy-brief-rec">🤝 클리어하면 「' + esc(((data.cast || {})[rc.cast] || {}).name || '') + '」(' + esc(roleName((data.cast || {})[rc.cast] || {})) + ') 등용</p>' : '';
     return '<div class="sy-brief">'
+      + (era ? '<div class="sy-brief-era"><span class="sy-brief-seal">' + esc(era.seal) + '</span>'
+        + '<div><em>' + esc(era.year) + ' · ' + esc(era.label) + '</em><b>' + esc(era.title) + '</b></div></div>' : '')
       + '<div class="sy-bp-row">' + allyHtml
       + (joinHero ? '<span class="sy-bp join"><em>+ 합류</em><i>' + esc(joinHero.name) + ' Lv.' + joinHero.lv + '</i></span>' : '')
       + (foe ? '<span class="sy-bp foe"><em>' + esc(foe.name) + '</em><i>Lv.' + (foe.lv || 3) + ' 두목</i></span>' : '')
       + '</div>'
+      + (chips ? '<div class="sy-bench-wrap"><em class="sy-bench-h">출진 편성 <small>눌러서 참전·대기</small></em><div class="sy-bench-row">' + chips + '</div></div>' : '')
       + '<ul class="sy-brief-list">' + (ch.brief || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>'
       + '<p class="sy-brief-goal">🎯 ' + esc(ch.objective) + '</p>'
+      + supTxt + rcTxt
       + '</div>';
   }
-  function startChapter(chId) {
+  function showBrief(ch) {
+    chapterNow = ch;
+    var m = SK.modal({
+      kicker: ch.act + ' · ' + ch.label,
+      title: ch.title,
+      wide: true,
+      body: briefHtml(ch),
+      scrollHint: true,
+      actions: [
+        { label: '⚔️ 출진', primary: true, onClick: function () { beginBattle(ch); } },
+        { label: '돌아가기', ghost: true },
+      ],
+    });
+    if (!m || !m.el) return m;
+    bindBench(m.el, ch);
+    return m;
+  }
+  function bindBench(root, ch) {
+    root.querySelectorAll('[data-bench]').forEach(function (b) {
+      b.onclick = function () {
+        toggleBench(b.dataset.bench);
+        var body = root.querySelector('.modal-body');
+        if (!body) return;
+        var top = body.scrollTop;
+        body.innerHTML = briefHtml(ch);
+        body.scrollTop = top;
+        bindBench(root, ch);
+        renderDen(); renderCast();
+      };
+    });
+  }
+  function startChapter(chId, opt) {
+    opt = opt || {};
     load().then(function (ok) {
       if (!ok) { if (SK.toast) SK.toast('열전 데이터를 불러오지 못했습니다.'); return; }
       var ch = chapterOf(chId);
@@ -467,18 +1107,12 @@
       if (!unlockedOf(ch) && !devOpen) { if (SK.toast) SK.toast('앞 화를 먼저 클리어하면 열립니다.'); return; }
       refreshHeroes();
       chapterNow = ch;
-      var m = SK.modal({
-        kicker: ch.act + ' · ' + ch.label,
-        title: ch.title,
-        wide: true,
-        body: briefHtml(ch),
-        scrollHint: true,
-        actions: [
-          { label: '⚔️ 출진', primary: true, onClick: function () { beginBattle(ch); } },
-          { label: '돌아가기', ghost: true },
-        ],
-      });
-      return m;
+      curEra = ch.era || curEra;
+      renderEra();
+      flashPin(ch.id);
+      /* 이번 접속에서 그 시대 연대기를 아직 안 봤을 때만 컷인을 먼저 띄운다 */
+      if (!eraShown[curEra] && !opt.noCutin) showEraCutin(eraOf(curEra), true, function () { showBrief(ch); });
+      else showBrief(ch);
     });
   }
 
@@ -516,14 +1150,29 @@
   function beginBattle(ch) {
     var stage = (data.stage || {})[ch.stage] || {};
     if (!SK.startBattle) { if (SK.toast) SK.toast('전장을 열 수 없습니다.'); return; }
-    stageState = { joinDone: false, bossDone: false, rivalDone: false, chapter: ch.id };
-    var heroes = (stage.allies || []).map(function (a) { return heroById(a.cast); }).filter(Boolean);
-    var joinHero = stage.join ? heroById(stage.join.cast) : null;
-    if (joinHero) heroes = heroes.concat([joinHero]);
-    var units = (stage.allies || []).map(function (a) {
-      var h = heroById(a.cast);
-      return { kind: 'hero', uid: h.uid, troops: troopsOf(a.cast) };
+    /* v6.19 — 출진 편성: 무대 고정 인원 + 등용 동료(편성에서 뺀 사람 제외) */
+    var party = partyOf(ch);
+    var joinCast = stage.join && stage.join.cast;
+    var joinAlready = joinCast ? party.indexOf(joinCast) >= 0 : false;
+    stageState = { joinDone: joinAlready, bossDone: false, rivalDone: false, chapter: ch.id, party: party.slice() };
+    var heroes = party.map(heroById).filter(Boolean);
+    /* 합류 예정 장수는 부대에는 없지만 heroes 풀에는 있어야 전투 중 addStoryAlly 가 찾는다 */
+    if (joinCast && !joinAlready) {
+      var jh = heroById(joinCast);
+      if (jh && heroes.indexOf(jh) < 0) heroes = heroes.concat([jh]);
+    }
+    var sup = supplyOf();
+    var mul = 1 + 0.12 * sup.rice;
+    var units = party.map(function (id) {
+      var h = heroById(id);
+      var spec = { kind: 'hero', uid: h.uid, troops: Math.round(troopsOf(id) * mul) };
+      if (sup.rice || sup.wine) spec.moraleBonus = sup.rice * 5 + sup.wine * 10;
+      return spec;
     });
+    if (sup.rice || sup.wine) {
+      spendSupply();
+      if (SK.toast) SK.toast('🍚 보급 소모 — 병력 +' + Math.round(12 * sup.rice) + '% · 사기 +' + (sup.rice * 5 + sup.wine * 10));
+    }
     SK.startBattle({
       type: 'story',
       story: {
@@ -653,13 +1302,18 @@
   /* ─────────────────────── 성장 정산 ─────────────────────── */
   /* 클리어한 화의 참전 장수에게 경험치를 주고, 레벨이 오르면 roster에 남긴다.
      레벨 상승은 다음 화 출진 때 장수 객체(공·방·기력·병과 책략 해금)에 그대로 반영된다. */
-  function awardProgress(ch, report) {
+  function awardProgress(ch, report, wasCleared) {
     var stage = (data.stage || {})[ch.stage] || {};
     var rw = ch.reward || {};
     var kills = Math.max(0, Number(report && report.kills) || 0);
     var gain = Math.max(0, Number(rw.exp) || 120) + kills * 12;
-    var party = (stage.allies || []).map(function (a) { return a.cast; });
-    if (stage.join && (!stageState || stageState.joinDone)) party.push(stage.join.cast);
+    /* v6.19 — 열전 군자금: 첫 클리어는 온전히, 재출진은 35%, 격파 수만큼 더 */
+    var coin = Math.round((Number(rw.coin) || 200) * (wasCleared ? 0.35 : 1)) + kills * 8;
+    addCoin(coin);
+    /* 이 전투에 실제로 나선 인원에게만 경험치 (stageState.party) */
+    var party = (stageState && stageState.party) ? stageState.party.slice()
+      : (stage.allies || []).map(function (a) { return a.cast; });
+    if (stage.join && (!stageState || stageState.joinDone) && party.indexOf(stage.join.cast) < 0) party.push(stage.join.cast);
     var ups = [];
     party.forEach(function (id) {
       var ro = rosterOf(id);
@@ -677,7 +1331,7 @@
     if (rw.treasure && treasureOf(rw.treasure)) {
       var to = rw.to || 'yanbaihu';
       var ro2 = rosterOf(to);
-      if (ro2.treasures.indexOf(rw.treasure) < 0) {
+      if (!hasItemAnywhere(rw.treasure)) {
         var list = ro2.treasures.concat([rw.treasure]);
         setRoster(to, { treasures: list });
         got = { id: rw.treasure, name: treasureOf(rw.treasure).name, effect: treasureOf(rw.treasure).effect, to: to,
@@ -685,7 +1339,8 @@
       }
     }
     refreshHeroes();
-    lastGain = { exp: gain, ups: ups, treasure: got, party: party };
+    lastGain = { exp: gain, ups: ups, treasure: got, party: party, coin: coin };
+    renderCoin();
     return lastGain;
   }
 
@@ -695,10 +1350,21 @@
     lastReport = report;
     if (!report) return;
     if (report.win) {
+      var wasCleared = clearedOf(ch.id || 'yan_01');
+      var rc = recruitOf(ch.id);
+      var willRecruit = !!(rc && rc.cast && !joinedOf(rc.cast));
       var rec = markClear(ch.id || 'yan_01', report);
-      var gain = awardProgress(ch, report);
+      var gain = awardProgress(ch, report, wasCleared);
       playLines(ch.outro || [], { kicker: '승리 · ' + (ch.title || ''), chapter: ch, lastLabel: '열전으로 ▸' }, function () {
-        showVictory(ch, report, rec, gain);
+        if (willRecruit) {
+          /* v6.19 — 화를 깨면 병과가 다른 동료가 등용된다 */
+          var nm = grantRecruit(rc.cast);
+          refreshHeroes();
+          if (gain) gain.recruit = { id: rc.cast, name: nm, cls: ((data.cast || {})[rc.cast] || {}).cls };
+          playLines(rc.lines || [], { kicker: (rc.kicker || '동료 등용') + ' · ' + rc.title, chapter: ch, lastLabel: '열전으로 ▸' }, function () {
+            showVictory(ch, report, rec, gain);
+          });
+        } else showVictory(ch, report, rec, gain);
       });
     } else {
       SK.modal({
@@ -733,6 +1399,8 @@
         + '<div class="sy-gain-top"><span class="sy-gain-exp">EXP +' + gain.exp + '</span><span class="sy-gain-party">참전 ' + gain.party.length + '명</span></div>'
         + upTxt
         + (gain.treasure ? '<div class="sy-gain-tre">🎁 <b>' + esc(gain.treasure.name) + '</b> → ' + esc(gain.treasure.toName) + '<i>' + esc(gain.treasure.effect || '') + '</i></div>' : '')
+        + (gain.coin ? '<div class="sy-gain-coin">💰 군자금 +' + gain.coin + ' <span>보유 ' + coinOf() + '</span></div>' : '')
+        + (gain.recruit ? '<div class="sy-gain-rec">🤝 <b>' + esc(gain.recruit.name) + '</b> 등용 — 산적 소굴에 합류했습니다</div>' : '')
         + '</div>';
     }
     SK.modal({
@@ -786,6 +1454,12 @@
       if (exp && /[?&]admin=(1|true)/.test(location.search)) exp.hidden = false;
       try { if (/[?&]story=1/.test(location.search)) setTimeout(open, 400); } catch (e) { /* ignore */ }
     }
+    /* v6.19 — 탭·연대기 컷인 */
+    renderTabs();
+    var cut = document.getElementById('sy-eracut');
+    if (cut) cut.onclick = function () { closeEraCutin(); };
+    var coinEl = document.getElementById('sy-coin');
+    if (coinEl) coinEl.onclick = function () { openShop(); };
     /* 열전에 들어오면 관리자면 DEV 버튼을 보이게 (open()이 다시 그린다) */
     renderDevBtn();
   }
@@ -815,6 +1489,13 @@
           skills: h.storySkills, treasures: h.storyTreasures };
       }),
       roster: rosterAll(),
+      coin: coinOf(),
+      bag: bagAll(),
+      supply: supplyOf(),
+      bench: benchAll(),
+      members: data ? members() : [],
+      era: curEra,
+      tab: curTab,
       clearCount: data ? clearCount() : 0,
       playableCount: data ? playableChapters().length : 0,
       lastReport: lastReport,
