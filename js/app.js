@@ -3100,6 +3100,7 @@
       title: '한반도에서 시작하는 캠페인',
       body: `<div class="pack-korea-intro"><span class="pki-seal">韓</span>
         <p class="modal-p">한반도 전용 지도에서 <b>고구려 · 백제 · 신라 · 고려 · 조선</b> 중 하나로 시작합니다.
+        다섯 왕조 모두 <b>수도 한 성</b>만 쥐고 출발하고, 나머지 한반도는 <b>공백지(재야)</b> — 1턴부터 빈 땅을 넓혀 나갑니다.
         한반도를 통일하고 서진해 <b>업 · 진양 · 평원</b> 세 관문을 차지하면 <b>중국 보스전</b>이 열리고,
         그 보스(조조 · 사마의 · 여포 · 제갈량)까지 격파하면 최종 천하통일입니다.</p>
         <ul class="pki-list">
@@ -13987,6 +13988,12 @@
       mark.troops = bossTroops;
       mark.cities = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid).length;
     }
+    /* v6.22 — 🌶️ 매운맛: 중원 통일 순간, 후방 익주·남만 9성이 함께 반란을 일으킨다.
+       (한국 시작·한국 패키지 보스전에서는 발동하지 않는다 — triggerNanmanRebellion 안 가드) */
+    if (side === 'korea' && campaignModeOf(s) === MODE_JUNGWON) {
+      const nn = triggerNanmanRebellion(s, opts);
+      if (nn && mark) mark.nanman = nn;
+    }
     if (typeof syncFactionCities === 'function') syncFactionCities(s);
     /* 봉인된 땅을 잃은 세력은 지도에서 정리한다 */
     if (SK.pruneLandlessFactions) { try { SK.pruneLandlessFactions(s); } catch (e) { /* ignore */ } }
@@ -14034,15 +14041,24 @@
     document.body.appendChild(el);
     return el;
   }
-  /* 파발 본문 — 사용자 확정 문구(중원 시작=압록강 / 한국 시작=서쪽 관문) */
+  /* 파발 본문 — 사용자 확정 문구(중원 시작=압록강 / 한국 시작=서쪽 관문)
+     v6.22 — 중원 통일 순간에는 후방 남만 반란까지 한 장의 파발에 함께 적는다 */
   function bossAlertLine(side, d) {
     const fname = d.fname || (side === 'korea' ? '한국' : '중원');
     const man = d.man || '수십만';
+    const nn = d.nanman;
+    if (side === 'korea' && nn) {
+      return `폐하, 변방에서 긴급 파발입니다! 동방을 통일한 [${fname}]이(가) ${man} 대군을 이끌고 압록강을 건넜습니다! …그런데 폐하, 등 뒤에서도 파발입니다 — 후방 남만 9성이 대반란을 일으켜 장수 ${nn.count}명이 짐을 쌌습니다!`;
+    }
     return side === 'korea'
       ? `폐하, 변방에서 긴급 파발입니다! 동방을 통일한 [${fname}]이(가) ${man} 대군을 이끌고 압록강을 건너 침공을 개시했습니다!`
       : `폐하, 서쪽 관문 너머 긴급 파발입니다! 중원을 통일한 [${fname}]이(가) ${man} 대군을 이끌고 침공을 개시했습니다!`;
   }
-  function bossAlertJoke(side) {
+  function bossAlertJoke(side, d) {
+    const nn = d && d.nanman;
+    if (side === 'korea' && nn) {
+      return `남만 맹획: “기다렸다!” — 옛 군주들까지 ${nn.count}명이 짐 싸서 남만으로 도망쳤습니다! (※ 끼고 있던 보물 ${nn.treasures}점은 창고에 몰래 반납됨) 참모: “폐하, 축하 폭죽은 내려놓으시죠. 전선이… 두 개입니다!”`;
+    }
     return side === 'korea'
       ? '“이제 우리 차례냐!” — 보스 군세가 압록강을 건넙니다. 참모: “폐하… 방금 준비하신 축하 폭죽은 일단 내려놓으시죠. 오늘 퇴근은 물 건너갔습니다!”'
       : '“중원 다 먹었으면 이제 우리 차례지!” — 보스 군세가 서쪽 관문을 넘습니다. 참모: “폐하… 한반도 통일 기념 회식은 취소입니다. 손님이 좀 크게 오셨어요!”';
@@ -14051,8 +14067,21 @@
     const info = d || {};
     const el = bossAlertEl();
     el.querySelector('.ba-line').textContent = bossAlertLine(side, info);
-    el.querySelector('.ba-joke').textContent = bossAlertJoke(side);
+    el.querySelector('.ba-joke').textContent = bossAlertJoke(side, info);
     el.querySelector('.ba-tag').textContent = `보스 장수 전원 Lv.${info.lv || '-'} — 내 장수 평균 Lv.${info.avg || '-'} + ${BOSS_LV_GAP}`;
+    /* v6.22 — 후방 남만 9성 반란 칩 */
+    let tag2 = el.querySelector('.ba-tag2');
+    if (!tag2) {
+      tag2 = document.createElement('span');
+      tag2.className = 'ba-tag ba-tag2';
+      el.querySelector('.ba-scroll').insertBefore(tag2, el.querySelector('.ba-foot'));
+    }
+    if (info.nanman) {
+      tag2.hidden = false;
+      tag2.textContent = `후방 남만 9성 반란 — 장수 ${info.nanman.count}명 투항`;
+    } else {
+      tag2.hidden = true;
+    }
     el.hidden = false;
     el.classList.remove('show');
     void el.offsetWidth;
@@ -14096,11 +14125,14 @@
     const eliteList = (mark && mark.elites && mark.elites.length ? mark.elites : (cfg.elites || [])).slice(0, 8);
     const eliteTxt = eliteList.join(' · ');
     const intro = SEAL_BOSS_INTRO[fid] || cfg.intro || '';
-    const head = side === 'korea' ? '한국 보스 세력 침공!' : '중국 보스전 개막!';
     const lead = side === 'korea'
       ? '중원을 모두 차지했습니다. 그 순간, 봉인되어 있던 한반도의 안개가 걷히고 한국 명장들이 깨어났습니다.'
       : '한반도를 통일하고 서쪽 세 관문(업 · 진양 · 평원)을 넘었습니다. 이제 중원 최강의 보스 세력이 문을 엽니다.';
     const fname = f.name || SEAL_BOSS_NAME[fid] || cfg.name || (side === 'korea' ? '한국' : '중원');
+    /* v6.22 — 중원 통일 순간의 후방 남만 9성 반란(양면 전쟁) */
+    const nn = (side === 'korea' && s.koreaBoss && s.koreaBoss.nanman) ? s.koreaBoss.nanman : null;
+    const head = nn ? '동방 통일 제국 침공 + 후방 남만 9성 대반란!'
+      : (side === 'korea' ? '한국 보스 세력 침공!' : '중국 보스전 개막!');
     if (window.JojoBGM) { try { JojoBGM.play('battle_siege'); } catch (e) { /* ignore */ } }
     SK.modal({
       kicker: side === 'korea' ? '봉인 해제 · 한반도' : '봉인 해제 · 중원',
@@ -14116,6 +14148,13 @@
         ${intro ? `<p class="bo-line">“${intro}”</p>` : ''}
         <p class="bo-lv">⚔️ 보스 장수 전원 <b>Lv.${lv}</b> — 내 장수 평균 Lv.${avg} + ${BOSS_LV_GAP}
           <em>“우리는 그동안 3년치 수련을 미리 해 뒀습니다요~”</em></p>
+        ${nn ? `<div class="bo-nanman">
+          <b>🌶️ 후방 남만 9성 대반란 · ${nn.count}명 투항!</b>
+          <p>${nn.cityNames.join(' · ')}이(가) [${NANMAN_NAME}]으로 등을 돌렸습니다. 시설 Lv.5 · 내정 100 · 풀병력으로 무장한 채 뒤통수를 칩니다.</p>
+          <p class="bo-njoke">남만 맹획: “기다렸다!” — 옛 군주들까지 ${nn.count}명이 짐 싸서 남만으로 도망쳤습니다! (※ 끼고 있던 보물 ${nn.treasures}점은 창고에 몰래 반납됨)</p>
+          <p class="bo-nlist">배신 장수 — ${nn.names.slice(0, 8).join(' · ')}${nn.names.length > 8 ? ` 외 ${nn.names.length - 8}명` : ''}</p>
+          <em>이제 전선이 둘입니다 — 동방의 제국, 그리고 등 뒤의 남만. 어느 쪽부터 칠까요?</em>
+        </div>` : ''}
         <ul class="bo-list">
           <li>보스 땅 <b>${cities0}거점</b>의 봉인이 풀렸습니다 — 병력 <b>${man}</b>, 지도에서 바로 보입니다.</li>
           <li>정예 장수 — <b>${eliteTxt}</b> <em>(${eliteList.length}명, 전원 Lv.${lv})</em></li>
@@ -14126,9 +14165,220 @@
       actions: [{ label: '맞서 싸운다', primary: true, onClick: () => { if (SK.showMap) SK.showMap(); } }],
     });
     /* 창 뒤에서 붉은 경보가 터지고 파발 두루마리가 쿵 떨어진다 */
-    bossDispatch(side, { fname, man, lv, avg, lord });
+    bossDispatch(side, { fname, man, lv, avg, lord, nanman: nn });
   }
   SK.showBossEvent = showBossEvent;
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.22 — 🌶️ 매운맛 남만 9성 반란 + 장수 50명 투항
+     · 발동: 중원 시작(MODE_JUNGWON)에서 중원 62거점을 통일해
+       triggerBoss('korea') 가 터지는 그 순간. 한국 시작(MODE_KOREA)에서는 발동하지 않는다.
+     · 익주·남만 9성이 [남만 연합]으로 독립 — 시설 Lv.5 · 내정 100 · 성 최대 병력(풀병력).
+     · 내 장수 최대 50명(남만 장수 → 옛 군주 → 충성 낮은 순)이 이적한다.
+       군주·원년 장수 몇 명·성마다 지휘 장수 1명은 남는다.
+     · 이적 직전에 끼고 있던 보물(무기·방어구·명마·병법서)은 창고(s.treasures)로 회수한다.
+     · s.nanmanRebellion 플래그로 한 판에 한 번만 발동한다.
+     ══════════════════════════════════════════════════════════════ */
+  const NANMAN_FID = 'nanman';
+  const NANMAN_NAME = '남만 연합';
+  /* 반란 9성 — 영창 · 운남 · 건녕 · 노수 관문 · 성도 · 영안 · 자동 · 검각 · 양평관 */
+  const NANMAN_CITY_IDS = ['yongchang', 'yunnan', 'jianning', 'lushui', 'chengdu', 'yongan', 'zhidong', 'jiange', 'yangping'];
+  /* 남만 장수 — 오늘 판에 실제로 있는 인물 + 시나리오 명부(맹획군)의 얼굴들 */
+  const NANMAN_LEADERS = ['맹획', '축융', '목록대왕', '올돌골', '타사대왕', '아회남', '동도나', '금환삼결', '대래동주', '맹우', '망아장'];
+  const NANMAN_MAX_DEFECT = 50;        // 약 50명 — 최대 50명
+  const NANMAN_PROTECT_CORE = 3;       // 군주 말고도 남는 원년 장수(관우·장비 같은 얼굴)
+  function nnNorm(n) { return SK.normName ? SK.normName(n) : String(n || '').trim(); }
+  const NANMAN_NAME_SET = (function () { const o = {}; NANMAN_LEADERS.forEach((n) => { o[nnNorm(n)] = 1; }); return o; })();
+  function nnIsNanman(name) { return !!NANMAN_NAME_SET[nnNorm(name)]; }
+  function nnTierRank(t) { const m = { S: 0, A: 1, B: 2, C: 3 }; return m[t] == null ? 3 : m[t]; }
+  function nnTypeRank(t) { const m = { capital: 0, mid: 1, town: 2, fortress: 3, pass: 4 }; return m[t] == null ? 3 : m[t]; }
+  function nnLoyal(h) { return h && h.loyal != null ? Number(h.loyal) : 100; }
+
+  /* 남만 연합 세력 항목 — 없으면 세우고, 있으면 이름·색만 다시 맞춘다 */
+  function nanmanFaction(s) {
+    s.factions = s.factions || {};
+    let f = s.factions[NANMAN_FID];
+    if (!f) f = s.factions[NANMAN_FID] = { id: NANMAN_FID, cities: [], generals: [], allies: [], enemies: [] };
+    f.name = NANMAN_NAME;
+    f.mark = SK.FACTION_MARK[NANMAN_FID] || '만';
+    f.color = SK.FACTION_COLOR[NANMAN_FID] || '#C2410C';
+    f.allies = [];
+    f.enemies = [];
+    f.generals = f.generals || [];
+    f.cities = f.cities || [];
+    if (!f.lord) f.lord = '맹획';
+    return f;
+  }
+
+  /* 배신 장수 선별 — ① 남만 장수 ② 옛 군주·군주형 ③ 충성 85 미만 ④ 나머지
+     · 군주 본인은 절대 뺀다. 원년 장수 3명은 남긴다.
+     · 성마다 가장 충성 높은 장수 1명은 지휘관으로 남긴다(빈 성 방지).
+     · 최대 50명. */
+  function nanmanDefectorPlan(s) {
+    const f = s.factions[s.playerFaction] || {};
+    const lordNm = nnNorm(f.lord || '');
+    const mine = (s.heroes || []).filter((h) => h && h.genId != null
+      && !h.captured && !h.marchId && !h.transitTo
+      && h.city && s.cities[h.city] && s.cities[h.city].owner === s.playerFaction);
+    const keep = new Set();
+    const lordHero = mine.find((h) => lordNm && nnNorm(h.name) === lordNm) || null;
+    if (lordHero) keep.add(lordHero.uid);
+    /* 원년 장수 — 등급 높은 순, 충성 높은 순으로 3명 보호(있으면 최소 2명은 남는다) */
+    const early = ((SK.EARLY_RETAINERS || {})[s.playerFaction] || []).map(nnNorm);
+    mine.filter((h) => !keep.has(h.uid) && early.indexOf(nnNorm(h.name)) >= 0)
+      .sort((a, b) => (nnTierRank(a.tier) - nnTierRank(b.tier))
+        || (nnLoyal(b) - nnLoyal(a)) || ((b.lv || 1) - (a.lv || 1)))
+      .slice(0, NANMAN_PROTECT_CORE)
+      .forEach((h) => keep.add(h.uid));
+    /* 성마다 지휘 장수 1명 — 가장 충성 높고 등급 높은 장수를 남긴다 */
+    const byCity = {};
+    mine.forEach((h) => { if (!keep.has(h.uid)) (byCity[h.city] = byCity[h.city] || []).push(h); });
+    Object.keys(byCity).forEach((cid) => {
+      const top = byCity[cid].slice().sort((a, b) => (nnLoyal(b) - nnLoyal(a))
+        || (nnTierRank(a.tier) - nnTierRank(b.tier)) || ((b.lv || 1) - (a.lv || 1)))[0];
+      if (top) keep.add(top.uid);
+    });
+    const rankOf = (h) => {
+      const g = SK.GEN_BY_ID[h.genId] || {};
+      if (nnIsNanman(h.name)) return 0;
+      if ((s.exLords || []).some((n) => nnNorm(n) === nnNorm(h.name)) || g.job === '군주') return 1;
+      if (nnLoyal(h) < 85) return 2;
+      return 3;
+    };
+    const pool = mine.filter((h) => !keep.has(h.uid));
+    pool.sort((a, b) => (rankOf(a) - rankOf(b))
+      || (nnLoyal(a) - nnLoyal(b))
+      || (nnTierRank(a.tier) - nnTierRank(b.tier))
+      || ((b.lv || 1) - (a.lv || 1)));
+    return { lordHero, keep, pool: pool.slice(0, NANMAN_MAX_DEFECT), total: mine.length, rankOf };
+  }
+  SK.nanmanDefectorPlan = nanmanDefectorPlan;
+
+  /* 반란 발동 — 스스로는 조건을 다시 확인하고, 이미 발동했으면 null */
+  function triggerNanmanRebellion(s, opts) {
+    s = s || SK.state;
+    if (!s || !s.cities) return null;
+    if (s.tutorial || s.story || (SK.isTutorial && SK.isTutorial())) return null;
+    if (s.nanmanRebellion) return null;                              // 한 판에 한 번
+    if (campaignModeOf(s) !== MODE_JUNGWON) return null;             // 한국 시작에서는 발동하지 않는다
+    const ids = NANMAN_CITY_IDS.filter((id) => s.cities[id]);
+    if (!ids.length) return null;
+    if (!ids.some((id) => s.cities[id].owner === s.playerFaction)) return null;  // 넘겨줄 땅이 없으면 반란 없음
+
+    const plan = nanmanDefectorPlan(s);
+    /* ① 보물 자동 회수 — 이적 직전에 끼고 있던 보물은 창고로 돌아온다(증발 오해 방지) */
+    let treasures = 0;
+    plan.pool.forEach((h) => {
+      const eq = h.equip || {};
+      Object.keys(eq).forEach((slot) => {
+        const tid = eq[slot];
+        if (!tid) return;
+        treasures += 1;
+        s.treasures = s.treasures || [];
+        if (s.treasures.indexOf(tid) < 0) s.treasures.push(tid);
+      });
+      h.equip = {};
+    });
+    /* ② 내 명부에서 빼고, 쓰던 자리(건물 담당·태수·군사·군단·연구)를 비운다 */
+    plan.pool.forEach((h) => {
+      try { SK.releaseDuty(h.city, h.uid); } catch (e) { /* ignore */ }
+      const cs = s.cities[h.city];
+      if (cs) {
+        if (cs.advisor === h.uid) cs.advisor = null;
+        if (cs.governor === h.uid) cs.governor = null;
+      }
+      if (s.techResearch && s.techResearch.genUid === h.uid) s.techResearch = null;
+      (s.corps || []).forEach((cp) => { if (cp && cp.governorId === h.uid) cp.governorId = null; });
+    });
+    const defUids = new Set(plan.pool.map((h) => h.uid));
+    s.heroes = (s.heroes || []).filter((h) => !h || !defUids.has(h.uid));
+    /* ③ 9성 반란 — 잃은 성의 남은 장수는 가장 가까운 내 성으로 물러난다(loseCity) */
+    ids.forEach((id) => {
+      if (s.cities[id].owner !== s.playerFaction) return;
+      try { loseCity(id, NANMAN_FID, { garrison: 800, troops: 0 }); } catch (e) { /* ignore */ }
+    });
+    const f = nanmanFaction(s);
+    /* ④ 반란 성 무장 — 시설 Lv.5 · 내정/성벽/훈련/민심 100 · 성 최대 병력(풀병력) */
+    ids.forEach((id) => {
+      const cs = s.cities[id];
+      if (!cs) return;
+      const c = SK.CITY[id] || {};
+      cs.owner = NANMAN_FID;
+      cs.bandit = false; cs.auto = true; cs.wounded = 0; cs.scoutedUntil = 0;
+      if (!Array.isArray(cs.slots)) ensureSlots(cs, c);
+      cs.slots.forEach((sl) => { if (!sl) return; if (sl.key) sl.lv = 5; sl.uid = null; sl.deputy = null; });
+      cs.trainCrew = [];
+      cs.governor = null; cs.advisor = null;
+      cs.agri = 100; cs.comm = 100; cs.order = 100;
+      cs.def = 100; cs.train = 100; cs.loyalty = 100;
+      cs.genIds = []; cs.genLv = {}; cs.genExp = {}; cs.genMerit = {};
+      cs.troops = cityCap(cs);
+    });
+    /* ⑤ 투항 장수 배치 — 성도·영안 같은 큰 성부터 돌아가며. 지도자는 운남(남만왕)에 */
+    const cities = ids.map((id) => SK.CITY[id]).filter(Boolean)
+      .sort((a, b) => (nnTypeRank(a.type) - nnTypeRank(b.type)) || ((b.baseTroops || 0) - (a.baseTroops || 0)));
+    const order = cities.map((c) => c.id);
+    const lordCityId = ids.indexOf('yunnan') >= 0 ? 'yunnan' : (order[0] || ids[0]);
+    const names = [];
+    const seat = (cs, g, lv, exp) => {
+      if (!cs || !g) return false;
+      cs.genIds = cs.genIds || [];
+      if (cs.genIds.indexOf(g.id) >= 0) return true;
+      cs.genIds.push(g.id);
+      cs.genLv[g.id] = clamp(Math.round(Number(lv) || SK.genLv(g) || 1), 1, 30);
+      cs.genExp[g.id] = Math.max(0, Number(exp) || 0);
+      cs.genMerit[g.id] = 0;
+      if (names.indexOf(g.name) < 0) names.push(g.name);
+      return true;
+    };
+    /* 지도자 — 맹획(투항했으면 그 사람, 아니면 자유 남만 인물) */
+    let lordPick = plan.pool.find((h) => nnNorm(h.name) === nnNorm('맹획')) || null;
+    if (!lordPick) lordPick = plan.pool.find((h) => nnIsNanman(h.name)) || null;
+    let ci = 0;
+    plan.pool.forEach((h) => {
+      const g = SK.GEN_BY_ID[h.genId];
+      if (!g) return;
+      let cid;
+      if (lordPick && h.uid === lordPick.uid) cid = lordCityId;
+      else { ci = (ci + 1) % order.length; cid = order[ci]; }
+      seat(s.cities[cid], g, h.lv, h.exp);
+    });
+    /* ⑥ 장수 없는 반란 성은 남만 인물 → 중원 인물 순으로 한 명씩 채운다 */
+    const empty = order.filter((id) => !(s.cities[id].genIds || []).length);
+    if (empty.length) {
+      const used = garrisonedIds(s);
+      const free = SK.GENERALS.filter((g) => g && !used.has(g.id)
+        && genPoolGroup(g) !== '한국' && !SK.isDead(g.id, g.name));
+      const nnFree = free.filter((g) => nnIsNanman(g.name));
+      const restFree = free.filter((g) => !nnIsNanman(g.name))
+        .sort((a, b) => (nnTierRank(a.tier) - nnTierRank(b.tier)) || ((b.war + b.intel) - (a.war + a.intel)));
+      const fill = nnFree.concat(restFree);
+      let fi = 0;
+      empty.forEach((id) => { const g = fill[fi]; if (g) { fi += 1; seat(s.cities[id], g, SK.genLv(g), 0); } });
+    }
+    f.generals = names.slice();
+    const lordName = (lordPick ? lordPick.name : '') || names[0] || '맹획';
+    f.lord = lordName;
+    f.capital = lordCityId || order[0] || null;
+    /* ⑦ 기록 — 같은 판에서 다시 발동하지 않는다 */
+    const cityNames = ids.map((id) => (SK.CITY[id] || {}).name || id);
+    const defNames = plan.pool.map((h) => h.name);
+    s.nanmanRebellion = {
+      at: s.turn || 1, fid: NANMAN_FID, side: 'korea',
+      cities: ids.slice(), cityNames,
+      count: defNames.length, names: defNames, treasures,
+      lord: f.lord, lordCity: lordCityId,
+    };
+    s.aiNews = (s.aiNews || []).concat([{ kind: 'rebellion', text:
+      `후방 급보 — 남만 9성 대반란! ${cityNames.join('·')}이(가) [${NANMAN_NAME}]으로 등을 돌렸습니다. 장수 ${defNames.length}명 투항 · 낡은 보물 ${treasures}점은 창고로 회수` }]).slice(-6);
+    if (typeof syncFactionCities === 'function') syncFactionCities(s);
+    try { SK.save(); } catch (e) { /* ignore */ }
+    if (!(opts && opts.silent) && window.SKMap && SKMap.refresh) { try { SKMap.refresh(); } catch (e) { /* ignore */ } }
+    return s.nanmanRebellion;
+  }
+  SK.triggerNanmanRebellion = triggerNanmanRebellion;
+  SK.NANMAN_CITY_IDS = NANMAN_CITY_IDS;
+  SK.NANMAN_MAX_DEFECT = NANMAN_MAX_DEFECT;
 
   SK.checkUnification = function (force) {
     const s = SK.state;

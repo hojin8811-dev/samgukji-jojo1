@@ -384,6 +384,8 @@ SK.FACTIONS = {
   /* v5.19 — 190년 1막 형남·남만 세력. 22 → 24세력 */
   hanxuan: { name: '한현군', mark: '현', color: '#A21CAF', light: '#f2d6f6', lord: '한현' },
   meng_huo: { name: '맹획군', mark: '맹', color: '#C2410C', light: '#f8dccb', lord: '맹획' },
+  /* v6.22 — 🌶️ 매운맛 남만 9성 반란 세력. 중원 통일 순간 익주·남만이 독립한다 */
+  nanman: { name: '남만 연합', mark: '만', color: '#C2410C', light: '#f8dccb', lord: '맹획' },
   /* v5.20 — 1막 시공초월 한국 5세력: 조선(완산)·고려(개성)·사섭군(남해)·공손강군(요동) */
   joseon: { name: '조선', mark: '조', color: '#991B1B', light: '#f6d4d4', lord: '이성계' },
   goryeo: { name: '고려', mark: '려', color: '#6B21A8', light: '#e7d7f3', lord: '왕건' },
@@ -401,7 +403,7 @@ SK.FACTION_MARK = {
   kongrong: '융', liuyao: '유', yanbaihu: '엄', wanglang: '왕', zhanglu: '로',
   lvbu: '여', zhangjiao: '황',
   /* v5.19 — 한현군 '현'(한수군 '한'과 겹치지 않게) · 남만 맹획군 '맹' · 4막 남중 호족 '중' */
-  hanxuan: '현', nanjung: '중',
+  hanxuan: '현', nanjung: '중', nanman: '만',
   /* v5.20 — 조선 '조' · 고려 '려' (사섭군 '사'·공손강군 '강'은 기존 표식 그대로) */
   joseon: '조', goryeo: '려',
 };
@@ -436,6 +438,7 @@ SK.FACTION_COLOR = {
   zhanglu: '#B723C5', gongsunkang: '#7B4A28', shi_xie: '#A16207', shexie: '#A16207',
   zhangjiao: '#A08A12',
   hanxuan: '#A21CAF', meng_huo: '#C2410C', menghuo: '#C2410C', nanjung: '#8A5A2A',
+  nanman: '#C2410C',
   kongrong: '#25605C', liuyao: '#16B0D0', yanbaihu: '#B0156E', wanglang: '#5B7D1E',
   neutral: '#8B8777',
   /* 아직 판에 없는 세력 — 뒤에 붙을 시나리오를 위해 색만 미리 잡아 둔다 */
@@ -493,6 +496,7 @@ SK.FALL_LINES = {
   goryeo: '훈요십조도 못 지키고 이 꼴이라니… 후삼국 다시 시작한다!! 😭',
   joseon: '활 잘 쏘는 걸로는 나라를 못 지키는구나… 정도전, 책이나 챙겨라!! 😭',
   nanjung: '남중 호족들아, 덩굴 타고 산속으로 후퇴해!! 😭',
+  nanman: '아니, 우리가 반란을 일으켰는데 왜 우리가 지고 있냐!! 코끼리 불러!! 😭',
   /* 아직 판에 없는 세력 — 뒤에 붙을 시나리오를 위해 미리 문장만 잡아 둔다 */
   zhangxiu: '북지의 창끝도 오늘은 쉬어 간다… 조조 형님, 한 번만 봐주소!! 😭',
   xiongnu: '초원의 바람이 차갑구나… 다음 계절엔 더 멀리 달린다!! 😭',
