@@ -1796,6 +1796,27 @@
         if (cs.scoutedUntil == null) cs.scoutedUntil = 0;
         if (cs.wounded == null) cs.wounded = 0;   // v5.9 — 부상병
       });
+      /* v6.15 — 80거점 시절 저장을 이어할 때 81~85번 성(살수·대마도·울릉도·길주·동모산)이 없다.
+         없는 성만 재야(산적·호족)로 새로 놓고, 이미 있는 성·세력·진행은 그대로 둔다.
+         (재야로 두므로 내 성이 늘지 않고, 천하통일 판정도 SK.CITY_LIST 길이를 그대로 따라간다) */
+      SK.CITY_LIST.forEach((c) => {
+        if (!s.cities || s.cities[c.id]) return;
+        const h = hashStr(c.id);
+        const cs = {
+          owner: 'neutral',
+          troops: 1500 + (h % 1001),
+          def: Math.max(40, Math.min(c.defense + (c.type === 'pass' ? 8 : c.type === 'fortress' ? 6 : 0), 62)),
+          loyalty: 40 + (h % 15),
+          order: 55,
+          pop: basePop(c),
+          agri: ({ capital: 34, mid: 29, town: 25, pass: 19, fortress: 21 }[c.type] || 24) + (h % 9),
+          comm: ({ capital: 31, mid: 26, town: 23, pass: 17, fortress: 19 }[c.type] || 22) + ((h >> 3) % 10),
+          train: 50, gold: 0, food: 0, genIds: [], advisor: null, governor: null,
+          auto: true, bandit: true, slots: null, scoutedUntil: 0, wounded: 0,
+        };
+        ensureSlots(cs, c);
+        s.cities[c.id] = cs;
+      });
       /* v5.11 — 옛 저장: 세력 공용 s.gold / s.food를 성별 창고로 나눠 담는다 */
       const legacyG = Number(s.gold) || 0, legacyF = Number(s.food) || 0;
       const hasPurse = SK.CITY_LIST.some((c) => s.cities[c.id] && s.cities[c.id].gold != null);
@@ -13368,7 +13389,7 @@
      v6.14 — 한국 · 중원 분리 출시 (한국 패키지 pack_korea)
      ──────────────────────────────────────────────────────────────
      · 기본판(중원 모드 · campaignMode 'jungwon')
-       요동까지가 내 대륙이다. 한반도 18거점은 지도에서 봉인(안개)이고,
+       요동까지가 내 대륙이다. 한반도 23거점은 지도에서 봉인(안개)이고,
        중원(요동 포함)을 모두 차지하면 '한국 보스 세력 침공'이 발동하며
        한반도가 열리고 한국 명장 보스 세력이 등장한다. 그 보스까지 격파하면
        최종 천하통일(v6.13 후일담 크레딧 + 2회차 천하 대란).
@@ -13472,7 +13493,7 @@
     SK.modal({
       kicker: '봉인된 한반도', title: `${name} — 안개에 잠겨 있습니다`,
       body: `<div class="pack-seal-note"><span class="psn-seal">封</span>
-        <p class="modal-p">기본판(중원)은 <b>요동까지</b>가 내 대륙입니다. 한반도 18거점은 지금 봉인되어 있습니다.</p>
+        <p class="modal-p">기본판(중원)은 <b>요동까지</b>가 내 대륙입니다. 한반도 23거점은 지금 봉인되어 있습니다.</p>
         <ul class="psn-list">
           <li><b>중원을 모두 통일</b>하면 <b>한국 보스 세력이 침공</b>하며 이 땅이 열립니다.</li>
           <li>한국 보스까지 격파하면 최종 천하통일입니다.</li>
@@ -13772,7 +13793,7 @@
     '이 정도면 저도 좀 쉬어도 되죠?',
     '전쟁 끝! 이제 밭 갈러 갑니다.',
     '천하통일 기념으로 노래 한 곡! …박수는 됐고요.',
-    '성 80개 관리할 사람 구합니다. 월급은 명성으로.',
+    '성 85개 관리할 사람 구합니다. 월급은 명성으로.',
     '적장들도 이제 우리 회식 멤버죠?',
   ];
   function unifySpeechOf(name) {
@@ -13840,7 +13861,7 @@
     '마을 아이들에게 전쟁 놀이를 가르쳤다. 규칙이 너무 복잡해 다들 도망갔다.',
     '명예 훈장을 받고 액자에 걸었다. 벽지 색과 안 어울린다고 다시 걸었다.',
     '간식 값을 아끼려고 3년을 모았다. 그런데 간식이 더 비싸졌다.',
-    '성 80개 관리 일을 그만두고 밭을 갈기 시작했다. 요즘 제일 행복하다.',
+    '성 85개 관리 일을 그만두고 밭을 갈기 시작했다. 요즘 제일 행복하다.',
     '새로 연 가게 이름이 “천하통일 분식”. 메뉴는 김밥 두 줄이다.',
     '전쟁 때 쓴 갑옷을 리폼해 우산꽂이로 만들었다.',
     '매일 아침 성벽 위에 올라가 노을을 본다. 적이 없어서 좋단다.',

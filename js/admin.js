@@ -31,14 +31,74 @@
   'use strict';
   var SK = window.SK;
   if (!SK) return;
-  var ADMIN_ON = (function () {
+  /* v6.15 — 관리자 모드를 여는 길이 둘로 늘었다.
+     ① 주소의 ?admin=1 (예전 그대로)
+     ② 표지의 작은 버전 표기를 3초 안에 5번 두드리기 — 폰·앱에서 주소를 칠 수 없어도 열린다.
+        5번을 다시 두드리면 꺼진다. 켜고 끈 결과는 localStorage 플래그에 남겨
+        새로고침 뒤에도 이어지고, 주소에 admin 이 없어도 이 파일이 그대로 초기화된다.
+     ※ 일반 접속(?v=160)에서 플래그가 없으면 예전처럼 SK.adminMode=false 만 남기고 끝난다. */
+  var FLAG_KEY = 'samgukji-jojo-admin-flag';
+  var PARAM_ON = (function () {
     try {
       var q = new URLSearchParams(window.location.search);
       var v = q.get('admin');
       return v === '1' || v === 'true';
     } catch (e) { return false; }
   })();
+  function flagOn() {
+    try { return localStorage.getItem(FLAG_KEY) === '1'; } catch (e) { return false; }
+  }
+  function writeFlag(on) {
+    try { if (on) localStorage.setItem(FLAG_KEY, '1'); else localStorage.removeItem(FLAG_KEY); } catch (e) { /* 저장 불가 */ }
+  }
+  var ADMIN_ON = PARAM_ON || flagOn();
   SK.adminMode = ADMIN_ON;
+  SK.adminFlagOn = flagOn;
+  /* 켜기/끄기 — 플래그를 뒤집고 화면을 새로 부른다(관리자 패널·맵 에디터·상점이 함께 초기화된다) */
+  function setAdminMode(on) {
+    writeFlag(on);
+    try { sessionStorage.setItem('samgukjiAdminToast', on ? 'on' : 'off'); } catch (e) { /* ignore */ }
+    if (!on) {
+      /* 주소에 ?admin=1 이 남아 있으면 함께 지운다 — 안 지우면 새로고침해도 계속 켜져 있다 */
+      try {
+        var u = new URL(window.location.href);
+        if (u.searchParams.has('admin')) {
+          u.searchParams.delete('admin');
+          window.history.replaceState(null, '', u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '') + u.hash);
+        }
+      } catch (e) { /* ignore */ }
+    }
+    if (SK.state && SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
+    if (SK.toast) SK.toast(on ? '🛠️ 관리자 모드 ON' : '🛠️ 관리자 모드 OFF');
+    setTimeout(function () { try { window.location.reload(); } catch (e) { /* ignore */ } }, 620);
+  }
+  SK.setAdminMode = setAdminMode;
+  /* 표지 버전 표기 5연타 — 켜져 있으면 끄고, 꺼져 있으면 켠다 */
+  function bindTitleSecret() {
+    var el = document.getElementById('title-ver');
+    if (!el) return;
+    var taps = [];
+    el.style.cursor = 'pointer';
+    el.addEventListener('click', function (e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      var now = Date.now();
+      taps = taps.filter(function (t) { return now - t <= 3000; });
+      taps.push(now);
+      if (taps.length < 5) return;
+      taps = [];
+      setAdminMode(SK.adminMode !== true);
+    });
+  }
+  bindTitleSecret();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindTitleSecret);
+  /* 새로고침 직전에 남긴 토스트를 이어서 보여 준다 */
+  function showPendingToast() {
+    var v = null;
+    try { v = sessionStorage.getItem('samgukjiAdminToast'); sessionStorage.removeItem('samgukjiAdminToast'); } catch (e) { v = null; }
+    if (!v) return;
+    if (SK.toast) SK.toast(v === 'on' ? '🛠️ 관리자 모드 ON — 유료 상품 전체 해금' : '🛠️ 관리자 모드 OFF');
+  }
+  setTimeout(showPendingToast, 900);
   if (!ADMIN_ON) return;
 
   var STORE_KEY = 'samgukji-jojo-admin-v1';
@@ -402,9 +462,10 @@
     el.innerHTML =
       '<div class="adm-box">' +
         '<header class="adm-h">' +
-          '<div class="adm-h-l"><b>🛠️ 관리자 모드</b><small>?admin=1 · v5.89b</small></div>' +
+          '<div class="adm-h-l"><b>🛠️ 관리자 모드</b><small>' + (PARAM_ON ? '?admin=1' : '표지 버전 5연타') + ' · v6.15</small></div>' +
           '<div class="adm-h-r">' +
             '<button type="button" class="adm-mini" id="adm-copy-top">📋 복사</button>' +
+            '<button type="button" class="adm-mini ghost" id="adm-off" title="관리자 모드 끄기">🔓 끄기</button>' +
             '<button type="button" class="adm-mini ghost" id="adm-reset-top" aria-label="기본값 초기화">♻️</button>' +
             '<button type="button" class="adm-x" id="adm-close" aria-label="닫기">✕</button>' +
           '</div>' +
@@ -434,6 +495,9 @@
     document.body.appendChild(fab);
 
     $('#adm-close', el).onclick = closePanel;
+    $('#adm-off', el).onclick = function () {
+      if (confirm('관리자 모드를 끕니까? 화면이 새로 열리고, 유료 상품 해금 표시도 원래대로 돌아갑니다.')) setAdminMode(false);
+    };
     $('#adm-copy-top', el).onclick = copyDiff;
     $('#adm-reset-top', el).onclick = askReset;
     $$('.adm-tabs button', el).forEach(function (b) {

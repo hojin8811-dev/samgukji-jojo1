@@ -2398,7 +2398,9 @@ SK.SEA_ONLY_PAIRS = [['shanhaiguan', 'beihai'], ['shanhaiguan', 'ansiseong'],
   /* v5.0.1 — 지도에서 겹치던 관통 직통선을 없앤다 (장사→남해·강주, 무위→한중) */
   ['changsha', 'nanhai'], ['changsha', 'gangju'], ['wuwei', 'hanzhong']];
 /* 섬 — 육로는 섬 안에서만 난다. 바깥으로는 배(SEALANES)로만 오간다. */
-SK.ISLAND_GROUP = { tamna: '제주', taipei: '대만', tainan: '대만' };
+SK.ISLAND_GROUP = { tamna: '제주', taipei: '대만', tainan: '대만',
+  /* v6.15 — 81~85번 한국 거점 중 섬 둘. 부산·대관령 관문과는 해로로만 잇는다. */
+  daemado: '대마도', ulleungdo: '울릉도' };
 /* v5.6 — 막다른 종점이어도 되는 거점 (하서회랑 서쪽 끝 무위) */
 SK.END_CITIES = ['wuwei'];
 /* 반드시 있어야 하는 육로 — 끊기면 남중·서량·강동이 고립된다 */
@@ -2458,6 +2460,12 @@ SK.ROAD_EDGES = [
   ['wonju', 'daegwallyeong'], ['daegwallyeong', 'gyeongju'], ['cheongju', 'ungjin'],
   ['cheongju', 'wansan'], ['ungjin', 'gwangju'], ['wansan', 'gwangju'],
   ['gyeongju', 'busan'], ['busan', 'wansan'],
+  /* v6.15 — 81~85번 한국 거점. 살수는 서북 방어선(안시성↔살수↔평양),
+     길주는 동북 요충지(옥저↔길주↔함흥), 동모산은 북방 요충지(부여↔동모산↔옥저)다.
+     대마도·울릉도는 섬이라 육로를 내지 않는다(아래 해로). */
+  ['ansiseong', 'salsu'], ['salsu', 'pyongyang'],
+  ['okjeo', 'gilju'], ['gilju', 'hamhung'],
+  ['buyeo', 'dongmosan'], ['dongmosan', 'okjeo'],
   /* 섬 — 같은 섬 안에서만 */
   ['taipei', 'tainan'],
 ];
@@ -2467,6 +2475,9 @@ SK.ROAD_VIA = {
      길이 성에서 떨어진 곳을 지나갔다. 지금은 바다를 스치는 구간 하나만 손으로 돌린다. */
   /* 웅진 → 광주: 서해안으로 부풀지 않게 안쪽(동쪽)으로 살짝 돌린다 */
   'ungjin|gwangju': [[1706, 500], [1712, 548]],
+  /* v6.15 — 안시성 → 살수: 두 성 사이로 서해 물이 파고들어 기본 곡선이 바다를 스친다.
+     북쪽 해안 띠를 따라 살짝 돌린다. (살수→평양·옥저→길주·길주→함흥·부여→동모산은 곡선 그대로 육지) */
+  'ansiseong|salsu': [[1516, 268], [1536, 262]],
 };
 
 SK.buildRoads = function () {
@@ -2519,7 +2530,9 @@ SK.buildRoads = function () {
   // 5) 해로 — 배로만 건너는 길은 모두 여기에 둔다 (탐라·대만·발해·황해·남해)
   const sea = [['tamna', 'busan'], ['tamna', 'hailing'], ['tamna', 'jianye'],
     ['taipei', 'jianan'], ['tainan', 'nanhai'], ['jianye', 'guangling'],
-    ['shanhaiguan', 'beihai']];
+    ['shanhaiguan', 'beihai'],
+    /* v6.15 — 대마도는 부산, 울릉도는 대관령 관문에서 배로만 간다 */
+    ['daemado', 'busan'], ['ulleungdo', 'daegwallyeong']];
   sea.forEach(([a, b]) => {
     if (!SK.CITY[a] || !SK.CITY[b]) return;
     SK.CITY[a].sea.push(b); SK.CITY[b].sea.push(a);

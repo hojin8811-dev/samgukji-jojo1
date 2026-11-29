@@ -1,6 +1,6 @@
 # 인수인계 — 《삼국지-꼬마영웅 난타전》 (`samgukji-jojo1`)
 
-> 기준 **v6.14e · 2026-11-29 · 라이브 `?v=159`** (최신 커밋 해시는 `git log -1 --oneline`)
+> 기준 **v6.15 · 2026-11-29 · 라이브 `?v=160`** (최신 커밋 해시는 `git log -1 --oneline`)
 > 이 문서는 "바로 이어서 개발"용 요약본입니다. 버전별 상세 이력은 `README.md`, 예전(v5.75) 상세 인수인계서는 `HANDOFF_ARCHIVE_v575.md`, 복붙용 지시서는 `HANDOFF_PROMPT.md`에 있습니다.
 > **수익화 정책(광고 노출 규칙·무뽑기)과 유료 상품 5대 축은 §1-1에 사용자가 확정한 그대로 적혀 있다(2026-11-28 갱신: 전투 3판마다 5초 스킵 전면 광고 1회 + 광고 제거 패스). 협업 AI는 임의로 바꾸지 않는다.**
 
@@ -14,8 +14,8 @@
 | 화면 | 표지 → 천하 지도 → 성 내정 → 격자 전장 (모바일 **세로 390×844** 우선) |
 | 기술 | **정적 HTML/CSS/JS만.** 빌드 도구·프레임워크·번들러 없음. 데이터는 `fetch()`로 `data/*.json` 로드 |
 | 저장소·배포 | `https://github.com/hojin8811-dev/samgukji-jojo1` · 브랜치 `main` = GitHub Pages 루트. push하면 몇 초~수십 초 뒤 반영. CI·워크플로 없음 |
-| 라이브 | `https://hojin8811-dev.github.io/samgukji-jojo1/` (캐시 버스터 `?v=159`) |
-| 규모(실측) | 거점 80(`data/cities.json`) · 장수 **901**(명부 `data/generals.json` **796** + 시나리오·재야 인물 105) · 병과 18(`data/classes.json`, 군주 포함 19) · 보물 350(`data/treasures.json`) · 고유 특기 **901**(`data/unique_passives.json`) · 시나리오 4 · 18×18 격자 전장 · **특전 영웅 30(1·2·3탄) + 편의·후원·세이브 슬롯 상품 6(출시 전 비공개)** |
+| 라이브 | `https://hojin8811-dev.github.io/samgukji-jojo1/` (캐시 버스터 `?v=160`) |
+| 규모(실측) | 거점 **85**(`data/cities.json` · 한국 23) · 장수 **901**(명부 `data/generals.json` **796** + 시나리오·재야 인물 105) · 병과 18(`data/classes.json`, 군주 포함 19) · 보물 350(`data/treasures.json`) · 고유 특기 **901**(`data/unique_passives.json`) · 시나리오 4 · 18×18 격자 전장 · **특전 영웅 30(1·2·3탄) + 편의·후원·세이브 슬롯 상품 6(출시 전 비공개)** |
 
 ---
 
@@ -82,7 +82,7 @@
   - 기본판(중원) 무료 유저: 중원을 통일하면 **한국 보스 세력의 침공**을 **무료 엔드 콘텐츠**로 맛본다. 엔드 콘텐츠를 패키지 구매자 전용으로 잠그지 않는다.
   - 한국 패키지 구매자: 한반도를 통일하면 **중국 세력이 최종 보스**로 등장한다.
   - 즉 어느 쪽이든 "내 대륙을 통일하면 반대편 대륙의 보스가 온다"는 **같은 문법의 대칭 구조**다. 한쪽만 최종 보스를 갖는 구조로 만들지 않는다.
-- **기존 한국 콘텐츠는 기본판에 그대로 무료 유지** — 한국 영웅 30명(`SK.KOREA_S30`)·한반도 15거점·한국 세력 시너지·한국 보물은 이미 홍보된 맛보기다. 패키지는 이것을 빼앗거나 잠그지 않고 **별도 지도·캠페인으로 더한다.**(기존 무료 콘텐츠를 유료로 돌리는 변경 금지)
+- **기존 한국 콘텐츠는 기본판에 그대로 무료 유지** — 한국 영웅 30명(`SK.KOREA_S30`)·한반도 23거점·한국 세력 시너지·한국 보물은 이미 홍보된 맛보기다. 패키지는 이것을 빼앗거나 잠그지 않고 **별도 지도·캠페인으로 더한다.**(기존 무료 콘텐츠를 유료로 돌리는 변경 금지)
 - **구현 완료(v6.14 `?v=154`)** — 상품 ID `pack_korea`(`js/dlc.js` `GOODS`, `kind: 'pack'`) · 캠페인 데이터 `data/korea_campaign.json`(id 914, 5개 한국 세력 + 중원 세력 + 두 보스) · 판정 `SK.bossGate`/`SK.triggerBoss` · 봉인 `SK.sealedSet`/`SK.isSealed`/`SK.sealedNote` · 지도에 안개+자물쇠 마커 · 세이브 필드 `campaignMode`·`koreaBoss`·`chinaBoss`. 상세는 §6-7.
 - 상품 ID는 **`pack_korea`로 확정**(2026-11-28 구현). 가격 4,900원 — 바꾸려면 사용자 확인.
 
@@ -104,11 +104,11 @@
 
 ## 2. 지금 상태 — 실제로 확인한 값 (2026-11-29 v6.14e 기준)
 
-- **최신 커밋**: `v6.14e — 관전 멈춤→관전 종료 영구 정지 · 자동결산 진행 배너 · 군단 위임 수동창 차단 (?v=159)` — 2026-11-29 `main` HEAD
-- **`index.html`**: `css/game.css?v=159`, `js/*.js?v=159`(19개 — `js/arena.js` 포함, 새 JS 파일은 추가하지 않았다), `manifest start_url "./index.html?v=159"`, 서비스워커 등록도 `sw.js?v=159`
+- **최신 커밋**: `v6.15 — 한국 5거점(살수·대마도·울릉도·길주·동모산) 80→85 · 표지 버전 5연타 관리자 모드 · 관리자 유료 전체 해금 (?v=160)` — 2026-11-29 `main` HEAD
+- **`index.html`**: `css/game.css?v=160`, `js/*.js?v=160`(19개 — `js/arena.js` 포함, 새 JS 파일은 추가하지 않았다), `manifest start_url "./index.html?v=160"`, 서비스워커 등록도 `sw.js?v=160`
 - **초상 캐시는 따로 관리**: `js/data.js`의 `SK.ASSET_V = '140'`. 캐시 버스터 `?v=`와 별개이므로, **초상 파일을 실제로 덮어썼을 때만** `ASSET_V`를 올린다(그림을 안 바꿨으면 `?v=`만 올린다 — v6.8·v6.13·v6.14가 그 예).
 - **`sw.js`**: 캐시를 쌓지 않는 **통과형(network)** 서비스워커. `CACHE` 상수 없음, 파일 주석에 배포별 이력만 남는다.
-- **세이브**: `localStorage` 키 `samgukji-jojo-v4-save`, 저장 데이터는 `version: 5` 검사(`SK.load`). v6.14b는 **새 세이브 필드가 없다** — 내정 상한은 `cs.slots`의 시설 Lv에서 매번 계산한다. 화면상 슬롯 5칸 + 자동 저장 1 — **1번 무료, 2~5번은 각 1,900원 해금**(v6.12, 이미 저장이 있으면 무료로 열림). v6.13 새 필드는 **`round`(회차, 기본 1)·`carryInfo`(계승 요약)**, v6.14 새 필드는 **`campaignMode`(`jungwon`/`korea`, 옛 세이브는 `jungwon`으로 읽힘)·`koreaBoss`·`chinaBoss`**, v6.14a 새 필드는 **`lastCaptureBy`**(성을 빼앗긴 세력별 `{ by, cityId, turn }` — 멸망 속보의 '누구에게 빼앗겼는지', 옛 세이브는 `{}`)다. 2회차 계승 데이터는 새 판을 시작할 때만 쓰는 별도 키 `samgukji-jojo-carry-v1`.
+- **세이브**: `localStorage` 키 `samgukji-jojo-v4-save`, 저장 데이터는 `version: 5` 검사(`SK.load`). v6.14b는 **새 세이브 필드가 없다** — 내정 상한은 `cs.slots`의 시설 Lv에서 매번 계산한다. 화면상 슬롯 5칸 + 자동 저장 1 — **1번 무료, 2~5번은 각 1,900원 해금**(v6.12, 이미 저장이 있으면 무료로 열림). v6.13 새 필드는 **`round`(회차, 기본 1)·`carryInfo`(계승 요약)**, v6.14 새 필드는 **`campaignMode`(`jungwon`/`korea`, 옛 세이브는 `jungwon`으로 읽힘)·`koreaBoss`·`chinaBoss`**, v6.14a 새 필드는 **`lastCaptureBy`**(성을 빼앗긴 세력별 `{ by, cityId, turn }` — 멸망 속보의 '누구에게 빼앗겼는지', 옛 세이브는 `{}`)다. 2회차 계승 데이터는 새 판을 시작할 때만 쓰는 별도 키 `samgukji-jojo-carry-v1`. **v6.15는 새 세이브 필드가 없다** — 80거점 시절 저장을 열면 `SK.load`가 없는 81~85번 성(살수·대마도·울릉도·길주·동모산)을 **재야**로 더하고, 있던 성·세력·금고·턴은 그대로 둔다.
 - **오류 수집**: `index.html`이 `window.__errs`에 `error`·`unhandledrejection`을 모은다. 점검은 이 배열 길이 0으로 판정.
 
 ---
@@ -139,7 +139,7 @@
 | --- | --- |
 | `mapgeo.js` (34KB) | Natural Earth 50m 기반 지도 좌표 — **자동 생성, 손으로 고치지 않는다** |
 | `mapmask.js` (19KB) | 육지 마스크(자동 생성). `SK.roadIssues()`가 육로가 바다를 건너는지 볼 때 쓴다 |
-| `city_geo.js` (6KB) | 80거점 이름·한자·지역(수기) + 좌표 |
+| `city_geo.js` (6KB) | 85거점 이름·한자·지역(수기) + 좌표 |
 | `data.js` (240KB) | 데이터 본체 — 지형·병과(`SK.CLASSES`)·장수·80거점·전장·세력색(`SK.FACTION_COLOR`)·초상 경로·`SK.ASSET_V` |
 | `comedy_v64b.js` (32KB) | 코믹 개그 대사 풀(자료만 담고, 엔진이 각 풀에 병합) |
 | `ult_v582.js` (13KB) | S급 필살기 효과·설명 오버라이드 (`data.js` 뒤에 읽어 `SK.ULTIMATES`를 덮어씀) |
@@ -158,7 +158,7 @@
 
 ### | `data/` (런타임에 실제로 읽는 것)
 
-`dlc_heroes.json`(특전 영웅 1·2·3탄 30인) · `korea_campaign.json`(**v6.14 한국 패키지 캠페인**) · `generals.json`(**796**) · `cities.json`(80) · `classes.json`(18, **런타임에 `SK.CLASSES`를 덮어씀**) · `treasures.json`(350) · `unique_passives.json`(**901**) · `scenarios.json`(4) · `historical_scenarios.json` · `bonds.json` · `tech_tree.json` · `events.json` · `domestic_events.json` · `quotes_and_ranks.json` · `hero_gags.json` · `korea_v523_art.json` · `*_art_manifest.json`(초상 매니페스트)
+`dlc_heroes.json`(특전 영웅 1·2·3탄 30인) · `korea_campaign.json`(**v6.14 한국 패키지 캠페인**) · `generals.json`(**796**) · `cities.json`(**85**) · `classes.json`(18, **런타임에 `SK.CLASSES`를 덮어씀**) · `treasures.json`(350) · `unique_passives.json`(**901**) · `scenarios.json`(4) · `historical_scenarios.json` · `bonds.json` · `tech_tree.json` · `events.json` · `domestic_events.json` · `quotes_and_ranks.json` · `hero_gags.json` · `korea_v523_art.json` · `*_art_manifest.json`(초상 매니페스트)
 
 ### `assets/`
 
@@ -170,6 +170,7 @@
 
 | 커밋 | 날짜 | 내용 |
 | --- | --- | --- |
+| **v6.15** | 11-29 | **한국 5거점·표지 5연타 관리자 모드 (?v=160)** — ① **80 → 85거점(한국 18 → 23)**: 살수(`안시성↔살수↔평양`)·길주(`옥저↔길주↔함흥`)·동모산(`부여↔동모산↔옥저`) 육로, 대마도(`부산`)·울릉도(`대관령 관문`) 해로. 대마도·울릉도는 배경 그림 위에 계절별 섬 도형을 덧그려 물에 뜬 느낌을 없앴다 ② **표지 버전(`v6.15`) 3초 안 5연타 → 관리자 모드 ON/OFF** (`localStorage['samgukji-jojo-admin-flag']`, `?admin=1` 없이도 폰에서 열린다, 관리자 패널 `🔓 끄기`) ③ **관리자 모드에서 유료 상품 전체 해금** — `isDlcOpen()` 참, 한국 패키지·특전 30·자동 내정 패스·응원 팩·세이브 슬롯 2~5 모두 보유 판정(해금 기록은 안 씀 → OFF하면 원래 구매 상태), 상점 `30/30 · 7/7`, 일반 접속은 `DLC_PUBLIC=false` 그대로 ④ **80성 세이브 이관**: 없는 81~85번을 재야(수비병 1,500~2,500)로 더한다 ⑤ **통일 판정 동적화**: `85/85` · 지도 하단 `1/62`·`한반도 23곳 봉인` · 검수 `tools/v615_verify.py` **36항목** + `tools/v615_admin.py` **38항목** OK |
 | **v6.14e** | 11-29 | **관전·자동결산·군단위임 버그 수정 (?v=159)** — ① **관전 [⏸ 멈춤] → [관전 나가기] → [관전 종료] 영구 정지 수정**: `wait()`가 `skipMode`면 `holdQ`에 쌓지 않고, `resolveSpectateNow()`가 `holdQ`를 버리지 않고 `drainHoldQ()`로 순서대로 풀어 적군 루프·아군 autoStep 사슬을 잇는다(적군 턴 3회·아군 턴 2회 반복 모두 정상 결과 창) ② **헤드리스 [자동결산] 진행 배너**: 지도 하단 `#settle-bar`(`⚔️ 자동 결산 중... 잠시 뒤 결과가 뜹니다`) + `#btn-next-month.settling` 잠금 표시 + 결산 중 지도 버튼 클릭 시 토스트 `⚔️ 자동 결산 중입니다 — 잠시만 기다려 주세요`(`SK.settleBusy`/`SK.settleBar`) ③ **군단 위임 성 수동 창 차단**: `invasionInterceptDefeat`이 `corpsId`/`spectate`/`skip`/`corpsOfCity` 맥락이면 배치 창 없이 `SK.startDefense`로 자동 진행, `openDefenseDeploy`도 위임 성이면 자동 수성으로 빠지고, 야전 승리 선택창도 위임·관전·자동결산이면 단일 진행 버튼 ④ **`SK.loseCity`가 잃은 성을 군단 `cityIds`에서 즉시 제거** · 검수 `tools/v614e_verify.py` **99항목 OK**(관전 멈춤→종료 5회·재개·배너·요격 패배 2종·함락·회귀) + `tools/v614b_regress.py` 17항목 OK + `tools/v614d_browser.py` 57항목 OK(캐시버스터 4건만 구번호 기대) |
 | **v6.14d** | 11-29 | **QA 1·2·3·6번 (?v=158)** — ① **치안 상한 분리 `DOM_CAP_STEPS_ORDER = [65,78,90,100,100]`**: `domCapStep`이 `DOM_CAP_TABLE`에서 stat별 표를 고르고 도움말·시설 상세·내정 카드·명령 가드·매달 성장·AI(`aiOrdCap`)가 모두 이 값 ② **시설이 없는 성은 '건설' 안내**: `SK.domCapWhy`/`SK.domCapActionLine`이 슬롯 유무로 분기(영안 성벽 76·개성, 순찰소 없는 소도시 치안) ③ **조언 징병 무한 고리 탈출**: 병력이 상한의 78% 이상이면 징병 급함을 띄우지 않고, 민심 55·훈련도 45 미만이면 민심·훈련 우선, 조언 4줄은 `급한 일 2 → 출진 → 나머지` 순 ④ **내정 탭 [군사 조언 · 내정 실행] 진입 버튼**(`#btn-dom-advice`, 목판 톤) · 검수 `tools/v614d_browser.py` 45항목 OK + `tools/v614b_regress.py` 17항목 OK |
 | **v6.14c** | 11-28 | **성벽 상한만 완화 (?v=157)** — ① 시설 레벨별 내정 상한 중 **성벽(def)**만 **75 / 85 / 92 / 100 / 100**으로 (농원·시장·순찰소는 60/75/90/100/100 그대로) ② 정본은 `DOM_CAP_STEPS_DEF` 한 줄 + `domCapStep(stat, lv)` — 토스트·조언·시설 상세·내정 카드·도움말·AI(`aiDefCap`)가 모두 이 값을 읽는다 ③ 새 게임 성벽 60~88 중 **62곳이 Lv.1 상한 75 안**이 되어 증축 없이 바로 보수 가능(나머지 14곳 Lv.2·4곳 Lv.3) · 검수 `tools/v614c_browser.py` 31항목 OK + `tools/v614b_regress.py` 17항목 OK |
@@ -301,7 +302,7 @@
 | 캠페인 | 시작 | 내 대륙(열린 땅) | 통일하면 |
 | --- | --- | --- | --- |
 | 기본판 `jungwon` (무료) | 중원 23세력(한국 세력은 목록에서 빠짐) | **요동 포함 비(非)한국 62거점** · 한반도 18거점 봉인 | **한국 보스 세력 침공**(`koreaBoss`) |
-| 한국 패키지 `korea` (4,900원) | 한반도+요동 19거점 · 한국 5세력 | **한반도 + 회랑 7곳**(산해관·북평·계·남피·업·평원·진양) · 중원 54거점 봉인 | 한반도 통일 + **업·진양·평원** → **중국 보스전**(`chinaBoss`) |
+| 한국 패키지 `korea` (4,900원) | 한반도+요동 **24거점** · 한국 5세력 | **한반도 + 회랑 7곳**(산해관·북평·계·남피·업·평원·진양) · 중원 54거점 봉인 | 한반도 통일 + **업·진양·평원** → **중국 보스전**(`chinaBoss`) |
 
 - **모드**: `s.campaignMode`(`'jungwon'|'korea'`). `SK.campaignModeOf(s)`로 읽고, 옛 세이브는 자동으로 `jungwon`이다. `newState`가 `sc.mode === 'korea'`일 때만 `korea`로 시작한다.
 - **봉인 판정은 `SK.sealedSet(s)` 한 곳** — 반환은 `Set`(거점 id). 기본판은 `SK.CITY[].region === '한국'`인 18거점, 한국 패키지는 비한국 거점 중 회랑 7곳을 뺀 54거점. **플레이어가 이미 가진 성은 봉인하지 않는다**(옛 세이브 보호). 성을 하나 차지할 때마다 다시 계산하며 `SK.sealClear()`로 캐시를 비운다.
@@ -355,6 +356,44 @@
 ### 검수
 - `python3 tools/v614e_verify.py 1 2 3 3b 5 6 4` — **99항목 OK**. ① 적군 턴 멈춤→관전종료 3회 + 아군 턴 2회 모두 결과 창·지도 복귀·다음 달 진행 ② 결산 중 배너·`settling` 잠금·토스트, 결산 뒤 해제 및 다음 달 정상 ③ 요격 패배(자동결산·관전 각 1회) 뒤 "누가 어디서 지킬까" 창 없이 수성전이 자동으로 이어져 결과까지 ④ 함락 시 `corps.cityIds` 즉시 제거 ⑤ 멈춤→재개 정상 ⑥ 수동 전투·자동결산 2연속 회귀.
 - `python3 tools/v614b_regress.py` 17항목 OK · `python3 tools/v614d_browser.py` 57항목 OK(구번호 `?v=158`을 기대하는 캐시버스터 4건만 FAIL). 390×844 `window.__errs` 0·가로 넘침 0. 스크린샷 `preview/v614e_fix/`.
+
+## 6-10. v6.15 — 한국 5거점(85) · 표지 5연타 관리자 모드 · 유료 전체 해금 (2026-11-29 · `?v=160`)
+
+### ① 한국 5거점 — 80 → 85거점 (한국 18 → 23)
+
+| # | id | 이름 | 유형 | 전장 | 세력 | 육로 | 해로 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 81 | `salsu` | 살수(薩水) | 소도시 | fortress | 한국 | 안시성 · 평양 | — |
+| 82 | `daemado` | 대마도(對馬島) | 소도시 | naval | 한국 | — | 부산 |
+| 83 | `ulleungdo` | 울릉도(鬱陵島) | 소도시 | naval | 한국 | — | 대관령 관문 |
+| 84 | `gilju` | 길주(吉州) | 중도시 | mountain | 한국 | 옥저 · 함흥 | — |
+| 85 | `dongmosan` | 동모산(東牟山) | 소도시 | plain | 한국 | 부여 · 옥저 | — |
+
+- **좌표는 `js/city_geo.js`의 `SK.CITY_COORD_FIX`가 정본**이다(살수 1560,252 · 대마도 1852,638 · 울릉도 1911,402 · 길주 1776,180 · 동모산 1757,82). `js/mapgeo.js`에도 같은 값을 넣어 두어 자동 좌표와 어긋나지 않는다. **대마도·울릉도는 배경 그림에 이미 그려진 작은 섬 위에 앉혔다**(모래·풀·해안선을 `js/map.js`의 `drawIslets`가 덧그려 계절 색까지 맞춘다).
+- **육로 손질** — `안시성↔살수`는 두 성 사이로 서해 물이 파고들어 기본 곡선이 바다를 스친다. `SK.ROAD_VIA['ansiseong|salsu'] = [[1516,268],[1536,262]]`로 북쪽 해안 띠를 돌린다. 살수↔평양·옥저↔길주·길주↔함흥·부여↔동모산↔옥저는 `SK.roadIssues()`가 `[]`인 기본 곡선 그대로다.
+- **섬 취급** — `SK.ISLAND_GROUP = { tamna:'제주', taipei:'대만', tainan:'대만', daemado:'대마도', ulleungdo:'울릉도' }`. 육로는 같은 섬 안에서만 나고 바깥은 `SK.SEALANES`(배)로만 오간다.
+- **캠페인 배치** — `data/korea_campaign.json`의 고구려가 **살수·길주·동모산**을 들고 시작한다(10거점). **대마도·울릉도는 재야**로 남는다. 기본판(중원)에서는 한국 23거점이 전부 봉인되고, 한국 보스 침공 뒤 보스 땅이 된다.
+- **세이브 이관** — `SK.load`가 없는 성만 만들어 더한다(재야 · 수비병 1,500~2,500 · 성벽 40~62 · 시설 슬롯은 `ensureSlots`). 있던 성·세력·금고·턴은 건드리지 않는다.
+
+### ② 표지 버전 5연타 — 관리자 모드 ON/OFF (`js/admin.js`)
+
+- 표지 오른쪽 아래 `#title-ver`(`v6.15`, `css/game.css` 맨 끝 `.title-ver`)를 **3초 안에 5번** 누르면 켜지고, 다시 5번이면 꺼진다.
+- 결과는 `localStorage['samgukji-jojo-admin-flag'] = '1'`에 남고, **`?admin=1`이 없어도 `admin.js`·`patch_v585_map_editor.js`가 초기화된다**(`ADMIN_ON = PARAM_ON || flagOn()`).
+- 켜고 나면 `🛠️ 관리자 모드 ON` 토스트와 함께 화면을 한 번 새로 부른다(관리자 패널·맵 에디터·상점이 함께 초기화). 끌 때는 주소의 `admin` 파라미터도 같이 지운다.
+- **끄는 길 셋** — 같은 5연타 · 관리자 패널 헤더 `🔓 끄기` · 주소에서 `?admin=1` 제거.
+
+### ③ 관리자 모드 = 유료 상품 전체 해금 (`js/dlc.js`)
+
+- `isDlcOpen()` = `DLC_PUBLIC || ?dlc=1 || dlcTestMode || SK.adminMode`.
+- `isUnlocked(pid)`가 관리자 모드에서 **모든 상품 ID**(특전 영웅 30 · `pack_korea` · `pass_auto_city` · `pack_supporter_once` · `save_slot_2~5`)를 참으로 돌려준다. **`unlockedDlc`에는 쓰지 않는다** — 끄면 실제 구매·해금 상태로 그대로 돌아간다.
+- 상점 배지(`ownedHeroN`·`ownedGoodsN`·`epOwned`)와 지도 pill 숫자도 관리자 모드에서 전 상품 수로 센다(`30/30 · 7/7`). ‘테스트 해금’ 스위치·`SK.DLC.debug`는 그대로다.
+- **일반 접속은 그대로 비공개** — `DLC_PUBLIC = false`, 상점·한국 패키지 카드 잠금, `SK.DLC.hasKorea() === false`.
+
+### 검수
+
+- `python3 tools/v615_verify.py` — **36항목 OK**: 85거점·한국 23·중원 62·도로망 0건·새 5성 육로/해로·기본판 봉인 23·이름표 겹침 0·표지 85개 거점·다음 달 3회·옛 80성 세이브 이관(재야·시설·턴 12 유지)·85/85 천통 판정·390×844 가로 넘침 0·오류 0.
+- `python3 tools/v615_admin.py` — **38항목 OK**: 일반 접속 비공개 10항목 → 표지 5연타 ON → 상품 37종 전부 보유·상점 30/30·7/7·한국 카드 해금·한국 5세력 → 고구려 시작(살수·길주·동모산 보유, 섬 2곳 재야, 중원 54 봉인) → 5연타 OFF → 다시 비공개.
+- 스크린샷 `preview/v615/`(`admin_00~06` · `v615_00~06` · `cmp_*` · `isle_*`). playwright 실행 시 `LD_LIBRARY_PATH=/workspace/tmp/libs/usr/lib/x86_64-linux-gnu:/workspace/tmp/libs/lib/x86_64-linux-gnu`.
 
 ## 6. 작업 마칠 때 체크리스트
 

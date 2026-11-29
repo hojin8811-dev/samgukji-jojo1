@@ -958,5 +958,65 @@
     "troops": 5800,
     "defense": 60,
     "governor": ""
+  },
+  {
+    "id": 81,
+    "name": "살수",
+    "type": "소도시",
+    "faction": "한국",
+    "battleType": "fortress",
+    "gold": 7600,
+    "food": 11000,
+    "troops": 9600,
+    "defense": 82,
+    "governor": "을지문덕"
+  },
+  {
+    "id": 82,
+    "name": "대마도",
+    "type": "소도시",
+    "faction": "한국",
+    "battleType": "naval",
+    "gold": 6400,
+    "food": 8900,
+    "troops": 6800,
+    "defense": 70,
+    "governor": ""
+  },
+  {
+    "id": 83,
+    "name": "울릉도",
+    "type": "소도시",
+    "faction": "한국",
+    "battleType": "naval",
+    "gold": 5800,
+    "food": 8000,
+    "troops": 6200,
+    "defense": 66,
+    "governor": ""
+  },
+  {
+    "id": 84,
+    "name": "길주",
+    "type": "중도시",
+    "faction": "한국",
+    "battleType": "mountain",
+    "gold": 7800,
+    "food": 11200,
+    "troops": 9800,
+    "defense": 76,
+    "governor": "김종서"
+  },
+  {
+    "id": 85,
+    "name": "동모산",
+    "type": "소도시",
+    "faction": "한국",
+    "battleType": "plain",
+    "gold": 5400,
+    "food": 7800,
+    "troops": 6600,
+    "defense": 63,
+    "governor": ""
   }
 ]

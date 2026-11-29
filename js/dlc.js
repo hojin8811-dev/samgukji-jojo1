@@ -30,7 +30,7 @@
       name: '한국 패키지', price: 4900, tag: '확장 콘텐츠 · 영구',
       one: '한반도 전용 지도 + 한국 세력 스타팅 캠페인',
       bullets: [
-        '한반도(+요동) 19거점에서 고구려·백제·신라·고려·조선 중 하나로 시작',
+        '한반도(+요동) 24거점에서 고구려·백제·신라·고려·조선 중 하나로 시작',
         '한반도를 통일하고 서진해 업·진양·평원 세 관문을 넘으면 중국 보스전 개막',
         '중원 최강 보스(조조·사마의·여포·제갈량)까지 격파하면 최종 천하통일',
         '기본판의 한국 영웅 30명·한국 보물·시너지는 무료 그대로 — 잠그지 않습니다',
@@ -113,7 +113,11 @@
   function testMode() {
     try { return localStorage.getItem(TEST_KEY) === '1'; } catch (e) { return false; }
   }
-  function isDlcOpen() { return !!(DLC_PUBLIC || hasParam() || testMode()); }
+  function isDlcOpen() { return !!(DLC_PUBLIC || hasParam() || testMode() || adminOn()); }
+  /* v6.15 — 관리자 모드(?admin=1 또는 표지 버전 5연타)면 유료 상품이 전부 해금으로 보인다.
+     해금 '기록'은 localStorage 에 쓰지 않고 지금 모드로만 판정한다 — 관리자 모드를 끄면
+     실제 구매·해금 상태로 그대로 돌아간다. */
+  function adminOn() { return !!(window.SK && SK.adminMode === true); }
   function setTestMode(on) {
     try { if (on) localStorage.setItem(TEST_KEY, '1'); else localStorage.removeItem(TEST_KEY); } catch (e) { /* 저장 불가 브라우저 */ }
     syncPill();
@@ -135,7 +139,13 @@
     try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(clean)); } catch (e) { /* ignore */ }
     return clean;
   }
-  function isUnlocked(productId) { return readUnlocked().indexOf(String(productId)) >= 0; }
+  function isUnlocked(productId) {
+    var pid = String(productId);
+    /* v6.15 — 관리자 모드는 모든 유료 상품(특전 영웅 30 · 한국 패키지 · 자동 내정 패스 ·
+       응원 팩 · 세이브 슬롯 2~5)을 보유로 본다. 상품 ID를 모르는 값은 건드리지 않는다. */
+    if (adminOn() && (byProduct[pid] || goodsOf(pid))) return true;
+    return readUnlocked().indexOf(pid) >= 0;
+  }
 
   /* ─────────────────────────── 등록 ─────────────────────────── */
   function heroList() { return (data && data.heroes) || []; }
@@ -593,6 +603,7 @@
   /* 상점 탭 · 판 — 한 번에 다시 그린다 */
   var shopTab = 'hero';
   function ownedHeroN() {
+    if (adminOn()) return heroList().length;   /* v6.15 — 관리자 모드는 전 상품 보유 */
     return readUnlocked().filter(function (p) { return !!byProduct[p]; }).length;
   }
   /* ── v6.10b — 탄 구분과 필터 / v6.10c — 3탄까지(전체 0/30) ───────────
@@ -622,7 +633,10 @@
     return e ? (e.title || epShort(n)) : (n + '탄');
   }
   function epHeroes(n) { return heroList().filter(function (h) { return epOf(h) === Number(n); }); }
-  function epOwned(n) { return epHeroes(n).filter(function (h) { return isUnlocked(h.productId); }).length; }
+  function epOwned(n) {
+    if (adminOn()) return epHeroes(n).length;
+    return epHeroes(n).filter(function (h) { return isUnlocked(h.productId); }).length;
+  }
   function filterHTML() {
     var chip = function (key, label, own, all) {
       var on = epFilter === key;
@@ -647,6 +661,7 @@
     return epHeroes(Number(epFilter)).map(cardHTML).join('');
   }
   function ownedGoodsN() {
+    if (adminOn()) return GOODS.length;
     return GOODS.filter(function (g) { return isUnlocked(g.productId); }).length;
   }
   function tabsHTML() {
@@ -835,7 +850,8 @@
       if (!open) { b.hidden = true; }
       else {
         b.hidden = false;
-        var n = readUnlocked().length;
+        /* v6.15 — 관리자 모드에서는 전 상품이 해금으로 보이므로 보유 수도 전 상품 수로 센다 */
+        var n = adminOn() ? (heroList().length + GOODS.length) : readUnlocked().length;
         var cnt = b.querySelector('.mp-n');
         if (cnt) cnt.textContent = n;
         b.title = '이세계 상점 — 특전 ' + ownedHeroN() + ' / ' + heroList().length + ' · 편의·후원 ' + ownedGoodsN() + ' / ' + GOODS.length;
@@ -866,7 +882,7 @@
       var b = document.createElement('button');
       b.setAttribute('data-m', 'dlc');
       b.className = 'menu-dlc';
-      b.innerHTML = '✨ 이세계 특전 영웅 — 상점 (보유 ' + readUnlocked().length + ')';
+      b.innerHTML = '✨ 이세계 특전 영웅 — 상점 (보유 ' + (ownedHeroN() + ownedGoodsN()) + ')';
       b.onclick = function () {
         var top = (SK.modalStack || [])[SK.modalStack.length - 1];
         if (top && top.close) top.close();

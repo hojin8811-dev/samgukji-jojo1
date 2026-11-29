@@ -10179,3 +10179,17 @@ body.tut-on #screen-city .city-commands { position: relative; z-index: 41; }
   transform: translateY(-36px);
   transition: transform .18s ease;
 }
+
+/* ═══════════════ v6.15 — 표지 버전 표기 (비밀 5연타) ═══════════════
+   오른쪽 아래 구석의 작은 버전 문구. 3초 안에 5번 두드리면 관리자 모드가 켜지고,
+   다시 5번 두드리면 꺼진다(js/admin.js). 폰·앱에서 주소에 ?admin=1을 칠 수 없어도
+   열 수 있게 둔 자리라, 눈에 띄지 않되 손가락으로는 닿는 크기(30px 안팎)로 잡았다.
+   표지의 다른 요소(검은망고 배지·음악 아이콘·버튼)와 겹치지 않게 모서리에만 앉힌다. */
+.title-ver {
+  position: absolute; right: 4px; bottom: calc(2px + env(safe-area-inset-bottom));
+  z-index: 4; margin: 0; padding: 9px 12px; border-radius: 9px;
+  font: 700 10px/1 var(--sans); color: rgba(214, 194, 152, 0.5);
+  letter-spacing: 0.14em; cursor: pointer; user-select: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.title-ver:active { color: rgba(246, 224, 172, 0.92); }

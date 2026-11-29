@@ -560,6 +560,92 @@
   }
 
   /* ───────────── 숲·산·강 레이어 (영토 위에 얹어 자연색을 지킨다) ───────────── */
+  /* v6.15 — 섬 거점의 섬 도형.
+     대마도·울릉도는 배경 그림에 이미 작은 섬이 그려져 있지만, 성 아이콘(마커)이 그 위를 덮어
+     물에 둥둥 뜬 것처럼 보인다. 마커보다 조금 넉넉한 섬 실루엣을 모래톱·해안선과 함께 깔아
+     탐라처럼 '섬 위의 성'으로 읽히게 한다. 좌표는 SK.CITY 를 그대로 쓰므로 도시를 옮기면 따라간다. */
+  const ISLET_ART = {
+    /* rx·ry·rot: 세계 좌표(px) 기준 섬 실루엣. 도시 좌표(성 마커)가 섬 한가운데 앉는다. */
+    daemado: { rx: 9.5, ry: 21, rot: -0.16, seed: 1.4, trees: 3 },
+    ulleungdo: { rx: 22, ry: 17, rot: 0.1, seed: 2.6, trees: 2, peak: true },
+  };
+  /* 삐죽삐죽한 섬 윤곽 — 같은 좌표면 늘 같은 모양이 나오게 잡음 없이 만든다 */
+  function isletPath(g, rx, ry, seed) {
+    const N = 22;
+    g.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const j = 0.84 + 0.18 * Math.abs(Math.sin(a * 3 + seed) * Math.cos(a * 2 - seed * 1.7))
+        + 0.06 * Math.sin(a * 5 + seed * 3);
+      const x = Math.cos(a) * rx * j, y = Math.sin(a) * ry * j;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.closePath();
+  }
+  /* 계절별 섬 색 — 겨울 배경은 섬이 눈에 덮여 흰색이라 모래색으로 그리면 튄다 */
+  const ISLET_TONE = {
+    winter: { land: '#dfe7ec', inner: 'rgba(150, 172, 190, 0.55)', coast: 'rgba(40, 68, 90, 0.55)' },
+    spring: { land: '#cfbd7c', inner: 'rgba(132, 146, 84, 0.46)', coast: 'rgba(56, 52, 24, 0.55)' },
+    autumn: { land: '#c9b373', inner: 'rgba(140, 126, 66, 0.46)', coast: 'rgba(58, 48, 22, 0.55)' },
+    summer: { land: '#cdb271', inner: 'rgba(120, 124, 64, 0.45)', coast: 'rgba(54, 50, 24, 0.56)' },
+  };
+  function isletTone() { return ISLET_TONE[bgSeason] || ISLET_TONE.summer; }
+  function drawIslets(g) {
+    const tone = isletTone();
+    Object.keys(ISLET_ART).forEach((id) => {
+      const c = city(id);
+      if (!c) return;
+      const a0 = ISLET_ART[id];
+      g.save();
+      g.translate(c.u * MAPW, c.v * MAPH);
+      g.rotate(a0.rot);
+      g.lineJoin = 'round';
+      /* 물에 비친 섬 그림자 */
+      g.save();
+      g.translate(1.6, 2.4);
+      g.fillStyle = 'rgba(22, 46, 56, 0.20)';
+      isletPath(g, a0.rx + 1.6, a0.ry + 1.6, a0.seed);
+      g.fill();
+      g.restore();
+      /* 모래발 */
+      g.fillStyle = tone.land;
+      isletPath(g, a0.rx, a0.ry, a0.seed);
+      g.fill();
+      /* 풀·숲이 덮인 안쪽 */
+      g.fillStyle = tone.inner;
+      g.save();
+      g.translate(-a0.rx * 0.08, -a0.ry * 0.06);
+      isletPath(g, a0.rx * 0.72, a0.ry * 0.7, a0.seed + 0.9);
+      g.fill();
+      g.restore();
+      /* 해안선 — 그림의 섬들과 같은 톤 */
+      g.strokeStyle = tone.coast;
+      g.lineWidth = 1.7;
+      isletPath(g, a0.rx, a0.ry, a0.seed);
+      g.stroke();
+      /* 숲점·봉우리 — 작은 섬이라도 '살아 있는 땅'으로 읽히게 몇 획만 */
+      if (a0.peak) {
+        g.fillStyle = 'rgba(118, 132, 74, ' + (tone === ISLET_TONE.winter ? 0.35 : 0.55) + ')';
+        g.beginPath();
+        g.moveTo(-a0.rx * 0.62, a0.ry * 0.1);
+        g.lineTo(-a0.rx * 0.3, -a0.ry * 0.62);
+        g.lineTo(a0.rx * 0.02, a0.ry * 0.12);
+        g.closePath();
+        g.fill();
+      }
+      const tn = a0.trees || 0;
+      for (let i = 0; i < tn; i++) {
+        const ang = a0.seed * 2.1 + i * 2.4;
+        const px = Math.cos(ang) * a0.rx * 0.46, py = Math.sin(ang) * a0.ry * 0.5;
+        g.fillStyle = 'rgba(104, 120, 66, ' + (tone === ISLET_TONE.winter ? 0.3 : 0.5) + ')';
+        g.beginPath();
+        g.ellipse(px, py, 1.8, 2.2, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
+    });
+  }
+
   function renderFeatures(R) {
     if (!featCanvas || !SK.MAPGEO) return;
     /* 숲·산은 부드러운 덩어리라 1.35배면 충분하다 — 모바일 캔버스 메모리를 아낀다 */
@@ -570,7 +656,7 @@
     g.setTransform(R, 0, 0, R, 0, 0);
     g.clearRect(0, 0, MAPW, MAPH);
     /* 그림 배경이 깔리면 산·숲·강은 그림에 이미 있다 — 이 레이어는 비워 둔다 */
-    if (bgState === 'ready') { featScale = R; return; }
+    if (bgState === 'ready') { drawIslets(g); featScale = R; return; }
     g.lineJoin = 'round';
     g.lineCap = 'round';
     g.save();
