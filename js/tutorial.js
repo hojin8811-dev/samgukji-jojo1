@@ -16,6 +16,8 @@
  *      - 전투 이탈 복구 스냅샷(SNAP_KEY)도 건드리지 않고, 시작 전 값을 되돌려 놓는다
  *      - 나가면 SK.state를 본편 상태로 되돌린다
  *  · 언제든 [튜토리얼 나가기]로 표지로 돌아갈 수 있다.
+ *  · v6.19c — 본편 판정 가드: SK.isTutorial() 을 열어 두고, app.js 의 천하통일·보스 침공
+ *      판정이 이 판에서는 돌지 않게 했다(첫 [다음 달]에 재야 86거점이 아군이 되던 사고).
  * ===================================================================== */
 (function (g) {
   'use strict';
@@ -425,9 +427,16 @@
     }, 380);
   }
 
+  /* v6.19c — 본편 쪽(app.js)이 '지금 입문 판인가'를 물어볼 수 있게 열어 둔다.
+     천하통일·보스 침공 판정이 튜토리얼에서 돌지 않게 하는 안전장치. */
+  SK.isTutorial = function () {
+    return !!(T.active || (SK.state && SK.state.tutorial));
+  };
+
   g.SKTUT = {
     get active() { return T.active; },
     get step() { return T.step; },
+    isTutorial: SK.isTutorial,
     start: start,
     exit: exit,
     openSortie: openSortie,

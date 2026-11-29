@@ -13391,6 +13391,9 @@
 
   /* 남은 재야 호족 성을 넘겨받는다 (적대 세력 전멸 → 천하통일) */
   function sealNeutralCities(s) {
+    /* v6.19c — 튜토리얼 판은 나머지 86거점이 일부러 재야다. 여기서 넘겨받으면
+       첫 달에 천하통일이 터지므로 아예 손대지 않는다. */
+    if (!s || s.tutorial || s.story) return 0;
     let n = 0;
     SK.CITY_LIST.forEach((c) => {
       const st = s.cities[c.id];
@@ -13613,6 +13616,8 @@
   function triggerBoss(side, opts) {
     const s = SK.state;
     if (!s) return false;
+    /* v6.19c — 입문·열전 판에는 보스 침공을 부르지 않는다 (재야 거점이 보스로 바뀌는 사고 방지) */
+    if (s.tutorial || s.story || (SK.isTutorial && SK.isTutorial())) return false;
     if (side === 'korea' ? s.koreaBoss : s.chinaBoss) return false;
     const cfg = bossCfg(side);
     const fid = bossFactionId(side, s);
@@ -13734,6 +13739,11 @@
   SK.checkUnification = function (force) {
     const s = SK.state;
     if (!s) return false;
+    /* v6.19c — 🎓 입문 튜토리얼(·열전)은 87거점 중 진류 1성만 아군이고 나머지가 재야라
+       hostileCities 가 0이 된다. 그대로 두면 달을 넘길 때마다 재야 거점이 전부 조조군으로
+       넘어가며 '천하통일' 엔딩이 떠 버린다. 튜토리얼 중에는 판정 자체를 하지 않는다.
+       (강제 호출 force 는 예전처럼 통과 — 일괄 항복 선언 등) */
+    if (!force && (s.tutorial || s.story || (SK.isTutorial && SK.isTutorial()))) return false;
     if (s.unified && !force) return false;
     if (ownedCount(s) < 1) return false;                 // 거점이 하나도 없으면 통일이 아니다
     /* v6.14 — 내 대륙을 다 먹었으면 곧바로 끝내지 않고 반대편 보스를 깨운다 */

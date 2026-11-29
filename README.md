@@ -6,6 +6,19 @@
 
 > 이어서 개발할 사람·AI는 **[`HANDOFF.md`](HANDOFF.md)**(인수인계서)와 **[`HANDOFF_PROMPT.md`](HANDOFF_PROMPT.md)**(복붙용 지시서)부터 보세요.
 
+## v6.19c 🎓 튜토리얼 천하통일 오발동 긴급 수정 (?v=166)
+
+배포는 **`?v=166`** 입니다. **그림·세이브 구조·밸런스는 그대로**(`SK.ASSET_V` 141, `samgukji-jojo-v4-save`/`sk_tutorial_v598` 키와 필드 불변)이고, **튜토리얼에서 천하통일 판정을 하지 않게** 막은 긴급 수정판입니다.
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| ① 증상 | 표지 **[🎓 튜토리얼]** → 1단계(공터에 시장 + 담당) → **[다음 달]** 에 **'천하통일 대업 달성!'** 엔딩이 떴다(지도에 들어가기만 해도 620ms 뒤 같은 판정). 입문 판은 87거점 중 **진류 1성만 아군·나머지 86거점 재야**라 적대 성이 0으로 세어졌다 | `SK.checkUnification` |
+| ② 원인 | `hostileCities() === 0` 통과 → `sealNeutralCities()` 가 **재야 86거점을 전부 조조군으로 넘기고** `s.unified = true` → `showUnification()` | `js/app.js` 13734행 |
+| ③ 수정 | `checkUnification(force)` 에 `if (!force && (s.tutorial \|\| s.story \|\| SK.isTutorial())) return false;`, `sealNeutralCities(s)` 에 `if (!s \|\| s.tutorial \|\| s.story) return 0;`, `triggerBoss(side)` 에도 같은 가드, `js/tutorial.js` 에 **`SK.isTutorial()`** 공개 | `js/app.js` · `js/tutorial.js` |
+| ④ 그대로인 것 | 본편·한국 패키지·2회차·일괄 항복(`force`)의 87/87 통일 엔딩은 예전처럼 발동. 판정 호출 지점(지도 진입·월정산 [계속]·항복 권고 뒤)도 그대로 | 회귀 검수 통과 |
+
+검수: `bash tools/v619c_run.sh tools/v619c_tutorial.py` **48항목 0 FAIL** — 390×844에서 **표지 → 1단계(시장 건설·담당) → [다음 달] 월정산 → [군사]→[출진](장수 3 + 포차대 1) → 허창 전투 승리 → 입문 완료**까지 실제 클릭으로 완주하며 통일·보스 창 0건, **12개월 연속 [다음 달]** 도 통일 0건, 대조군(가드를 끄고 호출)에서만 **아군 1 → 87 · unified true** 로 증상 재현, 본편 87/87 통일은 정상 발동, 콘솔 오류 0 · 가로 넘침 0. 스크린샷 `preview/v619c/`.
+
 ## v6.19b 열전 《🐯 엄백호전》 조조전식 개편 — 시대 연표·강동 지도·산적 소굴·산채 상인·등용 동료 (?v=165)
 
 배포는 **`?v=165`** 입니다. **기존 초상은 그대로**라 `SK.ASSET_V`는 v6.16의 **141** 그대로이고, **본편 세이브 필드도 늘지 않았습니다**(`samgukji-jojo-v4-save` · `version: 5` 유지). 열전 기록·상점은 별도 키 `samgukji-jojo-story-v1` 안에서만 늘어납니다(옛 기록 호환). 새로 그린 그림은 **열전 전용 배경 4장**(`assets/story/yan/` — 산적 소굴·강동 지도·연대기 두루마리·산채 상인)뿐입니다.
