@@ -3431,6 +3431,8 @@
       try { carryRes = applyCarry(SK.state, carry); } catch (e) { carryRes = null; }
       carryClear();
     }
+    /* v6.21 — 봉인 대륙은 다섯 세력 중 하나가 미리 통일해 두고 대기한다 */
+    try { seedSealedBoss(SK.state); } catch (e) { /* 새 판 시작을 막지 않는다 */ }
     SK.save();
     /* v5.66a — GA4: 세력을 골라 새 게임을 시작했을 때 */
     try {
@@ -8182,11 +8184,13 @@
     const s = SK.state;
     if (!s) return 0;
     if (fid === PF()) return (s.heroes || []).filter((h) => !h.captured).length;
-    /* AI 세력 — 자기 성에 실제로 앉아 있는 장수(genIds) */
+    /* AI 세력 — 자기 성에 실제로 앉아 있는 장수(genIds). 봉인된 땅은 세지 않는다 */
     let n = 0;
     SK.CITY_LIST.forEach((c) => {
       const cs = s.cities[c.id];
-      if (cs && cs.owner === fid) n += (cs.genIds || []).length;
+      if (!cs || cs.owner !== fid) return;
+      if (SK.isSealed && SK.isSealed(c.id)) return;
+      n += (cs.genIds || []).length;
     });
     return n;
   }
@@ -8198,8 +8202,10 @@
     const me = PF();
     return Object.keys(s.factions || {}).filter((fid) => fid !== 'neutral').map((fid) => {
       const f = SK.factionInfo(fid);
-      const cities = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid);
-      if (!cities.length) return null;          // 멸망한 세력은 뺐다
+      /* v6.21 — 봉인된 땅은 세력일람에도 드러내지 않는다 (보스는 봉인 해제 때 등장) */
+      const cities = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid
+        && !(SK.isSealed && SK.isSealed(c.id)));
+      if (!cities.length) return null;          // 멸망했거나 아직 안개 속인 세력은 뺐다
       const left = (s.truce && s.truce[fid]) ? Math.max(0, s.truce[fid] - s.turn) : 0;
       const kind = (s.pacts && s.pacts[fid]) ? s.pacts[fid].kind : null;
       return {
@@ -8401,6 +8407,12 @@
 
   function openPeaceTerms(cityId, fid) {
     const s = SK.state;
+    /* v6.21 — 봉인 중인 보스 세력과는 사자를 주고받을 수 없다 */
+    if (SK.sealedBossDormant && SK.sealedBossDormant(s) === fid) {
+      SK.sfx.play('deny');
+      SK.toast('봉인된 땅의 세력과는 아직 사자를 주고받을 수 없습니다.');
+      return;
+    }
     const f = SK.factionInfo(fid);
     const left = (s.truce && s.truce[fid]) ? Math.max(0, s.truce[fid] - s.turn) : 0;
     const kindNow = (s.pacts && s.pacts[fid]) ? s.pacts[fid].kind : null;
@@ -13536,6 +13548,255 @@
   }
   SK.sealedNote = sealedNote;
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.21 — 봉인 대륙의 랜덤 통일 보스
+     · 새 게임을 시작하면 반대편 대륙(봉인 구역)은 다섯 세력 중 하나가 이미
+       통일해 둔 땅이 된다 — 성은 시설 Lv.5 · 농업·상업·치안·성벽·훈련·민심 100
+       · 풀병력으로 대기하고, 그 세력 장수가 성마다 앉아 있다.
+     · 봉인이 풀리는 triggerBoss 순간 그 세력이 그대로 깨어나며,
+       보스 장수 레벨은 그때 플레이어 장수 평균 + 3으로 맞춘다.
+     · 봉인 중에는 그 세력이 밖으로 나가지 않는다(출진·외교·성장 정지).
+     ══════════════════════════════════════════════════════════════ */
+  const SEAL_BOSS_POOL = {
+    korea: ['goguryeo', 'baekje', 'silla', 'goryeo', 'joseon'],
+    china: ['caocao', 'liubei', 'sunquan', 'yuanshao', 'dongzhuo'],
+  };
+  SK.SEAL_BOSS_POOL = SEAL_BOSS_POOL;
+  /* 봉인 통일 세력의 이름·군주 — 시나리오 표에 없는 세력(백제·신라 등)도 여기서 채운다 */
+  const SEAL_BOSS_NAME = {
+    goguryeo: '고구려', baekje: '백제', silla: '신라', goryeo: '고려', joseon: '조선',
+    caocao: '조조군', liubei: '유비군', sunquan: '손권군', yuanshao: '원소군', dongzhuo: '동탁군',
+  };
+  const SEAL_BOSS_LORD = {
+    goguryeo: '광개토대왕', baekje: '근초고왕', silla: '진흥왕', goryeo: '왕건', joseon: '이성계',
+    caocao: '조조', liubei: '유비', sunquan: '손권', yuanshao: '원소', dongzhuo: '동탁',
+  };
+  /* 보스 등장 대사 — 게임 톤(귀엽고 코믹)에 맞춘 한 줄 */
+  const SEAL_BOSS_INTRO = {
+    goguryeo: '압록강은 우리가 다 건넜다! 이제 네가 건너올 차례야~',
+    baekje: '한반도는 우리 접시였어요. 이제 서쪽 밥상도 좀 볼까요?',
+    silla: '통일은 저희가 먼저 해 봤거든요? 화랑들이 심심해 죽겠답니다.',
+    goryeo: '팔만대장경은 못 들고 왔지만, 팔만 군세는 들고 왔습니다!',
+    joseon: '거북선 한 척이면 되는데… 아끼지 않고 전부 보냈습니다.',
+    caocao: '중원은 전부 내 땅이다! 조조의 깃발 앞에 무릎… 어? 왜 안 꿇어?',
+    liubei: '한반도에서 올라온 용사여, 인의의 이름으로 맞아 주겠다! (눈물)',
+    sunquan: '강동의 배들은 다 준비됐다. 너희 뱃길은 우리가 끊는다!',
+    yuanshao: '사세삼공의 위엄을 한반도까지 보여 주마! …식량은 누가 챙겼지?',
+    dongzhuo: '중원은 내 것이다! 낙양으로 와서 내 잔치상이나 치워라!',
+  };
+  const BOSS_LV_GAP = 3;              // 봉인 해제 때 보스 장수 = 내 장수 평균 + 3
+  const BOSS_LV_MAX = 30;
+  SK.BOSS_LV_GAP = BOSS_LV_GAP;
+  /* 어느 대륙의 보스가 이번 판에 봉인되어 있는가 — 중원 시작이면 한국, 한국 시작이면 중원 */
+  function sealBossSideOf(s) {
+    s = s || SK.state;
+    return campaignModeOf(s) === MODE_KOREA ? 'china' : 'korea';
+  }
+  SK.sealBossSideOf = sealBossSideOf;
+  /* 새 게임 시작 때 보스가 통일해 두는 땅 — 중원 시작은 한반도 25, 한국 시작은 봉인된 중원 55 */
+  function sealedRegionIds(s, side) {
+    s = s || SK.state;
+    side = side || sealBossSideOf(s);
+    if (!s || !s.cities) return [];
+    const mine = (id) => !!(s.cities[id] && s.cities[id].owner === s.playerFaction);
+    if (side === 'korea') return koreaCityIds().filter((id) => !mine(id));
+    return Array.from(sealedSet(s)).filter((id) => {
+      const c = SK.CITY[id];
+      return !!c && c.region !== '한국' && !mine(id);
+    });
+  }
+  SK.sealedRegionIds = sealedRegionIds;
+  /* 아직 봉인된(잠들어 있는) 보스 세력 id — 깨어난 뒤에는 null */
+  function sealedBossDormant(s) {
+    s = s || SK.state;
+    if (!s || !s.sealedBossFid) return null;
+    const side = s.sealedBossSide || sealBossSideOf(s);
+    if (side === 'korea' ? s.koreaBoss : s.chinaBoss) return null;
+    return s.sealedBossFid;
+  }
+  SK.sealedBossDormant = sealedBossDormant;
+  function sealedBossInfo(s) {
+    s = s || SK.state;
+    if (!s || !s.sealedBossFid) return null;
+    const fid = s.sealedBossFid;
+    const side = s.sealedBossSide || sealBossSideOf(s);
+    const cities = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid);
+    return {
+      fid, side, dormant: !!sealedBossDormant(s),
+      name: (s.factions[fid] || {}).name || SEAL_BOSS_NAME[fid] || fid,
+      lord: (s.factions[fid] || {}).lord || SEAL_BOSS_LORD[fid] || '',
+      cities: cities.length,
+      troops: cities.reduce((a, c) => a + (s.cities[c.id].troops || 0), 0),
+    };
+  }
+  SK.sealedBossInfo = sealedBossInfo;
+  /* 내 장수 전원의 현재 레벨 평균 — 보스 레벨 눈금의 기준 */
+  function playerAvgGenLv(s) {
+    s = s || SK.state;
+    const hs = ((s && s.heroes) || []).filter((h) => h && !h.captured);
+    if (!hs.length) return 1;
+    return hs.reduce((a, h) => a + (Number(h.lv) || 1), 0) / hs.length;
+  }
+  SK.playerAvgGenLv = playerAvgGenLv;
+  function bossLevelTarget(s) {
+    const avg = playerAvgGenLv(s);
+    return Math.min(BOSS_LV_MAX, Math.max(1, Math.round(avg) + BOSS_LV_GAP));
+  }
+  SK.bossLevelTarget = bossLevelTarget;
+  /* 직전 판과 같은 세력이 연달아 나오지 않게 한 번은 비켜 뽑는다 */
+  let lastSealBossFid = '';
+  function pickSealBossFid(side, s) {
+    s = s || SK.state;
+    const all = SEAL_BOSS_POOL[side] || [];
+    const pool = all.filter((fid) => fid !== s.playerFaction);
+    const src = pool.length ? pool : all;
+    if (!src.length) return null;
+    let fid = src[Math.floor(Math.random() * src.length)];
+    if (src.length > 1 && fid === lastSealBossFid) {
+      fid = src[(src.indexOf(fid) + 1 + Math.floor(Math.random() * (src.length - 1))) % src.length];
+    }
+    lastSealBossFid = fid;
+    return fid;
+  }
+  SK.pickSealBossFid = pickSealBossFid;
+  /* 봉인 세력의 명부 — 초기 식구(EARLY_RETAINERS) 먼저, 그 뒤 같은 계열 인물로 채운다.
+     계열 혼합 금지 규칙(위·촉·오·군웅·한국)은 여기서도 지킨다.
+     · 봉인 대륙은 '시공에서 뽑혀 나온 통일 왕조'라 등장 연도 제한을 두지 않는다
+       (제한을 두면 190년 기준 한국 인물이 26명만 남아 25거점을 못 채운다).
+       대신 그 시대에 이미 등장한 인물을 앞세우고, 뒤에 다른 시대 인물을 붙인다.
+     · 그래도 성이 비면 보스 데이터(korea_campaign.json bosses.*.elites)의 이름으로 채운다. */
+  function sealBossRoster(s, fid, need, side) {
+    const year = eraYearOf(s);
+    const used = garrisonedIds(s);
+    const grp = poolGroupOf(fid);
+    const rank = { S: 0, A: 1, B: 2, C: 3 };
+    const tRank = (t) => (rank[t] == null ? 3 : rank[t]);
+    const norm = (n) => (SK.normName ? SK.normName(n) : String(n || '').trim());
+    const out = [];
+    const seen = new Set();
+    const push = (g) => {
+      if (!g || seen.has(g.id) || out.length >= need) return;
+      seen.add(g.id);
+      out.push(g);
+    };
+    /* ① 군주 → 그 세력의 초기 식구 */
+    const lordN = norm(SEAL_BOSS_LORD[fid] || (SK.FACTIONS[fid] || {}).lord || '');
+    if (lordN && SK.GEN_BY_NAME[lordN]) push(SK.GEN_BY_NAME[lordN]);
+    (SK.EARLY_RETAINERS[fid] || []).forEach((n) => {
+      const g = SK.GEN_BY_NAME[norm(n)];
+      if (g && !used.has(g.id)) push(g);
+    });
+    /* ② 같은 계열 인물 — 지금 시대 인물 → 등급 → 능력치 순 */
+    SK.GENERALS
+      .filter((g) => g && genPoolGroup(g) === grp && !used.has(g.id) && !seen.has(g.id))
+      .sort((a, b) => ((SK.debutOk && SK.debutOk(b, year) ? 1 : 0) - (SK.debutOk && SK.debutOk(a, year) ? 1 : 0))
+        || (tRank(a.tier) - tRank(b.tier)) || ((b.war + b.intel) - (a.war + a.intel)))
+      .forEach(push);
+    /* ③ 마지막 — 보스 데이터의 정예 명단으로 빈 성을 메운다 */
+    ((bossCfg(side).elites) || []).forEach((n) => {
+      const g = SK.GEN_BY_NAME[norm(n)];
+      if (g && !used.has(g.id)) push(g);
+    });
+    return out;
+  }
+  SK.sealBossRoster = sealBossRoster;
+  /* 성 등급 순서 — 수도부터 장수를 앉힌다 */
+  const SEAL_TYPE_ORDER = { capital: 0, mid: 1, town: 2, fortress: 3, pass: 4 };
+  function seedSealedBoss(s, opts) {
+    s = s || SK.state;
+    const opt = opts || {};
+    if (!s || !s.cities || !SK.CITY_LIST.length) return null;
+    if (s.tutorial || s.story || (SK.isTutorial && SK.isTutorial())) return null;
+    if (s.koreaBoss || s.chinaBoss) return null;
+    if (s.sealedBossFid && s.factions && s.factions[s.sealedBossFid]) return s.sealedBossFid;
+    const side = opt.side || sealBossSideOf(s);
+    const ids = sealedRegionIds(s, side).slice();
+    if (!ids.length) return null;
+    const pool = (SEAL_BOSS_POOL[side] || []).filter((x) => x !== s.playerFaction);
+    const fid = (opt.fid && pool.indexOf(opt.fid) >= 0) ? opt.fid : pickSealBossFid(side, s);
+    if (!fid) return null;
+    const f = ensureFactionEntry(s, fid, side);
+    f.name = SEAL_BOSS_NAME[fid] || (SK.FACTIONS[fid] || {}).name || f.name;
+    f.lord = SEAL_BOSS_LORD[fid] || f.lord || '';
+    f.color = SK.FACTION_COLOR[fid] || f.color;
+    f.mark = SK.FACTION_MARK[fid] || f.mark;
+    f.allies = []; f.enemies = [];
+    /* ① 성 — 시설 Lv.5 · 내정·성벽·훈련·민심 100 · 풀병력 */
+    let troops = 0;
+    ids.forEach((id) => {
+      const cs = s.cities[id];
+      if (!cs) return;
+      const c = SK.CITY[id] || {};
+      cs.owner = fid;
+      cs.bandit = false; cs.auto = true; cs.wounded = 0; cs.scoutedUntil = 0;
+      cs.genIds = []; cs.genLv = {}; cs.genExp = {}; cs.genMerit = {};
+      if (!Array.isArray(cs.slots)) ensureSlots(cs, c);
+      cs.slots.forEach((sl) => { if (sl && sl.key) sl.lv = 5; });     // 시설 전부 Lv.5
+      cs.agri = 100; cs.comm = 100; cs.order = 100;
+      cs.def = 100; cs.train = 100; cs.loyalty = 100;
+      cs.troops = cityCap(cs);                                        // 풀병력(인구 상한 100%)
+      troops += cs.troops;
+    });
+    /* ② 장수 — 수도·중도시부터 성마다 2~3명, 남는 인물은 큰 성부터 한 명씩 더 */
+    const typeRank = (t) => (SEAL_TYPE_ORDER[t] == null ? 3 : SEAL_TYPE_ORDER[t]);
+    const cities = ids.map((id) => SK.CITY[id]).filter(Boolean)
+      .sort((a, b) => (typeRank(a.type) - typeRank(b.type))
+        || ((b.baseTroops || 0) - (a.baseTroops || 0)));
+    const roster = sealBossRoster(s, fid, Math.min(ids.length * 4, 240), side);
+    const names = [];
+    let ri = 0;
+    const seat = (cs, g) => {
+      if (!g || !cs) return;
+      cs.genIds.push(g.id);
+      cs.genLv[g.id] = clamp(Math.round(SK.genLv(g) || 1), 1, 30);
+      cs.genExp[g.id] = 0; cs.genMerit[g.id] = 0;
+      if (names.indexOf(g.name) < 0) names.push(g.name);
+    };
+    /* 성마다 돌아가며 앉힌다 — 명부가 모자라도 앞 성만 차고 뒤 성이 비지 않게 */
+    const wants = cities.map((c) => ((c.type === 'capital' || c.type === 'mid') ? 3 : 2));
+    const maxWant = wants.length ? Math.max.apply(null, wants) : 0;
+    for (let k = 0; k < maxWant && ri < roster.length; k += 1) {
+      cities.forEach((c, i) => {
+        if (ri >= roster.length || k >= wants[i]) return;
+        seat(s.cities[c.id], roster[ri++]);
+      });
+    }
+    let spot = 0;
+    while (ri < roster.length && cities.length && spot < 4000) {
+      const c = cities[spot % cities.length]; spot += 1;
+      seat(s.cities[c.id], roster[ri++]);
+    }
+    /* ③ 그래도 장수 없는 성은 그 대륙의 남은 인물로 한 명씩 — '거점마다 장수'를 비우지 않는다 */
+    const empty = cities.filter((c) => !(s.cities[c.id].genIds || []).length);
+    if (empty.length) {
+      const used2 = garrisonedIds(s);
+      const tRank2 = { S: 0, A: 1, B: 2, C: 3 };
+      SK.GENERALS
+        .filter((g) => g && !used2.has(g.id) && (side === 'korea' ? genPoolGroup(g) === '한국' : genPoolGroup(g) !== '한국'))
+        .sort((a, b) => ((tRank2[a.tier] == null ? 3 : tRank2[a.tier]) - (tRank2[b.tier] == null ? 3 : tRank2[b.tier]))
+          || ((b.war + b.intel) - (a.war + a.intel)))
+        .slice(0, empty.length)
+        .forEach((g, i) => seat(s.cities[empty[i].id], g));
+    }
+    f.generals = names.slice();
+    if (names[0] && names[0] !== f.lord) f.lord = f.lord || names[0];
+    f.capital = cities.length ? cities[0].id : f.capital;
+    /* ③ 세이브 표식 */
+    s.sealedBossFid = fid;
+    s.sealedBossSide = side;
+    s.sealedBossLord = f.lord;
+    s.sealedBossAt = s.turn || 1;
+    s.sealedBossTroops = troops;
+    /* ④ 봉인 구역 밖의 성을 잃은 세력은 조용히 정리한다 — 시작하자마자 멸망 속보가 뜨면 안 된다 */
+    const fallLen = (s.fallQueue || []).length;
+    if (syncFactionCities) syncFactionCities(s);
+    if (SK.pruneLandlessFactions) { try { SK.pruneLandlessFactions(s); } catch (e) { /* ignore */ } }
+    if (s.fallQueue && s.fallQueue.length > fallLen) s.fallQueue.length = fallLen;
+    sealClear();
+    return fid;
+  }
+  SK.seedSealedBoss = seedSealedBoss;
+
   /* 지도 안내 줄 — 봉인이 있으면 '내 대륙 몇 / 몇'과 다음 목표를 함께 적는다 */
   function mapHintText(s, fname, owned) {
     s = s || SK.state;
@@ -13620,13 +13881,22 @@
     if (s.tutorial || s.story || (SK.isTutorial && SK.isTutorial())) return false;
     if (side === 'korea' ? s.koreaBoss : s.chinaBoss) return false;
     const cfg = bossCfg(side);
-    const fid = bossFactionId(side, s);
+    /* v6.21 — 시작할 때 봉인 구역을 통일해 둔 세력이 그대로 깨어난다 (없는 옛 세이브는 예전 고정 세력) */
+    const fid = (s.sealedBossFid && s.sealedBossFid !== s.playerFaction
+      && (SEAL_BOSS_POOL[side] || []).indexOf(s.sealedBossFid) >= 0)
+      ? s.sealedBossFid : bossFactionId(side, s);
     const regionIds = (side === 'korea' ? koreaCityIds() : nonKoreaCityIds())
       .filter((id) => s.cities[id] && s.cities[id].owner !== s.playerFaction);
     if (!regionIds.length) return false;      // 넘겨줄 땅이 없으면 보스를 부르지 않는다
     const f = ensureFactionEntry(s, fid, side);
+    /* 이름·군주 — 봉인 통일 세력이면 그 세력의 이름·군주를 쓴다(고정 보스 문구로 덮지 않는다) */
+    if (s.sealedBossFid === fid) {
+      f.name = SEAL_BOSS_NAME[fid] || f.name;
+      f.lord = s.sealedBossLord || SEAL_BOSS_LORD[fid] || f.lord || '';
+    }
     if (side === 'korea') s.koreaBoss = { at: s.turn || 1, fid };
     else s.chinaBoss = { at: s.turn || 1, fid };
+    const mark = side === 'korea' ? s.koreaBoss : s.chinaBoss;
     sealClear();
     const per = cfg.perCity || {};
     const mul = Number(cfg.troopMul) || 1;
@@ -13636,8 +13906,9 @@
       const cs = s.cities[id];
       const c = SK.CITY[id] || {};
       if (SK.noteCapture) SK.noteCapture(id, cs.owner, fid);   // v6.14a
+      /* v6.21 — 이미 그 세력 땅이면 앉아 있는 장수를 지우지 않는다 */
+      if (cs.owner !== fid) cs.genIds = [];
       cs.owner = fid;
-      cs.genIds = [];
       cs.bandit = false;
       cs.auto = true;
       cs.scoutedUntil = 0;
@@ -13651,7 +13922,9 @@
       cs.order = Math.max(Number(cs.order) || 50, 55);
     });
     /* 정예 장수 — 큰 성(수도 → 중도시 순)부터 세 명씩 앉힌다 */
-    const elites = (cfg.elites || []).map((n) => SK.GEN_BY_NAME[SK.normName ? SK.normName(n) : n]).filter(Boolean);
+    const elites = (s.sealedBossFid === fid
+      ? (f.generals || []).map((n) => SK.GEN_BY_NAME[SK.normName ? SK.normName(n) : n]).filter(Boolean)
+      : (cfg.elites || []).map((n) => SK.GEN_BY_NAME[SK.normName ? SK.normName(n) : n]).filter(Boolean));
     const bossCities = SK.CITY_LIST.filter((c) => s.cities[c.id].owner === fid)
       .sort((a, b) => ((b.type === 'capital') - (a.type === 'capital'))
         || ((b.type === 'mid') - (a.type === 'mid')) || (b.baseTroops - a.baseTroops));    let ei = 0;
@@ -13672,15 +13945,55 @@
     elites.forEach((g) => { if (names.indexOf(g.name) < 0) names.push(g.name); });
     if (f.lord && names.indexOf(f.lord) < 0) names.unshift(f.lord);
     f.generals = names;
-    if (cfg.lord && cfg.faction === fid) f.lord = cfg.lord;
+    /* 봉인 통일 세력이면 그 세력의 군주를 그대로 둔다 (고정 보스 군주로 덮지 않는다) */
+    if (cfg.lord && cfg.faction === fid && s.sealedBossFid !== fid) f.lord = cfg.lord;
     if (!f.capital || s.cities[f.capital].owner !== fid) f.capital = bossCities.length ? bossCities[0].id : f.capital;
+    /* v6.21 — 봉인 해제 순간 보스 장수 레벨 = 내 장수 평균 + 3 (지금 레벨보다 낮추지 않는다)
+       · 레벨은 전장의 능력치(lvMul)·병과 기술·훈련도에 그대로 붙는다
+       · 성 병력은 인구 상한(풀병력)까지 채운다 */
+    const avgLv = Math.round(playerAvgGenLv(s) * 10) / 10;
+    const targetLv = bossLevelTarget(s);
+    SK.CITY_LIST.forEach((c) => {
+      const cs = s.cities[c.id];
+      if (!cs || cs.owner !== fid) return;
+      aiGenBook(cs);
+      (cs.genIds || []).forEach((gid) => {
+        const g = SK.GEN_BY_ID[gid] || {};
+        const cur = clamp(Math.round(Number(cs.genLv[gid]) || SK.genLv(g) || 1), 1, 30);
+        cs.genLv[gid] = Math.max(cur, targetLv);
+        cs.genExp[gid] = 0;       // 레벨에 맞춘 상태로 되돌려 다음 달에 곧바로 또 오르지 않게
+      });
+      cs.troops = Math.max(Math.round(Number(cs.troops) || 0), cityCap(cs));
+    });
+    const seated = new Set();
+    SK.CITY_LIST.forEach((c) => {
+      const cs = s.cities[c.id];
+      if (cs && cs.owner === fid) (cs.genIds || []).forEach((gid) => seated.add(gid));
+    });
+    const eliteNames = (f.generals || [])
+      .map((n) => SK.GEN_BY_NAME[SK.normName ? SK.normName(n) : n])
+      .filter((g) => g && seated.has(g.id))
+      .map((g) => g.name)
+      .filter((n, i, arr) => arr.indexOf(n) === i)
+      .slice(0, 8);
+    const bossTroops = SK.CITY_LIST.reduce((a, c) => {
+      const cs = s.cities[c.id];
+      return a + ((cs && cs.owner === fid) ? (cs.troops || 0) : 0);
+    }, 0);
+    if (mark) {
+      mark.lv = targetLv;
+      mark.avg = avgLv;
+      mark.elites = eliteNames;
+      mark.troops = bossTroops;
+      mark.cities = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid).length;
+    }
     if (typeof syncFactionCities === 'function') syncFactionCities(s);
     /* 봉인된 땅을 잃은 세력은 지도에서 정리한다 */
     if (SK.pruneLandlessFactions) { try { SK.pruneLandlessFactions(s); } catch (e) { /* ignore */ } }
     sealClear();
     s.aiNews = (s.aiNews || []).concat([{ kind: 'invasion', text: side === 'korea'
-      ? `${SK.josa(f.name || '한국', 'i')} 침공했습니다 — 한반도 ${regionIds.length}거점의 봉인이 풀렸습니다`
-      : `중국 보스전 개막 — ${f.name || '중원 연합'}이 중원 ${regionIds.length}거점을 차지했습니다` }]).slice(-6);
+      ? `${SK.josa(f.name || '한국', 'i')} 침공했습니다 — 한반도 ${regionIds.length}거점의 봉인이 풀렸습니다 (보스 장수 Lv.${targetLv})`
+      : `중국 보스전 개막 — ${f.name || '중원 연합'}이 중원 ${regionIds.length}거점을 차지했습니다 (보스 장수 Lv.${targetLv})` }]).slice(-6);
     try { SK.save(); } catch (e) { /* ignore */ }
     SK.refreshHud();
     if (window.SKMap && SKMap.refresh) { try { SKMap.refresh(); } catch (e) { /* ignore */ } }
@@ -13692,26 +14005,103 @@
   }
   SK.triggerBoss = triggerBoss;
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.21 — 긴급 파발 컷씬 (봉인 해제 · 보스 침공 경보)
+     · 마지막 성을 함락한 직후의 축하 분위기를 끊고, 화면 전체에 붉은 경보
+       플래시·비네트와 함께 두루마리 파발이 쿵 떨어진다.
+     · 두루마리 위 경보음(신규 sfx 'alarm') → 모달이 그 아래서 기다린다.
+     · 탭하면 건너뛰고, 2.6초 뒤 스스로 사라진다.
+     ══════════════════════════════════════════════════════════════ */
+  let bossAlertTimer = null;
+  function bossAlertEl() {
+    let el = document.getElementById('boss-alert');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'boss-alert';
+    el.className = 'boss-alert';
+    el.hidden = true;
+    el.setAttribute('role', 'alertdialog');
+    el.setAttribute('aria-live', 'assertive');
+    el.innerHTML = `<i class="ba-flash"></i><i class="ba-vignette"></i>
+      <div class="ba-scroll">
+        <span class="ba-kicker">긴급 파발 · 팔백리</span>
+        <span class="ba-seal">急</span>
+        <p class="ba-line"></p>
+        <p class="ba-joke"></p>
+        <span class="ba-tag"></span>
+        <div class="ba-foot"><span class="ba-skip">탭하면 건너뛰기</span><span class="ba-stamp">急報</span></div>
+      </div>`;
+    document.body.appendChild(el);
+    return el;
+  }
+  /* 파발 본문 — 사용자 확정 문구(중원 시작=압록강 / 한국 시작=서쪽 관문) */
+  function bossAlertLine(side, d) {
+    const fname = d.fname || (side === 'korea' ? '한국' : '중원');
+    const man = d.man || '수십만';
+    return side === 'korea'
+      ? `폐하, 변방에서 긴급 파발입니다! 동방을 통일한 [${fname}]이(가) ${man} 대군을 이끌고 압록강을 건너 침공을 개시했습니다!`
+      : `폐하, 서쪽 관문 너머 긴급 파발입니다! 중원을 통일한 [${fname}]이(가) ${man} 대군을 이끌고 침공을 개시했습니다!`;
+  }
+  function bossAlertJoke(side) {
+    return side === 'korea'
+      ? '“이제 우리 차례냐!” — 보스 군세가 압록강을 건넙니다. 참모: “폐하… 방금 준비하신 축하 폭죽은 일단 내려놓으시죠. 오늘 퇴근은 물 건너갔습니다!”'
+      : '“중원 다 먹었으면 이제 우리 차례지!” — 보스 군세가 서쪽 관문을 넘습니다. 참모: “폐하… 한반도 통일 기념 회식은 취소입니다. 손님이 좀 크게 오셨어요!”';
+  }
+  function bossDispatch(side, d) {
+    const info = d || {};
+    const el = bossAlertEl();
+    el.querySelector('.ba-line').textContent = bossAlertLine(side, info);
+    el.querySelector('.ba-joke').textContent = bossAlertJoke(side);
+    el.querySelector('.ba-tag').textContent = `보스 장수 전원 Lv.${info.lv || '-'} — 내 장수 평균 Lv.${info.avg || '-'} + ${BOSS_LV_GAP}`;
+    el.hidden = false;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+    document.body.classList.add('boss-alert-on');
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      clearTimeout(bossAlertTimer);
+      el.classList.remove('show');
+      document.body.classList.remove('boss-alert-on');
+      setTimeout(() => { if (closed) el.hidden = true; }, 280);
+    };
+    el.onclick = close;
+    clearTimeout(bossAlertTimer);
+    bossAlertTimer = setTimeout(close, 2600);
+    /* 경보음 — 북소리와 함께 두 번 우는 사이렌 */
+    try { SK.sfx.play('alarm'); } catch (e) { /* ignore */ }
+    setTimeout(() => { try { SK.sfx.play('drum'); } catch (e) { /* ignore */ } }, 520);
+    return el;
+  }
+  SK.bossDispatch = bossDispatch;
+
   function showBossEvent(side) {
     const s = SK.state;
     if (!s) return;
     const cfg = bossCfg(side);
     const mark = side === 'korea' ? s.koreaBoss : s.chinaBoss;
-    const fid = (mark && mark.fid) || cfg.faction;
+    const fid = (mark && mark.fid) || s.sealedBossFid || cfg.faction;
     const f = (s.factions && s.factions[fid]) || {};
     const cities = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid);
     const lord = f.lord || cfg.lord || '';
-    const g = lord ? SK.GEN_BY_NAME[lord] : null;
-    const lordSrc = g ? SK.ptSrc(SK.genPortrait(g)) : (f.mark ? '' : '');
-    const eliteTxt = (cfg.elites || []).slice(0, 8).join(' · ');
-    const intro = cfg.intro || '';
+    const g = lord ? SK.GEN_BY_NAME[SK.normName ? SK.normName(lord) : lord] : null;
+    const lordSrc = g ? SK.ptSrc(SK.genPortrait(g)) : '';
+    const cities0 = (mark && mark.cities) || cities.length;
+    const troops = (mark && mark.troops) || cities.reduce((a, c) => a + (s.cities[c.id].troops || 0), 0);
+    const man = troops >= 10000 ? `${Math.max(1, Math.round(troops / 10000))}만` : fmt(troops);
+    const lv = (mark && mark.lv) || bossLevelTarget(s);
+    const avg = (mark && mark.avg) || Math.round(playerAvgGenLv(s) * 10) / 10;
+    const eliteList = (mark && mark.elites && mark.elites.length ? mark.elites : (cfg.elites || [])).slice(0, 8);
+    const eliteTxt = eliteList.join(' · ');
+    const intro = SEAL_BOSS_INTRO[fid] || cfg.intro || '';
     const head = side === 'korea' ? '한국 보스 세력 침공!' : '중국 보스전 개막!';
     const lead = side === 'korea'
       ? '중원을 모두 차지했습니다. 그 순간, 봉인되어 있던 한반도의 안개가 걷히고 한국 명장들이 깨어났습니다.'
       : '한반도를 통일하고 서쪽 세 관문(업 · 진양 · 평원)을 넘었습니다. 이제 중원 최강의 보스 세력이 문을 엽니다.';
-    const fname = f.name || cfg.name || (side === 'korea' ? '한국' : '중원');
-    SK.sfx.play('victory');
-    if (window.JojoBGM) { try { JojoBGM.play('victory'); } catch (e) { /* ignore */ } }
+    const fname = f.name || SEAL_BOSS_NAME[fid] || cfg.name || (side === 'korea' ? '한국' : '중원');
+    if (window.JojoBGM) { try { JojoBGM.play('battle_siege'); } catch (e) { /* ignore */ } }
     SK.modal({
       kicker: side === 'korea' ? '봉인 해제 · 한반도' : '봉인 해제 · 중원',
       title: head, wide: true, dismissible: false,
@@ -13724,15 +14114,19 @@
         </div>
         <p class="bo-lead">${lead}</p>
         ${intro ? `<p class="bo-line">“${intro}”</p>` : ''}
+        <p class="bo-lv">⚔️ 보스 장수 전원 <b>Lv.${lv}</b> — 내 장수 평균 Lv.${avg} + ${BOSS_LV_GAP}
+          <em>“우리는 그동안 3년치 수련을 미리 해 뒀습니다요~”</em></p>
         <ul class="bo-list">
-          <li>보스 땅 <b>${cities.length}거점</b>의 봉인이 풀렸습니다 — 지도에서 바로 보입니다.</li>
-          <li>정예 장수 — <b>${eliteTxt}</b></li>
+          <li>보스 땅 <b>${cities0}거점</b>의 봉인이 풀렸습니다 — 병력 <b>${man}</b>, 지도에서 바로 보입니다.</li>
+          <li>정예 장수 — <b>${eliteTxt}</b> <em>(${eliteList.length}명, 전원 Lv.${lv})</em></li>
           <li>이 세력까지 격파하면 <b>최종 천하통일</b>입니다 (후일담 크레딧 · 2회차 천하 대란).</li>
         </ul>
         <p class="bo-foot">한국 패키지(4,900원) 캠페인은 반대 방향으로 진행됩니다 — 한반도에서 시작해 중원 보스를 부릅니다.</p>
       </div>`,
       actions: [{ label: '맞서 싸운다', primary: true, onClick: () => { if (SK.showMap) SK.showMap(); } }],
     });
+    /* 창 뒤에서 붉은 경보가 터지고 파발 두루마리가 쿵 떨어진다 */
+    bossDispatch(side, { fname, man, lv, avg, lord });
   }
   SK.showBossEvent = showBossEvent;
 
@@ -15544,7 +15938,9 @@
     });
     /* 2) 체결 — 서로 맞닿은 AI 세력끼리, 소국일수록 적극적 */
     const me = PF();
-    const ai = Object.keys(s.factions || {}).filter((fid) => fid !== 'neutral' && fid !== me && aiOwnsCity(s, fid));
+    /* v6.21 — 봉인 중인 보스 세력은 외교를 걸지 않는다 (봉인 해제 뒤에는 평소대로) */
+    const dormantFid = sealedBossDormant(s);
+    const ai = Object.keys(s.factions || {}).filter((fid) => fid !== 'neutral' && fid !== me && fid !== dormantFid && aiOwnsCity(s, fid));
     if (ai.length < 2) return;
     const pw = {};
     ai.forEach((fid) => { pw[fid] = aiFactionPower(s, fid) || 1; });
@@ -15984,6 +16380,8 @@
     SK.CITY_LIST.forEach((c) => {
       const st = s.cities[c.id];
       if (!st || st.owner === PF() || st.owner === 'neutral') return;
+      /* v6.21 — 봉인된 땅은 봉인이 풀릴 때까지 성장하지 않는다(풀업·풀병력 그대로 대기) */
+      if (SK.isSealed && SK.isSealed(c.id)) return;
       /* v5.66 — 중후반 스케일 (초반 12개월은 예전과 똑같음) */
       const boost = aiLateBoost(s, ownCount[st.owner] || 1);
       /* 군비 */
@@ -16079,7 +16477,9 @@
      ══════════════════════════════════════════════════════════════ */
   function aiMoveGenerals(s, news) {
     if (!s || !s.cities || !s.factions) return 0;
-    const fids = Object.keys(s.factions).filter((k) => k !== 'neutral' && k !== PF());
+    /* v6.21 — 봉인 중인 보스 세력은 성 사이로 장수를 옮기지 않는다 (대기 배치 그대로) */
+    const dormant = sealedBossDormant(s);
+    const fids = Object.keys(s.factions).filter((k) => k !== 'neutral' && k !== PF() && k !== dormant);
     let total = 0;
     fids.forEach((fid) => {
       const ids = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid).map((c) => c.id);

@@ -116,6 +116,13 @@
     defeat: () => { [392, 330, 262].forEach((f, i) => tone(f, 0.32, 'sine', 0.08, { delay: i * 0.17 })); },
     turn: () => { tone(330, 0.12, 'triangle', 0.06); tone(440, 0.16, 'triangle', 0.06, { delay: 0.1 }); },
     month: () => { tone(392, 0.14, 'sine', 0.06); tone(523, 0.2, 'sine', 0.06, { delay: 0.1 }); },
+    /* v6.21 — 긴급 파발 경보: 낮은 북 + 두 번 오르는 사이렌 */
+    alarm: () => {
+      noise(0.42, 0.15, 320, { type: 'lowpass', to: 110 });
+      tone(150, 0.30, 'square', 0.10, { to: 210 });
+      tone(150, 0.30, 'square', 0.10, { delay: 0.22, to: 210 });
+      tone(196, 0.44, 'sawtooth', 0.05, { delay: 0.48, to: 262 });
+    },
   };
 
   function savePref() { try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch (e) { /* ignore */ } }

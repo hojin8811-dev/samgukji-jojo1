@@ -1,6 +1,29 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-11-29 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=163`
+기준: 2026-11-29 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=168`
+
+## ✅ v6.21 — 봉인 대륙 랜덤 통일 보스 · 평균 Lv.+3 침공 · 긴급 파발 컷씬 (2026-11-29 · `?v=168`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 랜덤 통일 보스 | 새 게임 때 반대편 대륙을 다섯 세력 중 하나가 통일해 둔다 — 중원 시작=한반도 25(한국 5세력) · 한국 시작=봉인된 중원 54~55(중원 5세력). `sealedBossFid`·`sealedBossSide`·`sealedBossLord` | `js/app.js` `seedSealedBoss`·`sealBossRoster`·`beginScenario` |
+| 풀업·풀병력 | 그 땅의 시설 전부 Lv.5 · 농업·상업·치안·성벽·훈련·민심 100 · 풀병력 · 성마다 장수 2명 이상(계열 혼합 금지) | `ensureSlots`·`cityCap`·`SK.EARLY_RETAINERS` |
+| 봉인 중 AI 가드 | 출진·침공·외교·장수 이동·내정 성장 정지 — 2달이 지나도 불변, 세력일람에도 안 드러남 | `aiAttackPlan`·`runAiDomestic`·`updateAiPacts`·`aiMoveGenerals`·`factionListRows` |
+| 평균 Lv.+3 | 봉인 해제 때 시작 때 그 세력이 깨어나고, 보스 장수 전원 `min(30, round(내 장수 평균)+3)`, 성 병력 풀병력 | `SK.triggerBoss`·`playerAvgGenLv`·`bossLevelTarget` |
+| 긴급 파발 컷씬 | 붉은 경보 플래시·비네트 + 두루마리 쿵 + 경보음(`sfx 'alarm'`) + `#boss-alert` · 참모 코믹 한 줄 · 2.6초 후 자동 소멸(탭=건너뛰기) | `js/app.js` `bossDispatch`·`css/game.css`·`js/sfx.js` |
+
+검수: `tools/v621_browser.py` 52항목 0 FAIL · 스크린샷 `preview/v620/v621_*`.
+
+## ✅ v6.20 — 열전 1~5화 매복·전략지형·작전분기 리워크 + 🐯 엄백호전 표지 공개 (2026-11-29 · `?v=167`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 전략 지형 4종 | 기름통(`I`)·함정(`X`)·봉화대(`Z`)·비밀 샛길(`p`) — 폭발 연쇄·이동 중단·증원 차단·기동 병과 우회 | `js/data.js` `SK.TERRAIN`·`js/battle.js` |
+| 복병·역정찰 | 매복 구역 진입/`triggerTurn` 기습 ↔ 우번·여범 근접·화공으로 간파 | `data/story_yan.json`·`js/story_yan.js` |
+| 작전 3택 | 정면/화공/샛길이 시작 위치·지형·적 사기를 실제로 바꾼다 | `chapters[].plans` |
+| 표지 공개 | [🐯 엄백호전] 일반 공개, DEV 전체 열기만 관리자 | `index.html`·`js/story_yan.js` |
+
+검수: `tools/v620_browser.py` 87~95항목 OK · `preview/v620/`.
 
 ## ✅ v6.19 — 한국 2거점 익산·춘천, 85 → 87거점 (2026-11-29 · `?v=164`)
 
