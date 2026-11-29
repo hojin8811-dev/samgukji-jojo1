@@ -1992,6 +1992,9 @@
         s.battleInProgress = null;
       }
       SK.state = s;
+      /* v6.24d — 한국 캠페인 봉인 배치 이관: 요동은 길목(재야), 진양은 중원 보스 땅.
+         v6.24a 이전에 시작한 진행 중 세이브를 이어해도 새 배치로 바로 맞춘다. */
+      try { migrateKoreaSealLayout(s); } catch (e) { /* 이관이 실패해도 저장은 연다 */ }
       /* v5.82 — 저장을 열어도 중복 장수(같은 genId·같은 이름)는 1명만 남긴다 */
       try { const dup = dedupeHeroes(s); if (dup) console.info('[v5.82] 중복 장수', dup, '명 정리'); } catch (e) { /* ignore */ }
       /* v5.28 — 옛 저장에 남은 0성 유령 세력을 정리 */
@@ -3120,7 +3123,7 @@
       body: `<div class="pack-korea-intro"><span class="pki-seal">韓</span>
         <p class="modal-p">한반도 전용 지도에서 <b>고구려 · 백제 · 신라 · 고려 · 조선</b> 중 하나로 시작합니다.
         다섯 왕조 모두 <b>수도 한 성</b>만 쥐고 출발하고, 나머지 한반도는 <b>공백지(재야)</b> — 1턴부터 빈 땅을 넓혀 나갑니다.
-        한반도를 통일하고 서진해 <b>업 · 진양 · 평원</b> 세 관문을 차지하면 <b>중국 보스전</b>이 열리고,
+        한반도를 통일하고 서진해 <b>업 · 평원</b> 두 관문을 차지하면 <b>중국 보스전</b>이 열리고,
         그 보스(조조 · 사마의 · 여포 · 제갈량)까지 격파하면 최종 천하통일입니다.</p>
         <ul class="pki-list">
           <li>기본판(중원)은 <b>무료 그대로</b> — 중원을 통일하면 <b>한국 보스가 침공</b>하는 엔드 콘텐츠도 무료입니다.</li>
@@ -3489,7 +3492,7 @@
             <li><b>세력</b> ${f.name || '-'} · ${f.lord || '-'}</li>
             <li><b>수도</b> ${cap ? cap.name : '-'} · <b>영지</b> ${(f.cities || []).length}곳</li>
             <li><b>목표</b> 살아남는 건 하나뿐 — 옆 성부터 하나씩!</li>
-            ${sc && sc.mode === 'korea' ? '<li><b>캠페인</b> 한반도 통일 → 업·진양·평원 → 중국 보스전</li>' : ''}
+            ${sc && sc.mode === 'korea' ? '<li><b>캠페인</b> 한반도 통일 → 업·평원 → 중국 보스전</li>' : ''}
           </ul>
           ${carryRes ? `<p class="sc-carry">🔁 <b>${s.round}회차 천하 대란</b> — 직전 천하의 장수 <b>${carryRes.added + carryRes.upgraded}명</b>이 보물과 함께 수도에 합류했습니다. 적 장수는 전원 S급 특기로 무장합니다.</p>` : ''}
           ${sc && sc.historyNote ? `<p class="sc-summary">${sc.historyNote}</p>` : ''}
@@ -13644,10 +13647,12 @@
        최종 천하통일(v6.13 후일담 크레딧 + 2회차 천하 대란).
      · 한국 패키지(한국 모드 · campaignMode 'korea')
        한반도(+요동)에서 한국 세력으로 시작한다. 중원은 봉인이고, 회랑
-       (산해관 · 북평 · 계 · 남피 · 업 · 평원 · 진양)만 열려 있다.
+       (산해관 · 북평 · 계 · 남피 · 업 · 평원) 여섯 곳만 열려 있다.
        v6.24a — 요동(遼東)은 한반도와 같은 '내 대륙'이다. 예전에는 region 이 '요동'이라
        한국 모드에서 봉인되어 국내성→안시성→요동→산해관 길이 끊겼다(진행 불가).
-       한반도를 통일하고 업 · 진양 · 평원 세 관문을 차지하면 '중국 보스전'이
+       v6.24d — 진양(晋陽)은 회랑에서 빼서 중원 보스 땅(봉인)으로 넘겼다(사용자 지시:
+       "진양은 보스땅으로 하고 요동이 길목"). 요동은 어느 경우에도 봉인·보스 땅이 아니다.
+       한반도를 통일하고 업 · 평원 두 관문을 차지하면 '중국 보스전'이
        발동하며 중원 전체가 보스 땅으로 열린다. 그 보스까지 이기면 최종 통일.
      · 두 모드는 같은 문법의 대칭 구조다 — "내 대륙을 통일하면 반대편 대륙의
        보스가 온다". 한쪽만 최종 보스를 갖지 않는다.
@@ -13655,11 +13660,12 @@
        성은 봉인하지 않으므로 기존 저장을 빼앗지 않는다.
      ══════════════════════════════════════════════════════════════ */
   const MODE_JUNGWON = 'jungwon', MODE_KOREA = 'korea';
-  /* 중원 → 한반도로 넘어가는 회랑. 이 일곱 곳만 한국 캠페인에서 처음부터 열린다.
-     (요동 → 산해관 → 북평 → 계 → 남피 → 업/평원, 업 → 진양) */
-  const KOREA_CORRIDOR = ['shanhaiguan', 'beiping', 'ji', 'nanpi', 'ye', 'pingyuan', 'jinyang'];
-  /* 한국 캠페인에서 '중국 보스전'을 여는 세 관문 (사용자 확정: 업 12 · 진양 9 · 평원 17) */
-  const KOREA_GATEWAYS = ['ye', 'jinyang', 'pingyuan'];
+  /* 중원 → 한반도로 넘어가는 회랑. 이 여섯 곳만 한국 캠페인에서 처음부터 열린다.
+     (요동 → 산해관 → 북평 → 계 → 남피 → 업/평원)
+     v6.24d — 진양은 회랑에서 빠졌다. 회랑 밖 중원 땅과 함께 **중원 보스의 봉인 땅**이 된다. */
+  const KOREA_CORRIDOR = ['shanhaiguan', 'beiping', 'ji', 'nanpi', 'ye', 'pingyuan'];
+  /* 한국 캠페인에서 '중국 보스전'을 여는 두 관문 (v6.24d 사용자 확정: 업 · 평원) */
+  const KOREA_GATEWAYS = ['ye', 'pingyuan'];
 
   function campaignModeOf(s) {
     s = s || SK.state;
@@ -13734,9 +13740,10 @@
         kicker: '봉인된 중원', title: `${name} — 아직 길이 열리지 않았습니다`,
         body: `<div class="pack-seal-note"><span class="psn-seal">封</span>
           <p class="modal-p">한국 패키지 캠페인은 <b>한반도와 요동</b>에서 시작합니다. 중원은 안개에 잠겨 있고,
-          서쪽 <b>회랑</b>(산해관 · 북평 · 계 · 남피 · 업 · 평원 · 진양)만 열려 있습니다.</p>
+          서쪽 <b>회랑</b>(산해관 · 북평 · 계 · 남피 · 업 · 평원)만 열려 있습니다. 진양을 비롯한 중원 땅은
+          중국 보스의 봉인 땅입니다.</p>
           <ul class="psn-list">
-            <li>한반도를 통일한 뒤 <b>업 · 진양 · 평원</b> 세 관문을 차지하세요.</li>
+            <li>한반도를 통일한 뒤 <b>업 · 평원</b> 두 관문을 차지하세요.</li>
             <li>그 순간 <b>중국 보스전</b>이 열리고 중원 전체가 보스 땅이 됩니다.</li>
           </ul></div>`,
         actions: [{ label: '닫기', primary: true }],
@@ -13894,7 +13901,8 @@
     return campaignModeOf(s) === MODE_KOREA ? 'china' : 'korea';
   }
   SK.sealBossSideOf = sealBossSideOf;
-  /* 새 게임 시작 때 보스가 통일해 두는 땅 — 중원 시작은 한반도 25, 한국 시작은 봉인된 중원 55 */
+  /* 새 게임 시작 때 보스가 통일해 두는 땅 — 중원 시작은 한반도 25, 한국 시작은 봉인된 중원 55
+     v6.24d — 요동(region '요동': 요동·산해관)은 어느 대륙의 보스 땅도 되지 않는다(길목일 뿐). */
   function sealedRegionIds(s, side) {
     s = s || SK.state;
     side = side || sealBossSideOf(s);
@@ -13903,7 +13911,8 @@
     if (side === 'korea') return koreaCityIds().filter((id) => !mine(id));
     return Array.from(sealedSet(s)).filter((id) => {
       const c = SK.CITY[id];
-      return !!c && c.region !== '한국' && !mine(id);
+      if (!c || c.region === '한국' || c.region === '요동') return false;   // v6.24d — 요동은 보스 땅 아님
+      return !mine(id);
     });
   }
   SK.sealedRegionIds = sealedRegionIds;
@@ -14011,7 +14020,8 @@
     if (s.koreaBoss || s.chinaBoss) return null;
     if (s.sealedBossFid && s.factions && s.factions[s.sealedBossFid]) return s.sealedBossFid;
     const side = opt.side || sealBossSideOf(s);
-    const ids = sealedRegionIds(s, side).slice();
+    /* v6.24d — 요동은 어떤 경우에도 보스 땅으로 넣지 않는다(한국 캠페인의 길목) */
+    const ids = sealedRegionIds(s, side).slice().filter((id) => id !== 'liaodong');
     if (!ids.length) return null;
     const pool = (SEAL_BOSS_POOL[side] || []).filter((x) => x !== s.playerFaction);
     const fid = (opt.fid && pool.indexOf(opt.fid) >= 0) ? opt.fid : pickSealBossFid(side, s);
@@ -14098,6 +14108,128 @@
   }
   SK.seedSealedBoss = seedSealedBoss;
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.24d — 한국 캠페인 봉인 배치 이관 (요동 → 길목 · 진양 → 보스 땅)
+     ──────────────────────────────────────────────────────────────
+     · v6.24c까지 회랑은 일곱 곳(업·진양·평원 관문)이었고, v6.24a 이전 판은 요동(遼東)이
+       '중원 봉인'에 묶여 보스 땅(시설 Lv.5 · 풀병력)으로 남아 있었다.
+     · 사용자 확정(v6.24d) — 요동은 길목(내 대륙), 진양은 중원 보스 땅.
+       진행 중인 세이브를 그대로 이어해도 배치가 새 규칙과 같아지도록 여기서 한 번 맞춘다.
+       (새 판은 sealedSet · seedSealedBoss 가 처음부터 이 규칙으로 배치한다)
+     · 이미 중국 보스가 깨어진 판(chinaBoss)은 건드리지 않는다 — 그때는 진짜 전쟁이다.
+     ══════════════════════════════════════════════════════════════ */
+  function migrateKoreaSealLayout(s) {
+    s = s || SK.state;
+    const done = [];
+    if (!s || !s.cities || !SK.CITY_LIST.length) return done;
+    if (campaignModeOf(s) !== MODE_KOREA || s.chinaBoss) return done;
+    const pf = s.playerFaction;
+    const bossId = s.sealedBossFid;
+    const bossSide = s.sealedBossSide || 'china';
+    if (!bossId || bossSide !== 'china' || !s.factions || !s.factions[bossId]) return done;
+    /* ① 요동 — 보스 땅이면 재야(공백지)로 되돌린다. 내 성이면 건드리지 않는다. */
+    const ld = s.cities.liaodong;
+    if (ld && ld.owner === bossId && ld.owner !== pf) {
+      const c = SK.CITY.liaodong || {};
+      const h = hashStr('liaodong');
+      const pop = Number(ld.pop) || basePop(c) || 150000;
+      ld.owner = 'neutral';
+      ld.bandit = true; ld.auto = true; ld.wounded = 0; ld.scoutedUntil = 0;
+      ld.troops = neutralGarrisonOf({ pop: pop });          // 새 판·다른 옛 세이브와 같은 공백지 규칙
+      ld.def = Math.max(40, Math.min((c.defense || 45) + (c.type === 'pass' ? 8 : c.type === 'fortress' ? 6 : 0), 62));
+      ld.loyalty = 40 + (h % 15);
+      ld.order = 55;
+      ld.pop = pop;
+      ld.agri = ({ capital: 34, mid: 29, town: 25, pass: 19, fortress: 21 }[c.type] || 24) + (h % 9);
+      ld.comm = ({ capital: 31, mid: 26, town: 23, pass: 17, fortress: 19 }[c.type] || 22) + ((h >> 3) % 10);
+      ld.train = 50;
+      ld.gold = 120 + (h % 180);
+      ld.food = 200 + (h % 320);
+      ld.genIds = []; ld.genLv = {}; ld.genExp = {}; ld.genMerit = {};
+      ld.advisor = null; ld.governor = null;
+      ld.slots = null;
+      ensureSlots(ld, c);                                  // 시설은 새 공백지처럼 Lv.1부터
+      done.push('liaodong→neutral');
+    }
+    /* ② 진양 — 보스 땅으로 편입(시설 Lv.5 · 풀병력 · 보스 장수). 내 성이면 건드리지 않는다. */
+    const jy = s.cities.jinyang;
+    if (jy && jy.owner !== pf && jy.owner !== bossId) {
+      const c = SK.CITY.jinyang || {};
+      const f = ensureFactionEntry(s, bossId, 'china');
+      jy.owner = bossId;
+      jy.bandit = false; jy.auto = true; jy.wounded = 0; jy.scoutedUntil = 0;
+      jy.genIds = []; jy.genLv = {}; jy.genExp = {}; jy.genMerit = {};
+      jy.advisor = null; jy.governor = null;
+      if (!Number(jy.pop)) jy.pop = basePop(c);
+      ensureSlots(jy, c);
+      (jy.slots || []).forEach((sl) => { if (sl && sl.key) sl.lv = 5; });   // 보스 땅 규칙: 시설 전부 Lv.5
+      jy.agri = 100; jy.comm = 100; jy.order = 100;
+      jy.def = 100; jy.train = 100; jy.loyalty = 100;
+      jy.troops = cityCap(jy);                                              // 보스 땅 규칙: 풀병력
+      /* 보스 장수 두 명까지 — 다른 성에 이미 앉아 있지 않은 인물로 */
+      const used = garrisonedIds(s);
+      const norm = (n) => (SK.normName ? SK.normName(n) : String(n || '').trim());
+      let seated = 0;
+      (f.generals || []).forEach((n) => {
+        if (seated >= 2) return;
+        const g = SK.GEN_BY_NAME[norm(n)];
+        if (!g || used.has(g.id) || jy.genIds.indexOf(g.id) >= 0) return;
+        jy.genIds.push(g.id);
+        jy.genLv[g.id] = clamp(Math.round(SK.genLv(g) || 1), 1, 30);
+        jy.genExp[g.id] = 0; jy.genMerit[g.id] = 0;
+        seated += 1;
+      });
+      /* 보스 장수가 이미 모든 성에 앉아 있으면(진행 중 세이브) 장수가 둘 이상인 성에서
+         한 명씩 데려온다 — 진양만 빈 성으로 두지 않고, 다른 성을 비우지도 않는다 */
+      let donorGuard = 0;
+      while (seated < 2 && donorGuard++ < 8) {
+        const donor = SK.CITY_LIST.map((c) => s.cities[c.id])
+          .filter((cs) => cs && cs !== jy && cs.owner === bossId && (cs.genIds || []).length >= 2)[0];
+        if (!donor) break;
+        const gid = donor.genIds.pop();
+        const lv0 = donor.genLv ? donor.genLv[gid] : null;
+        if (donor.genLv) delete donor.genLv[gid];
+        if (donor.genExp) delete donor.genExp[gid];
+        if (donor.genMerit) delete donor.genMerit[gid];
+        jy.genIds.push(gid);
+        jy.genLv[gid] = clamp(Math.round(Number(lv0) || SK.genLv(SK.GEN_BY_ID ? SK.GEN_BY_ID[gid] : null) || 1), 1, 30);
+        jy.genExp[gid] = 0; jy.genMerit[gid] = 0;
+        seated += 1;
+      }
+      /* 그래도 없으면 봉인 세력과 같은 계열의 남은 인물로 채운다(성마다 장수 규칙) */
+      if (seated < 2) {
+        const used3 = garrisonedIds(s);
+        const grp = poolGroupOf(bossId);
+        const rank3 = { S: 0, A: 1, B: 2, C: 3 };
+        const pickable = (g, sameOnly) => g && !used3.has(g.id) && jy.genIds.indexOf(g.id) < 0
+          && (sameOnly ? genPoolGroup(g) === grp : genPoolGroup(g) !== '한국');
+        [true, false].forEach((sameOnly) => {
+          if (seated >= 2) return;
+          SK.GENERALS
+            .filter((g) => pickable(g, sameOnly))
+            .sort((a, b) => ((rank3[a.tier] == null ? 3 : rank3[a.tier]) - (rank3[b.tier] == null ? 3 : rank3[b.tier]))
+              || ((b.war + b.intel) - (a.war + a.intel)))
+            .slice(0, 2 - seated)
+            .forEach((g) => {
+              jy.genIds.push(g.id);
+              jy.genLv[g.id] = clamp(Math.round(SK.genLv(g) || 1), 1, 30);
+              jy.genExp[g.id] = 0; jy.genMerit[g.id] = 0;
+              seated += 1;
+            });
+        });
+      }
+      s.sealedBossTroops = (Number(s.sealedBossTroops) || 0) + jy.troops;
+      done.push('jinyang→boss');
+    }
+    if (done.length) {
+      try { syncFactionCities(s); } catch (e) { /* ignore */ }
+      if (SK.pruneLandlessFactions) { try { SK.pruneLandlessFactions(s); } catch (e) { /* ignore */ } }
+      sealClear();
+    }
+    return done;
+  }
+  SK.migrateKoreaSealLayout = migrateKoreaSealLayout;
+
   /* 지도 안내 줄 — 봉인이 있으면 '내 대륙 몇 / 몇'과 다음 목표를 함께 적는다 */
   function mapHintText(s, fname, owned) {
     s = s || SK.state;
@@ -14110,7 +14242,7 @@
     const openN = SK.CITY_LIST.filter((c) => !sealed.has(c.id)).length;
     const myN = SK.CITY_LIST.filter((c) => !sealed.has(c.id) && s.cities[c.id] && s.cities[c.id].owner === pf).length;
     if (campaignModeOf(s) === MODE_KOREA) {
-      return `${fname} ${myN}/${openN} · 중원 ${sealed.size}곳 봉인 — 업·진양·평원을 차지하면 보스전`;
+      return `${fname} ${myN}/${openN} · 중원 ${sealed.size}곳 봉인 — 업·평원을 차지하면 보스전`;
     }
     return `${fname} ${myN}/${openN} · 한반도 ${sealed.size}곳 봉인 — 중원 통일 시 한국 보스 침공`;
   }
@@ -14446,7 +14578,7 @@
     const intro = SEAL_BOSS_INTRO[fid] || cfg.intro || '';
     const lead = side === 'korea'
       ? '중원을 모두 차지했습니다. 그 순간, 봉인되어 있던 한반도의 안개가 걷히고 한국 명장들이 깨어났습니다.'
-      : '한반도를 통일하고 서쪽 세 관문(업 · 진양 · 평원)을 넘었습니다. 이제 중원 최강의 보스 세력이 문을 엽니다.';
+      : '한반도를 통일하고 서쪽 두 관문(업 · 평원)을 넘었습니다. 이제 중원 최강의 보스 세력이 문을 엽니다.';
     const fname = f.name || SEAL_BOSS_NAME[fid] || cfg.name || (side === 'korea' ? '한국' : '중원');
     /* v6.22 — 중원 통일 순간의 후방 남만 9성 반란(양면 전쟁) */
     const nn = (side === 'korea' && s.koreaBoss && s.koreaBoss.nanman) ? s.koreaBoss.nanman : null;
