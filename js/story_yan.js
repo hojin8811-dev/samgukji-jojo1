@@ -27,6 +27,7 @@
   /* { yan_01: { clear, at, turns, best, kills }, roster: { <castId>: { lv, exp, treasures:[id] } } }
      v6.15의 옛 기록(화 키만 있는 객체)도 그대로 읽는다. */
   var SAVE_KEY = 'samgukji-jojo-story-v1';
+  var SAVE_VER = 620;           // v6.20 — 1~5화 전면 리워크 판 (옛 기록이면 새 캠페인을 권한다)
   var BTN_ID = 'btn-story-yan';
   var LV_CAP = 12;
 
@@ -57,6 +58,7 @@
         data.treasures = data.treasures || {};
         data.cast = data.cast || {};
         registerSkills();
+        ensureSaveVer();        // v6.20 — 옛 기록이면 '새 캠페인' 안내를 띄운다
         syncRewards();          // 옛 기록으로 이미 클리어한 화의 보물도 한 번 채워 준다
         data._heroes = buildHeroes();
         return true;
@@ -383,6 +385,45 @@
   function writeSave(o) {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(o || {})); } catch (e) { /* ignore */ }
   }
+  /* ── v6.20 — 기록 버전 마커 ─────────────────────────────────────
+     v6.15~v6.19 기록은 화 키·roster 만 있고 ver 이 없다. 1~5화가 리워크되어
+     낡은 클리어 기록을 그대로 두면 새 전장을 건너뛰게 되므로, '새 캠페인' 안내를
+     한 번 띄우고 유저가 고르게 한다(강제로 지우지 않는다). */
+  function ensureSaveVer() {
+    var s = readSave();
+    if (s.ver === SAVE_VER) return false;
+    var had = Object.keys(s).some(function (k) { return k !== 'ver'; });
+    s.ver = SAVE_VER;
+    if (had) s.freshAdvice = true;
+    writeSave(s);
+    return had;
+  }
+  function freshAdvice() { return !!readSave().freshAdvice; }
+  function keepFresh() {
+    var s = readSave();
+    delete s.freshAdvice;
+    s.ver = SAVE_VER;
+    writeSave(s);
+    renderFresh();
+    if (SK.toast) SK.toast('이전 기록을 그대로 이어서 플레이합니다');
+  }
+  /* 새 캠페인 — 화 클리어·장수 성장·등용·편성만 지운다(군자금은 남긴다) */
+  function startFresh() {
+    var s = readSave();
+    ((data && data.chapters) || []).forEach(function (c) { delete s[c.id]; });
+    delete s.roster; delete s.recruited; delete s.bench;
+    s.coin = coinOf();
+    s.ver = SAVE_VER;
+    delete s.freshAdvice;
+    writeSave(s);
+    planPick = {};
+    eraShown = {};
+    refreshHeroes();
+    if (isOpen) render();
+    renderFresh();
+    if (SK.toast) SK.toast('🔄 새 캠페인 — 1화부터 다시 시작합니다');
+    return true;
+  }
   function markClear(chId, report) {
     var s = readSave();
     var cur = s[chId] || {};
@@ -470,6 +511,7 @@
     if (badge) badge.textContent = clearCount() + ' / ' + playableChapters().length + ' 클리어';
     renderCoin();
     renderEra();
+    renderFresh();
     renderMap();
     renderDen();
     renderCast();
@@ -647,6 +689,24 @@
     });
     var more = box.querySelector('.sy-era-more');
     if (more) more.onclick = function () { showEraCutin(eraOf(curEra) || era, true); };
+  }
+
+  /* ── v6.20 — 구버전 기록 안내 ───────────────────────────── */
+  function renderFresh() {
+    var box = document.getElementById('sy-fresh');
+    if (!box) return;
+    box.hidden = !freshAdvice();
+  }
+  function confirmFresh() {
+    var m = SK.modal({
+      kicker: '새 캠페인', title: '1화부터 새로 시작할까요?',
+      body: '<p class="modal-p">화 클리어 기록·장수 레벨·등용·편성이 초기화되고, 1화부터 새 전장으로 다시 플레이합니다. <b>군자금은 그대로 남습니다.</b></p>',
+      actions: [
+        { label: '🔄 새 캠페인 시작', primary: true, onClick: function () { startFresh(); } },
+        { label: '취소', ghost: true },
+      ],
+    });
+    return m;
   }
 
   /* ── ② 강동 지도 + 거점 핀 ──────────────────────────────── */
@@ -1681,6 +1741,12 @@
     if (cut) cut.onclick = function () { closeEraCutin(); };
     var coinEl = document.getElementById('sy-coin');
     if (coinEl) coinEl.onclick = function () { openShop(); };
+    /* v6.20 — 새 캠페인 안내 버튼 */
+    var fs = document.getElementById('sy-fresh-start');
+    if (fs) fs.onclick = function () { confirmFresh(); };
+    var fk = document.getElementById('sy-fresh-keep');
+    if (fk) fk.onclick = function () { keepFresh(); };
+    renderFresh();
     /* 열전에 들어오면 관리자면 DEV 버튼을 보이게 (open()이 다시 그린다) */
     renderDevBtn();
   }
@@ -1723,6 +1789,8 @@
       era: curEra,
       tab: curTab,
       planPick: planPick,
+      freshAdvice: readSave().freshAdvice === true,
+      saveVer: readSave().ver || null,
       tact: (SKBattle && SKBattle.storyTact) ? SKBattle.storyTact() : null,
       ambushNow: (stageState && stageState.amb) ? { groups: stageState.amb, last: stageState.lastAmbush || null,
         reinforced: !!stageState.reinforced, blocked: !!stageState.reinforceBlocked } : null,

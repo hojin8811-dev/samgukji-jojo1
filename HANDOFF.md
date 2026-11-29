@@ -707,7 +707,13 @@
 - 오래 도는 검수에서 **Chromium 렌더러가 드물게 죽는다** → `p.chromium.launch(args=['--disable-dev-shm-usage','--disable-gpu'])` + `reset()` 이 죽은 탭을 새로 만드는 구조로 짰다. 새 검수를 쓸 때도 같은 방어를 넣는다.
 - 검수 훅(v6.20 추가): `SKBattle.debug.tactTick()` · `SKBattle.debug.spawnFoe(sp,x,y,opt)` · `SKBattle.debug.secretPass(cls,open)` · `SKBattle.storyObjs()` · `SKBattle.storyTact()` · `SKBattle.storyPlan()` · `SK.StoryYan.battleMove(B,u)` · `SK.StoryYan.forceEvent('ambush'|'scout'|'reinforce')` · `SK.StoryYan.planId(ch)`/`pickPlan(ch,id)`.
 
-### ⑥ 표지 공개 — 입구는 이제 일반 유저 것
+### ⑥ 기록 버전 마커 · 새 캠페인 (v6.20)
+
+- 열전 세이브 `samgukji-jojo-story-v1` 에 **`ver: 620`** 을 남긴다(`ensureSaveVer`). v6.15~v6.19 기록에는 `ver` 이 없으므로, 다른 키가 하나라도 있으면 **`freshAdvice: true`** 를 세우고 대기실에 **[🔄 새 캠페인 시작] / [기록 유지]** 배너(`#sy-fresh`)를 한 번 띄운다. **강제로 지우지 않는다.**
+- [새 캠페인 시작] → 확인창 → `startFresh()`: 화 클리어 기록·`roster`(레벨·보물)·`recruited`·`bench` 만 지우고 **군자금 `coin` 은 남긴다.**
+- 관리자는 예전처럼 `SK.StoryYan.clearSave()`(전체 삭제)를 쓸 수 있고, `?admin=1` 의 **[🔓 DEV 전체 열기]** 는 그대로다.
+
+### ⑦ 표지 공개 — 입구는 이제 일반 유저 것
 
 - `index.html` 의 `#btn-story-yan` 에서 **`hidden` 을 뗐고**, `js/story_yan.js` `bind()`·`reveal()` 이 **항상 `hidden=false`** 로 두고 라벨을 `🐯 엄백호전 <em>스토리 모드</em>` 로 맞춘다(`data/story_yan.json` `entry.public`).
 - **`?admin=1`·제목 5연타로만 열리는 것은 `#sy-dev [🔓 DEV 전체 열기]`** 하나뿐이다(`renderDevBtn` → `adminOn()`).
