@@ -44,7 +44,11 @@
   var cutinTimer = null;      // 연대기 컷인 자동 닫힘 타이머
   var curTab = 'chapters';    // 화 목록 / 장수 / 줄거리
   var planPick = {};          // v6.20 — 화별로 고른 작전 id (브리핑에서 고른다)
-  var CAST_ORDER = ['yanbaihu', 'yanyu', 'wuban', 'zhangxin', 'zhoutai', 'lvfan', 'nengcao'];
+  var choicePick = {};        // v6.21 — 화별 빨강/파랑 결의 (5화·10화)
+  var dlgQ = [];              // v6.21 — 전투 중 대사 팝업 큐 (겹쳐 뜨지 않게 하나씩)
+  var dlgBusy = false;
+  var CAST_ORDER = ['yanbaihu', 'yanyu', 'wuban', 'zhangxin', 'zhoutai', 'lvfan', 'nengcao',
+    'taishici', 'zhaoyun', 'zhangliao'];   /* v6.21 — 6·8·9화 합류 3인 (총 10인) */
   var MAX_TREASURE = 4;       // 장수 한 명이 낄 수 있는 보물·장비 수
 
   /* ───────────────────────────── 데이터 ───────────────────────────── */
@@ -323,7 +327,7 @@
       btn.hidden = false;
       var publicNow = !data || !data.entry || data.entry.public !== false;
       btn.innerHTML = '🐯 엄백호전 <em>' + (publicNow ? '스토리 모드' : '열전 · DEV') + '</em>';
-      btn.title = publicNow ? '열전 《엄백호전》 — 1~5화 스토리 모드' : '열전 (개발 중)';
+      btn.title = publicNow ? '열전 《엄백호전》 — 1~10화 스토리 모드' : '열전 (개발 중)';
     }
   }
   /* 표지 제목 5연타 — 관리자 모드와 열전 입구를 함께 연다 (expedition.js 가 부른다) */
@@ -362,6 +366,11 @@
     planOf: function (chId) { var ch = chapterOf(chId); return planOf(ch); },
     pickPlan: function (chId, id) { return pickPlan(chapterOf(chId), id); },
     planId: function (chId) { var p = planOf(chapterOf(chId)); return p ? p.id : null; },
+    /* v6.21 — 빨강/파랑 결의 검수 훅 */
+    choice: function (chId) { var c = choicePickOf(chapterOf(chId)); return c ? c.id : null; },
+    pickChoice: function (chId, id) { return pickChoice(chapterOf(chId), id); },
+    gifts: giftFlags,
+    dialogue: function () { return { busy: dlgBusy, queued: dlgQ.length }; },
     heroes: function () { return (data && data._heroes) || []; },
     heroInfo: heroInfo,
     /* v6.19 — 대기실 개편 API (검수·관리자용) */
@@ -512,6 +521,7 @@
     renderCoin();
     renderEra();
     renderFresh();
+    renderGift();
     renderMap();
     renderDen();
     renderCast();
@@ -763,16 +773,35 @@
     if (lab && ch) lab.textContent = (pinData ? pinData.name + ' · ' : '') + ch.where + ' · ' + (ch.turns || 15) + '턴';
   }
 
-  /* ── ③ 산적 소굴 무대 (동료 SD 도열 + 산채 상인) ───────────── */
+  /* ── ③ 거점 무대 (동료 SD 도열 + 상인) ─────────
+     v6.21 — 5화(오성 점령) 전에는 산적 소굴, 클리어 뒤에는 오성 본진 대청으로 바뀌다. */
+  function denScene() {
+    var den = (data && data.den) || {};
+    var hall = den.hall || null;
+    var on = !!(hall && clearedOf(hall.switchAfter || 'yan_05'));
+    return {
+      on: on,
+      art: on ? hall.art : den.art,
+      tag: on ? (hall.tag || '오성 본진') : '산적 소굴',
+      label: on ? (hall.label || '오성 본진 · 대청') : (den.label || '오군 산채 · 막사'),
+      note: on ? (hall.note || den.note) : den.note,
+      merchant: den.merchant || {},
+    };
+  }
   function renderDen() {
     var stage = document.getElementById('sy-den-stage');
     if (!stage || !data || !data.den) return;
+    var sc = denScene();
+    var denEl = document.getElementById('sy-den');
+    if (denEl) denEl.classList.toggle('hall', sc.on);
     var art = document.getElementById('sy-den-art');
-    if (art && data.den.art) art.src = data.den.art;
+    if (art && sc.art) art.src = sc.art;
+    var tag = document.getElementById('sy-den-tag-label');
+    if (tag) tag.textContent = sc.tag;
     var lab = document.getElementById('sy-den-label');
-    if (lab) lab.textContent = data.den.label || '오군 산채 · 막사';
+    if (lab) lab.textContent = sc.label;
     var note = document.getElementById('sy-den-note');
-    if (note) note.textContent = data.den.note || '';
+    if (note) note.textContent = sc.note;
     var ids = members();
     var n = ids.length;
     var cn = document.getElementById('sy-den-n');
@@ -783,7 +812,8 @@
     var front = [], back = [];
     ids.forEach(function (id, i) { (i % 2 === 0 ? front : back).push(id); });
     var twoRow = n >= 4;
-    var size = n <= 3 ? 98 : (n <= 5 ? 84 : 74);
+    /* v6.21 — 10인까지 두 줄로 넘치지 않게 (8인 이상은 한 칸 더 작게) */
+    var size = n <= 3 ? 98 : (n <= 5 ? 84 : (n <= 7 ? 74 : 60));
     /* 한 줄에 사람이 적으면 가운데로 모으고(간격 최대 24%), 뒷줄은 반 칸 비켜 세운다 */
     function spread(j, k, lo, hi, shift) {
       var c0 = (lo + hi) / 2 + (shift || 0);
@@ -795,7 +825,7 @@
       var h = heroById(id) || {};
       var c = (data.cast || {})[id] || {};
       var x = spread(j, k, lo, hi, isBack ? 5 : 0);
-      var tagLv = k >= 5 ? '' : '<i>Lv.' + (h.lv || 1) + '</i>';
+      var tagLv = (k >= 5 && sz < 70) ? '' : '<i>Lv.' + (h.lv || 1) + '</i>';
       return '<button type="button" class="sy-sd' + (id === 'yanbaihu' ? ' lord' : '') + (isBack ? ' back' : '') + '" data-cast="' + id + '" '
         + 'style="left:' + x.toFixed(2) + '%;bottom:' + bottom + 'px;z-index:' + z + ';width:' + sz + 'px" '
         + 'aria-label="' + esc(h.name || id) + ' 상세">'
@@ -1003,20 +1033,42 @@
   }
 
   /* ── 산채 상인 상점 ───────────────────────────────────── */
+  /* v6.21 — 상점 상단에 '지금 살 수 있는 장비 / 다음 장비까지 남은 군자금' 을 적고,
+     각 장비 줄에 [구매 가능!] 배지와 추천 표시를 붙인다(상점 들를 재미). */
+  function shopTipHtml(items, coin) {
+    var gears = items.filter(function (it) { return it.kind === 'gear'; });
+    var can = gears.filter(function (it) { return coin >= it.price; });
+    var next = gears.filter(function (it) { return coin < it.price; })
+      .sort(function (a, b) { return a.price - b.price; })[0];
+    var best = can.sort(function (a, b) { return b.price - a.price; })[0];
+    var left = next ? Math.max(0, next.price - coin) : 0;
+    var line = best
+      ? '🛒 지금 살 수 있는 최고 장비 <b>「' + esc(best.name) + '」</b>'
+      : '🛒 아직 살 수 있는 장비가 없습니다 — 화를 하나 더 깨면 열립니다';
+    var line2 = next ? '다음 장비 <b>「' + esc(next.name) + '」</b>까지 <b>' + left + '</b>' : '모든 장비를 살 수 있습니다';
+    return '<div class="sy-shop-tip"><p>' + line + '</p><p>' + line2 + (can.length ? ' · 구매 가능 <b>' + can.length + '</b>종' : '') + '</p></div>';
+  }
   function shopHtml() {
     var mch = (data.den && data.den.merchant) || {};
     var items = shopItems();
     var coin = coinOf();
+    var gears = items.filter(function (it) { return it.kind === 'gear'; });
+    var affordable = gears.filter(function (it) { return coin >= it.price; });
+    var recId = affordable.sort(function (a, b) { return b.price - a.price; })[0];
+    recId = recId ? recId.id : null;
     var rows = items.map(function (it) {
-      var owned = it.kind === 'consumable' ? bagCount(it.id) : bagCount(it.id);
+      var owned = bagCount(it.id);
       var cap = it.kind === 'consumable' ? Math.max(0, Math.min(3, Number(it.max) || 3) - owned) : 99;
       var can = coin >= it.price && cap > 0;
-      return '<li class="sy-shop-row' + (can ? '' : ' off') + '">'
+      var badge = can
+        ? '<em class="sy-shop-badge">구매 가능!</em>'
+        : (cap <= 0 ? '<em class="sy-shop-badge max">최대 보유</em>' : '<em class="sy-shop-badge lack">' + Math.max(0, it.price - coin) + ' 부족</em>');
+      return '<li class="sy-shop-row' + (can ? '' : ' off') + (it.id === recId ? ' rec' : '') + '">'
         + '<span class="sy-shop-ic" aria-hidden="true">' + esc(it.icon || '📦') + '</span>'
-        + '<span class="sy-shop-tx"><b>' + esc(it.name) + '</b>'
+        + '<span class="sy-shop-tx"><b>' + esc(it.name) + (it.id === recId ? ' <i class="sy-shop-rec">추천</i>' : '') + '</b>'
         + '<em>' + (it.kind === 'consumable' ? '회복·보급' : '장비') + (it.grade ? ' · ' + esc(it.grade) : '')
         + (owned ? ' · 보유 ' + owned : '') + '</em>'
-        + '<i>' + esc(it.desc || it.effect || '') + '</i></span>'
+        + '<i>' + esc(it.desc || it.effect || '') + '</i>' + badge + '</span>'
         + '<button type="button" class="sy-shop-buy" data-buy="' + it.id + '"' + (can ? '' : ' disabled') + '>💰 ' + it.price + '</button>'
         + '</li>';
     }).join('');
@@ -1035,6 +1087,7 @@
       + '<p>' + esc(mch.greet || '') + '</p></div>'
       + '<span class="sy-shop-coin">💰 <b>' + coin + '</b></span>'
       + '</div>'
+      + shopTipHtml(items, coin)
       + '<ul class="sy-shop-list">' + rows + '</ul>'
       + '<div class="sy-shop-sec"><h4>보관함 · 팔기</h4><ul class="sy-shop-list">' + sellRows + '</ul></div>'
       + '</div>';
@@ -1156,9 +1209,70 @@
         body.scrollTop = top;
         bindBench(root, ch);
         bindPlan(root, ch);
+        bindChoice(root, ch);
         if (SK.sfx) SK.sfx.play('tap');
       };
     });
+  }
+
+  /* ── v6.21 — 조조전식 빨강/파랑 결의 (5화·10화) ─────────────────── */
+  function choiceOf(ch) { return (ch && ch.choice) || null; }
+  function choicePickOf(ch) {
+    var c = choiceOf(ch);
+    if (!c) return null;
+    var id = choicePick[ch.id];
+    if (id !== 'red' && id !== 'blue') id = 'blue';
+    return { id: id, def: c[id] || null };
+  }
+  function pickChoice(ch, id) {
+    if (!ch || !choiceOf(ch) || (id !== 'red' && id !== 'blue')) return null;
+    choicePick[ch.id] = id;
+    return id;
+  }
+  function choiceHtml(ch) {
+    var c = choiceOf(ch);
+    if (!c) return '';
+    var cur = choicePickOf(ch);
+    function card(id) {
+      var o = c[id] || {};
+      return '<button type="button" class="sy-choice ' + id + (cur && cur.id === id ? ' on' : '') + '" data-choice="' + id + '">'
+        + '<em>' + esc(o.icon || (id === 'red' ? '🔴' : '🔵')) + ' ' + esc(o.label || id) + '</em>'
+        + '<span>' + esc(o.desc || '') + '</span></button>';
+    }
+    return '<div class="sy-choice-wrap"><em class="sy-choice-h">' + esc(c.title || '결의') + '</em>'
+      + '<small>' + esc(c.desc || '') + '</small>'
+      + '<div class="sy-choice-row">' + card('red') + card('blue') + '</div></div>';
+  }
+  function bindChoice(root, ch) {
+    root.querySelectorAll('[data-choice]').forEach(function (b) {
+      b.onclick = function () {
+        pickChoice(ch, b.dataset.choice);
+        var body = root.querySelector('.modal-body');
+        if (!body) return;
+        var top = body.scrollTop;
+        body.innerHTML = briefHtml(ch);
+        body.scrollTop = top;
+        bindBench(root, ch);
+        bindPlan(root, ch);
+        bindChoice(root, ch);
+        if (SK.sfx) SK.sfx.play('tap');
+      };
+    });
+  }
+  /* 결의 기록 — 클리어 때 세이브에 남겨 엔딩·특전 문구가 읽는다 */
+  function saveChoice(ch) {
+    var c = choiceOf(ch);
+    if (!c) return null;
+    var cur = choicePickOf(ch);
+    var s = readSave();
+    s.choices = s.choices || {};
+    s.choices[ch.id] = cur.id;
+    writeSave(s);
+    return cur.id;
+  }
+  function savedChoice(chId) {
+    var s = readSave();
+    return (s.choices && s.choices[chId]) || null;
   }
 
   function briefHtml(ch) {
@@ -1201,6 +1315,7 @@
       + (joinHero ? '<span class="sy-bp join"><em>+ 합류</em><i>' + esc(joinHero.name) + ' Lv.' + joinHero.lv + '</i></span>' : '')
       + (foe ? '<span class="sy-bp foe"><em>' + esc(foe.name) + '</em><i>Lv.' + (foe.lv || 3) + ' 두목</i></span>' : '')
       + '</div>'
+      + choiceHtml(ch)
       + (chips ? '<div class="sy-bench-wrap"><em class="sy-bench-h">출진 편성 <small>눌러서 참전·대기</small></em><div class="sy-bench-row">' + chips + '</div></div>' : '')
       + '<ul class="sy-brief-list">' + (ch.brief || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>'
       + '<p class="sy-brief-goal">🎯 ' + esc(ch.objective) + '</p>'
@@ -1223,6 +1338,7 @@
     if (!m || !m.el) return m;
     bindBench(m.el, ch);
     bindPlan(m.el, ch);
+    bindChoice(m.el, ch);
     return m;
   }
   function bindBench(root, ch) {
@@ -1298,8 +1414,15 @@
     /* v6.20 — 브리핑에서 고른 작전을 전장에 넘긴다 */
     var plan = planOf(ch);
     var planArg = plan ? Object.assign({ id: plan.id, name: plan.name }, plan.effects || {}) : null;
+    /* v6.21 — 빨강/파랑 결의도 전장 효과로 들어간다 (적/아군 사기) */
+    var cdef = choicePickOf(ch);
+    if (cdef && cdef.def && cdef.def.effects) {
+      planArg = Object.assign({ id: 'choice', name: cdef.def.label || '결의' }, planArg || {}, cdef.def.effects);
+    }
+    clearDialogue();
     stageState = { joinDone: joinAlready, bossDone: false, rivalDone: false, chapter: ch.id, party: party.slice(),
-      amb: ambushGroups(stage).map(function () { return { done: false, revealed: false }; }), reinforced: false };
+      amb: ambushGroups(stage).map(function () { return { done: false, revealed: false }; }), reinforced: false,
+      duels: ((ch && ch.duels) || []).map(function () { return { done: false }; }) };
     if (planArg && planArg.ambush === 'known') planArg.knownAtStart = true;
     var heroes = party.map(heroById).filter(Boolean);
     /* 합류 예정 장수는 부대에는 없지만 heroes 풀에는 있어야 전투 중 addStoryAlly 가 찾는다 */
@@ -1473,6 +1596,9 @@
     if (!B || B.over) return;
     reinforceTick(B, ch, stage);
     if (!B || B.over) return;
+    /* ⓪ v6.21 — 메이저 장수 인접 드라마 (설전·미니 일기토) */
+    duelTick(B, ch);
+    if (!B || B.over) return;
     /* ① 동료 합류 — 조건(2턴째 · 마을 도달 · 두목 접근)을 만족하면 그 자리에서 */
     if (!stageState.joinDone && stage.join) {
       var j = stage.join;
@@ -1521,6 +1647,65 @@
     }
   }
 
+  /* ═══════════════ v6.21 — 전장 인접 드라마 (설전 · 미니 일기토) ═══════════════
+     data 의 chapter.duels = [{ foe:'손책', cast:'yanbaihu', dist:2, kind:'duel'|'talk',
+       hp:0.06, foeHp:0.10, morale:8, foeMorale:-14, kicker, lines:[…] }]
+     · 적 이름(foe) N칸 안에 아군(cast, 없으면 아무나)이 오면 1회.
+     · duel 은 양쪽 병력과 사기가 함께 흔들리고, talk 은 사기만 움직인다.
+     · 병력은 최대 병력의 비율만큼만 깎아 죽지 않게 한다(1 이상 남김). */
+  function castName(id) {
+    var c = (data && data.cast && data.cast[id]) || null;
+    return c ? c.name : null;
+  }
+  function duelTick(B, ch) {
+    var list = (ch && ch.duels) || [];
+    if (!list.length || !stageState) return;
+    if (!stageState.duels) stageState.duels = list.map(function () { return { done: false }; });
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i];
+      var st = stageState.duels[i];
+      if (!st || st.done) continue;
+      var foe = B.units.filter(function (u) { return u.alive && u.side === 'enemy' && u.name === d.foe; })[0];
+      if (!foe) { stageState.duels[i] = { done: true, missing: true, foe: d.foe }; continue; }
+      var reach = Number(d.dist) || 2;
+      var want = d.cast ? castName(d.cast) : null;
+      var pick = null;
+      var near = B.units.filter(function (u) {
+        return u.alive && u.side === 'ally' && dist(u, foe) <= reach;
+      });
+      if (want) pick = near.filter(function (u) { return u.name === want; })[0] || null;
+      if (!pick) pick = near[0] || null;
+      if (!pick) continue;
+      var allyUid = pick.uid;
+      stageState.duels[i] = { done: true, kind: d.kind || 'talk', foe: d.foe, ally: pick.name };
+      playLines(d.lines || [], { kicker: d.kicker || '전장 인접 · 설전', chapter: ch }, function () {
+        applyDuel(B, allyUid, d.foe, d);
+      });
+      return;   /* 한 번에 하나씩 — 다음 턴에 다음 드라마 */
+    }
+  }
+  function applyDuel(B, allyUid, foeName, d) {
+    if (!B || B.over || !stageState) return;
+    var ally = (B.units || []).filter(function (u) { return u.uid === allyUid && u.alive; })[0];
+    var foe = (B.units || []).filter(function (u) { return u.alive && u.side === 'enemy' && u.name === foeName; })[0];
+    if (!ally || !foe) return;
+    var kind = d.kind || 'talk';
+    var aPct = Number(d.hp) || 0, fPct = Number(d.foeHp) || 0;
+    if (kind === 'duel') {
+      if (fPct && foe.maxHp) foe.hp = Math.max(1, foe.hp - foe.maxHp * fPct);
+      if (aPct && ally.maxHp) ally.hp = Math.max(1, ally.hp - ally.maxHp * aPct);
+    }
+    if (d.morale && SKBattle.storyMorale) SKBattle.storyMorale(ally, Number(d.morale), '인접 설전');
+    if (d.foeMorale && SKBattle.storyMorale) SKBattle.storyMorale(foe, Number(d.foeMorale), '인접 설전');
+    stageState.duelLast = { foe: foeName, ally: ally.name, kind: kind, hp: Math.round(foe.hp) };
+    if (SK.toast) {
+      SK.toast((kind === 'duel' ? '⚔ ' : '💬 ') + ally.name + ' × ' + foeName
+        + (kind === 'duel' ? ' — 미니 일기토! 적 병력·사기 하락' : ' — 설전으로 사기가 흔들립니다'));
+    }
+    if (SK.sfx) { try { SK.sfx.play(kind === 'duel' ? 'drum' : 'tap'); } catch (e) { /* ignore */ } }
+    if (SKBattle.refreshUI) { try { SKBattle.refreshUI(); } catch (e) { /* ignore */ } }
+  }
+
   function joinEvent(B, ch, join, byCond) {
     var ev = ch.joinEvent || ch.villageEvent || {};
     playLines(ev.lines || [], { kicker: '동료 합류 · ' + (ch.title || ''), chapter: ch }, function () {
@@ -1540,28 +1725,53 @@
     });
   }
 
-  /* 말풍선형 컷인 대사 — battleOk 로 전투 중에도 곧바로 열린다 */
+  /* ══════════════════════════════════════════════════════════════════
+     v6.21 — 전투 중 대사 팝업은 큐로 하나씩
+     · 예전에는 battleTick 안에서 합류·설전·복병 대사가 같은 순간에 걸리면
+       각자 battleOk 모달을 열어 뒤 대사가 앞 창에 가렸다(사용자 제보).
+     · playLines 호출은 전부 dlgQ 에 쌓고, 앞의 대사가 끝난 뒤에만 다음 것을 연다.
+     ══════════════════════════════════════════════════════════════════ */
   function playLines(lines, opt, done) {
-    var i = 0;
     if (!lines || !lines.length) { if (done) done(); return; }
+    dlgQ.push({ lines: lines.slice(), opt: opt || {}, done: done });
+    pumpLines();
+  }
+  function pumpLines() {
+    if (dlgBusy) return;
+    var item = dlgQ[0];
+    if (!item) return;
+    dlgBusy = true;
+    var i = 0;
     function step() {
-      if (i >= lines.length) { if (done) done(); return; }
-      var L = lines[i++];
-      var sp = speakerOf(L, (opt && opt.chapter) || chapterNow || {});
-      var last = i >= lines.length;
+      if (i >= item.lines.length) {
+        dlgBusy = false;
+        dlgQ.shift();
+        try { if (item.done) item.done(); } catch (e) { console.warn('열전 대사 뒤 처리 실패', e); }
+        setTimeout(pumpLines, 80);
+        return;
+      }
+      var L = item.lines[i++];
+      var sp = speakerOf(L, item.opt.chapter || chapterNow || {});
+      var last = i >= item.lines.length;
       SK.modal({
         battleOk: true,
-        kicker: (opt && opt.kicker) || '열전 · 엄백호전',
+        kicker: item.opt.kicker || '열전 · 엄백호전',
         title: '',
         body: '<div class="sy-cut ' + (L.side || 'ally') + '">'
           + '<span class="sy-cut-face tf"><img src="' + SK.ptSrc(sp.portrait || 'gen_sanjeok') + '" alt="' + esc(sp.name) + '"></span>'
           + '<div class="sy-cut-box"><b class="sy-cut-name">' + esc(sp.name) + '</b>'
-          + '<p class="sy-cut-text">' + esc(L.text) + '</p></div></div>',
-        actions: [{ label: last ? ((opt && opt.lastLabel) || '계속 ▸') : '다음 ▸', primary: true, onClick: step }],
+          + '<p class="sy-cut-text">' + esc(L.text) + '</p></div></div>'
+          + (dlgQ.length > 1 ? '<p class="sy-cut-q">이어지는 장면 ' + (dlgQ.length - 1) + '</p>' : ''),
+        actions: [{ label: last ? (item.opt.lastLabel || '계속 ▸') : '다음 ▸', primary: true, onClick: step }],
         dismissible: false,
       });
     }
     step();
+  }
+  /* 전투가 끊기면 남은 대사 큐를 버린다 (끝난 판의 대사가 결과 창 위에 뜨지 않게) */
+  function clearDialogue() {
+    dlgQ = [];
+    dlgBusy = false;
   }
 
   /* ─────────────────────── 성장 정산 ─────────────────────── */
@@ -1574,6 +1784,9 @@
     var gain = Math.max(0, Number(rw.exp) || 120) + kills * 12;
     /* v6.19 — 열전 군자금: 첫 클리어는 온전히, 재출진은 35%, 격파 수만큼 더 */
     var coin = Math.round((Number(rw.coin) || 200) * (wasCleared ? 0.35 : 1)) + kills * 8;
+    /* v6.21 — 빨강 결의는 약탈 보너스(군자금)가 붙는다 */
+    var cdef = choicePickOf(ch);
+    if (cdef && cdef.def && Number(cdef.def.coin)) coin += Math.round(Number(cdef.def.coin) * (wasCleared ? 0.35 : 1));
     addCoin(coin);
     /* 이 전투에 실제로 나선 인원에게만 경험치 (stageState.party) */
     var party = (stageState && stageState.party) ? stageState.party.slice()
@@ -1610,16 +1823,55 @@
   }
 
   /* ─────────────────────── 전투 결산 ─────────────────────── */
+  /* v6.21 — 본편 연계 특전 플래그. app.js(SK.StoryGift)가 이 키를 읽는다. */
+  var GIFT_KEY = 'samgukji-jojo-story-gift-v1';
+  function markGift(level) {
+    try {
+      var raw = localStorage.getItem(GIFT_KEY);
+      var o = raw ? JSON.parse(raw) : null;
+      if (!o || typeof o !== 'object') o = {};
+      if (!o[level]) { o[level] = { at: Date.now() }; localStorage.setItem(GIFT_KEY, JSON.stringify(o)); }
+    } catch (e) { /* ignore */ }
+  }
+  function giftFlags() {
+    try {
+      var raw = localStorage.getItem(GIFT_KEY);
+      var o = raw ? JSON.parse(raw) : null;
+      return { five: !!(o && o.five), ten: !!(o && o.ten) };
+    } catch (e) { return { five: false, ten: false }; }
+  }
+  function giftHtml() {
+    var g = giftFlags();
+    if (!g.five && !g.ten) return '';
+    var rows = [];
+    if (g.five) rows.push('<li class="on">🎁 <b>5화 완주 특전</b> — 「호피망토」 본편 보물 지급</li>');
+    if (g.ten) rows.push('<li class="on">🏆 <b>10화 완주 특전</b> — 「옥새」 + 엄백호 특전(금·군량)</li>');
+    if (!g.ten) rows.push('<li>🔒 10화를 완주하면 최종 특전이 열립니다</li>');
+    return '<div class="sy-gift-box"><b>본편 연계 특전</b><ul>' + rows.join('') + '</ul>'
+      + '<small>본편 지도로 들어가면 자동으로 지급됩니다.</small></div>';
+  }
+  function renderGift() {
+    var box = document.getElementById('sy-gift');
+    if (!box) return;
+    var h = giftHtml();
+    box.innerHTML = h;
+    box.hidden = !h;
+  }
   function battleEnd(report, storyInfo) {
     var ch = chapterNow || (storyInfo && storyInfo.chapter) || {};
     lastReport = report;
+    clearDialogue();          /* v6.21 — 끝난 판의 남은 대사를 버린다 */
     if (!report) return;
     if (report.win) {
       var wasCleared = clearedOf(ch.id || 'yan_01');
       var rc = recruitOf(ch.id);
       var willRecruit = !!(rc && rc.cast && !joinedOf(rc.cast));
+      saveChoice(ch);         /* v6.21 — 빨강/파랑 결의를 기록 */
+      if (ch.id === 'yan_05') markGift('five');
+      if (ch.id === 'yan_10') markGift('ten');
       var rec = markClear(ch.id || 'yan_01', report);
       var gain = awardProgress(ch, report, wasCleared);
+      renderGift();
       playLines(ch.outro || [], { kicker: '승리 · ' + (ch.title || ''), chapter: ch, lastLabel: '열전으로 ▸' }, function () {
         if (willRecruit) {
           /* v6.19 — 화를 깨면 병과가 다른 동료가 등용된다 */
@@ -1664,6 +1916,8 @@
     var ambSprung = amb.filter(function (a) { return a.done && !a.revealed; }).length;
     if (ambRevealed) tactChips.push('👁 복병 간파 ×' + ambRevealed);
     if (ambSprung) tactChips.push('⚠ 복병 기습 ×' + ambSprung);
+    var duelsDone = ((stageState && stageState.duels) || []).filter(function (d) { return d && d.done && !d.missing; }).length;
+    if (duelsDone) tactChips.push('💬 인접 설전·일기토 ×' + duelsDone);
     var tactHtml = tactChips.length ? '<div class="sy-win-tact">' + tactChips.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '';
     var hpLine = (report.allies || []).map(function (a) {
       return '<span class="sy-vp' + (a.alive ? '' : ' down') + '">' + esc(a.name) + '<i>' + (a.alive ? Math.round(a.maxHp ? a.hp / a.maxHp * 100 : 0) + '%' : '이탈') + '</i></span>';
@@ -1686,16 +1940,57 @@
       title: '🏯 ' + ch.title + ' — 승리!',
       wide: true,
       body: '<div class="sy-win">'
-        + '<p class="sy-win-line">적 두목을 꺾었습니다. 다음 화에서도 레벨과 보물이 그대로 이어집니다.</p>'
+        + '<p class="sy-win-line">' + (report.bossDown ? '적 두목이 쓰러졌습니다 — 남은 잔당은 스스로 물러납니다. ' : '')
+        + '다음 화에서도 레벨과 보물이 그대로 이어집니다.</p>'
         + '<div class="sy-win-row"><span>' + report.turns + '턴</span><span>격파 ' + (report.kills || 0) + '부대</span><span>최고 기록 ' + (rec && rec.best ? rec.best + '턴' : report.turns + '턴') + '</span></div>'
         + tactHtml
         + '<div class="sy-win-hp">' + hpLine + '</div>'
         + gainLine
         + (next.title ? '<div class="sy-next"><em>다음 화 예고</em><b>' + esc(next.title) + '</b><p>' + esc(next.text || '') + '</p></div>' : '')
         + '</div>',
+      actions: (ch.id === 'yan_10')
+        ? [
+          { label: '🏁 열전 완결 엔딩', primary: true, onClick: function () { showFinale(ch); } },
+          { label: '📖 열전으로', ghost: true, onClick: function () { open(); } },
+        ]
+        : [
+          { label: '📖 열전으로', primary: true, onClick: function () { open(); } },
+          { label: '🔁 다시 출진', ghost: true, onClick: function () { startChapter(ch.id || 'yan_01'); } },
+        ],
+      dismissible: false,
+    });
+  }
+
+  /* ═════════════ v6.21 — 열전 완결 엔딩 (10화) ═════════════
+     빨강/파랑 결의에 따라 문구가 갈리고, 본편 특전 안내를 함께 보여 준다. */
+  function showFinale(ch) {
+    var pick = savedChoice('yan_10') || (choicePickOf(ch) || {}).id || 'blue';
+    var c = (ch && ch.choice) || {};
+    var def = c[pick] || c.blue || {};
+    var ending = def.ending || '산적 왕의 깃발이 중원에 섰다. 열전은 여기서 끝난다.';
+    var g = giftFlags();
+    var nm = (data.cast || {}).yanbaihu || {};
+    var cleared = clearCount();
+    var giftRows = [
+      '<li class="' + (g.five ? 'on' : '') + '">🎁 5화 완주 — 본편 보물 「호피망토」' + (g.five ? ' ✔' : '') + '</li>',
+      '<li class="' + (g.ten ? 'on' : '') + '">🏆 10화 완주 — 「옥새」 + 엄백호 특전(금 +3,000 · 군량 +3,000)' + (g.ten ? ' ✔' : '') + '</li>'
+    ].join('');
+    SK.modal({
+      kicker: '열전 완결 · 제10화 · ' + (pick === 'red' ? '야심의 길' : '덕의 길'),
+      title: '🏁 엄백호전 — 천하의 주인은 누구인가',
+      wide: true,
+      body: '<div class="sy-fin">'
+        + '<div class="sy-fin-hero tf"><img src="' + SK.ptSrc(nm.portrait || 'gen_sanjeong') + '" alt="엄백호"></div>'
+        + '<p class="sy-fin-end">' + esc(ending) + '</p>'
+        + '<div class="sy-fin-row"><span>클리어 ' + cleared + ' / ' + playableChapters().length + '</span>'
+        + '<span>군자금 ' + coinOf() + '</span><span>산채 식구 ' + members().length + '인</span></div>'
+        + '<div class="sy-fin-gift"><b>본편 연계 특전</b><ul>' + giftRows + '</ul>'
+        + '<small>본편 지도로 들어가면 자동으로 지급됩니다.</small></div>'
+        + '<p class="sy-fin-thanks">1화의 산채에서 10화의 중원까지 — 끝까지 함께해 주셔서 감사합니다.</p>'
+        + '</div>',
       actions: [
         { label: '📖 열전으로', primary: true, onClick: function () { open(); } },
-        { label: '🔁 다시 출진', ghost: true, onClick: function () { startChapter(ch.id || 'yan_01'); } },
+        { label: '🐯 표지로', ghost: true, onClick: function () { close(); } },
       ],
       dismissible: false,
     });
@@ -1774,6 +2069,9 @@
         return { id: c.id, title: c.title, playable: !!c.stage, clear: !!c.stage && clearedOf(c.id),
           unlocked: unlockedOf(c) || devOpen, gimmick: c.gimmick || null,
           plans: (c.plans || []).map(function (p) { return p.id; }), plan: (planPick[c.id] || ((c.plans || [])[0] || {}).id) || null,
+          choice: c.choice ? (choicePickOf(c) || {}).id : null,
+          choices: c.choice ? ['red', 'blue'] : [],
+          duels: (c.duels || []).map(function (d) { return d.foe + '×' + (d.cast || 'any'); }),
           ambushGroups: ((data.stage || {})[c.stage] ? ambushGroups((data.stage || {})[c.stage]).length : 0) };
       }),
       cast: ((data && data._heroes) || []).map(function (h) {
@@ -1789,6 +2087,10 @@
       era: curEra,
       tab: curTab,
       planPick: planPick,
+      choices: readSave().choices || {},
+      gifts: giftFlags(),
+      duelsNow: (stageState && stageState.duels) ? stageState.duels : null,
+      dialogue: { busy: dlgBusy, queued: dlgQ.length },
       freshAdvice: readSave().freshAdvice === true,
       saveVer: readSave().ver || null,
       tact: (SKBattle && SKBattle.storyTact) ? SKBattle.storyTact() : null,

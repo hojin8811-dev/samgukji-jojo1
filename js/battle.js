@@ -1102,6 +1102,10 @@
       mov: C.mov, rng: C.rng, minRng: C.minRng || 1,
       wu: boss ? 80 : 54, ji: 42 + (C.ji || 0), tong: boss ? 72 : 50, cha: boss ? 62 : 50,
       boss, storyBoss: boss,
+      /* v6.21 — 열전 두목은 진지를 지킨다 (아군이 4칸 안에 오기 전에는 나서지 않는다).
+         자동 돌격만으로는 호위·복병을 뚫고 두목까지 가야 해 턴이 모자라고,
+         수동으로 책사 간파·화공·샛길로 두목을 집중 타격하면 빨리 끝난다. */
+      hold: boss, holdRange: Number(sp.holdRange) || 4,
       /* v6.18 — 열전 2화 주태처럼 두목은 아니지만 만나면 설전이 오가는 적 */
       storyRival: !!sp.rival,
       portrait: sp.portrait || CLASS_PORTRAIT[cls], unit: sp.unit || CLASS_UNIT[cls],
@@ -4818,6 +4822,10 @@
     if (Array.isArray(plan.fire)) plan.fire.forEach((q) => igniteAt(q[0], q[1], 'ally'));
     if (Number(plan.enemyMorale)) {
       B.units.forEach((u) => { if (u.alive && u.side === 'enemy') moraleShift(u, Number(plan.enemyMorale), '작전 효과'); });
+    }
+    /* v6.21 — 열전 빨강/파랑 결의 중 파랑(덕)은 아군 사기를 올린다 */
+    if (Number(plan.allyMorale)) {
+      B.units.forEach((u) => { if (u.alive && u.side === 'ally') moraleShift(u, Number(plan.allyMorale), '결의 효과'); });
     }
     if (plan.beacon === 'off') {
       const o = (B.objs || []).find((k) => k.kind === 'beacon' && !k.done);
@@ -13183,6 +13191,11 @@
       const near = Math.min.apply(null, targets.map((t) => manh(e.x, e.y, t.x, t.y)));
       if (near > rng + 1) { e.acted = true; finishCheck(); done(); return; }
     }
+    /* v6.21 — 열전 두목·호위는 진지를 지킨다 (아군이 holdRange 안으로 들어와야 응전) */
+    if (B.story && (e.hold || e.storyBoss)) {
+      const near = Math.min.apply(null, targets.map((t) => manh(e.x, e.y, t.x, t.y)));
+      if (near > (Number(e.holdRange) || 4)) { e.acted = true; finishCheck(); done(); return; }
+    }
 
     /* v5.54 — S급 적장은 필살기를 먼저 꺼낸다 (사거리 안에 값진 대상이 있을 때만) */
     const ultp = planUlt(e);
@@ -16428,6 +16441,15 @@
       },
       infoNav(d) { giNav(d); return giState(); },
       select(name) { const u = B.units.find((o) => o.name === name && o.alive); if (u) { selectUnit(u); return { x: u.x, y: u.y }; } return null; },
+      /* v6.21 — 전투 예고(예상 피해·명중·반격) 창을 그대로 연다 (검수 훅) */
+      previewAttack(aName, dName) {
+        if (!B) return false;
+        const a = B.units.find((o) => o.side === 'ally' && o.alive && (!aName || o.name === aName));
+        const d = B.units.find((o) => o.side === 'enemy' && o.alive && (!dName || o.name === dName));
+        if (!a || !d) return false;
+        openAttackPreview(a, d);
+        return true;
+      },
       endTurn,
       checkFinish() { finishCheck(); },
       gateStrike(name) { const u = B && B.units.find((o) => o.name === name); const g = activeGate(); if (!u || !g) return null; const before = g.hp; doGateAttack(u, g.tiles[0]); return { before, after: g.hp, busy, acted: u.acted, attacker: isGateAttacker(u) }; },

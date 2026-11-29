@@ -11095,3 +11095,113 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
   font-style: normal; font-size: 9.5px; font-weight: 800; color: #6b4d12;
 }
 #boss-alert .ba-tag2 { background: rgba(168, 69, 31, 0.16); border-color: rgba(168, 69, 31, 0.55); }
+/* ═══════════════════════════════════════════════════════════════
+   v6.21 — 열전 6~10화 확장 · 본편 특전 · 상점 경제 · 빨강/파랑 결의
+   (관례: 파일 끝에 추가형 오버라이드 — 기존 규칙은 건드리지 않는다)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ① 본편 연계 특전 배너 (대기실) */
+.sy-gift { padding: 0 10px 8px; }
+.sy-gift-box {
+  padding: 9px 11px; border-radius: 11px;
+  background: linear-gradient(180deg, rgba(38, 56, 34, 0.94), rgba(24, 36, 22, 0.94));
+  border: 1px solid rgba(150, 214, 128, 0.55);
+  box-shadow: inset 0 1px 0 rgba(210, 255, 190, 0.14);
+}
+.sy-gift-box > b { display: block; font-size: 11px; font-weight: 900; color: #d8f5bd; margin-bottom: 4px; }
+.sy-gift-box ul { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.sy-gift-box li { font-size: 9.5px; line-height: 1.4; color: #c7d9b6; }
+.sy-gift-box li b { color: #eaffd2; }
+.sy-gift-box li.on { color: #eaffd2; }
+.sy-gift-box small { font-size: 8.5px; color: #a9bd98; }
+
+/* ② 조조전식 빨강/파랑 결의 카드 */
+.sy-choice-wrap {
+  margin: 0 0 8px; padding: 7px 8px; border-radius: 10px;
+  background: linear-gradient(180deg, #f8ecd0, #eddcb8); border: 1px solid #d3b072;
+}
+.sy-choice-h { display: block; font-style: normal; font-size: 10.5px; font-weight: 900; color: #6b4c10; }
+.sy-choice-wrap > small { display: block; margin: 1px 0 5px; font-size: 8.6px; line-height: 1.35; color: #8a7448; }
+.sy-choice-row { display: flex; gap: 6px; }
+.sy-choice {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 7px 8px;
+  border-radius: 9px; text-align: left; cursor: pointer;
+  background: #fff7e6; border: 1.5px solid #d8c094; -webkit-tap-highlight-color: transparent;
+}
+.sy-choice em { font-style: normal; font-size: 10px; font-weight: 900; color: #4a3413; }
+.sy-choice span { font-size: 8.4px; line-height: 1.35; color: #7a6335; }
+.sy-choice.red { border-color: #d99a8c; background: linear-gradient(180deg, #fff0ea, #f6d8cd); }
+.sy-choice.blue { border-color: #9aaed0; background: linear-gradient(180deg, #eef4ff, #d8e3f6); }
+.sy-choice.red em { color: #8d2f1c; }
+.sy-choice.blue em { color: #23406e; }
+.sy-choice.on { box-shadow: 0 0 0 2px rgba(120, 84, 20, 0.35) inset; }
+.sy-choice.on::after { content: '✔ 선택'; align-self: flex-end; font-size: 8px; font-weight: 900; color: #2e7d4f; }
+.sy-choice:active { transform: translateY(1px); }
+
+/* ③ 상점 경제 — 추천 / 다음 장비 / 구매 가능 배지 */
+.sy-shop-tip {
+  padding: 7px 9px; border-radius: 9px; background: #eef6e2; border: 1px solid #b8cf9c;
+}
+.sy-shop-tip p { margin: 0; font-size: 9.5px; line-height: 1.45; color: #45552f; }
+.sy-shop-tip p + p { margin-top: 2px; }
+.sy-shop-tip b { color: #2f4a1a; }
+.sy-shop-badge {
+  display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 999px;
+  font-style: normal; font-size: 8px; font-weight: 900; color: #1f4a24;
+  background: linear-gradient(180deg, #d7f0bd, #a9d183); border: 1px solid #7ba653;
+}
+.sy-shop-badge.lack { color: #6b5836; background: #eee2c8; border-color: #d3c3a2; }
+.sy-shop-badge.max { color: #6b4c10; background: #f0dfb8; border-color: #c9a259; }
+.sy-shop-row.rec { border-color: #7ba653; box-shadow: 0 0 0 1px rgba(123, 166, 83, 0.35) inset; }
+.sy-shop-rec {
+  display: inline-block; margin-left: 3px; padding: 0 4px; border-radius: 999px;
+  font-style: normal; font-size: 7.5px; font-weight: 900; color: #fff8e0;
+  background: linear-gradient(180deg, #8cbf5f, #5d8f36); vertical-align: middle;
+}
+
+/* ④ 전투 대사 큐 표시 (겹쳐 뜨지 않게 순서대로) */
+.sy-cut-q { margin: 4px 0 0; text-align: right; font-size: 8px; font-weight: 800; color: #b9a276; }
+
+/* ⑤ 10화 열전 완결 엔딩 */
+.sy-fin { display: flex; flex-direction: column; gap: 8px; }
+.sy-fin-hero {
+  align-self: center; width: 96px; height: 96px; border-radius: 14px; overflow: hidden;
+  border: 2px solid #c9a259; background: #241a10; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+.sy-fin-hero img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; }
+.sy-fin-end {
+  margin: 0; padding: 9px 10px; border-radius: 10px; font-size: 10.5px; line-height: 1.7;
+  color: #4a3413; background: #f8ecd0; border: 1px solid #d3b072;
+}
+.sy-fin-row { display: flex; gap: 5px; flex-wrap: wrap; }
+.sy-fin-row span {
+  font-size: 9px; font-weight: 800; color: #5a4826; background: #f3e4c4;
+  border: 1px solid #ddc79b; border-radius: 999px; padding: 2px 7px;
+}
+.sy-fin-gift { padding: 8px 9px; border-radius: 10px; background: #eef6e2; border: 1px solid #b8cf9c; }
+.sy-fin-gift > b { display: block; font-size: 10px; font-weight: 900; color: #2f4a1a; margin-bottom: 3px; }
+.sy-fin-gift ul { list-style: none; margin: 0 0 3px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.sy-fin-gift li { font-size: 9.5px; line-height: 1.4; color: #5b6a45; }
+.sy-fin-gift li.on { color: #2f4a1a; font-weight: 800; }
+.sy-fin-gift small { font-size: 8.5px; color: #7d8a6a; }
+.sy-fin-thanks { margin: 0; text-align: center; font-size: 9.5px; color: #8a7448; }
+
+/* ⑥ 소굴 도열 — 10인까지 두 줄 (간격만 살짝) */
+.sy-den-stage .sy-sd.back { filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.5)); }
+.sy-den-stage .sy-sd.back .sy-sd-tag b { font-size: 7.5px; }
+
+/* v6.21 — 본편 특전 안내 창 (.story-gift) */
+.story-gift { display: flex; flex-direction: column; gap: 8px; }
+.story-gift-lead { margin: 0; font-size: 10.5px; line-height: 1.55; color: #4a3413; }
+.story-gift ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.story-gift li {
+  padding: 7px 9px; border-radius: 9px; font-size: 10px; line-height: 1.45; color: #3d2c0d;
+  background: #eef6e2; border: 1px solid #b8cf9c;
+}
+.story-gift li b { font-weight: 900; color: #2f4a1a; }
+.story-gift li i { display: block; font-style: normal; font-size: 9px; color: #5b6a45; }
+.story-gift-note { margin: 0; font-size: 9px; color: #8a7448; }
+
+/* v6.21 — 배지·추천 칩이 줄 전체로 늘어나지 않게 (`.sy-shop-tx em` 의 block 보다 우선) */
+.sy-shop-tx .sy-shop-badge { display: inline-block; width: -moz-fit-content; width: fit-content; margin-top: 3px; }
+.sy-shop-tx .sy-shop-rec { display: inline-block; width: auto; margin-left: 3px; vertical-align: middle; }

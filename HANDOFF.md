@@ -1,6 +1,6 @@
 # 인수인계 — 《삼국지-꼬마영웅 난타전》 (`samgukji-jojo1`)
 
-> 기준 **v6.22 · 2026-11-29 · 라이브 `?v=169`** (최신 커밋 해시는 `git log -1 --oneline`)
+> 기준 **v6.23 · 2026-11-29 · 라이브 `?v=170`** (최신 커밋 해시는 `git log -1 --oneline`)
 > 이 문서는 "바로 이어서 개발"용 요약본입니다. 버전별 상세 이력은 `README.md`, 예전(v5.75) 상세 인수인계서는 `HANDOFF_ARCHIVE_v575.md`, 복붙용 지시서는 `HANDOFF_PROMPT.md`에 있습니다.
 > **수익화 정책(광고 노출 규칙·무뽑기)과 유료 상품 5대 축은 §1-1에 사용자가 확정한 그대로 적혀 있다(2026-11-28 갱신: 전투 3판마다 5초 스킵 전면 광고 1회 + 광고 제거 패스). 협업 AI는 임의로 바꾸지 않는다.**
 
@@ -103,14 +103,14 @@
 
 ---
 
-## 2. 지금 상태 — 실제로 확인한 값 (2026-11-29 v6.22 기준)
+## 2. 지금 상태 — 실제로 확인한 값 (2026-11-29 v6.23 기준)
 
-- **최신 커밋**: `v6.22 — 🌶️ 매운맛 남만 9성 반란 · 장수 50명 투항 · 보물 자동 회수 + 한국 캠페인 1성 출발 (?v=169)` — 2026-11-29 `main` HEAD. 그 아래 `v6.21 — 봉인 대륙 랜덤 통일 보스 · 평균 Lv.+3 침공 · 긴급 파발 컷씬 (?v=168)` · `v6.20 — 열전 1~5화 매복·전략지형·작전분기 리워크 + 표지 공개 (?v=167)` · `v6.19c — 튜토리얼 천하통일 오발동 긴급 수정 (?v=166)` · `v6.19b — 열전 조조전식 지도·산적소굴·상인·등용 동료 (?v=165)` · `v6.19 — 한국 2거점 익산·춘천, 85→87거점 (?v=164)` · `v6.18 — 열전 《엄백호전》 2~5화·주태 합류·성장/보물 계승 (?v=163)` · `v6.17 — 열전 1화 (?v=162)`
-- **`index.html`**: `css/game.css?v=169`, `js/*.js?v=169`(**20개** — v6.17에 `js/story_yan.js` 추가), `manifest start_url "./index.html?v=169"`, 서비스워커 등록도 `sw.js?v=169`. 표지 버전 표기(`#title-ver`)는 `v6.22`.
+- **최신 커밋**: `v6.23 — 열전 《🐯 엄백호전》 6~10화 완결(손권·유비·조조)·본편 연계 특전·상점 밸런스·오성 본진 대청 (?v=170)` — 2026-11-29. 그 아래 `v6.22 — 🌶️ 매운맛 남만 9성 반란 · 장수 50명 투항 · 보물 자동 회수 + 한국 캠페인 1성 출발 (?v=169)` — 2026-11-29 `main` HEAD. 그 아래 `v6.21 — 봉인 대륙 랜덤 통일 보스 · 평균 Lv.+3 침공 · 긴급 파발 컷씬 (?v=168)` · `v6.20 — 열전 1~5화 매복·전략지형·작전분기 리워크 + 표지 공개 (?v=167)` · `v6.19c — 튜토리얼 천하통일 오발동 긴급 수정 (?v=166)` · `v6.19b — 열전 조조전식 지도·산적소굴·상인·등용 동료 (?v=165)` · `v6.19 — 한국 2거점 익산·춘천, 85→87거점 (?v=164)` · `v6.18 — 열전 《엄백호전》 2~5화·주태 합류·성장/보물 계승 (?v=163)` · `v6.17 — 열전 1화 (?v=162)`
+- **`index.html`**: `css/game.css?v=170`, `js/*.js?v=170`(**20개** — v6.17에 `js/story_yan.js` 추가), `manifest start_url "./index.html?v=170"`, 서비스워커 등록도 `sw.js?v=170`. 표지 버전 표기(`#title-ver`)는 `v6.23`.
 - **초상 캐시는 따로 관리**: `js/data.js`의 `SK.ASSET_V = '141'`(v6.16에서 초상을 새로 그려 +1). v6.18·v6.19·v6.19b는 **초상 파일을 새로 그리거나 덮어쓰지 않아 그대로 141**이다(주태는 이미 있던 v2 초상·top100 SD, 열전 등용 동료 장흠 `v589a/275`·여범 `v579/100`·능조 `v579/88` 초상과 `units/unified/275·100·88` SD도 기존 파일). v6.19b가 새로 그린 4장은 초상이 아니라 **열전 전용 배경**(`assets/story/yan/`: 산적 소굴 `den_hall`·강동 지도 `gangdong_map`·연대기 `era_scroll`·상인 `merchant`)이라 경로가 새 파일이므로 `ASSET_V`와 무관하다. **초상 파일을 실제로 덮어썼을 때만** `ASSET_V`를 올린다.
 - **`sw.js`**: 캐시를 쌓지 않는 **통과형(network)** 서비스워커. `CACHE` 상수 없음, 파일 주석에 배포별 이력만 남는다.
-- **열전 기록·성장(별도 키)**: `localStorage['samgukji-jojo-story-v1']` — `{ yan_01: { clear, at, turns, best, kills }, roster: { yanbaihu: { lv, exp, clears, treasures:[id] }, … }, coin: 1350, bag: { sy_dagger: 1 }, recruited: { zhangxin: true }, bench: ['lvfan'] }`(v6.19b에 `coin`·`bag`·`recruited`·`bench` 추가, 전부 선택 필드라 옛 기록도 그대로 읽힌다). **v6.20은 `ver: 620`·`freshAdvice` 를 더했다**(옛 기록이면 대기실에 새 캠페인 안내, §6-16⑥). 본편 세이브와 무관하고, v6.15식 옛 기록(화 키만 있는 객체)도 그대로 읽는다(보물이 빠진 옛 기록은 `syncRewards`가 한 번 채운다). 열전 보물은 `data/story_yan.json` `treasures` 5종(+상점 장비 7종, `shopOnly`)이며 **`SK.TREASURES`·보물 도감에는 들어가지 않는다**.
-- **세이브**: `localStorage` 키 `samgukji-jojo-v4-save`, 저장 데이터는 `version: 5` 검사(`SK.load`). v6.14b는 **새 세이브 필드가 없다** — 내정 상한은 `cs.slots`의 시설 Lv에서 매번 계산한다. 화면상 슬롯 5칸 + 자동 저장 1 — **1번 무료, 2~5번은 각 1,900원 해금**(v6.12, 이미 저장이 있으면 무료로 열림). v6.13 새 필드는 **`round`(회차, 기본 1)·`carryInfo`(계승 요약)**, v6.14 새 필드는 **`campaignMode`(`jungwon`/`korea`, 옛 세이브는 `jungwon`으로 읽힘)·`koreaBoss`·`chinaBoss`**, v6.14a 새 필드는 **`lastCaptureBy`**(성을 빼앗긴 세력별 `{ by, cityId, turn }` — 멸망 속보의 '누구에게 빼앗겼는지', 옛 세이브는 `{}`)다. 2회차 계승 데이터는 새 판을 시작할 때만 쓰는 별도 키 `samgukji-jojo-carry-v1`. **v6.15는 새 세이브 필드가 없다** — 80거점 시절 저장을 열면 `SK.load`가 없는 81~85번 성(살수·대마도·울릉도·길주·동모산)을 **재야**로 더하고, 있던 성·세력·금고·턴은 그대로 둔다. **v6.16도 새 세이브 필드가 없다** — 다만 `SK.load`에 v6.16 이관을 넣었다: 옛 세이브에 이미 들어 있는 12명의 내 장수는 레벨·전직·장비를 그대로 둔 채 등급만 `S`로, 능력치는 상향값과 `max` 비교로 올린다(내려가지 않는다). **v6.19도 새 세이브 필드가 없다** — 80성·85성 세이브를 열면 v6.15의 범용 이관(`SK.CITY_LIST` 중 세이브에 없는 성을 재야로 덧붙임)이 86~87번(익산·춘천)까지 자동으로 채운다. **v6.22 새 필드는 `nanmanRebellion`**(남만 9성 반란 기록 — `{ at, fid, cities[], cityNames[], count, names[], treasures, lord, lordCity }`. 옛 세이브에는 없고, 없으면 반란이 아직 일어나지 않은 판이다. `SK.load` 이관 코드는 필요 없다 — 반란은 중원 통일 순간에만 `triggerBoss`가 세운다). **v6.21 새 필드는 `sealedBossFid`·`sealedBossSide`·`sealedBossLord`·`sealedBossAt`·`sealedBossTroops`** (봉인 대륙을 통일해 둔 랜덤 세력 — 옛 세이브에는 없으므로 `triggerBoss`가 예전처럼 고정 보스(고구려·조조)로 동작한다. `SK.load` 이관 코드는 필요 없다).
+- **열전 기록·성장(별도 키)**: `localStorage['samgukji-jojo-story-v1']` — `{ yan_01: { clear, at, turns, best, kills }, roster: { yanbaihu: { lv, exp, clears, treasures:[id] }, … }, coin: 1350, bag: { sy_dagger: 1 }, recruited: { zhangxin: true }, bench: ['lvfan'], choices: { yan_05:'blue', yan_10:'red' } }`(**v6.23에 `choices` 추가** — 5화·10화 빨강/파랑 결의, v6.19b에 `coin`·`bag`·`recruited`·`bench` 추가, 전부 선택 필드라 옛 기록도 그대로 읽힌다). **본편 연계 특전은 별도 키** `localStorage['samgukji-jojo-story-gift-v1']` = `{ five:{at}, ten:{at} }` (5화·10화 클리어 때 `js/story_yan.js` 가 찍고 `js/app.js` 가 읽는다, §6-19③). **v6.20은 `ver: 620`·`freshAdvice` 를 더했다**(옛 기록이면 대기실에 새 캠페인 안내, §6-16⑥). 본편 세이브와 무관하고, v6.15식 옛 기록(화 키만 있는 객체)도 그대로 읽는다(보물이 빠진 옛 기록은 `syncRewards`가 한 번 채운다). 열전 보물은 `data/story_yan.json` `treasures` 10종(+상점 장비 11종, `shopOnly`)이며 **`SK.TREASURES`·보물 도감에는 들어가지 않는다**.
+- **세이브**: `localStorage` 키 `samgukji-jojo-v4-save`, 저장 데이터는 `version: 5` 검사(`SK.load`). v6.14b는 **새 세이브 필드가 없다** — 내정 상한은 `cs.slots`의 시설 Lv에서 매번 계산한다. 화면상 슬롯 5칸 + 자동 저장 1 — **1번 무료, 2~5번은 각 1,900원 해금**(v6.12, 이미 저장이 있으면 무료로 열림). v6.13 새 필드는 **`round`(회차, 기본 1)·`carryInfo`(계승 요약)**, v6.14 새 필드는 **`campaignMode`(`jungwon`/`korea`, 옛 세이브는 `jungwon`으로 읽힘)·`koreaBoss`·`chinaBoss`**, v6.14a 새 필드는 **`lastCaptureBy`**(성을 빼앗긴 세력별 `{ by, cityId, turn }` — 멸망 속보의 '누구에게 빼앗겼는지', 옛 세이브는 `{}`)다. 2회차 계승 데이터는 새 판을 시작할 때만 쓰는 별도 키 `samgukji-jojo-carry-v1`. **v6.15는 새 세이브 필드가 없다** — 80거점 시절 저장을 열면 `SK.load`가 없는 81~85번 성(살수·대마도·울릉도·길주·동모산)을 **재야**로 더하고, 있던 성·세력·금고·턴은 그대로 둔다. **v6.16도 새 세이브 필드가 없다** — 다만 `SK.load`에 v6.16 이관을 넣었다: 옛 세이브에 이미 들어 있는 12명의 내 장수는 레벨·전직·장비를 그대로 둔 채 등급만 `S`로, 능력치는 상향값과 `max` 비교로 올린다(내려가지 않는다). **v6.19도 새 세이브 필드가 없다** — 80성·85성 세이브를 열면 v6.15의 범용 이관(`SK.CITY_LIST` 중 세이브에 없는 성을 재야로 덧붙임)이 86~87번(익산·춘천)까지 자동으로 채운다. **v6.22 새 필드는 `nanmanRebellion`**(남만 9성 반란 기록 — `{ at, fid, cities[], cityNames[], count, names[], treasures, lord, lordCity }`. 옛 세이브에는 없고, 없으면 반란이 아직 일어나지 않은 판이다. `SK.load` 이관 코드는 필요 없다 — 반란은 중원 통일 순간에만 `triggerBoss`가 세운다). **v6.21 새 필드는 `sealedBossFid`·`sealedBossSide`·`sealedBossLord`·`sealedBossAt`·`sealedBossTroops`** (봉인 대륙을 통일해 둔 랜덤 세력 — 옛 세이브에는 없으므로 `triggerBoss`가 예전처럼 고정 보스(고구려·조조)로 동작한다. `SK.load` 이관 코드는 필요 없다). **v6.23 새 필드는 `storyGift`**(열전 완주 특전 지급 기록 `{five,ten}` — 옛 세이브는 없으면 그냥 지급, `version: 5` 그대로).
 - **오류 수집**: `index.html`이 `window.__errs`에 `error`·`unhandledrejection`을 모은다. 점검은 이 배열 길이 0으로 판정.
 
 ---
@@ -154,18 +154,18 @@
 | `tutorial.js` (21KB) | 3분 입문 튜토리얼(1:1 모드) |
 | `expedition.js` (148KB) | 원정 《삼국이분다》 — 1~3막 30관문·랭킹전·장비·보스 토벌 |
 | `arena.js` (18KB) | **v6.13 천하 연무장** — 덱 코드 인코딩/디코딩(`SJG1-`, base64url+체크섬)·내 덱 선택 창·`?vs=` 링크 도착 처리·지도 pill. 전투는 `battle.js`의 `type:'arena'` 경로를 그대로 쓴다 |
-| `story_yan.js` (60KB) | **v6.15 열전 《🐯 엄백호전》** — `data/story_yan.json`을 읽어 4인방(엄백호·엄여·우번·주태) 능력치·고유 특기(`u.storyFx`)·전용 책략(`SK.SKILLS` 등록, `u.storySkills`)·전용 보물을 세우고, 열전 대기실(`#screen-story`)·브리핑·전투 이벤트(합류·첫 조우 설전·두목 설전)·승리 엔딩·클리어 기록과 **성장 계승(roster: 레벨·경험치·보물)** 을 맡는다. v6.18은 순차 해금·`[🔓 DEV 전체 열기]`·1~5화와 6화 준비 중을 더했고, **v6.19는 대기실을 조조전식으로 갈아엎었다**(시대 연표 배너·연대기 컷인 `showEraCutin`, 강동 지도 `renderMap`·핀 `pickChapter`, 산적 소굴 무대 `renderDen`(동료 SD 도열·상인), 장수 상세 `openHero`, 산채 상점 `openShop`·`buyItem`/`sellItem`/`equipItem`, 등용 `recruitOf`/`grantRecruit`, 출진 편성 `partyOf`/`toggleBench`, 탭). `SK.adminUnlock()`(5연타)도 이 파일. 본편 명부(`SK.GENERALS`)와 완전히 분리 |
+| `story_yan.js` (78KB) | **v6.15 열전 《🐯 엄백호전》 (v6.21에 1~10화 완결)** — `data/story_yan.json`을 읽어 4인방(엄백호·엄여·우번·주태) 능력치·고유 특기(`u.storyFx`)·전용 책략(`SK.SKILLS` 등록, `u.storySkills`)·전용 보물을 세우고, 열전 대기실(`#screen-story`)·브리핑·전투 이벤트(합류·첫 조우 설전·두목 설전)·승리 엔딩·클리어 기록과 **성장 계승(roster: 레벨·경험치·보물)** 을 맡는다. v6.18은 순차 해금·`[🔓 DEV 전체 열기]`·1~5화와 6화 준비 중을 더했고, **v6.19는 대기실을 조조전식으로 갈아엎었다**(시대 연표 배너·연대기 컷인 `showEraCutin`, 강동 지도 `renderMap`·핀 `pickChapter`, 산적 소굴 무대 `renderDen`(동료 SD 도열·상인), 장수 상세 `openHero`, 산채 상점 `openShop`·`buyItem`/`sellItem`/`equipItem`, 등용 `recruitOf`/`grantRecruit`, 출진 편성 `partyOf`/`toggleBench`, 탭). `SK.adminUnlock()`(5연타)도 이 파일. 본편 명부(`SK.GENERALS`)와 완전히 분리 |
 | `backguard.js` (16KB) | 안드로이드 뒤로가기(popstate) 이탈 방지 |
 | `admin.js` (75KB) | 관리자 모드 `?admin=1` |
 | `patch_v585_map_editor.js` (78KB) | 관리자 전장 타일 맵 에디터 + 천하 전략 지도 편집기 |
 
 ### | `data/` (런타임에 실제로 읽는 것)
 
-`story_yan.json`(**열전 엄백호전** — 4인방 능력치·특기·전용 책략·전용 보물 5종·대사·적 편성·무대 5개·화 6개) · `dlc_heroes.json`(특전 영웅 1·2·3탄 30인) · `korea_campaign.json`(**v6.14 한국 패키지 캠페인**) · `generals.json`(**796**) · `cities.json`(**87**) · `classes.json`(18, **런타임에 `SK.CLASSES`를 덮어씀**) · `treasures.json`(350) · `unique_passives.json`(**901**) · `scenarios.json`(4) · `historical_scenarios.json` · `bonds.json` · `tech_tree.json` · `events.json` · `domestic_events.json` · `quotes_and_ranks.json` · `hero_gags.json` · `korea_v523_art.json` · `*_art_manifest.json`(초상 매니페스트)
+`story_yan.json`(**열전 엄백호전** — 주인공 10인 능력치·특기·전용 책략 10종·전용 보물 10종·상점 13종·대사·적 편성·무대 10개·화 10개·시대 4막·지도 핀 10) · `dlc_heroes.json`(특전 영웅 1·2·3탄 30인) · `korea_campaign.json`(**v6.14 한국 패키지 캠페인**) · `generals.json`(**796**) · `cities.json`(**87**) · `classes.json`(18, **런타임에 `SK.CLASSES`를 덮어씀**) · `treasures.json`(350) · `unique_passives.json`(**901**) · `scenarios.json`(4) · `historical_scenarios.json` · `bonds.json` · `tech_tree.json` · `events.json` · `domestic_events.json` · `quotes_and_ranks.json` · `hero_gags.json` · `korea_v523_art.json` · `*_art_manifest.json`(초상 매니페스트)
 
 ### `assets/`
 
-`portraits/`(v2·v579·v589a·v594·v64b·v64c·v650·v660·top100·a_rank·dlc·**story**) · `units/`(…·dlc·**story**) · `units/`(…·**dlc**) · `battle/` · `buildings/` · `townsfolk/` · `maps/` · `scenes/` · `scenarios/` · `icons/` · 지도 배경 4계절(`map_bg*.webp`)
+`portraits/`(v2·v579·v589a·v594·v64b·v64c·v650·v660·top100·a_rank·dlc·**story**) · `units/`(…·dlc·**story**) · `story/yan/`(열전 배경 — den_hall·**castle_hall**(v6.21)·gangdong_map·era_scroll·merchant) · `units/`(…·**dlc**) · `battle/` · `buildings/` · `townsfolk/` · `maps/` · `scenes/` · `scenarios/` · `icons/` · 지도 배경 4계절(`map_bg*.webp`)
 
 ---
 
@@ -173,6 +173,7 @@
 
 | 커밋 | 날짜 | 내용 |
 | --- | --- | --- |
+| **v6.23** | 11-29 | **열전 《🐯 엄백호전》 6~10화 완결 + 본편 연계 특전 + 상점 밸런스 (?v=170)** — ① **6~10화**: 6화 강동의 쌍벽(손책·주유) · 7화 형주 어귀(장비) · 8화 적벽(관우·조운·제갈량) · 9화 합비(하후돈·장료·곽가) · 10화 조조 결전. 무대 `__yan06~10`(수상 여울·부교 / 협곡 외나무다리 / 적벽 갈대밭 / 이중 성문 / 중원 성+강) ② **4~5화 보강** — 4화 보초장 정보(+한당) · 5화 두목 황개(+한당) ③ **합류 3인** — 태사자(6화)·조운(8화)·장료(9화), 산채 10인 ④ **본편 연계 특전** — 5화 완주 「호피망토」(143) / 10화 완주 「옥새」(64)+금·군량 3,000, 세이브당 1회·안내 창 ⑤ **상점** — 군자금 220~1,200 리듬·상위 장비 4종·`구매 가능!`/`추천`/`다음 장비까지 N` ⑥ **전투 대사 큐** ⑦ **인접 설전·미니 일기토**(`chapters[].duels`) ⑧ **두목 격파 조기 승리** 문구·표시 정리 ⑨ **빨강/파랑 결의**(5화·10화, 엔딩 문구 분기) ⑩ **밸런스 — 두목 진지 고수**(자동은 고전, 수동 전략으로 승리) ⑪ **오성 점령 뒤 산적 소굴 → 오성 본진 대청**(`castle_hall.webp`) 자동 전환 ⑫ 검수 `tools/v623_browser.py` **78항목 OK** + 튜토리얼 회귀 56항목 OK + `preview/v623/` |
 | **v6.22** | 11-29 | **🌶️ 매운맛 남만 9성 반란 · 장수 50명 투항 · 보물 자동 회수 + 한국 캠페인 1성 출발 (?v=169)** — ① **중원 시작에서 중원 62거점을 통일해 `triggerBoss('korea')`가 터지는 그 순간**, 익주·남만 **9성**(영창·운남·건녕·노수 관문·성도·영안·자동·검각·양평관)이 **[남만 연합]**(`factions.nanman`, 군주 맹획)으로 독립 — **한국 시작(MODE_KOREA)에서는 발동하지 않는다** ② 반란 성은 **시설 Lv.5 · 농업·상업·치안·성벽·훈련·민심 100 · 성 최대 병력(풀병력)** 으로 무장(너프 없음) ③ **내 장수 최대 50명 이적** — 우선순위 남만 장수(맹획·축융·목록대왕·올돌골·타사대왕) → 옛 군주/군주형 → 충성 85 미만. **군주 본인 절대 제외**, **원년 장수 3명 보호**, **성마다 지휘 장수 1명 잔류**(빈 성 방지) ④ **보물 자동 회수** — 이적 직전에 끼고 있던 무기·방어구·명마·병법서를 창고(`s.treasures`)로 반납(증발·중복 0) ⑤ **긴급 파발 + 보스 창이 양면 전쟁을 함께 알린다** — `#boss-alert` 문구에 '등 뒤에서도 파발…남만 9성이 대반란', 코믹 한 줄 '남만 맹획: 기다렸다! …보물 N점은 창고에 몰래 반납됨', 반란 칩, 보스 창 제목 '동방 통일 제국 침공 + 후방 남만 9성 대반란!' + 9성 목록 블록 ⑥ **한국 패키지 캠페인 1성 출발 + 공백지** — 고구려=국내성·백제=한성·신라=경주·고려=개성·조선=완산 **수도 1성만 보유**, 나머지 한반도 20거점은 공백지(재야), 각 세력 장수 10~13명은 전원 수도에 배치 ⑦ `s.nanmanRebellion` 플래그로 1회만 · 세이브 재개 유지 · 검수 `tools/v622_browser.py` **71항목 0 FAIL** + `preview/v622/` |
 | **v6.21** | 11-29 | **봉인 대륙 랜덤 통일 보스 · 평균 Lv.+3 침공 · 긴급 파발 컷씬 (?v=168)** — ① **새 게임 시작 시 봉인 구역을 랜덤 1개 세력이 통일해 대기** — 중원 시작은 한반도 25거점이 한국 5세력(고구려·백제·신라·고려·조선) 중, 한국 패키지는 봉인된 중원 54~55거점이 중원 5세력(조조·유비·손권·원소·동탁) 중 하나로 통일(`s.sealedBossFid`·`sealedBossSide`·`sealedBossLord`) ② **그 땅은 시설 전부 Lv.5 · 농업·상업·치안·성벽·훈련·민심 100 · 풀병력(인구 상한 100%)** 으로 대기하고, 그 세력 장수가 성마다(최소 2명) 앉는다 ③ **봉인 중 AI 안전 가드** — 출진·침공 계획·외교·장수 이동·내정 성장 전부 정지(2달 지나도 소유·병력 불변), 세력일람·깊은 땅 목록에도 드러나지 않는다 ④ **봉인 해제(triggerBoss) 때 시작 때 그 세력이 그대로 깨어나고**, 보스 장수 전원 레벨 = 내 장수 평균 + 3(`Math.max(현재, target)`, 상한 30), 성 병력 풀병력 ⑤ **긴급 파발 컷씬** — 붉은 경보 플래시·비네트 + 두루마리 쿵 + 신규 경보음(`sfx 'alarm'`) + `#boss-alert`, 문구·참모 코믹 한 줄·보스 창 코믹 대사 ⑥ 검수 `tools/v621_browser.py` **52항목 0 FAIL** + `preview/v620/v621_*` |
 | **v6.20** | 11-29 | **열전 1~5화 매복·전략지형·작전분기 리워크 + 🐯 엄백호전 표지 공개 (?v=167)** — ① **신규 전략 지형 4종**: 기름통(`I`, 2칸 폭발·연쇄·적 혼란) · 함정(`X`, 이동 중단·피해, 책사 3칸 자동 간파) · 봉화대(`Z`, 적 사기↑·증원 ↔ 점령하면 −20·차단) · 비밀 샛길(`p`, 기동 병과·우회 작전) ② **적 복병 + 역정찰** — 매복 구역 진입/`triggerTurn` 에 `"크하하, 걸려들었다!"` 기습(아군 사기 −10) ↔ 우번·여범 근접(3칸)이나 갈대밭·기름통 화공으로 `"미리 간파했다!"` → 복병 혼란·사기 −20 ③ **브리핑 작전 3택**(정면/화공/샛길 …)이 시작 위치·기름통·함정·봉화대·복병·적 사기를 실제로 바꾼다 ④ 1~5화 맵 전면 리워크(2중 복병·성내 봉화대·비밀 수로 포함) ⑤ 열전 군량고 점령·화공 = 적 사기 −25·공방 −10% ⑥ **표지 [🐯 엄백호전 스토리 모드] 일반 공개**(DEV 전체 열기는 관리자 전용) ⑦ 줄거리에 10화 예고 ⑧ 검수 `tools/v620_browser.py` **87항목 OK** + `preview/v620/` |
@@ -786,7 +787,6 @@
 
 - 봉인 세력의 장수를 계열 안에서 더 세밀하게(왕조별 인물표) — 지금은 '한국' 한 덩어리라 신라 보스에 고구려·백제 왕이 섞일 수 있다.
 - 봉인 대륙 전용 BGM · 컷씬에 지도 줌아웃 연출 / 보스 첫 침공을 다음 달이 아니라 창에서 바로 예약.
-
 ## 6-18. v6.22 — 🌶️ 매운맛 남만 9성 반란 · 50명 투항 · 보물 회수 + 한국 캠페인 1성 출발 (2026-11-29 · `?v=169`)
 
 **한 줄**: 중원을 다 먹는 순간, 등 뒤의 익주·남만 9성이 [남만 연합]으로 등을 돌리고 내 장수 50명이 보물만 창고에 두고 짐을 싼다 — 동방의 제국과 후방의 남만, **양면 전쟁**이 열린다. 그리고 한국 패키지 캠페인은 다섯 왕조가 **수도 한 성**에서 출발해 빈 땅을 나눠 갖는다.
@@ -857,6 +857,79 @@
 ### ⑧ 검수 훅
 
 `SK.triggerNanmanRebellion(s, opts)` · `SK.nanmanDefectorPlan(s)` · `SK.NANMAN_CITY_IDS` · `SK.NANMAN_MAX_DEFECT` · `s.nanmanRebellion` · `SK.FACTIONS.nanman`(이름·표식·색) · `SK.bossDispatch(side, {…, nanman})`.
+
+## 6-19. v6.23 — 열전 6~10화 완결 · 본편 연계 특전 · 상점 밸런스 · 전투 UX (2026-11-29 · `?v=170`)
+
+### ① 6~10화 — 손권 → 유비 → 조조
+
+| 화 | 제목 · 무대 | 총대장 | 전략 기믹 |
+| --- | --- | --- | --- |
+| 6 | 강동의 쌍벽, 주유와 손책 · `__yan06` 수상 여울/부교 | **손책**(주유·황개·한당·정보) | 갈대밭 2군 복병 · 봉화대 증원 · 숨은 물길 · 기름통·함정 |
+| 7 | 형주 어귀의 호랑이, 장비 · `__yan07` 협곡 외나무다리 | **장비** | 외길 병목 · 숲 복병 · 다리 화공 · 염소길 우회 |
+| 8 | 와룡의 불길, 적벽 전초전 · `__yan08` 강·갈대밭 | **관우**(제갈량·조운·장비·서서) | 넓은 강 · **2중 복병** · 기름통 연쇄 · 봉화대 |
+| 9 | 중원의 문턱, 합비의 철벽 · `__yan09` 이중 성문 | **하후돈**(장료·곽가) | 바깥/안 성문 · 마당 함정·기름통 · 봉화대 · 서쪽 샛길 |
+| 10 | 천하의 주인은 누구인가 — 조조 결전 · `__yan10` 중원 성+강 | **조조**(허저·순욱·하후연·전위·장합·서황) | 모든 지형 총출동 · 봉화대 2 · 복병 2군 · 결의 분기 |
+
+- 무대는 `js/data.js` `yan06Map()`~`yan10Map()` 이 `finishMap('__yanNN', …)` 로 만들고 실행부에서 한 번씩 호출한다. 지형 코드·좌표 순서(`setT(g,y,x)`)는 §6-16④와 같다.
+- 화 데이터는 `data/story_yan.json` `chapters[5..9]` + `stage.yan_06~10`(allies/enemies/ambush/reinforce)이며, `SK.StoryYan.startChapter` 가 그대로 연다.
+- 강동 지도(`data.map.pins`)에 **5개 핀을 더해 10개**로 이었고, 시대 연표에 **제3막(208 적벽)·제4막(215 중원)** 을 더했다(`data.eras`).
+- 4~5화 보강: `stage.yan_04` 보초장 → **정보**(+수적 **한당**), `stage.yan_05` 두목 → **황개**(+한당). `chapters[3].rivalEvent` 가 정보와의 첫 조우 설전을 연다.
+
+### ② 합류 3인 — `cast` + `recruits` + `skills`
+
+| 인물 | 합류 | 병과 · 특기 | 전용 책략 |
+| --- | --- | --- | --- |
+| 태사자 | 6화 클리어 | 궁기 · 「신의의 강궁」 치명 +10%p·회피 +4%p | 「백보 신시」 166%·방어 20% 관통 (기력 12) |
+| 조운 | 8화 클리어 | 기병 · 「일신시담」 회피 +10%p·측면·배후 +20% | 「청룡 일도」 185%·방어 25% 관통·기절 25% (기력 12) |
+| 장료 | 9화 클리어 | 기병 · 「합비의 귀신」 1칸 오라 공 +10%·방 +6% | 「합비의 위명」 2칸 아군 공 +18%·방 +10%·사기 +12 (기력 14) |
+
+- `CAST_ORDER` 는 10인 순서(엄백호·엄여·우번·장흠·주태·여범·능조·태사자·조운·장료)이고 소굴 도열·장수 탭·`members()` 가 모두 이 순서를 쓴다.
+- 합류 컷인은 `data.recruits` 항목(`after` 화 클리어 시 1회). **등용 판정은 `markClear` 이전**(§6-14④)이라는 규칙 그대로다.
+- 10인 도열은 `renderDen` 의 크기 사다리(98/84/74/**60**)로 두 줄에 맞춘다. 더 늘리면 이 사다리와 CSS `.sy-sd` 폭을 함께 본다.
+
+### ③ 본편 연계 특전 — `js/app.js`
+
+| 조건 | 보상 | 구현 |
+| --- | --- | --- |
+| 5화 클리어 | 본편 보물 **「호피망토」(id 143)** | `js/story_yan.js` `markGift('five')` → `localStorage['samgukji-jojo-story-gift-v1']` |
+| 10화 클리어 | 본편 보물 **「옥새」(id 64)** + 본성 **금·군량 +3,000** | `markGift('ten')` → 같은 키 |
+
+- 지급은 `js/app.js` `grantStoryGift()` 한 곳. **세이브의 `s.storyGift = {five, ten}`** 에 기록해 한 세이브당 1회, 새 게임에서도 1회. 중복 지급 없음.
+- 호출 지점 둘: `beginScenario`(새 게임, `silent:true`) 와 `SK.showMap`(지도 진입, 820ms 뒤 `checkStoryGift`). 안내 창은 다른 창(개전·월정산)이 닫힌 뒤 `announceStoryGift()` 가 띄운다.
+- **기존 보물 도감 350종·튜토리얼 판정은 건드리지 않는다** — 이미 있는 보물 id 2개를 주고, 열전 보물(`sy_*`)은 여전히 `SK.TREASURES` 밖이다. 새 세이브 필드는 `storyGift` 하나(옛 세이브는 없으면 그냥 지급).
+- 대기실 안내는 `#sy-gift`(`js/story_yan.js` `giftHtml`·`renderGift`) — 5화/10화 완주 여부를 ✔ 로 보여 준다.
+
+### ④ 상점 경제 — `shopHtml`/`shopTipHtml`
+
+- 클리어 군자금: 220·260·320·360·420·**520·620·720·840·1,200**(재출진 35% + 격파×8). 1~2화마다 180~300짜리 장비 하나를 사는 리듬.
+- 상점 상단: **「지금 살 수 있는 최고 장비」 / 「다음 장비까지 N」 / 구매 가능 N종**. 장비 줄마다 `구매 가능!`·`N 부족`·`최대 보유` 배지 + 가장 비싼 구매 가능 장비에 **추천** 칩.
+- 상위 장비 4종: **이인도 520**(무력+5·공+7%) · **중장 철갑 640**(통솔+4·방+8%) · **풍뢰 진법서 780**(지력+5·책략+12%) · **천마 편자 980**(회피+7%p·치명+5%p). `treasures` 에도 `shopOnly` 로 같은 값을 넣는다(§6-14② 규칙).
+
+### ⑤ 전투 UX — 대사 큐 · 인접 드라마 · 조기 승리 · 결의
+
+- **대사 큐** — `playLines()` 는 대사를 `dlgQ` 에 쌓고 `pumpLines()` 가 하나씩 연다. 앞 대사가 끝나야 다음이 열리므로 합류·복병·설전이 같은 턴에 걸려도 겹치지 않는다. `clearDialogue()` 는 전투 결산(`battleEnd`)에서 남은 큐를 버린다.
+- **인접 드라마** — `chapters[].duels = [{foe, cast, dist, kind:'duel'|'talk', hp, foeHp, morale, foeMorale, kicker, lines}]`. `duelTick` 이 아군 턴 시작마다 적 이름·거리(기본 2칸)를 보고 1회 발동, `applyDuel` 이 병력(최대 병력 비율, 1 이상 남김)·사기를 바꾼다. 6~10화 메이저 전원에게 붙어 있다.
+- **조기 승리** — `finishCheck` 의 `B.story.bossWin` 경로. 두목이 쓰러지면 잔당이 남아 있어도 `victory()` → `report.bossDown`. 승리 창 문구가 "적 두목이 쓰러졌습니다 — 남은 잔당은 스스로 물러납니다".
+- **빨강/파랑 결의** — `chapters[].choice = {title, desc, red:{label,desc,effects,coin,lines,ending}, blue:{…}}`. 브리핑에 2장 카드, 선택은 `choicePick[chId]`(런타임) → 클리어 때 `save.choices[chId]` 에 기록. `effects` 는 `beginBattle` 이 `story.plan` 에 합쳐 `applyStoryPlan` 이 적용한다(`enemyMorale`/`allyMorale`). 10화는 `showFinale()` 가 `ending` 문구로 완결 엔딩을 띄운다.
+
+### ⑥ 밸런스 — 자동은 고전, 수동은 승리
+
+- `js/battle.js` `makeStoryEnemy` 가 **두목에게 `hold:true, holdRange:4`** 를 준다. `enemyAct` 첫머리에서 아군이 4칸 안에 오기 전에는 두목이 진지를 지킨다(망루·본성 수비 규칙과 같은 자리).
+- 그래서 자동 정면 돌격은 호위·복병·함정을 뚫느라 턴이 모자라고, 수동은 ① 우번/여범 간파 ② 기름통·봉화대·군량고 ③ 샛길 작전으로 두목 곁에 내려서 집중 타격 — 으로 끝낸다.
+- 실측(`tools/v623_balance.py`): 6화 자동 **21턴 턴 제한 패배(두목 1부대)** · 8화 자동(화공 작전) **14턴 승리** · 10화 자동 **12턴 전멸 패배(3부대)**. 병력을 더 올리면 5화 수준(자동 19턴 8격파 후 패배)보다 어려워지므로, 손대면 이 세 수치를 다시 잰다.
+
+### ⑦ 오성 본진 대청 — `castle_hall.webp`
+
+- 그림: `assets/story/yan/castle_hall.webp`(780×520, 86KB) — 붉은 카펫·병풍·옥좌·무기 거치대·깃발, 가운데 빈 바닥(생성: 수채·먹선 2D 배경, 인물 없음).
+- 전환은 `js/story_yan.js` `denScene()` 한 곳: `clearedOf(den.hall.switchAfter || 'yan_05')` 이면 `den.hall`(태그 **오성 본진** · 라벨 **대청** · 안내문), 아니면 기존 산적 소굴(`den_hall.webp`). `renderDen` 이 배경·태그(`#sy-den-tag-label`)·라벨·안내를 함께 바꾸고 `#sy-den` 에 `hall` 클래스를 준다.
+- 검수 스크린샷: `preview/v623/03_room_den.png`(클리어 전) · `03b_room_hall.png`(5화 클리어 후) · `12b_den_ten.png`(10인).
+
+### ⑧ 검수 · 회귀
+
+- `bash tools/v621_run.sh tools/v623_browser.py` — **78항목 0 FAIL**. A 표지·캐시버스터 168·10화/핀10/4막·무대 전환 / B 1~5화 조기 승리·정보/황개·5화 결의·특전 / C 6화 작전·대사 큐·인접 일기토·조기 승리·태사자 / D 상점 13종·추천·상위 장비 / E 7~10화·조운/장료·10화 결의·완결 엔딩·10인 도열 / F 본편 특전(143·64·금·군량·중복 없음·350종 불변) / G 본편 지도·전투 예고·오류 0·넘침 0.
+- 회귀: `bash tools/v619c_run.sh tools/v619c_tutorial.py` — **56항목 0 FAIL**(가로 넘침·콘솔 오류 0 포함).
+- 밸런스: `python3 tools/v623_balance.py yan_06 head yan_01,…,yan_05` 처럼 화·작전·선행 클리어를 줘서 잰다.
+- 검수 훅(v6.23 추가): `SK.StoryYan.choice(ch)`/`pickChoice(ch,id)`/`gifts()`/`dialogue()`, `state().choices`·`duelsNow`, `SKBattle.debug.previewAttack(a,d)`, `SK.storyGiftFlags()`/`SK.grantStoryGift()`.
 
 ## 6. 작업 마칠 때 체크리스트
 

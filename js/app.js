@@ -2468,6 +2468,8 @@
     }
     /* v5.66 — 60성 이상 + 압도적 우세면 일괄 항복을 한 번 물어본다 */
     if (SK.maybeSurrenderOffer) setTimeout(() => SK.maybeSurrenderOffer(), 1400);
+    /* v6.21 — 열전 완주 특전(5화·10화) 미지급분이 있으면 지도에서 지급 */
+    setTimeout(() => { try { if (SK.checkStoryGift) SK.checkStoryGift(); } catch (e) { /* ignore */ } }, 820);
   };
 
   /* ══════════════════════════════════════════════════════════════
@@ -3435,7 +3437,8 @@
     /* v6.21 — 봉인 대륙은 다섯 세력 중 하나가 미리 통일해 두고 대기한다 */
     try { seedSealedBoss(SK.state); } catch (e) { /* 새 판 시작을 막지 않는다 */ }
     SK.save();
-    /* v5.66a — GA4: 세력을 골라 새 게임을 시작했을 때 */
+    /* v6.21 — 새 게임에도 열전 완주 특전을 한 번 지급 (지도 첫 화면 안내는 showMap 이 한다) */
+    try { if (SK.grantStoryGift) SK.grantStoryGift({ silent: true }); } catch (e) { /* ignore */ }
     try {
       const st0 = SK.state;
       const f0 = st0.factions[st0.playerFaction] || {};
@@ -12365,6 +12368,111 @@
   }
   SK.grantSupporterSupport = grantSupporterSupport;
   SK.SUPPORT_PACK = { gold: SUPPORT_GOLD, food: SUPPORT_FOOD };
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.21 — 열전 《엄백호전》 본편 연계 특전
+     · 열전이 남기는 키 localStorage['samgukji-jojo-story-gift-v1'] = { five:{at}, ten:{at} }
+       (js/story_yan.js 가 5화·10화 클리어 때 찍는다)
+     · 5화 완주: 본편 보물 「호피망토」(id 143)
+     · 10화 완주: 본편 보물 「옥새」(id 64) + 엄백호 특전(본성 금·군량 +3,000)
+     · 지급 기록은 세이브의 s.storyGift 에 남긴다 — 한 세이브당 1회, 새 게임에서도 1회.
+       기존 보물 도감 350종 수량은 건드리지 않는다(이미 있는 보물 id 를 줄 뿐).
+     ══════════════════════════════════════════════════════════════ */
+  const STORY_GIFT_KEY = 'samgukji-jojo-story-gift-v1';
+  const STORY_GIFT_FIVE = 143;   /* 호피망토 (영웅 · 방어구) */
+  const STORY_GIFT_TEN = 64;     /* 옥새 (전설 · 병법서·보물) */
+  const STORY_GIFT_GOLD = 3000, STORY_GIFT_FOOD = 3000;
+  function storyGiftFlags() {
+    try {
+      const o = JSON.parse(localStorage.getItem(STORY_GIFT_KEY) || 'null');
+      return { five: !!(o && o.five), ten: !!(o && o.ten) };
+    } catch (e) { return { five: false, ten: false }; }
+  }
+  SK.storyGiftFlags = storyGiftFlags;
+  /* 특전 안내는 다른 창(새 게임 개전·월정산 등)이 닫힌 뒤에 띄운다 */
+  let storyGiftPending = [];
+  let storyGiftTimer = null;
+  function announceStoryGift() {
+    if (!storyGiftPending.length) return;
+    if (document.querySelector('#modal-root .modal-layer')) {
+      if (!storyGiftTimer) {
+        storyGiftTimer = setInterval(() => {
+          if (!storyGiftPending.length) { clearInterval(storyGiftTimer); storyGiftTimer = null; return; }
+          if (document.querySelector('#modal-root .modal-layer')) return;
+          clearInterval(storyGiftTimer); storyGiftTimer = null;
+          announceStoryGift();
+        }, 700);
+      }
+      return;
+    }
+    const got = storyGiftPending.slice();
+    storyGiftPending = [];
+    const rows = got.map((g) => '<li><b>' + g.label + '</b> — 🎁 「' + g.treasure + '」'
+      + (g.effect ? '<i>' + g.effect + '</i>' : '')
+      + (g.gold ? '<i>' + (g.city ? g.city + ' 금고에 ' : '') + '금 +' + g.gold.toLocaleString('ko-KR') + ' · 군량 +' + g.food.toLocaleString('ko-KR') + '</i>' : '') + '</li>').join('');
+    SK.modal({
+      kicker: '열전 연계 · 본편 특전',
+      title: '🎁 엄백호전 완주 특전이 해금되었습니다',
+      body: '<div class="story-gift"><p class="story-gift-lead">열전 《엄백호전》을 완주한 기록으로 본편에 특전이 도착했습니다.</p>'
+        + '<ul>' + rows + '</ul><p class="story-gift-note">보물함(보물 도감)에 이미 들어가 있습니다 — 장수에게 장착해 쓰세요.</p></div>',
+      actions: [{ label: '받았습니다', primary: true }],
+    });
+    if (SK.toast) SK.toast('🎁 열전 완주 특전 — ' + got.map((g) => '「' + g.treasure + '」').join(' · '));
+  }
+  SK.announceStoryGift = announceStoryGift;
+  /* 특전 지급 — 이미 받았으면 null. 받은 것이 있으면 요약을 돌려준다 */
+  function grantStoryGift(opts) {
+    const s = SK.state;
+    if (!s) return null;
+    const f = storyGiftFlags();
+    if (!f.five && !f.ten) return null;
+    s.storyGift = (s.storyGift && typeof s.storyGift === 'object') ? s.storyGift : {};
+    const got = [];
+    const pushTreasure = (id) => {
+      const t = (SK.TREASURE_BY_ID && SK.TREASURE_BY_ID[id]) || (SK.TREASURES || []).find((x) => x.id === id) || null;
+      if (!t) return null;
+      s.treasures = Array.isArray(s.treasures) ? s.treasures : [];
+      if (s.treasures.indexOf(id) < 0) s.treasures.push(id);
+      if (SK.codexTreasure) { try { SK.codexTreasure(id); } catch (e) { /* ignore */ } }
+      return t;
+    };
+    if (f.five && !s.storyGift.five) {
+      const t = pushTreasure(STORY_GIFT_FIVE);
+      s.storyGift.five = Date.now();
+      got.push({ level: 5, label: '5화 완주 특전', treasure: t ? t.name : '호피망토', effect: t ? t.effect : '' });
+    }
+    if (f.ten && !s.storyGift.ten) {
+      const t = pushTreasure(STORY_GIFT_TEN);
+      /* 엄백호 특전 — 본성 금고에 금·군량 (전투력·확률을 파는 것이 아니라 시작 자금) */
+      let cityName = null;
+      const capId = (s.playerCapital && s.cities[s.playerCapital] && s.cities[s.playerCapital].owner === PF()) ? s.playerCapital
+        : (SK.CITY_LIST.find((c) => s.cities[c.id] && s.cities[c.id].owner === PF()) || {}).id;
+      if (capId) {
+        const cs = s.cities[capId];
+        cs.gold = Math.round(Number(cs.gold) || 0) + STORY_GIFT_GOLD;
+        cs.food = Math.round(Number(cs.food) || 0) + STORY_GIFT_FOOD;
+        cityName = (SK.CITY && SK.CITY[capId] && SK.CITY[capId].name) || '본성';
+      }
+      s.storyGift.ten = Date.now();
+      got.push({ level: 10, label: '10화 완주 특전', treasure: t ? t.name : '옥새', effect: t ? t.effect : '',
+        gold: STORY_GIFT_GOLD, food: STORY_GIFT_FOOD, city: cityName });
+    }
+    if (!got.length) return null;
+    if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
+    if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
+    /* 새 게임 개전 창 등이 먼저 떠 있으면 그 창이 닫힌 뒤에 안내한다 */
+    storyGiftPending = storyGiftPending.concat(got);
+    if (opts && opts.silent) setTimeout(announceStoryGift, 600);
+    else announceStoryGift();
+    return got;
+  }
+  SK.grantStoryGift = grantStoryGift;
+  /* 지도에 들어올 때마다 확인 (열전을 먼저 깨고 본편을 이어하는 경우) */
+  function checkStoryGift() {
+    if (!SK.state) return;
+    try { grantStoryGift({ silent: false }); } catch (e) { console.warn('열전 특전 지급 실패', e); }
+  }
+  SK.checkStoryGift = checkStoryGift;
 
   /* 군주 이름 옆 [👑 후원자] 뱃지 — 후원 팩을 산 계정에서만, 군주 이름에만 붙는다 */
   SK.supBadge = function (name, compact) {
