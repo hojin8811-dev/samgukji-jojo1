@@ -10881,3 +10881,70 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
 .sy-hi-btn { flex: none; padding: 4px 8px; border-radius: 7px; font-size: 9.5px; font-weight: 900; color: #2b4670; background: #e8f0fb; border: 1px solid #b3c8e4; }
 .sy-hi-btn.off { color: #8c2d22; background: #fbeceb; border-color: #e2b6b0; }
 .sy-hi-none { padding: 6px; font-size: 9px; color: #8a7448; text-align: center; background: #f6ecd4; border-radius: 8px; border: 1px dashed #c9a259; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   v6.20 — 열전 1~5화 매복·전략지형·작전분기 리워크 + 표지 공개 입구
+   · 표지 .story-entry 를 일반 유저용 주 버튼처럼 (금빛 테두리·발광)
+   · 브리핑 작전 선택 카드 .sy-plans / .sy-plan
+   · 승리 창 전술 성과 .sy-win-tact
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── 표지 공개 입구 ── */
+.title-actions .story-entry {
+  border-color: rgba(240, 198, 96, 0.85);
+  color: #fff1cf;
+  background: linear-gradient(180deg, rgba(96, 58, 24, 0.96), rgba(52, 30, 14, 0.96));
+  box-shadow: inset 0 1px 0 rgba(255, 238, 186, 0.32), 0 5px 18px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 208, 112, 0.18);
+  letter-spacing: -0.01em;
+}
+.title-actions .story-entry em { color: #ffd98e; }
+.title-actions .story-entry::after {
+  content: 'NEW'; margin-left: 5px; font-size: 8px; font-weight: 900; letter-spacing: 0.04em;
+  color: #2b1608; background: linear-gradient(180deg, #ffe6a2, #e6b754);
+  border-radius: 4px; padding: 1px 3px; vertical-align: 1px;
+}
+
+/* ── 브리핑 · 작전 선택 ── */
+.sy-brief-gim {
+  margin: 0 0 6px; padding: 5px 8px; border-radius: 8px;
+  font-size: 9.5px; font-weight: 800; color: #6b4c10;
+  background: #f6ead0; border: 1px dashed #d9b96f;
+}
+.sy-plans { margin: 0 0 8px; }
+.sy-plans-h { display: block; font-size: 10px; font-style: normal; font-weight: 900; color: #6b4c10; margin-bottom: 4px; }
+.sy-plans-h small { margin-left: 4px; font-size: 8.5px; font-weight: 700; color: #8a7448; }
+.sy-plan-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 3px; scrollbar-width: none; }
+.sy-plan-row::-webkit-scrollbar { display: none; }
+.sy-plan {
+  flex: 0 0 46%; max-width: 178px; display: flex; flex-direction: column; gap: 2px;
+  padding: 7px 8px; border-radius: 10px; text-align: left; cursor: pointer;
+  color: #4a3413; background: #fbf3de; border: 1.5px solid #ddc79b;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  -webkit-tap-highlight-color: transparent;
+}
+.sy-plan b { font-size: 10.5px; font-weight: 900; color: #3d2c0d; }
+.sy-plan span { font-size: 8.8px; line-height: 1.4; color: #6b5836; }
+.sy-plan i { font-style: normal; font-size: 8.2px; font-weight: 800; color: #8a5a1e; }
+.sy-plan.on {
+  border-color: #c58a24; background: linear-gradient(180deg, #fff4d6, #f4dfae);
+  box-shadow: 0 0 0 2px rgba(214, 158, 64, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.sy-plan.on b { color: #8c2d0e; }
+.sy-plan.on b::after { content: ' ✔'; color: #2e7d4f; font-size: 9px; }
+.sy-plan:active { transform: translateY(1px); }
+
+/* ── 승리 창 전술 성과 ── */
+.sy-win-tact { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 2px; }
+.sy-win-tact span {
+  font-size: 9px; font-weight: 800; color: #4a3413;
+  background: #f6ead0; border: 1px solid #d9b96f; border-radius: 999px; padding: 2px 7px;
+}
+/* v6.20 — 화 카드의 전장 기믹 줄 · 작전 개수 */
+.sy-ch-gim { margin: 0 0 5px; font-size: 9px; font-weight: 800; color: #e6c07a; letter-spacing: -0.01em; }
+
+/* v6.20b — 작전 카드는 세로 3단: 390px 폭에서도 세 가지를 한눈에 고른다 */
+.sy-plan-row { flex-direction: column; gap: 5px; overflow: visible; padding-bottom: 0; }
+.sy-plan { flex: none; max-width: none; width: 100%; padding: 6px 9px; gap: 1px; }
+.sy-plan b { font-size: 11px; }
+.sy-plan span { font-size: 9px; line-height: 1.35; }
+.sy-plan i { font-size: 8.2px; }

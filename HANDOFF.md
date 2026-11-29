@@ -1,6 +1,6 @@
 # 인수인계 — 《삼국지-꼬마영웅 난타전》 (`samgukji-jojo1`)
 
-> 기준 **v6.19c · 2026-11-29 · 라이브 `?v=166`** (최신 커밋 해시는 `git log -1 --oneline`)
+> 기준 **v6.20 · 2026-11-29 · 라이브 `?v=167`** (최신 커밋 해시는 `git log -1 --oneline`)
 > 이 문서는 "바로 이어서 개발"용 요약본입니다. 버전별 상세 이력은 `README.md`, 예전(v5.75) 상세 인수인계서는 `HANDOFF_ARCHIVE_v575.md`, 복붙용 지시서는 `HANDOFF_PROMPT.md`에 있습니다.
 > **수익화 정책(광고 노출 규칙·무뽑기)과 유료 상품 5대 축은 §1-1에 사용자가 확정한 그대로 적혀 있다(2026-11-28 갱신: 전투 3판마다 5초 스킵 전면 광고 1회 + 광고 제거 패스). 협업 AI는 임의로 바꾸지 않는다.**
 
@@ -14,7 +14,7 @@
 | 화면 | 표지 → 천하 지도 → 성 내정 → 격자 전장 (모바일 **세로 390×844** 우선) |
 | 기술 | **정적 HTML/CSS/JS만.** 빌드 도구·프레임워크·번들러 없음. 데이터는 `fetch()`로 `data/*.json` 로드 |
 | 저장소·배포 | `https://github.com/hojin8811-dev/samgukji-jojo1` · 브랜치 `main` = GitHub Pages 루트. push하면 몇 초~수십 초 뒤 반영. CI·워크플로 없음 |
-| 라이브 | `https://hojin8811-dev.github.io/samgukji-jojo1/` (캐시 버스터 `?v=163`) |
+| 라이브 | `https://hojin8811-dev.github.io/samgukji-jojo1/` (캐시 버스터 `?v=167`) |
 | 규모(실측) | 거점 **87**(`data/cities.json` · 한국 25) · 장수 **901**(명부 `data/generals.json` **796** + 시나리오·재야 인물 105) · 병과 18(`data/classes.json`, 군주 포함 19) · 보물 350(`data/treasures.json`) · 고유 특기 **901**(`data/unique_passives.json`) · 시나리오 4 · 18×18 격자 전장 · **특전 영웅 30(1·2·3탄) + 편의·후원·세이브 슬롯 상품 6(출시 전 비공개)** |
 
 ---
@@ -104,8 +104,8 @@
 
 ## 2. 지금 상태 — 실제로 확인한 값 (2026-11-29 v6.19c 기준)
 
-- **최신 커밋**: `v6.19c — 튜토리얼 천하통일 오발동 긴급 수정 (?v=166)` — 2026-11-29 `main` HEAD. 그 아래 `v6.19b — 열전 조조전식 지도·산적소굴·상인·등용 동료 (?v=165)` · `v6.19 — 한국 2거점 익산·춘천, 85→87거점 (?v=164)` · `v6.18 — 열전 《엄백호전》 2~5화·주태 합류·성장/보물 계승 (?v=163)` · `v6.17 — 열전 1화 (?v=162)`
-- **`index.html`**: `css/game.css?v=166`, `js/*.js?v=166`(**20개** — v6.17에 `js/story_yan.js` 추가), `manifest start_url "./index.html?v=166"`, 서비스워커 등록도 `sw.js?v=166`
+- **최신 커밋**: `v6.20 — 열전 1~5화 매복·전략지형·작전분기 리워크 + 표지 공개 (?v=167)` — 2026-11-29 `main` HEAD. 그 아래 `v6.19c — 튜토리얼 천하통일 오발동 긴급 수정 (?v=166)` · `v6.19b — 열전 조조전식 지도·산적소굴·상인·등용 동료 (?v=165)` · `v6.19 — 한국 2거점 익산·춘천, 85→87거점 (?v=164)` · `v6.18 — 열전 《엄백호전》 2~5화·주태 합류·성장/보물 계승 (?v=163)` · `v6.17 — 열전 1화 (?v=162)`
+- **`index.html`**: `css/game.css?v=167`, `js/*.js?v=167`(**20개** — v6.17에 `js/story_yan.js` 추가), `manifest start_url "./index.html?v=167"`, 서비스워커 등록도 `sw.js?v=167`
 - **초상 캐시는 따로 관리**: `js/data.js`의 `SK.ASSET_V = '141'`(v6.16에서 초상을 새로 그려 +1). v6.18·v6.19·v6.19b는 **초상 파일을 새로 그리거나 덮어쓰지 않아 그대로 141**이다(주태는 이미 있던 v2 초상·top100 SD, 열전 등용 동료 장흠 `v589a/275`·여범 `v579/100`·능조 `v579/88` 초상과 `units/unified/275·100·88` SD도 기존 파일). v6.19b가 새로 그린 4장은 초상이 아니라 **열전 전용 배경**(`assets/story/yan/`: 산적 소굴 `den_hall`·강동 지도 `gangdong_map`·연대기 `era_scroll`·상인 `merchant`)이라 경로가 새 파일이므로 `ASSET_V`와 무관하다. **초상 파일을 실제로 덮어썼을 때만** `ASSET_V`를 올린다.
 - **`sw.js`**: 캐시를 쌓지 않는 **통과형(network)** 서비스워커. `CACHE` 상수 없음, 파일 주석에 배포별 이력만 남는다.
 - **열전 기록·성장(별도 키)**: `localStorage['samgukji-jojo-story-v1']` — `{ yan_01: { clear, at, turns, best, kills }, roster: { yanbaihu: { lv, exp, clears, treasures:[id] }, … }, coin: 1350, bag: { sy_dagger: 1 }, recruited: { zhangxin: true }, bench: ['lvfan'] }`(v6.19b에 `coin`·`bag`·`recruited`·`bench` 추가, 전부 선택 필드라 옛 기록도 그대로 읽힌다). 본편 세이브와 무관하고, v6.15식 옛 기록(화 키만 있는 객체)도 그대로 읽는다(보물이 빠진 옛 기록은 `syncRewards`가 한 번 채운다). 열전 보물은 `data/story_yan.json` `treasures` 5종(+상점 장비 7종, `shopOnly`)이며 **`SK.TREASURES`·보물 도감에는 들어가지 않는다**.
@@ -172,6 +172,7 @@
 
 | 커밋 | 날짜 | 내용 |
 | --- | --- | --- |
+| **v6.20** | 11-29 | **열전 1~5화 매복·전략지형·작전분기 리워크 + 🐯 엄백호전 표지 공개 (?v=167)** — ① **신규 전략 지형 4종**: 기름통(`I`, 2칸 폭발·연쇄·적 혼란) · 함정(`X`, 이동 중단·피해, 책사 3칸 자동 간파) · 봉화대(`Z`, 적 사기↑·증원 ↔ 점령하면 −20·차단) · 비밀 샛길(`p`, 기동 병과·우회 작전) ② **적 복병 + 역정찰** — 매복 구역 진입/`triggerTurn` 에 `"크하하, 걸려들었다!"` 기습(아군 사기 −10) ↔ 우번·여범 근접(3칸)이나 갈대밭·기름통 화공으로 `"미리 간파했다!"` → 복병 혼란·사기 −20 ③ **브리핑 작전 3택**(정면/화공/샛길 …)이 시작 위치·기름통·함정·봉화대·복병·적 사기를 실제로 바꾼다 ④ 1~5화 맵 전면 리워크(2중 복병·성내 봉화대·비밀 수로 포함) ⑤ 열전 군량고 점령·화공 = 적 사기 −25·공방 −10% ⑥ **표지 [🐯 엄백호전 스토리 모드] 일반 공개**(DEV 전체 열기는 관리자 전용) ⑦ 줄거리에 10화 예고 ⑧ 검수 `tools/v620_browser.py` **87항목 OK** + `preview/v620/` |
 | **v6.19c** | 11-29 | **🎓 튜토리얼 천하통일 오발동 긴급 수정 (?v=166)** — ① **증상**: 표지 [🎓 튜토리얼]로 입문을 시작해 1단계(시장 건설) 뒤 **[다음 달]**을 누르면 곧바로 **천하통일 엔딩(‘천하통일 대업 달성!’)** 이 떴다. 입문 판은 87거점 중 진류 1성만 조조군이고 나머지 86거점이 재야라 `hostileCities()` 가 0 → `checkUnification()` 이 `sealNeutralCities()` 로 **재야 86거점을 전부 조조군으로 넘기고** `s.unified = true` 를 세웠다 ② **수정 3곳** — `js/app.js` `SK.checkUnification(force)` 첫머리에 `if (!force && (s.tutorial || s.story || (SK.isTutorial && SK.isTutorial()))) return false;`, `sealNeutralCities(s)` 에 `if (!s || s.tutorial || s.story) return 0;`, `triggerBoss(side)` 에도 같은 가드 ③ **`js/tutorial.js` 에 `SK.isTutorial()` 공개**(`SKTUT.active` 또는 `SK.state.tutorial`) ④ **점검**: `bossGate`·`triggerBoss`·`advanceMonth` 월정산 경로·전투 뒤 함락 경로에 다른 통일/보스 호출 구멍이 없음을 확인(호출 지점은 지도 진입·월정산 [계속]·항복 권고 뒤 3곳뿐이고 모두 같은 판정을 지난다) ⑤ **검수** `tools/v619c_tutorial.py` **48항목 0 FAIL** — 390×844 실제 플레이로 표지 → 1단계 → [다음 달] → 출진(장수 3 + 포차대 1) → 허창 전투 승리 → 입문 완료까지 완주하며 통일 창 0 · 12개월 연속 [다음 달] 통일 0 · 대조군(가드 없이 호출)에서만 통일 재현 · 본편 87/87 통일 엔딩은 그대로 발동 · 콘솔 오류 0 · 가로 넘침 0 |
 | **v6.19b** | 11-29 | **열전 조조전식 지도·산적소굴·상인·등용 동료 (?v=165)** — ① 대기실 머리에 **시대 연표**(제1막 서기 184년 황건적의 난 / 제2막 서기 190년 반동탁연합, 인장 亂·盟, 해설 3줄) + **연대기 컷인**(먹 두루마리 위에 연도·제목·해설, 자동 4.6초·눌러서 건너뛰기) ② **강동 지도** 위에 1~5화 거점 핀(오군 산채·태호 물가·산채의 마지막 밤·손견군 빈 진영·오성)과 **행군 경로**(지나온 길 금빛/남은 길 점선), 핀을 누르면 **핀 반짝임 → 그 막의 연대기 → 브리핑**으로 이어진다 ③ **산적 소굴 막사 무대**(생성 배경 `den_hall.webp`)에 합류한 동료 SD가 **두 줄 도열**(1화 전 2인 → 5화까지 7인, 인원이 늘수록 북적임), SD를 누르면 **장수 상세**(능력치·특기·전용 책략·Lv/EXP·낀 보물 해제·보관함 장착) ④ **산채 상인 NPC**(`merchant.webp`) → **열전 전용 상점**: 군자금으로 군량 보급·산채의 술·장비 7종(산적의 단검·철갑옷·병법서·적토마 편자·붉은 띠·강동 수전서·산채의 뿔피리) 구매, 보관함 물건 **반값 판매**, 장수에게 **장착/해제**(1인 4칸) ⑤ **열전 군자금** — 클리어 군자금(첫 클리어 220~420+격파×8, 재출진 35%)을 `localStorage` 열전 키에만 쌓는다 ⑥ **병과별 등용 동료** — 2화 클리어 **장흠**(궁수 「백보의 명사수」·「백보 관통」) · 4화 클리어 **여범**(풍수사 「지맥의 눈」·「산천대진」 전체 회복) · 5화 클리어 **능조**(기병 「달리는 말발굽」·「강동 돌격」), 클리어 때 등용 컷인 → 다음 화부터 **자동 참전**(브리핑에서 참전/대기 편성) ⑦ 화 목록·장수·줄거리를 **탭**으로 정리, 화 카드에 시대·군자금·등용 표시 ⑧ 검수 `tools/v619_browser.py` **110항목 OK** + v6.18 101항목·v6.15 90항목 회귀 |
 | **v6.19** | 11-29 | **한국 2거점 익산·춘천 (?v=164)** — ① **85 → 87거점(한국 23 → 25)**: 익산(`웅진↔익산↔광주`, 완산 서쪽 금강 연안 경유, 성주 성충) · 춘천(`철원 요새↔춘천↔원주`, 동북 산간, 성주 신숭겸) ② **직통선 두 개를 걷어내고 새 성을 거치게** — `웅진↔광주` · `철원 요새↔원주` 제거 + `ROAD_VIA['ungjin|gwangju']` 꺾은점 삭제. `SK.roadIssues()` 0건, 새 길은 다른 성 아이콘에서 34px 이상 떨어짐 ③ **한국 캠페인 배치** — 익산은 **백제**(한성·웅진·청주+익산), 춘천은 **고려**(개성·철원+춘천, 세 성 시작) ④ **세이브 이관** — 80성·85성 세이브를 열면 없는 86~87번을 재야로 자동 보정 ⑤ **표기 동적·정합** — 기본판 한반도 **25곳 봉인**, 한국 패키지 통일 **87/87**, 표지 `87개 거점`, 한국 패키지 카드 `한반도(+요동) 26거점`, 탐라↔건업 해로 삭제 · 검수 `tools/v619_verify.py` **52항목** + `tools/v619_admin.py` **41항목** OK |
@@ -656,6 +657,61 @@
 - **대조군(버그 재현)**: 튜토리얼 플래그와 `SK.isTutorial` 을 잠시 무시하고 `SK.checkUnification()` 을 부르면 **아군 1 → 87, `s.unified = true`** 로 v6.19b 증상이 그대로 재현된다. 현재 코드에서는 같은 호출이 `false`·`sealNeutralCities → 0`·`triggerBoss → false` 로 막힌다.
 - **회귀**: `SKTUT.exit()` 뒤 본편 상태에서 87거점을 모두 조조군으로 만들고 `checkUnification()` → **발동(true)** · `SK.isTutorial() === false`. 콘솔 오류 0 · 가로 넘침 0.
 - **캐시**: 그림을 안 바꿔 `SK.ASSET_V` 는 **141 그대로**, `?v=` 만 165 → **166**(`index.html` 24곳·`manifest.webmanifest` 3곳·`sw.js` 등록).
+
+## 6-16. v6.20 — 열전 1~5화 매복·전략지형·작전분기 리워크 + 표지 공개 (2026-11-29 · `?v=167`)
+
+### ① 신규 전략 지형 4종 — `js/data.js` `SK.TERRAIN` + `js/battle.js`
+
+| 코드 | 이름 | 동작 | 정본 |
+| --- | --- | --- | --- |
+| `I` | 기름통 | 통행 불가(이동 99). **옆(1칸)의 적을 공격·화공하면 폭발** — 2칸 마름모 큰 고정 피해(최대 병력 18%+180) · **적(공격자 반대 편) 혼란 확정 2턴** · 사기 −12 · 갈대밭 화염 · **4칸 안 다른 기름통 연쇄 폭발(최대 3단)** · 터진 통은 지도에서 사라진다(`B.tiles` → `P`) | `detonateOil` · `oilReaction` |
+| `X` | 함정 | 밟으면 **이동 중단(`movedThisTurn=true`) + 피해(16%+120)**, 함정 1회용. **아군 책사(도사·풍수사·책사)가 3칸 안에 오면 자동 간파·해제** | `springTrap` · `disarmTrap` · `tactPhase` |
+| `Z` | 봉화대 | 처음엔 적 소유. 적이 들고 있으면 **적 턴 시작마다 2턴 주기로 적 전체 사기 +5**(증원 연락). 아군이 밟아 점령하거나 **화공**하면 **적 전체 사기 −20 · 증원 차단** | `beaconPhase` · `destroyBeacon` · `burnObjReaction` |
+| `p` | 비밀 샛길 | 기동·산악 병과(`SK.TACT_SECRET_CLS`: 기병·궁기·야수병·무도가·수적·산적)만 통행. `B.secretOpen`(작전 `secret:true`)이면 아군 전원 통행. 적은 통행 불가(99) | `moveCostBase` |
+
+- 그리기는 `js/battle.js` `ntOil`·`ntTrap`·`ntBeacon`·`ntSecret` → `NT_PAINT` 에 등록. `__` 커스텀 전장은 `buildCustomTerrain`, 통이미지 전장은 `buildDetailLayer` 가 같은 함수를 부른다. **오브젝트 표식은 `drawObjMarker` 가 종류별 색으로 그린다**(군량고 금 · 무기고 청 · 기름통 적 · 봉화대 주황 · 함정 회색 점선).
+- **오브젝트 등록은 `makeObjs()` 한 곳** — `Q`·`Y`(기존) + `I`·`X`·`Z`(v6.20). `objValueOf` 는 기름통·함정을 AI 목표값 0으로 두어 AI가 일부러 달려들지 않는다.
+- 판정 호출 지점: `tactPhase()` — ① 아군 이동 직후(`moveUnit` onDone) ② `finishCheck()`(공격·턴 전환) ③ 검수용 `SKBattle.debug.tactTick()`. `beaconPhase()` 는 `enemyPhase()` 첫머리.
+
+### ② 적 복병 + 역정찰 — `data/story_yan.json` `stage.ambush`
+
+- 모양: **객체 하나 또는 배열**(3화는 2군). `{ zones:[[x,y]…], triggerTurn, revealRadius:3, units:[{name,cls,lv,troops,x,y}], spring:{kicker,lines[]}, counter:{kicker,lines[]} }`
+- **기습**: 아군이 `zones` 칸에 들어서거나(battle.js `moveUnit` → `SK.StoryYan.battleMove`) 아군 턴 시작 때 `triggerTurn` 에 닿으면(battleTick) `spring.lines` 컷인 → `SKBattle.storySpawnFoe` 로 복병 등장(사기 +10) → **아군 전원 사기 −10**.
+- **역정찰**: 같은 판정에서 ① `plan.ambush==='known'` ② **아군 책사가 zones 반경 3칸** ③ **zones 에 불이 붙었거나 2칸 안에서 기름통이 터짐** 이면 `counter.lines` 컷인 → 복병이 **혼란 2턴 + 사기 −20** 으로 등장, 아군 사기 +6.
+- 순서 주의: `battleMove` 는 **정찰 판정을 먼저** 한다(책사가 앞장서면 미리 간파). 일반 병과가 먼저 들어가면 그대로 기습을 맞는다 — 이게 설계 의도다.
+- 증원: `stage.reinforce = { turn, enemyMorale, spec:{name,cls,lv,troops,x,y}, feed }` — 그 턴에 **봉화대가 아직 적 것이면** 증원대 등장, 아군이 점령·파괴했으면 오지 않는다(`stageState.reinforceBlocked`).
+
+### ③ 출진 전 작전 — `chapters[].plans`
+
+- `{ id, name, icon, desc, effects }`, `effects` 키: `secret`(샛길 개방) · `traps:'off'` · `oil:[[x,y]…]`(선제 폭발) · `fire:[[x,y]…]`(처음부터 연소) · `beacon:'off'`(선점) · `ambush:'known'`(복병 간파) · `enemyMorale:±N` · `base:[x,y]`(아군 시작 자리·본진).
+- 적용은 `js/battle.js` `applyStoryPlan(B, story)` — `B.objs` 를 만든 직후 1회. `base` 는 `storyAllySlots(meta, cols, rows, story)` 와 `B.sites` 의 `allyHQ` 자리를 함께 옮긴다.
+- UI: `js/story_yan.js` `planHtml`/`bindPlan` — 브리핑(`briefHtml`)의 **작전 선택 카드 3장**(세로 3단, 390px에서 한눈에) + 효과 칩. 선택은 `planPick[chId]`(런타임)이고 `SK.StoryYan.planId(ch)` 로 확인한다.
+
+### ④ 맵 변경 (`js/data.js` `yan01~05Map`)
+
+| 화 | 기름통 | 함정 | 봉화대 | 샛길 | 비고 |
+| --- | --- | --- | --- | --- | --- |
+| 1화 `__yan01` | (14,7)·(6,11)·(10,12) | (7,12)·(11,14) | — | 20칸: 서안 숲길→숨은 여울(8,5·9,5)→동쪽 갈대밭→**목책 숨은 틈(12,3)**→군량고 | 갈대밭 복병 2부대, triggerTurn 6 |
+| 2화 `__yan02` | (9,4)·(13,5)·(12,13) | (4,11)·(13,12) | — | 10칸: 남안 (15,13)→숨은 수로(16,10~7)→북안 후미(17,4) | 안개 복병 2, triggerTurn 6 |
+| 3화 `__yan03` | (12,2)·(15,2) | (8,9)·(9,10)·(12,8) | **(15,1)** | 17칸: 서쪽 산허리 염소길→진지 앞(4,11) | **복병 2군**(산길 triggerTurn 5 · 어귀 9), 증원 turn 5 |
+| 4화 `__yan04` | (6,8)·(11,8)·(7,14) | **6개** (8,7)(9,8)(4,9)(12,9)(3,13)(14,13) | — | 13칸: 서쪽 담장 뒤 골목→적 본진 뒤(8,3) | 역매복 1군, triggerTurn 6 |
+| 5화 `__yan05` | (6,3)·(7,4) | (8,8)·(9,10)·(5,12) | **(10,3)** | 7칸: 서쪽 물길→**성벽 숨은 수문(3,4)**→마당 | 성문 안 역매복, 증원 turn 6 |
+
+- 좌표는 **`setT(g, y, x, ch)` / `paint(g, [[y,x]…], ch)` 순서**다(둘 다 y 먼저). 새 지형을 옮길 때 순서를 바꾸면 엉뚱한 칸이 바뀐다.
+- 새 지형은 `finishMap` 의 `placeSite`(본진·마을) 뒤에 칠해도 되지만, **본진과 겹치면 안 된다**(본진은 `MAP_SITE_CHARS` 안에서만 자리를 잡는다).
+
+### ⑤ 검수 — `tools/v620_browser.py` **87항목 OK**
+
+- `bash tools/v620_run.sh tools/v620_browser.py` (포트 8128, 스크린샷 `preview/v620/01~22`).
+- H(1~5화 순차 클리어)는 실제로 5화를 차례로 깨며 등용 7인·클리어 기록을 확인한다. `SK.StoryYan.clearSave()` 로 열전 기록만 지운다(본편 세이브 무관).
+- 오래 도는 검수에서 **Chromium 렌더러가 드물게 죽는다** → `p.chromium.launch(args=['--disable-dev-shm-usage','--disable-gpu'])` + `reset()` 이 죽은 탭을 새로 만드는 구조로 짰다. 새 검수를 쓸 때도 같은 방어를 넣는다.
+- 검수 훅(v6.20 추가): `SKBattle.debug.tactTick()` · `SKBattle.debug.spawnFoe(sp,x,y,opt)` · `SKBattle.debug.secretPass(cls,open)` · `SKBattle.storyObjs()` · `SKBattle.storyTact()` · `SKBattle.storyPlan()` · `SK.StoryYan.battleMove(B,u)` · `SK.StoryYan.forceEvent('ambush'|'scout'|'reinforce')` · `SK.StoryYan.planId(ch)`/`pickPlan(ch,id)`.
+
+### ⑥ 표지 공개 — 입구는 이제 일반 유저 것
+
+- `index.html` 의 `#btn-story-yan` 에서 **`hidden` 을 뗐고**, `js/story_yan.js` `bind()`·`reveal()` 이 **항상 `hidden=false`** 로 두고 라벨을 `🐯 엄백호전 <em>스토리 모드</em>` 로 맞춘다(`data/story_yan.json` `entry.public`).
+- **`?admin=1`·제목 5연타로만 열리는 것은 `#sy-dev [🔓 DEV 전체 열기]`** 하나뿐이다(`renderDevBtn` → `adminOn()`).
+- 6~10화는 다음 단계. 대기실 줄거리(`roadmap`)와 5화 `next`·6화 카드에 "10화까지 이어집니다" 를 적어 두었다.
 
 ## 6. 작업 마칠 때 체크리스트
 

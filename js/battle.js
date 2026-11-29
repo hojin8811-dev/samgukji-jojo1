@@ -554,7 +554,7 @@
       ? tutorialSpawnSlots(tiles, cols, rows) : null;
     /* v5.90 — 배치 도우미에도 가로·세로를 함께 넘긴다 (직사각형 지도 대응)
        v6.18 — 열전은 무대마다 본진 자리가 달라 슬롯도 그 지도의 meta에서 만든다 */
-    placeSide(allies, tutSlots || (story ? storyAllySlots(meta, cols, rows) : SK.allySlots(type, rings, cols, rows)), 'ally',
+    placeSide(allies, tutSlots || (story ? storyAllySlots(meta, cols, rows, story) : SK.allySlots(type, rings, cols, rows)), 'ally',
       Object.assign({ blocked: spawnTaken }, type === 'defense' ? { zones: defenseZoneSlots(tiles, meta, cols, rows) } : null));
     /* v5.81 — AI 진형: 탱커(검병·창병·등갑병)를 전열에, 원거리·보조를 후열에 세운다 */
     const DEPLOY_RANK = { geombyung: 0, changbyung: 1, deunggabyung: 0, mudoga: 2, yasubyung: 2, sanjeok: 2, sujeok: 2, gibi: 2, gunwoong: 3,
@@ -567,6 +567,8 @@
     B.fire = {};
     B.objs = makeObjs();
     B.objTaken = {};
+    /* v6.20 — 열전 작전(브리핑에서 고른 전략 분기)을 이 전장에 적용한다 */
+    if (story) applyStoryPlan(B, story);
     /* v6.0 — 직전 요격전(보급대 습격 등)에서 적 군량고·무기고를 끊었으면
        이어지는 공성전의 성문이 약해지고 적 사기가 낮게 시작한다. */
     const siegeGift = (SK.state && SK.state.nextSiegeBonus) || null;
@@ -610,7 +612,8 @@
       /* v6.8a — 입문 근거리 스폰에서는 아군 본진 표식도 성문 앞에 세운다
          (카메라 시작점·회복 거점이 부대와 함께 성문 앞에 오게) */
       const allyPos = (tutSlots && tutSlots.length) ? { x: tutSlots[0][0], y: tutSlots[0][1] }
-        : (type === 'defense' ? meta.enemyBase : meta.allyBase);
+        : (type === 'defense' ? meta.enemyBase
+          : ((story && story.plan && Array.isArray(story.plan.base)) ? { x: story.plan.base[0], y: story.plan.base[1] } : meta.allyBase));
       const enemyPos = type === 'defense' ? meta.allyBase : meta.enemyBase;
       if (allyPos) B.sites.push({ type: 'allyHQ', x: allyPos.x, y: allyPos.y, owner: 'ally' });
       if (enemyPos) B.sites.push({ type: 'enemyHQ', x: enemyPos.x, y: enemyPos.y, owner: 'enemy' });
@@ -1195,8 +1198,11 @@
      type:'story'에서는 언제나 1화(__yan01)의 본진을 본다. 열전은 화마다
      무대가 달라서, 이 전투의 meta(본진·마을)에서 자리를 직접 만든다.
      ══════════════════════════════════════════════════════════════ */
-  function storyAllySlots(meta, cols, rows) {
-    const base = (meta && meta.allyBase) || { x: Math.floor(cols / 2), y: rows - 2 };
+  function storyAllySlots(meta, cols, rows, story) {
+    let base = (meta && meta.allyBase) || { x: Math.floor(cols / 2), y: rows - 2 };
+    /* v6.20 — '샛길 우회' 같은 작전을 고르면 아군이 다른 자리에서 시작한다 */
+    const pb = story && story.plan && Array.isArray(story.plan.base) ? story.plan.base : null;
+    if (pb) base = { x: pb[0], y: pb[1] };
     const out = [];
     [0, -1, -2].forEach((dy) => [-2, -1, 0, 1, 2].forEach((dx) => {
       const x = base.x + dx, y = base.y + dy;
@@ -3534,7 +3540,93 @@
     c.strokeStyle = 'rgba(228,246,252,0.35)'; c.lineWidth = 1.4;
     c.beginPath(); c.moveTo(X + 2, Y + TILE * 0.9); c.quadraticCurveTo(X + TILE * 0.5, Y + TILE * 0.93, X + TILE - 2, Y + TILE * 0.89); c.stroke();
   }
-  const NT_PAINT = { U: ntHighland, J: ntReeds, Q: ntGranary, Y: ntArmory, N: ntPalisade, L: ntPontoon, O: ntPort };
+  /* ══════════ v6.20 — 열전 전략 지형 4종 ══════════
+     기름통(I)·함정(X)·봉화대(Z)·비밀 샛길(p). 한 칸짜리 오브젝트 타일이라
+     기존 지형 위에 얹어 그리고, 동작은 아래 전략 오브젝트 블록(objPhase 계열)이 맡는다. */
+  function ntOil(c, X, Y, x, y) {
+    c.fillStyle = CT.grass; c.fillRect(X, Y, TILE, TILE);
+    /* 기름이 밴 흙 — 통 주변에 검은 얼룩 */
+    c.fillStyle = 'rgba(38,30,18,0.42)';
+    c.beginPath(); c.ellipse(X + TILE / 2, Y + TILE * 0.78, TILE * 0.40, TILE * 0.20, 0, 0, 6.283); c.fill();
+    /* 통 본체 */
+    const bx = X + TILE * 0.28, bw = TILE * 0.44, by = Y + TILE * 0.30, bh = TILE * 0.46;
+    c.fillStyle = '#6b4a2a'; c.fillRect(bx, by, bw, bh);
+    c.fillStyle = '#8a6238'; c.fillRect(bx + 2, by + 2, bw - 4, bh - 4);
+    /* 나무 결 */
+    c.strokeStyle = 'rgba(58,38,18,0.45)'; c.lineWidth = 1;
+    for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(bx + i * bw / 4, by + 2); c.lineTo(bx + i * bw / 4, by + bh - 2); c.stroke(); }
+    /* 쇠테 두 줄 */
+    c.fillStyle = '#4c4a44'; c.fillRect(bx - 1, by + 3, bw + 2, 3); c.fillRect(bx - 1, by + bh - 7, bw + 2, 3);
+    c.fillStyle = 'rgba(206,214,222,0.35)'; c.fillRect(bx, by + 3, bw, 1);
+    /* 붉은 기름 표식 */
+    c.fillStyle = '#c4402c';
+    c.beginPath(); c.moveTo(X + TILE / 2, by + bh * 0.42); c.lineTo(X + TILE / 2 - 4, by + bh * 0.66); c.lineTo(X + TILE / 2 + 4, by + bh * 0.66); c.closePath(); c.fill();
+    c.fillStyle = '#2a1a10'; c.fillRect(bx + 2, by + bh * 0.72, bw - 4, 2);
+    /* 기름 방울 */
+    c.fillStyle = 'rgba(24,18,10,0.75)';
+    c.beginPath(); c.ellipse(X + TILE * 0.22, Y + TILE * 0.86, 3, 2, 0, 0, 6.283); c.fill();
+    c.beginPath(); c.ellipse(X + TILE * 0.76, Y + TILE * 0.84, 2.4, 1.7, 0, 0, 6.283); c.fill();
+  }
+  function ntTrap(c, X, Y, x, y) {
+    c.fillStyle = CT.grass; c.fillRect(X, Y, TILE, TILE);
+    /* 파 놓은 움푹한 구덩이 + 뾰족한 말뚝 */
+    c.fillStyle = 'rgba(30,24,12,0.55)';
+    c.beginPath(); c.ellipse(X + TILE / 2, Y + TILE * 0.62, TILE * 0.34, TILE * 0.22, 0, 0, 6.283); c.fill();
+    c.fillStyle = 'rgba(18,14,8,0.75)';
+    c.beginPath(); c.ellipse(X + TILE / 2, Y + TILE * 0.62, TILE * 0.26, TILE * 0.15, 0, 0, 6.283); c.fill();
+    c.fillStyle = '#b9a878';
+    for (let i = 0; i < 3; i++) {
+      const px = X + TILE * 0.34 + i * TILE * 0.16;
+      c.beginPath(); c.moveTo(px, Y + TILE * 0.68); c.lineTo(px + 2.4, Y + TILE * 0.50); c.lineTo(px + 4.6, Y + TILE * 0.68); c.closePath(); c.fill();
+    }
+    /* 덮개로 쓰인 잎·풀 — 함정처럼 보이지 않게 */
+    c.strokeStyle = 'rgba(126,150,74,0.85)'; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(X + TILE * 0.22, Y + TILE * 0.56); c.quadraticCurveTo(X + TILE * 0.5, Y + TILE * 0.46, X + TILE * 0.80, Y + TILE * 0.56); c.stroke();
+    c.fillStyle = 'rgba(255,214,140,0.0)';
+  }
+  function ntBeacon(c, X, Y, x, y) {
+    c.fillStyle = CT.grass; c.fillRect(X, Y, TILE, TILE);
+    /* 돌로 쌓은 화로대 */
+    c.fillStyle = 'rgba(28,22,12,0.35)';
+    c.beginPath(); c.ellipse(X + TILE / 2, Y + TILE * 0.80, TILE * 0.34, TILE * 0.14, 0, 0, 6.283); c.fill();
+    c.fillStyle = '#8c8578';
+    c.beginPath(); c.moveTo(X + TILE * 0.28, Y + TILE * 0.74); c.lineTo(X + TILE * 0.72, Y + TILE * 0.74);
+    c.lineTo(X + TILE * 0.66, Y + TILE * 0.50); c.lineTo(X + TILE * 0.34, Y + TILE * 0.50); c.closePath(); c.fill();
+    c.fillStyle = '#a8a294';
+    c.fillRect(X + TILE * 0.33, Y + TILE * 0.50, TILE * 0.34, 3);
+    /* 장작과 불꽃 */
+    c.strokeStyle = '#5a3f24'; c.lineWidth = 2.2;
+    c.beginPath(); c.moveTo(X + TILE * 0.36, Y + TILE * 0.52); c.lineTo(X + TILE * 0.64, Y + TILE * 0.44);
+    c.moveTo(X + TILE * 0.64, Y + TILE * 0.52); c.lineTo(X + TILE * 0.36, Y + TILE * 0.44); c.stroke();
+    const t = performance.now() / 160;
+    for (let i = 0; i < 3; i++) {
+      const h = 8 + 6 * (0.5 + 0.5 * Math.sin(t + i * 1.9 + x * 0.7));
+      c.fillStyle = i === 0 ? 'rgba(255,214,120,0.92)' : (i === 1 ? 'rgba(255,150,64,0.8)' : 'rgba(210,70,40,0.6)');
+      c.beginPath();
+      c.ellipse(X + TILE / 2 + (i - 1) * 3, Y + TILE * 0.46 - h * 0.4, 3.4 - i * 0.6, h * 0.55, 0, 0, 6.283); c.fill();
+    }
+    /* 연기 */
+    c.fillStyle = 'rgba(120,116,108,0.18)';
+    c.beginPath(); c.ellipse(X + TILE / 2 + 2, Y + TILE * 0.26, 7, 5, 0, 0, 6.283); c.fill();
+  }
+  function ntSecret(c, X, Y, x, y) {
+    /* 숨은 우회로 — 흙길이 희미하게 이어지고, 이정표 대신 작은 화살 표시 */
+    c.fillStyle = 'rgba(126,106,66,0.34)';
+    c.fillRect(X + 2, Y + 2, TILE - 4, TILE - 4);
+    c.fillStyle = 'rgba(196,170,116,0.22)';
+    for (let i = 0; i < 4; i++) {
+      const hx = ctHash(x, y, 760 + i), hy = ctHash(x, y, 770 + i);
+      c.beginPath(); c.ellipse(X + 8 + hx * (TILE - 16), Y + 8 + hy * (TILE - 16), 2.6 + hx * 2, 1.8 + hy * 1.4, hx * 3, 0, 6.283); c.fill();
+    }
+    c.strokeStyle = 'rgba(84,70,40,0.5)'; c.lineWidth = 1.4; c.lineCap = 'round';
+    for (let i = 0; i < 2; i++) {
+      const hx = ctHash(x, y, 780 + i), hy = ctHash(x, y, 790 + i);
+      const px = X + 10 + hx * (TILE - 20), py = Y + 10 + hy * (TILE - 20);
+      c.beginPath(); c.moveTo(px - 3, py + 3); c.lineTo(px + 3, py - 2); c.moveTo(px, py + 1); c.lineTo(px + 3, py - 2); c.stroke();
+    }
+  }
+  const NT_PAINT = { U: ntHighland, J: ntReeds, Q: ntGranary, Y: ntArmory, N: ntPalisade, L: ntPontoon, O: ntPort,
+    I: ntOil, X: ntTrap, Z: ntBeacon, p: ntSecret };
   function drawNewTile(c, ch, X, Y, x, y, onBg) {
     const f = NT_PAINT[ch];
     if (f) f(c, X, Y, x, y, onBg);
@@ -3544,6 +3636,7 @@
   const CT_CAST = {
     C: [10, 0.30], G: [10, 0.32], H: [15, 0.32], K: [13, 0.30], T: [13, 0.28],
     Q: [11, 0.28], Y: [11, 0.28], N: [9, 0.24], O: [8, 0.20], U: [9, 0.22], M: [8, 0.20],
+    I: [9, 0.22], Z: [10, 0.24],
   };
   function ctShadowPass(c) {
     for (let y = 0; y < ROWS; y++) {
@@ -3761,24 +3854,30 @@
   }
   function drawObjMarker(x, y, X, Y) {
     const o = objAt(x, y);
-    const col = o && o.owner ? (o.owner === 'ally' ? '90,160,255' : '255,90,60') : '236,206,120';
+    if (!o) return;
+    /* v6.20 — 종류별 색·표시: 군량고 금 · 무기고 청 · 기름통 적 · 봉화대 주황 · 함정 회색 점선 */
+    const KIND_COL = { granary: '236,206,120', armory: '140,190,240', oil: '255,110,70', beacon: '255,168,72', trap: '190,180,150' };
+    const col = o.owner ? (o.owner === 'ally' ? '90,160,255' : (o.kind === 'trap' ? '190,180,150' : '255,90,60')) : (KIND_COL[o.kind] || '236,206,120');
     const t = performance.now() / 900;
     ctx.save();
     ctx.strokeStyle = `rgba(${col},${(0.55 + 0.25 * Math.sin(t * 3)).toFixed(3)})`;
-    ctx.lineWidth = 2.4;
-    ctx.strokeRect(X + 2.5, Y + 2.5, TILE - 5, TILE - 5);
+    ctx.lineWidth = o.kind === 'trap' ? 1.6 : 2.4;
+    if (o.kind === 'trap') ctx.setLineDash([4, 3]);
+    ctx.strokeRect(X + 3.5, Y + 3.5, TILE - 7, TILE - 7);
     ctx.fillStyle = `rgba(${col},0.10)`;
-    ctx.fillRect(X + 2.5, Y + 2.5, TILE - 5, TILE - 5);
-    /* 이름표 */
+    ctx.fillRect(X + 3.5, Y + 3.5, TILE - 7, TILE - 7);
+    if (o.done) ctx.setLineDash([]);
+    /* 이름표 — 기름통·함정은 작은 글씨로만 (지도 위 글자 더미를 줄인다) */
     const k = clamp(1 / Math.max(0.5, cam.s), 0.9, 1.25);
-    ctx.font = `bold ${Math.round(9 * k)}px "Noto Sans CJK KR", sans-serif`;
+    const small = (o.kind === 'oil' || o.kind === 'trap');
+    ctx.font = `bold ${Math.round((small ? 7.6 : 9) * k)}px "Noto Sans CJK KR", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const label = o.name || '';
+    const w = ctx.measureText(label).width + (small ? 5 : 8);
     ctx.fillStyle = 'rgba(28,22,12,0.72)';
-    const label = o ? o.name : '';
-    const w = ctx.measureText(label).width + 8;
-    ctx.fillRect(X + TILE / 2 - w / 2, Y + TILE - 14 * k, w, 12 * k);
+    ctx.fillRect(X + TILE / 2 - w / 2, Y + TILE - (small ? 11 : 14) * k, w, (small ? 9.5 : 12) * k);
     ctx.fillStyle = `rgb(${col})`;
-    ctx.fillText(label, X + TILE / 2, Y + TILE - 13 * k);
+    ctx.fillText(label, X + TILE / 2, Y + TILE - (small ? 10.4 : 13) * k);
     ctx.restore();
   }
   /* 연소하는 갈대밭 — 흔들리는 불꽃과 그을음 */
@@ -4370,6 +4469,15 @@
       if (cls === 'sanjeok' || cls === 'yasubyung') return 1;
       return cls === 'gibi' ? 3 : 2;
     }
+    /* ── v6.20 — 열전 전략 지형 ── */
+    if (ch === 'I') return 99;                       // 기름통은 장애물 — 부딪히면 터진다
+    if (ch === 'X' || ch === 'Z') return 1;          // 함정·봉화대는 걸어서 밟는다
+    if (ch === 'p') {
+      /* 비밀 샛길 — 기동·산악 병과만. '샛길 우회' 작전(secretOpen)이면 아군 전원이 지난다 */
+      if (B && B.secretOpen && side === 'ally') return 1;
+      if (SK.TACT_SECRET_CLS && SK.TACT_SECRET_CLS[cls]) return 1;
+      return 99;
+    }
     return 1;
   }
 
@@ -4440,12 +4548,16 @@
       if (f.t <= 0) delete B.fire[k];
     });
   }
-  /* ── 1×1 전략 오브젝트(군량고·무기고) ── */
+  /* ── 1×1 전략 오브젝트(군량고·무기고·기름통·함정·봉화대) ── */
   function makeObjs() {
     const out = [];
     (B.tiles || []).forEach((row, y) => row.forEach((ch, x) => {
       if (ch === 'Q') out.push({ x, y, kind: 'granary', owner: null, name: '군량고' });
       else if (ch === 'Y') out.push({ x, y, kind: 'armory', owner: null, name: '무기고' });
+      /* v6.20 — 열전 전략 오브젝트 */
+      else if (ch === 'I') out.push({ x, y, kind: 'oil', owner: null, name: '기름통', done: false });
+      else if (ch === 'X') out.push({ x, y, kind: 'trap', owner: null, name: '함정', done: false, known: false });
+      else if (ch === 'Z') out.push({ x, y, kind: 'beacon', owner: 'enemy', name: '봉화대', done: false });
     }));
     return out;
   }
@@ -4455,7 +4567,11 @@
   }
   function objValueOf(o, side) {
     if (!o || !side) return 0;
-    return o.owner === side ? 0 : (o.kind === 'granary' ? 1 : 0.85);
+    /* 기름통·함정은 차지하는 것이 아니라 피하는 것 — AI 목표값 0 */
+    if (o.kind === 'oil' || o.kind === 'trap') return 0;
+    if (o.done) return 0;
+    if (o.owner === side) return 0;
+    return o.kind === 'granary' ? 1 : (o.kind === 'beacon' ? 0.9 : 0.85);
   }
   /* 군량고·무기고 점령 — 부대가 그 칸에 서면 그 진영 것이 된다 */
   function objPhase() {
@@ -4463,11 +4579,14 @@
     B.units.forEach((u) => {
       if (!u.alive) return;
       const o = objAt(u.x, u.y);
-      if (!o || o.owner === u.side) return;
+      if (!o || (o.kind !== 'granary' && o.kind !== 'armory') || o.done) return;
+      if (o.owner === u.side) return;
       o.owner = u.side;
       const mine = u.side === 'ally';
       if (o.kind === 'granary') {
-        /* 군량고 — 그 진영 전 부대 병력 8% 회복 · 상대 진영 사기 -15 */
+        /* 군량고 — 그 진영 전 부대 병력 8% 회복 · 상대 진영 사기 -15
+           v6.20 — 열전에서는 아군이 적 군량고를 차지하면 사기 −25 에 적 전체 공·방 −10%(3턴)까지 */
+        const pen = (B.story && mine) ? 25 : 15;
         B.units.forEach((v) => {
           if (!v.alive) return;
           if (v.side === u.side) {
@@ -4476,10 +4595,21 @@
             addHeal(v, hh, u);
             addFloat((rxOf(v) + 0.5) * TILE, (ryOf(v) + 0.34) * TILE, '+' + hh, '#a8f0b8');
           } else {
-            moraleShift(v, -15, '군량고를 빼앗김');
+            moraleShift(v, -pen, '군량고를 빼앗김');
+            if (B.story && mine) {
+              v.buffs.atk = { v: -(0.10), t: 3 };
+              v.buffs.def = { v: -(0.10), t: 3 };
+              v.whyAtk = '군량고 상실';
+            }
           }
         });
-        feed(`${u.name} — 군량고 점령! 아군 병력 회복 · 적 사기 −15`, mine ? 'good' : 'bad');
+        feed(`${u.name} — 군량고 점령! 아군 병력 회복 · 적 사기 −${pen}${(B.story && mine) ? ' · 적 공·방 −10% (3턴)' : ''}`, mine ? 'good' : 'bad');
+        if (B.story && mine) {
+          banner('군량고 차단!', 'ally');
+          addFloat((o.x + 0.5) * TILE, (o.y + 0.2) * TILE, '적 보급 붕괴!', '#ffe08a', { back: true });
+          SK.sfx.play('drum');
+          B.fedCut = (B.fedCut || 0) + 1;
+        }
       } else {
         /* 무기고 — 그 진영 전 부대 공격 +10% (3턴) */
         B.units.forEach((v) => {
@@ -4494,6 +4624,236 @@
       B.objTaken = B.objTaken || {};
       B.objTaken[o.kind] = u.side;
     });
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.20 — 열전 전략 기믹: 기름통 폭발 · 함정 · 봉화대 · 비밀 샛길
+     · 전부 B.objs 의 오브젝트로 돈다(지형 글자 I·X·Z·p).
+     · tactPhase() 는 아군 이동 직후(moveUnit)와 finishCheck() 마다 불린다.
+     ══════════════════════════════════════════════════════════════ */
+  /* 기름통 폭발 — 2칸(마름모) 큰 고정 피해 + 적 혼란 + 갈대밭 연쇄 화염 */
+  function detonateOil(o, side, depth) {
+    if (!B || !o || o.kind !== 'oil' || o.done) return 0;
+    o.done = true;
+    o.owner = side || null;
+    if (B.tiles[o.y] && B.tiles[o.y][o.x] === 'I') B.tiles[o.y][o.x] = 'P';
+    B._terrain = null; B._detail = null;        // 터진 통은 지도에서 사라진다
+    const rad = 2;
+    const hits = [];
+    B.units.forEach((u) => {
+      if (!u.alive) return;
+      if (manh(u.x, u.y, o.x, o.y) > rad) return;
+      const dmg = Math.max(140, Math.round(u.maxHp * 0.18) + 180);
+      applyDamage(null, u, dmg);
+      hits.push({ name: u.name, side: u.side, dmg });
+      if (u.alive && side && u.side !== side) {
+        /* 혼란은 확률이 아니라 확정 — 기름통 폭발의 핵심 보상이다 */
+        u.ail = u.ail || {};
+        u.ail.confuse = Math.max(u.ail.confuse || 0, 2);
+        moraleShift(u, -12, '기름통 폭발');
+      }
+    });
+    /* 갈대밭으로 옮겨붙는 불 */
+    for (let dy = -rad; dy <= rad; dy++) {
+      for (let dx = -rad; dx <= rad; dx++) {
+        if (Math.abs(dx) + Math.abs(dy) > rad) continue;
+        if (tileAt(o.x + dx, o.y + dy) === 'J') igniteAt(o.x + dx, o.y + dy, side || 'ally');
+      }
+    }
+    B.boomN = (B.boomN || 0) + 1;
+    B.lastBoom = { x: o.x, y: o.y, turn: B.turn, hits, chain: depth || 0 };
+    addFx({ kind: 'burst', x: (o.x + 0.5) * TILE, y: (o.y + 0.5) * TILE, life: 700, color: '255,170,70' });
+    addFx({ kind: 'ring', x: (o.x + 0.5) * TILE, y: (o.y + 0.5) * TILE, life: 760, color: '255,120,60' });
+    addFx({ kind: 'fire', x: (o.x + 0.5) * TILE, y: (o.y + 0.5) * TILE, life: 780 });
+    addFloat((o.x + 0.5) * TILE, (o.y + 0.1) * TILE, '기름통 폭발!', '#ffb36a', { back: true });
+    shakeScreen(9);
+    SK.sfx.play('hit');
+    feed(`기름통 폭발! ${hits.length}부대 휩쓸림 — 주변 2칸 큰 피해${hits.some((h) => h.side !== side) ? ' · 적 혼란' : ''}`, side === 'ally' ? 'good' : 'bad');
+    /* 연쇄 폭발 — 4칸 안의 다른 기름통 (한 번에 최대 3단) */
+    if ((depth || 0) < 3) {
+      const next = (B.objs || []).filter((q) => q.kind === 'oil' && !q.done && manh(q.x, q.y, o.x, o.y) <= 4);
+      next.forEach((q) => detonateOil(q, side, (depth || 0) + 1));
+    }
+    return hits.length;
+  }
+  /* 공격·화공이 닿은 자리 옆의 기름통을 터뜨린다 */
+  function oilReaction(a, d) {
+    if (!B || !B.objs || !d) return;
+    const side = a && a.side;
+    B.objs.filter((o) => o.kind === 'oil' && !o.done && manh(o.x, o.y, d.x, d.y) <= 1)
+      .forEach((o) => detonateOil(o, side, 0));
+  }
+  /* 불·포격이 군량고·봉화대에 닿으면 태운다 */
+  function burnObjReaction(a, d, sk) {
+    if (!B || !B.objs || !d || !isFireSkill(sk)) return;
+    if (!a || a.side !== 'ally') return;
+    const o = objAt(d.x, d.y);
+    if (!o || o.done) return;
+    if (o.kind === 'granary' && o.owner !== 'ally') {
+      o.owner = 'ally'; o.burnt = true;
+      B.units.forEach((v) => {
+        if (!v.alive || v.side !== 'enemy') return;
+        moraleShift(v, -25, '군량고 화공');
+        v.buffs.atk = { v: -0.10, t: 3 }; v.buffs.def = { v: -0.10, t: 3 };
+      });
+      addFx({ kind: 'fire', x: (o.x + 0.5) * TILE, y: (o.y + 0.5) * TILE, life: 900 });
+      feed('적 군량고에 불을 질렀다! 적 사기 −25 · 공·방 −10% (3턴)', 'good');
+      banner('군량고 화공!', 'ally');
+      B.fedCut = (B.fedCut || 0) + 1;
+    } else if (o.kind === 'beacon' && o.owner === 'enemy') {
+      destroyBeacon(o, '화공');
+    }
+  }
+  /* 함정 발동 — 이동 중단 + 피해 */
+  function springTrap(o, u) {
+    if (!B || !o || o.done) return;
+    o.done = true;
+    if (B.tiles[o.y] && B.tiles[o.y][o.x] === 'X') B.tiles[o.y][o.x] = 'P';
+    B._terrain = null; B._detail = null;
+    const dmg = Math.max(120, Math.round(u.maxHp * 0.16) + 120);
+    applyDamage(null, u, dmg);
+    u.movedThisTurn = true;
+    u.movedTiles = Math.max(1, u.movedTiles || 1);
+    addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.1) * TILE, `함정! -${dmg}`, '#ff9a86', { back: true });
+    addFx({ kind: 'dust', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.8) * TILE, life: 520 });
+    shakeScreen(5);
+    SK.sfx.play('deny');
+    feed(`${u.name} — 함정을 밟았다! 이동 중단 · 피해 ${dmg}`, u.side === 'ally' ? 'bad' : 'good');
+    B.trapN = (B.trapN || 0) + 1;
+    B.lastTrap = { name: u.name, side: u.side, dmg, x: o.x, y: o.y, turn: B.turn };
+  }
+  /* 책사 계열이 3칸 안에서 함정을 간파해 해제한다 */
+  function disarmTrap(o, u) {
+    if (!B || !o || o.done) return;
+    o.done = true; o.known = true;
+    if (B.tiles[o.y] && B.tiles[o.y][o.x] === 'X') B.tiles[o.y][o.x] = 'P';
+    B._terrain = null; B._detail = null;
+    addFloat((o.x + 0.5) * TILE, (o.y + 0.15) * TILE, '함정 간파!', '#9ef0b8', { back: true });
+    addFx({ kind: 'ring', x: (o.x + 0.5) * TILE, y: (o.y + 0.5) * TILE, life: 620, color: '150,240,180' });
+    SK.sfx.play('ui');
+    feed(`${u.name}이(가) 함정을 간파해 해제했습니다 (${o.x},${o.y})`, 'good');
+    B.trapCleared = (B.trapCleared || 0) + 1;
+  }
+  /* 봉화대 — 적이 들면 증원 연락, 아군이 점령/파괴하면 증원 차단 + 적 사기 −20 */
+  function destroyBeacon(o, why) {
+    if (!B || !o || o.done) return;
+    o.done = true; o.owner = 'ally';
+    B.units.forEach((v) => { if (v.alive && v.side === 'enemy') moraleShift(v, -20, '봉화대 상실'); });
+    addFx({ kind: 'burst', x: (o.x + 0.5) * TILE, y: (o.y + 0.5) * TILE, life: 720, color: '255,140,70' });
+    addFloat((o.x + 0.5) * TILE, (o.y + 0.12) * TILE, '봉화대 파괴!', '#ffe08a', { back: true });
+    shakeScreen(6);
+    SK.sfx.play('drum');
+    banner('봉화대 파괴 — 적 증원 차단!', 'ally');
+    feed(`봉화대 ${why || '점령'}! 적 증원이 끊기고 적 전체 사기 −20`, 'good');
+    B.beaconTaken = B.turn;
+  }
+  function beaconTry(u) {
+    const o = objAt(u.x, u.y);
+    if (!o || o.kind !== 'beacon' || o.done || o.owner === u.side) return;
+    if (u.side === 'ally') { destroyBeacon(o, '점령'); return; }
+    o.owner = 'enemy';
+    addFloat((o.x + 0.5) * TILE, (o.y + 0.12) * TILE, '봉화대 점령!', '#ffb0a0', { back: true });
+    feed(`${u.name}이(가) 봉화대를 되찾았습니다 — 적 증원이 이어집니다`, 'bad');
+  }
+  /* 적 턴 시작 — 봉화대가 적 손에 있으면 2턴마다 적 사기 +5 (증원 연락) */
+  function beaconPhase() {
+    if (!B || !B.objs || B.over) return;
+    const o = (B.objs || []).find((q) => q.kind === 'beacon');
+    if (!o || o.done || o.owner !== 'enemy') return;
+    if (B.turn < 2 || B.turn % 2 !== 0) return;
+    B.units.forEach((v) => { if (v.alive && v.side === 'enemy') moraleShift(v, 5, '봉화대 증원 연락'); });
+    addFx({ kind: 'ring', x: (o.x + 0.5) * TILE, y: (o.y + 0.5) * TILE, life: 820, color: '255,140,80' });
+    feed(`봉화대에 불이 올랐다 — 적 증원 연락 (적 사기 +5)`, 'bad');
+    B.beaconSignal = (B.beaconSignal || 0) + 1;
+  }
+  function tactPhase() {
+    if (!B || !B.objs || B.over) return;
+    /* ① 봉화대 — 밟고 선 부대의 편이 가져간다 */
+    B.units.forEach((u) => { if (u.alive) beaconTry(u); });
+    /* ② 함정 — 밟으면 발동, 아직 안 밟은 함정은 책사가 3칸 안에서 간파 */
+    const traps = B.objs.filter((o) => o.kind === 'trap' && !o.done);
+    if (!traps.length) return;
+    traps.forEach((o) => {
+      const st = B.units.find((u) => u.alive && u.x === o.x && u.y === o.y);
+      if (st) springTrap(o, st);
+    });
+    B.units.forEach((u) => {
+      if (!u.alive || !SK.TACT_STRATEGISTS || !SK.TACT_STRATEGISTS[u.cls]) return;
+      if (u.side !== 'ally') return;
+      traps.forEach((o) => {
+        if (o.done || o.known) return;
+        if (manh(u.x, u.y, o.x, o.y) > 3) return;
+        disarmTrap(o, u);
+      });
+    });
+  }
+
+  /* ══════════ v6.20 — 브리핑에서 고른 작전을 전장에 반영 ══════════
+     plan = { id, secret, traps:'off', oil:[[x,y]…], enemyMorale:-6, fire:[[x,y]…], beacon:'off' }
+     · secret  : 비밀 샛길을 아군 전원이 지날 수 있다
+     · traps   : 'off' 면 함정을 미리 걷어 낸다 (우번의 역정찰)
+     · oil     : 선제 화공으로 터뜨린 기름통 좌표 (그 자리 적이 먼저 얻어맞는다)
+     · fire    : 처음부터 타고 있는 갈대밭
+     · beacon  : 'off' 면 봉화대를 아군이 선점한 상태로 시작 */
+  function applyStoryPlan(B, story) {
+    const plan = (story && story.plan) || {};
+    B.planId = plan.id || null;
+    B.secretOpen = !!plan.secret;
+    if (plan.traps === 'off') {
+      (B.objs || []).forEach((o) => {
+        if (o.kind !== 'trap' || o.done) return;
+        o.done = true; o.known = true;
+        if (B.tiles[o.y] && B.tiles[o.y][o.x] === 'X') B.tiles[o.y][o.x] = 'P';
+      });
+      B._terrain = null; B._detail = null;
+      feed('작전 — 책사가 함정을 미리 걷어 냈습니다', 'good');
+    }
+    if (Array.isArray(plan.oil) && plan.oil.length) {
+      plan.oil.forEach((q) => {
+        const o = (B.objs || []).find((k) => k.kind === 'oil' && !k.done && k.x === q[0] && k.y === q[1]);
+        if (o) detonateOil(o, 'ally', 0);
+      });
+      feed('작전 — 선제 화공! 기름통이 먼저 터졌습니다', 'good');
+    }
+    if (Array.isArray(plan.fire)) plan.fire.forEach((q) => igniteAt(q[0], q[1], 'ally'));
+    if (Number(plan.enemyMorale)) {
+      B.units.forEach((u) => { if (u.alive && u.side === 'enemy') moraleShift(u, Number(plan.enemyMorale), '작전 효과'); });
+    }
+    if (plan.beacon === 'off') {
+      const o = (B.objs || []).find((k) => k.kind === 'beacon' && !k.done);
+      if (o) destroyBeacon(o, '선점');
+    }
+    B.storyPlanApplied = { id: B.planId, secret: B.secretOpen, traps: plan.traps || null, oil: (plan.oil || []).length };
+  }
+
+  /* v6.20 — 열전: 복병·증원을 전투 중에 세운다 (열전 모듈이 부른다) */
+  function storySpawnFoe(sp, at, opt) {
+    if (!B || B.over || !sp) return null;
+    opt = opt || {};
+    B.__foeSeq = (B.__foeSeq || 0) + 1;
+    const u = makeStoryEnemy(sp, 30 + B.__foeSeq);
+    u.id = 'sx' + B.__foeSeq;
+    let x = at ? at.x : null, y = at ? at.y : null;
+    const okSpot = x != null && y != null && B.tiles[y] && passable(B.tiles[y][x])
+      && !B.units.some((o) => o.alive && o.x === x && o.y === y);
+    if (!okSpot) {
+      const f = findFree(B.tiles, x == null ? Math.floor(COLS / 2) : x, y == null ? 2 : y, null);
+      x = f.x; y = f.y;
+    }
+    u.x = x; u.y = y; u.rx = x; u.ry = y; u.side = 'enemy'; u.face = -1; u.flash = 0; u.shake = 0;
+    u.turnStartX = x; u.turnStartY = y; u.movedThisTurn = true; u.acted = true;
+    if (u.tier == null) u.tier = SK.tierForLv(u.lv);
+    B.units.push(u);
+    initStatus(u);
+    if (opt.troops) { u.maxHp = Math.max(120, Math.round(opt.troops)); u.hp = u.maxHp; }
+    if (opt.morale) u.morale = clamp((u.morale == null ? MORALE_BASE : u.morale) + opt.morale, 0, u.moraleMax || 100);
+    if (opt.confuse) { u.ail = u.ail || {}; u.ail.confuse = Math.max(u.ail.confuse || 0, 2); }
+    if (opt.name) u.name = opt.name;
+    addFx({ kind: 'burst', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, life: 640, color: '255,140,110' });
+    addFloat((x + 0.5) * TILE, (y + 0.05) * TILE, `${u.name} 등장!`, '#ffb0a0', { back: true });
+    feed(`${u.name}이(가) 전장에 나타났습니다`, 'bad');
+    SKBattle.refreshUI();
+    return { name: u.name, x: u.x, y: u.y, cls: u.cls, lv: u.lv, hp: Math.round(u.hp), confuse: !!(u.ail && u.ail.confuse) };
   }
 
   function reachSet(u) {
@@ -8778,7 +9138,7 @@
       shakeScreen(7);
     }
     /* v5.33 — 타격 경험치를 그 자리에서 장수에게 넣는다 (적 처치 42 · 명중 9) */
-    if (a.side === 'ally' && a.uid) battleExp(a, wasAlive && d.hp <= 0 ? 42 : 9);
+    if (a && a.side === 'ally' && a.uid) battleExp(a, wasAlive && d.hp <= 0 ? 42 : 9);
     if (d.hp <= 0) {
       downUnit(d);
       addFloat((rxOf(d) + 0.5) * TILE, (ryOf(d) + 0.2) * TILE, fateFloatOf(d), d.fate === '생포' ? '#ffd166' : '#ff9a7a');
@@ -8833,6 +9193,8 @@
       }
       /* v6.0 — 불·포격이 갈대밭 위의 적에게 닿으면 그 자리가 탄다 */
       fireSpreadFrom(a, d, opts && opts.skill, kind);
+      /* v6.20 — 옆의 기름통을 터뜨리고, 불이면 군량고·봉화대를 태운다 */
+      if (B && !B.over) { oilReaction(a, d); if (d.alive) burnObjReaction(a, d, opts && opts.skill); }
       /* v5.31 — 보물의 적중 시 상태이상·사기 저하 */
       if (d.alive) onHitAil(a, d, kind, opts);
       /* v5.82 — 고유 특기 적중 효과 (독공·화공·위압·쾌검) */
@@ -9114,6 +9476,11 @@
       $('#battle-tip').textContent = `${u.name} 이동 완료 · ${t.name} · 공격하거나 [대기]를 누르세요`;
       sitePhase(false);      // v5.17 — 마을을 밟았으면 그 자리에서 점령
       objPhase();            // v6.0 — 군량고·무기고도 밟으면 점령
+      tactPhase();           // v6.20 — 함정·봉화대 (걸음을 옮길 때마다 확인)
+      /* v6.20 — 열전: 매복 구역에 들어섰는지 열전 모듈이 본다 */
+      if (B.story && SK.StoryYan && SK.StoryYan.battleMove) {
+        try { SK.StoryYan.battleMove(B, u); } catch (e) { /* 연출 실패가 전투를 멈추지 않게 */ }
+      }
       finishCheck();
     } });
   }
@@ -9763,6 +10130,7 @@
     if (B.over) return;
     sitePhase(false);          // v5.17 — 밟고 선 마을 점령 반영
     objPhase();                // v6.0 — 밟고 선 군량고·무기고 점령 반영
+    tactPhase();               // v6.20 — 함정 발동 · 봉화대 점령 반영
     if (B.over) return;
     const allies = B.units.filter((u) => u.side === 'ally' && u.alive);
     const enemies = B.units.filter((u) => u.side === 'enemy' && u.alive);
@@ -10301,6 +10669,8 @@
         target.flash = 1; target.shake = 240;
         addFloat((x + 0.5) * TILE, (y + 0.4) * TILE, '화계 ' + dmg, '#ffb36a');
         fireSpreadFrom(u, target, sk, 'magic');
+        /* v6.20 — 화공이 닿은 자리 옆 기름통 폭발 · 군량고/봉화대 화공 */
+        if (B && !B.over) { oilReaction(u, target); if (target.alive) burnObjReaction(u, target, sk); }
         addFx({ kind: 'fire', x: (x + 0.5) * TILE, y: (y + 0.55) * TILE, life: 720 });
         addFx({ kind: 'burst', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, life: 520, color: '255,150,80' });
         if (target.hp <= 0) downUnit(target);
@@ -12613,6 +12983,7 @@
     sitePhase(true);          // v5.17 — 적 턴 시작: 본진·점령 마을 위 부대 회복
     if (B.over) return;
     objPhase();               // v6.0 — 군량고·무기고 위에 선 부대 점령
+    beaconPhase();            // v6.20 — 봉화대가 적 손에 있으면 증원 연락(적 사기↑)
     ailPhase('enemy');        // v5.31 — 적의 중독·화상·사기 회복
     if (!B || B.over) return;
     finishCheck();
@@ -14221,6 +14592,9 @@
       allyTotal: mine.length, allyAlive: mineAlive.length,
       enemyTotal: theirs.length, enemyAlive: thAlive.length,
       kills, bossDown: !theirs.some((u) => u.storyBoss && u.alive),
+      /* v6.20 — 전술 성과(기름통·함정·봉화대·군량고)를 결산 창에 넘긴다 */
+      tact: { planId: B.planId || null, boomN: B.boomN || 0, trapN: B.trapN || 0, trapCleared: B.trapCleared || 0,
+        beaconTaken: B.beaconTaken || null, beaconSignal: B.beaconSignal || 0, fedCut: B.fedCut || 0 },
       allies: mine.map((u) => ({ name: u.name, hp: Math.max(0, Math.round(u.hp)), maxHp: Math.round(u.maxHp), alive: !!u.alive })),
     };
     closeBattle();
@@ -15509,7 +15883,23 @@
     /* v6.15 — 열전: 전투 중 아군 합류(우번) · 전용 책략 목록 · 사기 보상 (열전 모듈이 부른다) */
     addStoryAlly(spec) { return addStoryAlly(spec); },
     storySkillKeysOf(u) { return storySkillKeysOf(u); },
-    storyMorale(u, n) { if (B && u && u.alive) { moraleShift(u, Number(n) || 0, '마을 구원'); return u.morale; } return null; },
+    /* v6.20 — 열전 전략 기믹 (복병·증원 소환 · 기름통 강제 폭발 · 상태 조회) */
+    storySpawnFoe(sp, at, opt) { return storySpawnFoe(sp, at, opt); },
+    storyBoom(x, y, side) {
+      const o = (B && B.objs || []).find((k) => k.kind === 'oil' && !k.done && k.x === x && k.y === y);
+      return o ? detonateOil(o, side || 'ally', 0) : 0;
+    },
+    storyObjs() {
+      return ((B && B.objs) || []).filter((o) => ['oil', 'trap', 'beacon', 'granary', 'armory'].indexOf(o.kind) >= 0)
+        .map((o) => ({ kind: o.kind, x: o.x, y: o.y, owner: o.owner || null, done: !!o.done, known: !!o.known, burnt: !!o.burnt }));
+    },
+    storyPlan() { return B ? (B.storyPlanApplied || null) : null; },
+    storyTact() {
+      return B ? { boomN: B.boomN || 0, trapN: B.trapN || 0, trapCleared: B.trapCleared || 0,
+        beaconTaken: B.beaconTaken || null, beaconSignal: B.beaconSignal || 0, fedCut: B.fedCut || 0,
+        secretOpen: !!B.secretOpen, planId: B.planId || null, lastBoom: B.lastBoom || null, lastTrap: B.lastTrap || null } : null;
+    },
+    storyMorale(u, n, why) { if (B && u && u.alive) { moraleShift(u, Number(n) || 0, why || '마을 구원'); return u.morale; } return null; },
     storyInfo() {
       if (!B || !B.story) return null;
       return { name: B.name, turn: B.turn, turnLimit: B.turnLimit || 0, objective: B.objective,
@@ -15753,7 +16143,8 @@
         return {
           type: B.type, mapKey: B.mapKey, cols: COLS, rows: ROWS,
           tiles: { U: cnt('U'), J: cnt('J'), Q: cnt('Q'), Y: cnt('Y'), N: cnt('N'), L: cnt('L'), O: cnt('O'),
-            W: cnt('W'), S: cnt('S'), B: cnt('B'), C: cnt('C'), G: cnt('G') },
+            W: cnt('W'), S: cnt('S'), B: cnt('B'), C: cnt('C'), G: cnt('G'),
+            I: cnt('I'), X: cnt('X'), Z: cnt('Z'), p: cnt('p') },
           fire: Object.keys(B.fire || {}),
           objs: (B.objs || []).map((o) => ({ x: o.x, y: o.y, kind: o.kind, owner: o.owner })),
           gates: (B.gates || []).map((g) => ({ row: g.row, ring: g.ring, side: !!g.side, hp: Math.round(g.hp) })),
@@ -15776,6 +16167,18 @@
         if (!u) return false;
         u.x = x; u.y = y; u.rx = x; u.ry = y;
         return true;
+      },
+      /* v6.20 — 검수용: 아군을 이동시키지 않고 tactPhase 만 돌린다 (함정·봉화대 판정) */
+      tactTick() { if (!B) return null; tactPhase(); return SKBattle.storyTact(); },
+      /* v6.20 — 검수용: 열전 복병·증원 소환을 직접 부른다 */
+      spawnFoe(sp, x, y, opt) { return storySpawnFoe(sp, { x: x, y: y }, opt || {}); },
+      /* v6.20 — 비밀 샛길 통행 판정 */
+      secretPass(cls, open) {
+        const save = B && B.secretOpen;
+        if (B) B.secretOpen = !!open;
+        const r = { cls: cls, open: !!open, cost: moveCostBase(cls, 'p', 0, 0, 'ally') };
+        if (B) B.secretOpen = save;
+        return r;
       },
       castSkill(name, key, x, y) {
         const u = B && B.units.find((o) => o.name === name && o.alive);
@@ -16026,7 +16429,7 @@
       /* v6.15 — 열전: 전투 중 아군 합류(우번) · 전용 책략 목록 조회 */
       addStoryAlly,
       storySkillKeysOf,
-      storyMorale(u, n) { if (B && u && u.alive) { moraleShift(u, Number(n) || 0, '마을 구원'); return u.morale; } return null; },
+      storyMorale(u, n, why) { if (B && u && u.alive) { moraleShift(u, Number(n) || 0, why || '마을 구원'); return u.morale; } return null; },
       beginSkill,
       /* v5.13 — 자동전투 판단 점검: 이 부대가 고를 책략(회복 포함)을 그대로 돌려준다 */
       planSupport(name) {

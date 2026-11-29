@@ -42,6 +42,7 @@
   var eraShown = {};          // 이번 접속에서 이미 연대기 컷인을 보여 준 시대
   var cutinTimer = null;      // 연대기 컷인 자동 닫힘 타이머
   var curTab = 'chapters';    // 화 목록 / 장수 / 줄거리
+  var planPick = {};          // v6.20 — 화별로 고른 작전 id (브리핑에서 고른다)
   var CAST_ORDER = ['yanbaihu', 'yanyu', 'wuban', 'zhangxin', 'zhoutai', 'lvfan', 'nengcao'];
   var MAX_TREASURE = 4;       // 장수 한 명이 낄 수 있는 보물·장비 수
 
@@ -315,7 +316,13 @@
   }
   function reveal() {
     var btn = document.getElementById(BTN_ID);
-    if (btn) btn.hidden = false;
+    if (btn) {
+      /* v6.20 — 열전은 일반 유저에게도 공개한다 (스토리 모드). DEV 전체 열기만 관리자 전용 */
+      btn.hidden = false;
+      var publicNow = !data || !data.entry || data.entry.public !== false;
+      btn.innerHTML = '🐯 엄백호전 <em>' + (publicNow ? '스토리 모드' : '열전 · DEV') + '</em>';
+      btn.title = publicNow ? '열전 《엄백호전》 — 1~5화 스토리 모드' : '열전 (개발 중)';
+    }
   }
   /* 표지 제목 5연타 — 관리자 모드와 열전 입구를 함께 연다 (expedition.js 가 부른다) */
   SK.adminUnlock = function (silent) {
@@ -346,6 +353,13 @@
     startChapter: startChapter, unlock: reveal, devMenu: devMenu,
     /* battle.js 가 부르는 두 자리 — 열전 전투의 이벤트와 결산 */
     battleTick: battleTick, battleEnd: battleEnd,
+    /* v6.20 — 아군이 걸음을 옮길 때마다 매복 구역 진입을 본다 (battle.js moveUnit) */
+    battleMove: battleMove,
+    /* v6.20 — 작전(전략 분기) 검수 훅 */
+    plansOf: plansOf,
+    planOf: function (chId) { var ch = chapterOf(chId); return planOf(ch); },
+    pickPlan: function (chId, id) { return pickPlan(chapterOf(chId), id); },
+    planId: function (chId) { var p = planOf(chapterOf(chId)); return p ? p.id : null; },
     heroes: function () { return (data && data._heroes) || []; },
     heroInfo: heroInfo,
     /* v6.19 — 대기실 개편 API (검수·관리자용) */
@@ -437,6 +451,7 @@
       }
       refreshHeroes();
       isOpen = true;
+      reveal();
       /* 들어올 때는 이어서 할 화의 시대부터 보여 준다 (전부 깼으면 마지막 화의 시대) */
       var nc = nextChapter();
       if (nc && nc.era) curEra = nc.era;
@@ -567,6 +582,7 @@
         + '</div>'
         + '<p class="sy-ch-era">' + (era ? esc(era.year + ' · ' + era.title) : '') + coinTxt + '</p>'
         + '<p class="sy-ch-act">' + esc(c.act || '') + ' · ' + esc(c.where || '') + ' · ' + (c.turns ? c.turns + '턴' : '—') + '</p>'
+        + (c.gimmick ? '<p class="sy-ch-gim">⚙ ' + esc(c.gimmick) + ' · 작전 ' + (c.plans || []).length + '가지</p>' : '')
         + '<p class="sy-ch-teaser">' + esc(c.teaser || '') + '</p>'
         + rwTxt + recTxt
         + btn
@@ -1023,6 +1039,68 @@
 
   /* ─────────────────────────── 화 시작 ─────────────────────────── */
   /* v6.19 — 브리핑: 시대 연표 머리 + 출진 편성(등용 동료 켜고 끄기) + 보급 상태 */
+  /* ── v6.20 — 출진 전 작전(전략 분기) ─────────────────────────── */
+  function plansOf(ch) { return (ch && Array.isArray(ch.plans)) ? ch.plans : []; }
+  function planOf(ch) {
+    var list = plansOf(ch);
+    if (!list.length) return null;
+    var id = planPick[ch.id];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return list[0];
+  }
+  function pickPlan(ch, id) {
+    if (!ch) return null;
+    var list = plansOf(ch);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) { planPick[ch.id] = id; return list[i]; }
+    }
+    return planOf(ch);
+  }
+  /* 작전 효과를 한 줄 칩으로 — 전장에서 실제로 무엇이 달라지는지 보여 준다 */
+  function planChips(pl) {
+    var e = (pl && pl.effects) || {};
+    var out = [];
+    if (e.secret) out.push('🥾 샛길 개방(전원)');
+    if (e.traps === 'off') out.push('🧭 함정 해제');
+    if (e.oil && e.oil.length) out.push('🔥 기름통 선제 폭발 ×' + e.oil.length);
+    if (e.fire && e.fire.length) out.push('🔥 갈대밭 연소 ×' + e.fire.length);
+    if (e.beacon === 'off') out.push('🏮 봉화대 선점');
+    if (e.ambush === 'known') out.push('👁 복병 간파');
+    if (Number(e.enemyMorale)) out.push('😱 적 사기 ' + (Number(e.enemyMorale) > 0 ? '+' : '') + e.enemyMorale);
+    if (e.base) out.push('📍 시작 위치 변경');
+    if (!out.length) out.push('⚔️ 기본 배치 · 기본 기습');
+    return out;
+  }
+  function planHtml(ch) {
+    var list = plansOf(ch);
+    if (!list.length) return '';
+    var cur = planOf(ch);
+    return '<div class="sy-plans"><em class="sy-plans-h">작전 선택 <small>하나를 고르면 전장이 실제로 달라집니다</small></em><div class="sy-plan-row">'
+      + list.map(function (pl) {
+        var on = cur && pl.id === cur.id;
+        return '<button type="button" class="sy-plan' + (on ? ' on' : '') + '" data-plan="' + pl.id + '">'
+          + '<b>' + esc(pl.icon || '⚔️') + ' ' + esc(pl.name) + '</b>'
+          + '<span>' + esc(pl.desc || '') + '</span>'
+          + '<i>' + planChips(pl).join(' · ') + '</i>'
+          + '</button>';
+      }).join('') + '</div></div>';
+  }
+  function bindPlan(root, ch) {
+    root.querySelectorAll('[data-plan]').forEach(function (b) {
+      b.onclick = function () {
+        pickPlan(ch, b.dataset.plan);
+        var body = root.querySelector('.modal-body');
+        if (!body) return;
+        var top = body.scrollTop;
+        body.innerHTML = briefHtml(ch);
+        body.scrollTop = top;
+        bindBench(root, ch);
+        bindPlan(root, ch);
+        if (SK.sfx) SK.sfx.play('tap');
+      };
+    });
+  }
+
   function briefHtml(ch) {
     var stage = (data.stage || {})[ch.stage] || {};
     var party = partyOf(ch);
@@ -1057,6 +1135,8 @@
     return '<div class="sy-brief">'
       + (era ? '<div class="sy-brief-era"><span class="sy-brief-seal">' + esc(era.seal) + '</span>'
         + '<div><em>' + esc(era.year) + ' · ' + esc(era.label) + '</em><b>' + esc(era.title) + '</b></div></div>' : '')
+      + (ch.gimmick ? '<p class="sy-brief-gim">⚙ 이번 전장 · ' + esc(ch.gimmick) + '</p>' : '')
+      + planHtml(ch)
       + '<div class="sy-bp-row">' + allyHtml
       + (joinHero ? '<span class="sy-bp join"><em>+ 합류</em><i>' + esc(joinHero.name) + ' Lv.' + joinHero.lv + '</i></span>' : '')
       + (foe ? '<span class="sy-bp foe"><em>' + esc(foe.name) + '</em><i>Lv.' + (foe.lv || 3) + ' 두목</i></span>' : '')
@@ -1082,6 +1162,7 @@
     });
     if (!m || !m.el) return m;
     bindBench(m.el, ch);
+    bindPlan(m.el, ch);
     return m;
   }
   function bindBench(root, ch) {
@@ -1154,7 +1235,12 @@
     var party = partyOf(ch);
     var joinCast = stage.join && stage.join.cast;
     var joinAlready = joinCast ? party.indexOf(joinCast) >= 0 : false;
-    stageState = { joinDone: joinAlready, bossDone: false, rivalDone: false, chapter: ch.id, party: party.slice() };
+    /* v6.20 — 브리핑에서 고른 작전을 전장에 넘긴다 */
+    var plan = planOf(ch);
+    var planArg = plan ? Object.assign({ id: plan.id, name: plan.name }, plan.effects || {}) : null;
+    stageState = { joinDone: joinAlready, bossDone: false, rivalDone: false, chapter: ch.id, party: party.slice(),
+      amb: ambushGroups(stage).map(function () { return { done: false, revealed: false }; }), reinforced: false };
+    if (planArg && planArg.ambush === 'known') planArg.knownAtStart = true;
     var heroes = party.map(heroById).filter(Boolean);
     /* 합류 예정 장수는 부대에는 없지만 heroes 풀에는 있어야 전투 중 addStoryAlly 가 찾는다 */
     if (joinCast && !joinAlready) {
@@ -1186,6 +1272,7 @@
         intro: introLinesOf(ch),
         stage: stage,
         chapter: ch,
+        plan: planArg,
       },
       units: units,
     });
@@ -1204,10 +1291,128 @@
     return (B.units || []).filter(function (u) { return u.storyBoss && u.alive; })[0] || null;
   }
 
+  /* ═══════════════ v6.20 — 적 복병 · 역정찰 · 봉화대 증원 ═══════════════ */
+  function ambushGroups(stage) {
+    var a = stage && stage.ambush;
+    if (!a) return [];
+    return Array.isArray(a) ? a : [a];
+  }
+  function nearZone(zone, x, y, r) {
+    if (!zone) return false;
+    var rr = r == null ? 0 : r;
+    for (var i = 0; i < zone.length; i++) {
+      if (Math.abs(zone[i][0] - x) + Math.abs(zone[i][1] - y) <= rr) return true;
+    }
+    return false;
+  }
+  function fireNearZone(B, zone) {
+    var keys = Object.keys((B && B.fire) || {});
+    for (var i = 0; i < keys.length; i++) {
+      var p = keys[i].split(',');
+      if (nearZone(zone, Number(p[0]), Number(p[1]), 1)) return true;
+    }
+    var lb = B && B.lastBoom;
+    if (lb && lb.turn === B.turn && nearZone(zone, lb.x, lb.y, 2)) return true;
+    return false;
+  }
+  function strategistNear(B, zone, r) {
+    return (B.units || []).some(function (u) {
+      if (!u.alive || u.side !== 'ally') return false;
+      if (!(SK.TACT_STRATEGISTS && SK.TACT_STRATEGISTS[u.cls])) return false;
+      return nearZone(zone, u.x, u.y, r);
+    });
+  }
+  /* 역정찰 — 복병이 혼란 + 사기 −20 상태로 드러난다 */
+  function ambushReveal(B, g, gi) {
+    var st = stageState && stageState.amb && stageState.amb[gi];
+    if (!st || st.done) return;
+    st.done = true; st.revealed = true;
+    var c = g.counter || {};
+    playLines(c.lines || [], { kicker: c.kicker || '역정찰 · 복병 간파', chapter: chapterNow }, function () {
+      (g.units || []).forEach(function (sp) {
+        if (SKBattle && SKBattle.storySpawnFoe) SKBattle.storySpawnFoe(sp, { x: sp.x, y: sp.y }, { confuse: true, morale: -20 });
+      });
+      B.units.forEach(function (u) { if (u.alive && u.side === 'ally' && SKBattle.storyMorale) SKBattle.storyMorale(u, 6, '복병 간파'); });
+      if (SK.toast) SK.toast('👁 숨어 있던 복병을 미리 간파했다! 적 혼란 · 사기 −20');
+      if (SK.sfx) { try { SK.sfx.play('drum'); } catch (e) { /* ignore */ } }
+      stageState.lastAmbush = { group: gi, kind: 'reveal' };
+    });
+  }
+  /* 기습 — 복병이 사기 높은 채로 튀어나오고 아군 사기가 눌린다 */
+  function ambushSpring(B, g, gi) {
+    var st = stageState && stageState.amb && stageState.amb[gi];
+    if (!st || st.done) return;
+    st.done = true;
+    var s = g.spring || {};
+    playLines(s.lines || [], { kicker: s.kicker || '복병 기습', chapter: chapterNow }, function () {
+      (g.units || []).forEach(function (sp) {
+        if (SKBattle && SKBattle.storySpawnFoe) SKBattle.storySpawnFoe(sp, { x: sp.x, y: sp.y }, { morale: 10 });
+      });
+      B.units.forEach(function (u) { if (u.alive && u.side === 'ally' && SKBattle.storyMorale) SKBattle.storyMorale(u, -10, '복병 기습'); });
+      if (SK.toast) SK.toast('적 복병의 기습! 아군 사기 −10');
+      if (SK.sfx) { try { SK.sfx.play('drum'); } catch (e) { /* ignore */ } }
+      stageState.lastAmbush = { group: gi, kind: 'spring' };
+    });
+  }
+  function ambushTick(B, ch, stage) {
+    var groups = ambushGroups(stage);
+    if (!groups.length || !stageState) return;
+    var plan = (B.story && B.story.plan) || {};
+    groups.forEach(function (g, gi) {
+      var st = stageState.amb && stageState.amb[gi];
+      if (!st || st.done) return;
+      var zone = g.zones || [];
+      var rad = Number(g.revealRadius) || 3;
+      var revealed = plan.ambush === 'known' || fireNearZone(B, zone) || strategistNear(B, zone, rad);
+      if (revealed) { ambushReveal(B, g, gi); return; }
+      var inside = zone.length ? B.units.some(function (u) { return u.alive && u.side === 'ally' && nearZone(zone, u.x, u.y, 0); }) : false;
+      if (inside || B.turn >= (Number(g.triggerTurn) || 6)) ambushSpring(B, g, gi);
+    });
+  }
+  /* 봉화대가 적 손에 있으면 증원대가 들어온다 — 점령·파괴했으면 오지 않는다 */
+  function reinforceTick(B, ch, stage) {
+    var rf = stage && stage.reinforce;
+    if (!rf || !stageState || stageState.reinforced) return;
+    var due = (rf.turn == null) ? 5 : Number(rf.turn);
+    if (B.turn < due) return;
+    var objs = (SKBattle && SKBattle.storyObjs) ? SKBattle.storyObjs() : [];
+    var be = objs.filter(function (o) { return o.kind === 'beacon'; })[0];
+    if (be && (be.done || be.owner === 'ally')) { stageState.reinforced = true; stageState.reinforceBlocked = true; return; }
+    stageState.reinforced = true;
+    var sp = rf.spec || {};
+    if (SKBattle && SKBattle.storySpawnFoe) SKBattle.storySpawnFoe(sp, { x: sp.x, y: sp.y }, { morale: Number(rf.enemyMorale) || 0 });
+    if (rf.feed && SK.toast) SK.toast('🏮 ' + rf.feed);
+    stageState.lastReinforce = { turn: B.turn, name: sp.name || null };
+  }
+  /* 아군이 걸음을 옮길 때마다 — 매복 구역 진입·근접 정찰을 그 자리에서 본다 */
+  function battleMove(B, u) {
+    if (!B || !B.story || !stageState || B.over || !u) return;
+    if (u.side !== 'ally') return;
+    var stage = B.story.stage || {};
+    var groups = ambushGroups(stage);
+    if (!groups.length) return;
+    var plan = (B.story && B.story.plan) || {};
+    groups.forEach(function (g, gi) {
+      var st = stageState.amb && stageState.amb[gi];
+      if (!st || st.done) return;
+      var zone = g.zones || [];
+      if (!zone.length) return;
+      var rad = Number(g.revealRadius) || 3;
+      var scouted = SK.TACT_STRATEGISTS && SK.TACT_STRATEGISTS[u.cls] && nearZone(zone, u.x, u.y, rad);
+      if (plan.ambush === 'known' || fireNearZone(B, zone) || scouted) { ambushReveal(B, g, gi); return; }
+      if (nearZone(zone, u.x, u.y, 0)) ambushSpring(B, g, gi);
+    });
+  }
+
   function battleTick(B) {
     if (!B || !B.story || !stageState || B.over) return;
     var stage = B.story.stage || {};
     var ch = B.story.chapter || chapterNow || {};
+    /* ⓿ v6.20 — 복병 판정 · 봉화대 증원 (다른 이벤트보다 먼저) */
+    ambushTick(B, ch, stage);
+    if (!B || B.over) return;
+    reinforceTick(B, ch, stage);
+    if (!B || B.over) return;
     /* ① 동료 합류 — 조건(2턴째 · 마을 도달 · 두목 접근)을 만족하면 그 자리에서 */
     if (!stageState.joinDone && stage.join) {
       var j = stage.join;
@@ -1387,6 +1592,19 @@
 
   function showVictory(ch, report, rec, gain) {
     var next = ch.next || {};
+    var tact = (report && report.tact) || {};
+    var tactChips = [];
+    if (tact.boomN) tactChips.push('🔥 기름통 폭발 ×' + tact.boomN);
+    if (tact.fedCut) tactChips.push('🌾 군량고 차단 ×' + tact.fedCut);
+    if (tact.beaconTaken) tactChips.push('🏮 봉화대 점령');
+    if (tact.trapCleared) tactChips.push('🧭 함정 해제 ×' + tact.trapCleared);
+    if (tact.trapN) tactChips.push('💥 함정 피해 ×' + tact.trapN);
+    var amb = (stageState && stageState.amb) || [];
+    var ambRevealed = amb.filter(function (a) { return a.revealed; }).length;
+    var ambSprung = amb.filter(function (a) { return a.done && !a.revealed; }).length;
+    if (ambRevealed) tactChips.push('👁 복병 간파 ×' + ambRevealed);
+    if (ambSprung) tactChips.push('⚠ 복병 기습 ×' + ambSprung);
+    var tactHtml = tactChips.length ? '<div class="sy-win-tact">' + tactChips.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '';
     var hpLine = (report.allies || []).map(function (a) {
       return '<span class="sy-vp' + (a.alive ? '' : ' down') + '">' + esc(a.name) + '<i>' + (a.alive ? Math.round(a.maxHp ? a.hp / a.maxHp * 100 : 0) + '%' : '이탈') + '</i></span>';
     }).join('');
@@ -1410,6 +1628,7 @@
       body: '<div class="sy-win">'
         + '<p class="sy-win-line">적 두목을 꺾었습니다. 다음 화에서도 레벨과 보물이 그대로 이어집니다.</p>'
         + '<div class="sy-win-row"><span>' + report.turns + '턴</span><span>격파 ' + (report.kills || 0) + '부대</span><span>최고 기록 ' + (rec && rec.best ? rec.best + '턴' : report.turns + '턴') + '</span></div>'
+        + tactHtml
         + '<div class="sy-win-hp">' + hpLine + '</div>'
         + gainLine
         + (next.title ? '<div class="sy-next"><em>다음 화 예고</em><b>' + esc(next.title) + '</b><p>' + esc(next.text || '') + '</p></div>' : '')
@@ -1427,7 +1646,9 @@
     var btn = document.getElementById(BTN_ID);
     if (btn) {
       btn.onclick = function (e) { if (e) e.preventDefault(); open(); };
-      if (adminOn()) btn.hidden = false;
+      /* v6.20 — 일반 유저에게도 항상 보이는 스토리 모드 입구 (DEV 전체 열기는 관리자 전용 유지) */
+      btn.hidden = false;
+      load().then(function () { reveal(); });
     }
     var back = document.getElementById('sy-back');
     if (back) back.onclick = function () { close(); };
@@ -1480,9 +1701,14 @@
     return {
       loaded: !!data,
       devOpen: devOpen,
+      publicEntry: !!(data && data.entry && data.entry.public),
+      entryLabel: (document.getElementById(BTN_ID) || {}).textContent || null,
+      entryHidden: (document.getElementById(BTN_ID) || {}).hidden,
       chapters: ((data && data.chapters) || []).map(function (c) {
         return { id: c.id, title: c.title, playable: !!c.stage, clear: !!c.stage && clearedOf(c.id),
-          unlocked: unlockedOf(c) || devOpen };
+          unlocked: unlockedOf(c) || devOpen, gimmick: c.gimmick || null,
+          plans: (c.plans || []).map(function (p) { return p.id; }), plan: (planPick[c.id] || ((c.plans || [])[0] || {}).id) || null,
+          ambushGroups: ((data.stage || {})[c.stage] ? ambushGroups((data.stage || {})[c.stage]).length : 0) };
       }),
       cast: ((data && data._heroes) || []).map(function (h) {
         return { name: h.name, uid: h.uid, cls: h.cls, lv: h.lv, exp: h.exp, fx: h.storyFx,
@@ -1496,6 +1722,10 @@
       members: data ? members() : [],
       era: curEra,
       tab: curTab,
+      planPick: planPick,
+      tact: (SKBattle && SKBattle.storyTact) ? SKBattle.storyTact() : null,
+      ambushNow: (stageState && stageState.amb) ? { groups: stageState.amb, last: stageState.lastAmbush || null,
+        reinforced: !!stageState.reinforced, blocked: !!stageState.reinforceBlocked } : null,
       clearCount: data ? clearCount() : 0,
       playableCount: data ? playableChapters().length : 0,
       lastReport: lastReport,
@@ -1515,6 +1745,19 @@
     if (!B || !B.story || !stageState) return null;
     var ch = B.story.chapter || {};
     var stage = B.story.stage || {};
+    /* v6.20 — 복병을 기다리지 않고 띄운다: 'ambush'(기습) · 'scout'(역정찰) */
+    if (kind === 'ambush' || kind === 'scout') {
+      var groups = ambushGroups(stage);
+      for (var gi = 0; gi < groups.length; gi++) {
+        var st = stageState.amb && stageState.amb[gi];
+        if (st && !st.done) {
+          if (kind === 'scout') ambushReveal(B, groups[gi], gi); else ambushSpring(B, groups[gi], gi);
+          return kind;
+        }
+      }
+      return null;
+    }
+    if (kind === 'reinforce') { reinforceTick(B, ch, Object.assign({}, stage, { reinforce: Object.assign({}, stage.reinforce || {}, { turn: 0 }) })); return 'reinforce'; }
     if (kind === 'village' || kind === 'join') {
       stageState.joinDone = true;
       joinEvent(B, ch, stage.join || {}, true);
