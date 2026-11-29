@@ -1,6 +1,6 @@
 # 인수인계 — 《삼국지-꼬마영웅 난타전》 (`samgukji-jojo1`)
 
-> 기준 **v6.16 · 2026-11-29 · 라이브 `?v=161`** (최신 커밋 해시는 `git log -1 --oneline`)
+> 기준 **v6.17 · 2026-11-29 · 라이브 `?v=162`** (최신 커밋 해시는 `git log -1 --oneline`)
 > 이 문서는 "바로 이어서 개발"용 요약본입니다. 버전별 상세 이력은 `README.md`, 예전(v5.75) 상세 인수인계서는 `HANDOFF_ARCHIVE_v575.md`, 복붙용 지시서는 `HANDOFF_PROMPT.md`에 있습니다.
 > **수익화 정책(광고 노출 규칙·무뽑기)과 유료 상품 5대 축은 §1-1에 사용자가 확정한 그대로 적혀 있다(2026-11-28 갱신: 전투 3판마다 5초 스킵 전면 광고 1회 + 광고 제거 패스). 협업 AI는 임의로 바꾸지 않는다.**
 
@@ -104,10 +104,11 @@
 
 ## 2. 지금 상태 — 실제로 확인한 값 (2026-11-29 v6.16 기준)
 
-- **최신 커밋**: `v6.16 — 12명 S급 승격·능력치 상향 · v6.4b 화풍 초상 6장 재제작 · 온달 전장 SD·고유 필살기 · 살수/길주/동모산 도로 정리 (?v=161)` — 2026-11-29 `main` HEAD
-- **`index.html`**: `css/game.css?v=161`, `js/*.js?v=161`(19개 — 새 JS 파일은 추가하지 않았다), `manifest start_url "./index.html?v=161"`, 서비스워커 등록도 `sw.js?v=161`
+- **최신 커밋**: `v6.17 — 열전 《엄백호전》 1화 (?v=162)` — 2026-11-29 `main` HEAD. 그 아래(`v6.16 — 12명 S급 승격·능력치 상향 · v6.4b 화풍 초상 6장 재제작 · 온달 전장 SD·고유 필살기 · 살수/길주/동모산 도로 정리 (?v=161)` — 2026-11-29 `main` HEAD
+- **`index.html`**: `css/game.css?v=162`, `js/*.js?v=162`(**20개** — v6.17에 `js/story_yan.js` 추가), `manifest start_url "./index.html?v=162"`, 서비스워커 등록도 `sw.js?v=162`
 - **초상 캐시는 따로 관리**: `js/data.js`의 `SK.ASSET_V = '141'`(v6.16에서 초상을 새로 그려 +1). 캐시 버스터 `?v=`와 별개이므로, **초상 파일을 실제로 덮어썼을 때만** `ASSET_V`를 올린다(그림을 안 바꿨으면 `?v=`만 올린다 — v6.8·v6.13·v6.14가 그 예).
 - **`sw.js`**: 캐시를 쌓지 않는 **통과형(network)** 서비스워커. `CACHE` 상수 없음, 파일 주석에 배포별 이력만 남는다.
+- **열전 기록(별도 키)**: `localStorage['samgukji-jojo-story-v1']` — `{ yan_01: { clear, at, turns, best, kills } }`. 본편 세이브와 무관하다.
 - **세이브**: `localStorage` 키 `samgukji-jojo-v4-save`, 저장 데이터는 `version: 5` 검사(`SK.load`). v6.14b는 **새 세이브 필드가 없다** — 내정 상한은 `cs.slots`의 시설 Lv에서 매번 계산한다. 화면상 슬롯 5칸 + 자동 저장 1 — **1번 무료, 2~5번은 각 1,900원 해금**(v6.12, 이미 저장이 있으면 무료로 열림). v6.13 새 필드는 **`round`(회차, 기본 1)·`carryInfo`(계승 요약)**, v6.14 새 필드는 **`campaignMode`(`jungwon`/`korea`, 옛 세이브는 `jungwon`으로 읽힘)·`koreaBoss`·`chinaBoss`**, v6.14a 새 필드는 **`lastCaptureBy`**(성을 빼앗긴 세력별 `{ by, cityId, turn }` — 멸망 속보의 '누구에게 빼앗겼는지', 옛 세이브는 `{}`)다. 2회차 계승 데이터는 새 판을 시작할 때만 쓰는 별도 키 `samgukji-jojo-carry-v1`. **v6.15는 새 세이브 필드가 없다** — 80거점 시절 저장을 열면 `SK.load`가 없는 81~85번 성(살수·대마도·울릉도·길주·동모산)을 **재야**로 더하고, 있던 성·세력·금고·턴은 그대로 둔다. **v6.16도 새 세이브 필드가 없다** — 다만 `SK.load`에 v6.16 이관을 넣었다: 옛 세이브에 이미 들어 있는 12명의 내 장수는 레벨·전직·장비를 그대로 둔 채 등급만 `S`로, 능력치는 상향값과 `max` 비교로 올린다(내려가지 않는다).
 - **오류 수집**: `index.html`이 `window.__errs`에 `error`·`unhandledrejection`을 모은다. 점검은 이 배열 길이 0으로 판정.
 
@@ -152,17 +153,18 @@
 | `tutorial.js` (21KB) | 3분 입문 튜토리얼(1:1 모드) |
 | `expedition.js` (148KB) | 원정 《삼국이분다》 — 1~3막 30관문·랭킹전·장비·보스 토벌 |
 | `arena.js` (18KB) | **v6.13 천하 연무장** — 덱 코드 인코딩/디코딩(`SJG1-`, base64url+체크섬)·내 덱 선택 창·`?vs=` 링크 도착 처리·지도 pill. 전투는 `battle.js`의 `type:'arena'` 경로를 그대로 쓴다 |
+| `story_yan.js` (24KB) | **v6.15 열전 《🐯 엄백호전》** — `data/story_yan.json`을 읽어 3인방(엄백호·엄여·우번) 능력치·고유 특기(`u.storyFx`)·전용 책략(`SK.SKILLS` 등록, `u.storySkills`)을 세우고, 열전 대기실(`#screen-story`)·브리핑·전투 이벤트(마을 구원 → 우번 합류, 두목 설전)·승리 엔딩·클리어 기록을 맡는다. `SK.adminUnlock()`(5연타)도 이 파일. 본편 명부(`SK.GENERALS`)와 완전히 분리 |
 | `backguard.js` (16KB) | 안드로이드 뒤로가기(popstate) 이탈 방지 |
 | `admin.js` (75KB) | 관리자 모드 `?admin=1` |
 | `patch_v585_map_editor.js` (78KB) | 관리자 전장 타일 맵 에디터 + 천하 전략 지도 편집기 |
 
 ### | `data/` (런타임에 실제로 읽는 것)
 
-`dlc_heroes.json`(특전 영웅 1·2·3탄 30인) · `korea_campaign.json`(**v6.14 한국 패키지 캠페인**) · `generals.json`(**796**) · `cities.json`(**85**) · `classes.json`(18, **런타임에 `SK.CLASSES`를 덮어씀**) · `treasures.json`(350) · `unique_passives.json`(**901**) · `scenarios.json`(4) · `historical_scenarios.json` · `bonds.json` · `tech_tree.json` · `events.json` · `domestic_events.json` · `quotes_and_ranks.json` · `hero_gags.json` · `korea_v523_art.json` · `*_art_manifest.json`(초상 매니페스트)
+`story_yan.json`(**열전 엄백호전** — 3인방 능력치·특기·전용 책략·대사·적 편성·화 목록) · `dlc_heroes.json`(특전 영웅 1·2·3탄 30인) · `korea_campaign.json`(**v6.14 한국 패키지 캠페인**) · `generals.json`(**796**) · `cities.json`(**85**) · `classes.json`(18, **런타임에 `SK.CLASSES`를 덮어씀**) · `treasures.json`(350) · `unique_passives.json`(**901**) · `scenarios.json`(4) · `historical_scenarios.json` · `bonds.json` · `tech_tree.json` · `events.json` · `domestic_events.json` · `quotes_and_ranks.json` · `hero_gags.json` · `korea_v523_art.json` · `*_art_manifest.json`(초상 매니페스트)
 
 ### `assets/`
 
-`portraits/`(v2·v579·v589a·v594·v64b·v64c·v650·v660·top100·a_rank·**dlc**) · `units/`(…·**dlc**) · `battle/` · `buildings/` · `townsfolk/` · `maps/` · `scenes/` · `scenarios/` · `icons/` · 지도 배경 4계절(`map_bg*.webp`)
+`portraits/`(v2·v579·v589a·v594·v64b·v64c·v650·v660·top100·a_rank·dlc·**story**) · `units/`(…·dlc·**story**) · `units/`(…·**dlc**) · `battle/` · `buildings/` · `townsfolk/` · `maps/` · `scenes/` · `scenarios/` · `icons/` · 지도 배경 4계절(`map_bg*.webp`)
 
 ---
 
@@ -170,6 +172,7 @@
 
 | 커밋 | 날짜 | 내용 |
 | --- | --- | --- |
+| **v6.17** | 11-29 | **열전 《🐯 엄백호전》 1화 (?v=162)** — ① 관리자 전용 입구(`?admin=1`·**표지 제목 5연타**·`?story=1`): 일반 접속에서는 표지·시나리오 어디에도 없다. 5연타는 `SK.adminUnlock()`으로 관리자 모드 + 개발 입구 선택창(엄백호전/원정)을 연다 ② 동생 **엄여** 전용 초상·전장 SD 신규(256×256 투명 WebP) ③ 3인방 고유 특기 — 엄백호 「동오의 덕왕」(2칸 오라 +12% · 측면·배후 +25%) · 엄여 「백호의 송곳니」(숲·산지·갈대밭 치명 +20%p · 격파 시 사기 +15) · 우번 「역학의 점괘」(책략 +22% · MP +2 · 회피 +12%p) ④ **전용 책략 3종**(덕왕의 호령/백호 쌍참/역학 화공) + 전용 컷인·임팩트 ⑤ 18×18 `__yan01` 산채 전장(여울·부교·마을·목책·군량고, 15턴, 두목 격파) ⑥ 개전 5장면 → 2턴째 마을 구원·**우번 합류** → 두목 설전 → 승리 엔딩·2화 예고 ⑦ 열전 대기실(3인방 카드·화 목록·로드맵)·클리어 기록 `samgukji-jojo-story-v1` · 검수 `tools/v615_browser.py` **83항목 OK** |
 | **v6.16** | 11-29 | **12명 S급 승격·능력치·v6.4b 초상 6장·온달 SD·도로 정리 (?v=161)** — ① **중원 9명**(장료·하후돈·하후연·황충·손견·태사자·여몽·원소·동탁)을 `SK.TIER_LOCK` S 고정, **한국 3명**(온달·정약용·황진이)을 `KOREA_S30`에 더해 **한국 S급 30→33** ② 능력치를 기존 S급 평균 이상으로 상향(data/generals.json) ③ 12명 필살기 모두 `tier/cutinTier 'S'`, **온달 「아차산 철벽」** 신규(2칸 광역 90%·사기 -10·자신 방어 +22%·반격 +28% 2턴·처치 시 아군 사기 +8) ④ **초상 6장 재제작**(장료·하후돈·태사자·온달·정약용·황진이, v64b/01_yeomong --edit, 256×256 투명) + 나머지 6명은 기존 S급 유지, `SK.ASSET_V` 141 ⑤ **온달 전장 SD 신작**(v616/ondal) ⑥ **도로 정리** — 안시성↔국내성 직통선을 빼고 살수 경유, 옥저↔함흥은 길주, 부여↔옥저는 동모산 경유(성 아이콘 위를 지나는 선 0) ⑦ 옛 세이브의 12명 내 장수도 S·상향 수치로 이관 · 검수 `tools/v616_verify.py` **123항목 OK** |
 | **v6.15** | 11-29 | **한국 5거점·표지 5연타 관리자 모드 (?v=160)** — ① **80 → 85거점(한국 18 → 23)**: 살수(`안시성↔살수↔평양`)·길주(`옥저↔길주↔함흥`)·동모산(`부여↔동모산↔옥저`) 육로, 대마도(`부산`)·울릉도(`대관령 관문`) 해로. 대마도·울릉도는 배경 그림 위에 계절별 섬 도형을 덧그려 물에 뜬 느낌을 없앴다 ② **표지 버전(`v6.15`) 3초 안 5연타 → 관리자 모드 ON/OFF** (`localStorage['samgukji-jojo-admin-flag']`, `?admin=1` 없이도 폰에서 열린다, 관리자 패널 `🔓 끄기`) ③ **관리자 모드에서 유료 상품 전체 해금** — `isDlcOpen()` 참, 한국 패키지·특전 30·자동 내정 패스·응원 팩·세이브 슬롯 2~5 모두 보유 판정(해금 기록은 안 씀 → OFF하면 원래 구매 상태), 상점 `30/30 · 7/7`, 일반 접속은 `DLC_PUBLIC=false` 그대로 ④ **80성 세이브 이관**: 없는 81~85번을 재야(수비병 1,500~2,500)로 더한다 ⑤ **통일 판정 동적화**: `85/85` · 지도 하단 `1/62`·`한반도 23곳 봉인` · 검수 `tools/v615_verify.py` **36항목** + `tools/v615_admin.py` **38항목** OK |
 | **v6.14e** | 11-29 | **관전·자동결산·군단위임 버그 수정 (?v=159)** — ① **관전 [⏸ 멈춤] → [관전 나가기] → [관전 종료] 영구 정지 수정**: `wait()`가 `skipMode`면 `holdQ`에 쌓지 않고, `resolveSpectateNow()`가 `holdQ`를 버리지 않고 `drainHoldQ()`로 순서대로 풀어 적군 루프·아군 autoStep 사슬을 잇는다(적군 턴 3회·아군 턴 2회 반복 모두 정상 결과 창) ② **헤드리스 [자동결산] 진행 배너**: 지도 하단 `#settle-bar`(`⚔️ 자동 결산 중... 잠시 뒤 결과가 뜹니다`) + `#btn-next-month.settling` 잠금 표시 + 결산 중 지도 버튼 클릭 시 토스트 `⚔️ 자동 결산 중입니다 — 잠시만 기다려 주세요`(`SK.settleBusy`/`SK.settleBar`) ③ **군단 위임 성 수동 창 차단**: `invasionInterceptDefeat`이 `corpsId`/`spectate`/`skip`/`corpsOfCity` 맥락이면 배치 창 없이 `SK.startDefense`로 자동 진행, `openDefenseDeploy`도 위임 성이면 자동 수성으로 빠지고, 야전 승리 선택창도 위임·관전·자동결산이면 단일 진행 버튼 ④ **`SK.loseCity`가 잃은 성을 군단 `cityIds`에서 즉시 제거** · 검수 `tools/v614e_verify.py` **99항목 OK**(관전 멈춤→종료 5회·재개·배너·요격 패배 2종·함락·회귀) + `tools/v614b_regress.py` 17항목 OK + `tools/v614d_browser.py` 57항목 OK(캐시버스터 4건만 구번호 기대) |
@@ -419,6 +422,54 @@
 ### 검수
 - `python3 tools/v616_verify.py` — **123항목 OK**: 12명 등급·수치 / `TIER_LOCK`·`KOREA_S30`(33)·`A20` 정리 / 필살기 S 컷인·온달 「아차산 철벽」 / 초상 경로·256×256 로드 / 도로 정리·85거점 연결 / 표지·지도·상세·도감·전장 가로 넘침 0 / 장수 상세·도감 S 배지 / 전장 온달 SD·컷인·방어/반격 버프 / 옛 세이브 이관 / 오류·4xx 0.
 - 스크린샷 `preview/v616/` — `v616_40_portrait_sheet.jpg`(12명 초상 시트), `v616_01_map_salsu.png`·`v616_02_map_gilju.png`(도로), `v616_10~12_detail_*`, `v616_20_codex_detail`, `v616_30~37_battle_*`(온달 SD·필살기), `v616_00_title`.
+## 6-12. v6.17 — 열전 《🐯 엄백호전》 1화 (2026-11-29 · `?v=162`)
+
+조조전식 **시나리오 캠페인**의 1회차. 본편 밸런스(`data/generals.json`·`SK.GENERALS`·주점·도감)는 그대로 두고, 열전 전용 데이터·전용 장수 객체로만 돈다.
+
+| 구분 | 정본 | 비고 |
+| --- | --- | --- |
+| 3인방 능력치·특기·책략·대사·적 편성 | `data/story_yan.json` | 엄백호 `gunju`(군주) 84/86/62/68/82 · 엄여 `yasubyung`(야수병) 74/88/45/38/64 · 우번 `dosa`(도사) 68/44/92/86/72 |
+| 대기실·브리핑·이벤트·엔딩·기록 | `js/story_yan.js` (`SK.StoryYan`) | `open`·`startChapter`·`battleTick`·`battleEnd`·`state()`·`forceEvent(kind)`(검수용)·`clearSave()` |
+| 18×18 무대 | `js/data.js` `yan01Map()` · `SK.BATTLE_TYPES.story` | 남서 아군(N) → 여울(S)·부교(L) → 마을(V) → 북동 목책(N)·군량고(Q)·적 본진(E) |
+| 전투 엔진 | `js/battle.js` `opts.story` | `type:'story'` + `story:{ heroes, enemies, intro, turns, bossWin, stage, chapter }` |
+| 그림 | `assets/portraits/story/yanyu.webp` · `assets/units/story/yanyu.webp` | 256×256 RGBA WebP (초상 22KB · SD 20KB) |
+
+### 입구(관리자 전용) — 일반 접속은 절대 노출 금지
+- 표지 `.title-actions` 의 **`#btn-story-yan`** 은 `hidden` 으로 시작한다. 보이는 경우는 세 가지뿐:
+  1) `?admin=1` (또는 `?admin=true`) — `js/admin.js` 가 `SK.adminMode=true` 로 둔다
+  2) **표지 제목 5연타** — `js/expedition.js` `bindEntry` 가 `SK.adminUnlock()` 을 부른다(1.5초 안에 5번)
+  3) `?story=1` — 열전 화면을 바로 연다(검수·개발용)
+- `SK.adminUnlock()` = `SK.adminMode = true` + 엄백호전·원정 버튼 표시 + **개발 입구 선택창**(어디로 들어갈까). 5연타는 예전처럼 원정으로 곧장 끌고 가지 않고 이 창에서 고른다.
+- 새로고침하면 다시 숨는다(런타임 플래그라 저장하지 않는다).
+
+### 열전 전투가 본편과 다른 점
+- 성·영토·금·군량·전적·포로·부상병을 **건드리지 않는다** — `storyFinish(win)` 이 `closeBattle()` 후 `SK.StoryYan.battleEnd(report)` 로 넘기고 끝났다.
+- 세이브의 `battleInProgress`·전투 복구 스냅샷을 만들지 않는다(이어하기 대상이 아니다).
+- 턴 한도는 `B.turnLimit = story.turns` (1화 15턴).
+- 승리 조건은 `story.bossWin`(두목 격파) 또는 적 전멸.
+- **세이브가 없어도 표지에서 바로 시작된다** — `SK.startBattle` 이 `SK.state` 없이도 성·영토를 읽지 않도록 `s = SK.state || {cities,heroes,factions}` 로 방어했다.
+
+### 특기·전용 책략 연결고리
+- 특기 수치는 장수 객체의 `storyFx` → 부대의 `u.storyFx`. 읽는 자리는 여섯 곳: `vpAura`(오라) · `vpAtkMul`(측면·배후) · `critChanceOf`(지형 치명) · `vpMagicMul`(책략) · `evadeRateOf`(회피) · 턴 시작 MP 회복. 격파 시 사기는 `applyDamage` 안 `storyFx.killMorale`.
+- 전용 책략은 `SK.SKILLS` 에 `storyOnly:true` 로 등록하고, 부대의 `u.storySkills` 만 `SKBattle.storySkillKeysOf(u)` 에서 목록 앞에 붙는다(책략 메뉴 그대로 사용).
+- 발동 연출은 `storySkillFlair` — `#ult-cutin`(초상·스킬명·대사) + `ultVfx` + `tint`/`shakeScreen`. 컷인 대사가 길어 `.ult-cutin.story` 에서 두 줄까지 편다.
+- 「덕왕의 호령」의 회복은 `buffAreaAllies` 의 `healPct`, 「백호 쌍참」의 지형 치명은 `power` 의 `critTerrain`(critBonus %p), 「역학 화공」의 연소는 기존 `isFireSkill`(이름에 '화공') + `igniteAt` 이 그대로 처리한다.
+
+### 전투 이벤트
+- `battleTick(B)` 은 **아군 턴 시작**마다 불린다(3인방 이벤트는 `stageState` 로 1회 가드).
+  - 마을 구원: 2턴째 또는 아군이 마을(V) 칸에 닿으면 컷인 → 사기 +15·기력 +8 → `SKBattle.addStoryAlly({uid:'story_wuban'})`. 합류한 우번은 그 턴부터 조종할 수 있다.
+  - 두목 설전: 두목 2칸 안에 아군이 오면 1회.
+- 검수에서 기다리지 않고 띄우려면 `SK.StoryYan.forceEvent('village'|'boss')`.
+
+### 검수
+- `bash tools/v615_run.sh tools/v615_browser.py` — **83항목 OK**. A 일반 접속 은닉 · B 5연타 · C `?admin=1` 대기실 · D 브리핑/18×18/3인방 능력치/그림 로드 · E 고유 특기 수치 · F 전용 책략 3종(메뉴 표시·컷인·효과) · G 마을 구원→우번 합류 · H 화공 피해·혼란·갈대밭 연소 · I 두목 설전→승리→기록→복귀 · K 2턴째 자연 이벤트 · J 본편 회귀.
+- 390×844 `window.__errs` 0 · 가로 넘침 0. 스크린샷 `preview/v615/`.
+- 검수 훅: `SK.StoryYan.state()` · `SK.StoryYan.forceEvent(kind)` · `SKBattle.storyInfo()` · `SKBattle.storySkillKeysOf(u)` · `SKBattle.addStoryAlly(spec)` · `SKBattle.debug.castForce(name, key, x, y)`.
+
+### 다음 화(후속 개발) 메모
+- 2화 '황건의 잔불' · 3화 '빈집을 노린 칼'(반동탁) 자리는 대기실에 **준비 중**으로 잡아 두었다(`data/story_yan.json` `chapters` 에 `stage:null`).
+- 새 화를 붙이는 순서: ① `stage.story_yan.json` 에 `stage` 항목(아군·합류·적 편성)과 `chapters` 의 `stage:'yan_02'` ② 필요하면 `js/data.js` 에 전용 맵 ③ `SK.BATTLE_TYPES` 는 그대로 `story` 재사용 ④ `SK.StoryYan` 의 `startChapter` 가 그대로 연다.
+- 전용 맵을 늘리면 `yan01Map` 처럼 `finishMap('__키', …)` 로 18×18(또는 원하는 크기)을 만들고 `SK.MAPS`·`SK.MAP_META` 에 자동 등록된다(키가 `__` 로 시작하면 타일 직접 렌더).
 
 ## 6. 작업 마칠 때 체크리스트
 

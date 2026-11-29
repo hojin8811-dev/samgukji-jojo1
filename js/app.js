@@ -2380,7 +2380,8 @@
   };
 
   /* ───────────── 화면 전환 ───────────── */
-  const SCREENS = ['screen-title', 'screen-scenario', 'screen-faction', 'screen-expedition', 'screen-map', 'screen-city', 'screen-battle'];
+  /* v6.15 — 열전 《엄백호전》 대기실(screen-story)도 같은 화면 전환 목록에 둔다 */
+  const SCREENS = ['screen-title', 'screen-scenario', 'screen-faction', 'screen-expedition', 'screen-story', 'screen-map', 'screen-city', 'screen-battle'];
   let lastTheme = null;
   function bgm(theme) {
     if (!window.JojoBGM) return;

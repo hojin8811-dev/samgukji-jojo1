@@ -207,23 +207,28 @@
     specPaused = false;
     holdQ.length = 0;
     closeGenInfo();   // v5.53 — 앞 전투의 《장수 정보》 창이 새 전장에 남지 않게
-    const s = SK.state;
+    /* v6.15 — 열전은 세이브 없이 표지에서 바로 시작할 수 있다 (state 가 없어도 성·영토를 읽지 않는다).
+       아래에서 s.cities[...] 를 guarded 형태로만 읽는다. */
+    const s = SK.state || { cities: {}, heroes: [], factions: {} };
     /* v6.13 — 비동기 연무장(?vs= 덱 코드 대전): 성·영토와 무관한 1:1 격자 대전.
        양쪽 부대를 덱 코드에서 세우고, 승패 함수도 점령·보상 없이 끝난다. */
     const arena = opts.arena || null;
-    const target = SK.CITY[opts.targetId];
+    /* v6.15 — 열전(시나리오 캠페인): 성·영토와 무관한 이야기 전장.
+       부대 명단·목표·턴 한도를 story 객체가 정하고, 승패는 storyFinish 하나로 끝난다. */
+    const story = opts.story || null;
+    const target = story ? null : SK.CITY[opts.targetId];
     const defense = opts.defense || null;
     const type = opts.type || SK.battleTypeFor(target);
     /* v5.66a — GA4: 전투 진입(공성·수성·요격·야전·관문) */
     try { if (window.skTrack) window.skTrack('battle_start', { battle_type: type }); } catch (e) { /* ignore */ }
     const def = SK.BATTLE_TYPES[type] || SK.BATTLE_TYPES.siege;
     /* v5.97 — 이 전투를 다시 열 때 필요한 최소 정보만 남긴다 (이탈 복구용 스냅샷) */
-    const snapOpts = arena ? null : snapOptsOf(opts, type);
+    const snapOpts = (arena || story) ? null : snapOptsOf(opts, type);
     /* v5.11 — 공성·수성 통일: 같은 성이면 공격/방어 모두 같은 성벽 맵을 쓴다.
        도시 등급이 높을수록 성벽이 1중 → 2중 → 3중으로 겹친다. */
     /* v6.0 — 수상 공성·산성 공략도 공성 계열이다 (성문·성벽·겹성벽 규칙을 그대로 쓴다) */
     const isSiege = (SK.isSiegeType ? SK.isSiegeType(type) : (type === 'siege' || type === 'defense'));
-    const cellState = s.cities[opts.targetId];
+    const cellState = story ? null : s.cities[opts.targetId];
     const rings = isSiege ? (SK.siegeRingsOfCity ? SK.siegeRingsOfCity(target) : 1) : 0;
     const mapKey = (SK.mapKeyFor ? SK.mapKeyFor(type, rings) : (isSiege && SK.siegeMapKey ? SK.siegeMapKey(rings) : def.map));
     /* v5.86b — 에디터에서 칠한 커스텀 전장(__map_editor)은 통이미지 대신 타일을 직접 그린다 */
@@ -242,10 +247,10 @@
     /* v5.33 — 요격 출진은 '아군 성'에서 벌어지므로 targetId의 주인이 곧 아군이다.
        침공군 세력(intercept.faction)을 먼저 본다 — 예전에는 유비 성을 요격하면
        적 부대 이름이 '유비 무도가대'처럼 아군 세력으로 붙었다(사용자 제보). */
-    const faction = arena ? 'neutral'
+    const faction = (arena || story) ? 'neutral'
       : defense ? defense.faction
       : ((opts.intercept && opts.intercept.faction) ? opts.intercept.faction : s.cities[opts.targetId].owner);
-    const bossInfo = bossOfFaction(faction);
+    const bossInfo = story ? null : bossOfFaction(faction);
     const intercept = opts.intercept || null;
     /* v6.12 — 이 전투에 실제로 참전한 아군 총대장 (인트로 대사·아군 지휘 연출에 쓴다) */
     const allyVoice = (function () {
@@ -255,17 +260,21 @@
       return hs[0] || null;
     })();
 
-    const allies = opts.units.map((spec, i) => (spec.kind === 'hero' ? makeAlly(spec, i, opts.origin) : makeRegiment(spec, i)));
+    /* v6.15 — 열전은 저장된 세이브의 장수가 아니라 story.heroes(열전 전용 명부)로 부대를 세운다 */
+    const allies = opts.units.map((spec, i) => (spec.kind === 'hero'
+      ? makeAlly(spec, i, opts.origin, story && story.heroes)
+      : makeRegiment(spec, i)));
     /* v5.21 — 수성전 배치 모달에서 고른 자리(외성·망루·내성)를 부대에 달아 둔다 */
     allies.forEach((u, i) => { const sp = opts.units[i]; if (sp && sp.zone) u.zone = sp.zone; });
     /* v5.9 — 인접 성에서 온 지원군 표시 (전투가 끝나면 원래 성으로 돌아간다) */
     if (opts.reinforce) allies.forEach((u, i) => { if (opts.units[i] && opts.units[i].rfg) u.rfg = opts.reinforce.from; });
 
     /* v5.7 — 수성전이면 적 병력은 침공군 규모, 지키는 쪽이 아군 */
-    const cityTroops = defense ? Math.max(1200, defense.troops || 0) : s.cities[opts.targetId].troops;
+    const cityTroops = story ? 0 : (defense ? Math.max(1200, defense.troops || 0) : s.cities[opts.targetId].troops);
     /* v5.33 — 요격전은 침공군이 데려온 장수(intercept.genIds)를 모두 세운다.
        예전에는 1명으로 잘라, 적 침공인데도 이름 있는 장수가 거의 없었다(사용자 제보 '적 장수는 1도 안 왔어?'). */
-    const genIdSrc = (intercept && (intercept.genIds || []).length) ? intercept.genIds
+    const genIdSrc = story ? []
+      : (intercept && (intercept.genIds || []).length) ? intercept.genIds
       : (defense ? (defense.genIds || []) : (s.cities[opts.targetId].genIds || []));
     const genLvFrom = defense ? defense.from : ((intercept && intercept.from) ? intercept.from : opts.targetId);
     const defGens = genIdSrc
@@ -327,7 +336,14 @@
         if (u) enemies.push(u);
       });
     }
-    for (let i = 0; !surv && !arena && i < enemyCount; i++) {
+    /* v6.15 — 열전은 story.enemies 명단이 적 편성을 그대로 정한다 (두목 + 약탈병) */
+    if (story) {
+      (story.enemies || []).forEach((sp, i) => {
+        const u = makeStoryEnemy(sp, i);
+        if (u) enemies.push(u);
+      });
+    }
+    for (let i = 0; !surv && !arena && !story && i < enemyCount; i++) {
       if (defGens[i]) {
         /* v5.81 — 성마다 S·A급 에이스에게 병력을 몰아준다 (S ×1.35 · A ×1.2, 후열 B·C는 ×0.85) */
         const gt = defGens[i].tier;
@@ -449,15 +465,15 @@
     const gateInit = gates[0] || null;   // B.gate는 가장 바깥에 남은 성문을 가리킨다
 
     B = {
-      type, def, name: defense ? `${target.name} 수성전` : (intercept ? `${intercept.name}` : `${target.name} ${def.name}`),
+      type, def, name: story ? (story.name || '열전') : (defense ? `${target.name} 수성전` : (intercept ? `${intercept.name}` : `${target.name} ${def.name}`)),
       targetId: opts.targetId, origin: opts.origin,
       tiles, units: [], turn: 1, phase: 'ally', sel: null, insp: null,   // v5.53 — insp = 아래 카드에 띄운 부대(적군 포함, 읽기 전용)
       cols: cols, rows: rows, bgKey: bgKey, mapKey: mapKey, customTilesRender: customTilesRender,
       acted: false, over: false, log: [], faction, rewards: { gold: 0, food: 0 }, gate: gateInit, gates: gates, rings: rings, towers: [],
-      introLines: buildIntro(type, target, faction, bossInfo, defGens, SK.pickEvent(target, defGens), intercept, allyVoice),
+      introLines: story ? (story.intro || []) : buildIntro(type, target, faction, bossInfo, defGens, SK.pickEvent(target, defGens), intercept, allyVoice),
       _snapOpts: snapOpts,
       arena: arena,           // v6.13 — 연무장 대전 표식 (승패·결산이 이 표식을 먼저 본다)
-      event: SK.pickEvent(target, defGens),
+      event: story ? null : SK.pickEvent(target, defGens),
       objective: defense ? '성을 지켜라 — 적을 전멸시켜라' : def.objective, started: false, moveAnim: null, deployed: opts.units, introDone: false,
       bondSeen: {}, intercept, marchId: opts.marchId || null, defense: defense, lastStand: !!opts.lastStand,
       /* v6.12 — 총도독(군단)이 뺀 성이면 함락 직후 그 군단 관할로 붙인다 */
@@ -475,10 +491,20 @@
       enemyTotal, enemyPlanTotal: plan.total,
       /* v5.93 — 요새 성벽 방어 2배: 거점 주인이 서는 쪽을 '수비측'으로 두고
          그쪽 부대의 성벽 방어를 계수(요새 2.0)만큼 올린다 (공성·수성·요새전 공통) */
-      wallDefMul: (SK.fortressWallMul ? SK.fortressWallMul(target) : ((target && (target.type === 'fortress' || target.type === 'pass')) ? 2 : 1)),
-      wallDefSide: (((s.cities[opts.targetId] || {}).owner === SK.playerFaction()) ? 'ally' : 'enemy'),
-      wallPct: Math.max(0, Math.min(100, Number((((s.cities[opts.targetId] || {}).def) == null ? 50 : s.cities[opts.targetId].def)))),
+      wallDefMul: story ? 1 : (SK.fortressWallMul ? SK.fortressWallMul(target) : ((target && (target.type === 'fortress' || target.type === 'pass')) ? 2 : 1)),
+      wallDefSide: story ? 'enemy' : (((s.cities[opts.targetId] || {}).owner === SK.playerFaction()) ? 'ally' : 'enemy'),
+      wallPct: story ? 0 : Math.max(0, Math.min(100, Number((((s.cities[opts.targetId] || {}).def) == null ? 50 : s.cities[opts.targetId].def)))),
+      /* v6.15 — 열전 전장 표식 (승패·턴 한도·연출이 이 표식을 먼저 본다) */
+      story: story,
     };
+    /* v6.15 — 열전 전장은 이야기 무대다: 턴 한도·목표·보상을 story 객체 것이 되고
+       성·영토·금·군량 계산을 타지 않는다. */
+    if (story) {
+      B.turnLimit = Math.max(1, Number(story.turns) || 15);
+      B.objective = story.objective || B.objective;
+      B.rewards = { gold: 0, food: 0 };
+      B.event = null;
+    }
     /* v5.11 — 공성 진영 장식 (assets/battle). 격자 뒤에 깔려 부대를 가리지 않는다 */
     if (type === 'camp') {
       /* v5.15 — 야영 기습전: 막사·보급품·목책이 늘어선 적 진영 */
@@ -616,7 +642,7 @@
     });
     B.units.forEach((u) => { if (u.tier == null) u.tier = SK.tierForLv(u.lv); });
     /* v5.16 — 전장에서 마주친 적 장수를 도감에 조우로 남긴다 */
-    if (!arena && SK.codexMeet) SK.codexMeet(enemies.filter((u) => u.genId != null).map((u) => u.genId));
+    if (!arena && !story && SK.codexMeet) SK.codexMeet(enemies.filter((u) => u.genId != null).map((u) => u.genId));
     B.objective = defense ? SK.BATTLE_TYPES.defense.objective : def.objective;
     /* v5.38 — 본진 점령이 즉시 승패가 아니므로 목표는 '전멸' 하나로 정리한다 */
     if (B.sites && B.sites.length) B.objective = defense ? '성을 지켜라 — 적을 전멸시켜라' : '적 전멸';
@@ -669,7 +695,7 @@
     /* v5.27 — 전투 중에 앱을 닫거나 새로고침해도 출진 병력이 허공으로 사라지지 않게
        '전투 중' 표식을 저장해 둔다. 복귀하면 SK.load가 병력을 출발 성으로 돌려준다. */
     try {
-      if (SK.state && !arena) {
+      if (SK.state && !arena && !story) {
         SK.state.battleInProgress = {
           origin: opts.origin || opts.targetId, targetId: opts.targetId, type,
           troops: (opts.units || []).reduce((a, u) => a + (u.troops || 0), 0),
@@ -692,7 +718,7 @@
     if (opts.snap) { try { clearSnap(); } catch (e) { /* ignore */ } }
     if (resumed) { B.introDone = true; }
     SKBattle.refreshUI();
-    if (!resumed) { try { saveSnap(); } catch (e) { /* ignore */ } }
+    if (!resumed && !story) { try { saveSnap(); } catch (e) { /* ignore */ } }
     /* v5.89 — [건너뛰기]는 인트로를 건너뛰고 바로 자동 결산으로 들어간다 */
     if (skipMode || resumed) finishIntro(); else showIntro();
     /* v6.14e — 화면 없이 도는 자동결산이면 지도 위에 진행 배너를 띄운다 */
@@ -889,8 +915,11 @@
   }
   SK.trainOf = trainOf;
 
-  function makeAlly(spec, i, origin) {
-    const h = SK.state.heroes.find((x) => x.uid === spec.uid);
+  function makeAlly(spec, i, origin, pool) {
+    /* v6.15 — 열전은 세이브 명부 대신 story.heroes(열전 전용 장수)에서 부대를 세운다 */
+    const list = pool || (SK.state && SK.state.heroes) || [];
+    const h = list.find((x) => x.uid === spec.uid);
+    if (!h) return makeRegiment({ cls: spec.cls || 'geombyung', name: spec.name || '아군 부대', troops: spec.troops || 1500 }, i);
     /* v5.29 — 장착한 보물의 정성 효과(주는 피해·받는 피해·책략·치명·회피·반격·회복 등)를
        부대에 그대로 넘긴다. 보물이 없으면 모든 값이 0이다. */
     const tfx = SK.heroTreasureFx ? SK.heroTreasureFx(h) : null;
@@ -922,7 +951,7 @@
       id: 'a' + i, side: 'ally', uid: h.uid, genId: h.genId, name: h.name, hanja: h.hanja, cls: h.cls, lv: h.lv,
       /* v5.86 — 운(매력)은 상태저항·치명에 쓰인다 */
       cha: Number(h.cha == null ? 60 : h.cha) || 60,
-      hp: troops, maxHp: troops, mp: h.mp, maxMp: SK.maxMpOf(h.cls, h.lv),
+      hp: troops, maxHp: troops, mp: (h.mp == null ? SK.maxMpOf(h.cls, h.lv) : h.mp), maxMp: SK.maxMpOf(h.cls, h.lv),
       atk: atkFlat * (1 + 0.06 * SK.tierForLv(h.lv)) * lvMul * atkMulBase,
       def: defFlat * (1 + 0.06 * SK.tierForLv(h.lv)) * lvMul * defMulBase,
       grow: { atkFlat, defFlat, atkMulBase, defMulBase, lv0: h.lv, wu0: h.wu, tong0: h.tong },
@@ -934,6 +963,9 @@
       dlcKey: h.dlcId || null, dlcLoot: !!(C && C.loot),
       passive, pUsed: {}, x: 0, y: 0, acted: false, alive: true, buffs: {}, items: 2, face: 1, expGain: 0,
       tfx,
+      /* v6.15 — 열전 고유 특기 효과 · 전용 책략 (열전 장수만 갖는다) */
+      storyFx: h.storyFx || null,
+      storySkills: h.storySkills || null,
       stat: { dealt: 0, taken: 0, heal: 0, kills: 0 },
       train: allyTrain(origin, h),
     };
@@ -1040,6 +1072,35 @@
     if (u.rng > 1 && eq.rng) u.rng += eq.rng;
     u.face = -1;
     return u;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.15 — 열전(시나리오) 적 부대
+     · story.enemies 명단이 이름·병과·레벨·병력·초상을 그대로 정한다
+       (성 수비병 편성·난이도·회차 보정을 타지 않는다).
+     · boss 표식이 붙은 한 부대를 쓰러뜨리면 1화 승리 조건이 된다.
+     ══════════════════════════════════════════════════════════════ */
+  function makeStoryEnemy(sp, i) {
+    sp = sp || {};
+    const cls = SK.CLASSES[sp.cls] ? sp.cls : 'sanjeok';
+    const C = SK.CLASSES[cls];
+    const lv = clamp(Math.round(Number(sp.lv) || 3), 1, 30);
+    const hp = Math.max(200, Math.round(Number(sp.troops) || 900));
+    const lvMul = 1 + LV_GROW * (lv - 1);
+    const boss = !!sp.boss;
+    return {
+      id: (boss ? 'sboss' : 'se') + i, side: 'enemy', name: sp.name || '황건 약탈병', hanja: '', cls, lv,
+      hp, maxHp: hp, mp: maxMpBase(C.mp + lv, cls), maxMp: maxMpBase(C.mp + lv, cls),
+      atk: (C.atk - 0.5 + (boss ? 4.5 : 0)) * lvMul,
+      def: (C.def - 0.5 + (boss ? 3.2 : 0)) * lvMul,
+      mov: C.mov, rng: C.rng, minRng: C.minRng || 1,
+      wu: boss ? 80 : 54, ji: 42 + (C.ji || 0), tong: boss ? 72 : 50, cha: boss ? 62 : 50,
+      boss, storyBoss: boss,
+      portrait: sp.portrait || CLASS_PORTRAIT[cls], unit: sp.unit || CLASS_UNIT[cls],
+      skills: SK.skillsFor(cls, lv), x: 0, y: 0, acted: false, alive: true, buffs: {}, items: 1, face: -1,
+      train: Number(sp.train) || (boss ? 68 : 46),
+      stat: { dealt: 0, taken: 0, heal: 0, kills: 0 },
+    };
   }
 
   /* 연무장 인트로 — 서로의 대표 장수가 한 마디씩 */
@@ -1213,6 +1274,31 @@
     return { x: 1, y: 1 };
   }
 
+  /* v6.15 — 열전: 전투 중 아군 장수 합류 (1화 우번).
+     합류한 턴에는 움직이지 않고 다음 아군 턴부터 조종한다. */
+  function addStoryAlly(spec) {
+    if (!B || B.over || !spec) return null;
+    const pool = (B.story && B.story.heroes) || (SK.state && SK.state.heroes) || [];
+    if (!pool.some((x) => x.uid === spec.uid)) return null;
+    const idx = B.units.filter((u) => u.side === 'ally').length;
+    const u = makeAlly({ kind: 'hero', uid: spec.uid, troops: spec.troops }, idx, null, pool);
+    if (!u) return null;
+    const base = (B.sites || []).find((s) => s.type === 'allyHQ') || { x: 2, y: 15 };
+    const spot = findFree(B.tiles, base.x, base.y, null);
+    u.x = spot.x; u.y = spot.y; u.rx = spot.x; u.ry = spot.y;
+    u.side = 'ally'; u.face = 1; u.flash = 0; u.shake = 0;
+    u.turnStartX = u.x; u.turnStartY = u.y; u.movedThisTurn = true; u.acted = false;
+    B.units.push(u);
+    initStatus(u);
+    if (u.tier == null) u.tier = SK.tierForLv(u.lv);
+    addFx({ kind: 'ring', x: (u.x + 0.5) * TILE, y: (u.y + 0.5) * TILE, life: 900, color: '210,190,255' });
+    addFx({ kind: 'burst', x: (u.x + 0.5) * TILE, y: (u.y + 0.5) * TILE, life: 700, color: '190,170,255' });
+    addFloat((u.x + 0.5) * TILE, (u.y + 0.05) * TILE, `${u.name} 합류!`, '#d8c6ff', { back: true });
+    feed(`${u.name}이(가) 아군으로 합류했습니다`, 'good');
+    SKBattle.refreshUI();
+    return { name: u.name, x: u.x, y: u.y, cls: u.cls, lv: u.lv, troops: Math.round(u.hp) };
+  }
+
   function buildIntro(type, target, faction, bossInfo, defGens, event, intercept, allyVoice) {
     const lines = [];
     if (event) lines.push({ event });
@@ -1300,6 +1386,18 @@
     if (!B.started) {
       B.started = true;
       B.startFrame = frameStartView();
+      /* v6.15 — 열전은 아군 본진 쪽을 조금 더 가까이 비춘다 (18×18 무대에서 부대가 작아 보이지 않게).
+         [⤢ 전체 보기]·확대·축소는 그대로 쓸 수 있다. */
+      if (B.story) {
+        const base = (B.sites || []).find((s) => s.type === 'allyHQ') || { x: 2, y: 15 };
+        cam.s = Math.min(1.15, Math.max(cam.s || 0.5, 0.66));
+        centerCam(base.x + 3, base.y - 3);
+        /* 아래 여백(CAM_PAD_B)까지 비우면 전장 아래에 빈 띠가 보인다 — 열전은 바닥을 화면 끝에 맞춘다.
+           아군은 지도 왼쪽 끝(0칸)에서 시작하므로 시야도 왼쪽 끝을 조금만 비키게 붙인다. */
+        const chh = canvas.height / dpr;
+        if (WORLD_H * cam.s > chh) cam.y = Math.min(CAM_PAD_T, Math.max(cam.y, chh - WORLD_H * cam.s));
+        cam.x = Math.max(cam.x, -4);
+      }
       /* v5.33 — 미니맵 확대를 기억한 채 전투가 열리면 본성이 미니맵 뒤에 서지 않게 비킨다 */
       if (mmBig && mmOpen) shiftCamForMinimap(true);
     }
@@ -7564,7 +7662,14 @@
     if (!B) return 0;
     let v = 0;
     B.units.forEach((o) => {
-      if (!o.alive || o === u || o.side !== u.side || manh(o.x, o.y, u.x, u.y) > 1) return;
+      if (!o.alive || o === u || o.side !== u.side) return;
+      /* v6.15 — 열전 특기 오라 (엄백호 「동오의 덕왕」: 2칸 안 아군 공·방 +12%) */
+      const sfx = o.storyFx;
+      if (sfx && sfx.aura) {
+        if (manh(o.x, o.y, u.x, u.y) <= (Number(sfx.aura.r) || 2)) v += (Number(sfx.aura[k]) || 0);
+        return;
+      }
+      if (manh(o.x, o.y, u.x, u.y) > 1) return;
       const id = vpid(o);
       if (id === 'command') v += vpv(o, k);
       else if (id === 'h_cmd' && k === 'atk') v += vpv(o, 'atk');
@@ -7589,6 +7694,8 @@
       case 'h_both': m *= 1 + vpv(a, 'atk'); break;
       case 'unyielding': if (a.vpRage) m *= 1 + vpv(a, 'atk'); break;
     }
+    const sfa = a.storyFx;
+    if (sfa && sfa.flank && melee && !(opts && opts.counterHit) && !vpFront(a, d)) m *= 1 + Number(sfa.flank || 0);
     return m * (1 + vpAura(a, 'atk'));
   }
   function vpDefMul(d) {
@@ -7620,6 +7727,9 @@
     /* v5.82 — 세종 「집현전의 지혜」 같은 '계략방어 +N%' 필살기 버프 */
     const md = buffVal(t, 'magicDef');
     if (md > 0) m *= 1 - Math.min(0.6, md);
+    /* v6.15 — 열전 특기 (우번 「역학의 점괘」: 책략 피해 +22%) */
+    const sfm = u.storyFx;
+    if (sfm && sfm.magic) m *= 1 + Number(sfm.magic || 0);
     return m;
   }
   /* 적중 순간: 독공·화공·위압·쾌검 */
@@ -8525,6 +8635,11 @@
          (예전에는 3칸 안 아군만 −4라, 멀리 있던 부대는 "사기가 떨어졌다고 나오는데 그대로"였다)
          · 3칸 안 동료 −8 · 그 밖의 살아 있는 아군 −4 · 쓰러뜨린 쪽 +6 */
       moraleShift(a, 6, '적 부대 격파');
+      /* v6.15 — 열전 특기 (엄여 「백호의 송곳니」: 적 격파 시 자기 사기 +15) */
+      if (a && a.alive && a.storyFx && a.storyFx.killMorale) {
+        moraleShift(a, Number(a.storyFx.killMorale) || 0, '「백호의 송곳니」');
+        addFloat((rxOf(a) + 0.5) * TILE, (ryOf(a) + 0.12) * TILE, `사기 +${Number(a.storyFx.killMorale) || 0}`, '#ffe08a', { back: true });
+      }
       B.units.forEach((o) => {
         if (!o.alive || o === d || o.side !== d.side) return;
         moraleShift(o, manh(o.x, o.y, d.x, d.y) <= 3 ? -8 : -4, '전우 쓰러짐');
@@ -9041,7 +9156,9 @@
     if (!d) return 0;
     const G = genHiddenOf(d);
     const raw = (agiOf(d) - 60) * EVADE_AGI_W
-      + classHiddenOf(d).evaPct / 100 + ((G && G.evaPct) || 0) / 100 + fxPct(d, 'evade');
+      + classHiddenOf(d).evaPct / 100 + ((G && G.evaPct) || 0) / 100 + fxPct(d, 'evade')
+      /* v6.15 — 열전 특기 (우번 「역학의 점괘」: 회피 +12%p) */
+      + ((d.storyFx && d.storyFx.evade) || 0);
     return clamp(raw, 0, EVADE_CAP);
   }
   /* 최종 명중률 (회피까지 곱한 값, 60%~99%) */
@@ -9060,6 +9177,8 @@
     const amb = (vpid(u) === 'ambush' && (vpCh(u) === 'F' || vpCh(u) === 'M')) ? vpv(u, 'crit') : 0;
     return 0.05 + (u.wu - 60) * 0.0011 + (u.cls === 'sanjeok' ? 0.06 : 0) + Math.max(0, buffVal(u, 'crit'))
       + fxPct(u, 'crit') + trainCritBonus(u) + classCrit(u) + pasFx(u, 'crit') + amb
+      /* v6.15 — 열전 특기 (엄여 「백호의 송곳니」: 숲·산지·갈대밭 치명 +20%p) */
+      + ((u.storyFx && u.storyFx.critTerrain && 'FMJ'.indexOf(vpCh(u)) >= 0) ? Number(u.storyFx.critTerrain) : 0)
       /* v5.86 — 운(매력) + 병과·장수 숨은 치명 */
       + charmCritOf(u) + extraCritOf(u);
   }
@@ -9600,6 +9719,10 @@
     if (B.over) return;
     const allies = B.units.filter((u) => u.side === 'ally' && u.alive);
     const enemies = B.units.filter((u) => u.side === 'enemy' && u.alive);
+    /* v6.15 — 열전 1화 승리 조건: 적 두목 격파(또는 적 전멸) */
+    if (B.story && B.story.bossWin && !enemies.some((u) => u.storyBoss)) {
+      B.winReason = '적 두목 격파'; return victory();
+    }
     if (!enemies.length) { B.winReason = '적군 전멸'; return victory(); }
     if (!allies.length) { B.winReason = '아군 전멸'; return defeat(); }
     /* v5.32 — 총대장(군주·선봉) 격파로 끝나는 규칙 제거. 승패는 오직 전멸.
@@ -9678,10 +9801,17 @@
   /* v5.62 — 병종의 책략 4종을 모두 보여 준다. 아직 레벨이 모자란 기술도
      목록에 남겨 두되, 흐리게 + `🔒 Lv.N 해금` 배지로 눌리지 않게 한다.
      실제 시전·AI는 u.skills(SK.skillsFor = 해금된 것만)만 쓰므로 미해금 기술은 나가지 않는다. */
+  /* v6.15 — 열전 장수의 전용 책략을 병과 기본 책략 앞에 둔다 */
+  function storySkillKeysOf(u) {
+    const base = (SK.allSkillsOf && SK.allSkillsOf(u && u.cls)) || [];
+    const extra = ((u && u.storySkills) || []).filter((k) => SK.SKILLS[k]);
+    return extra.concat(base.filter((k) => extra.indexOf(k) < 0));
+  }
+
   function openSkillMenu() {
     const u = B.sel;
     if (!u || u.acted) { SK.toast('먼저 이동할 부대를 선택하세요.'); return; }
-    const all = SK.allSkillsOf(u.cls);
+    const all = storySkillKeysOf(u);
     if (!all.length) { SK.toast('이 병과는 책략이 없습니다.'); return; }
     const lv = Number(u.lv) || 1;
     let lockedN = 0, nextNeed = 0;
@@ -9696,9 +9826,14 @@
       const state = need > 0 ? 'lock' : (poor || cool > 0 ? 'off' : '');
       const badge = need > 0 ? `<em class="sk-lock">🔒 Lv.${need} 해금</em>`
         : (cool > 0 ? `<em class="sk-lock">⏳ ${cool}턴 대기</em>` : '');
+      /* v6.15 — 열전 전용 책략은 '주변 N칸'처럼 실제 쓰임을 적는다 (자기 중심 버프에 '사거리 1'은 오해를 준다) */
+      const rngTxt = !sk.storyOnly ? `사거리 ${skRange(u, sk)}`
+        : sk.kind === 'buffAreaAllies' || sk.kind === 'healArea' ? `주변 ${sk.radius}칸`
+        : sk.kind === 'magicArea' || sk.kind === 'powerArea' ? `사거리 ${skRange(u, sk)} · ${sk.radius || 1}칸 범위`
+        : `사거리 ${skRange(u, sk)}`;
       return `<button class="skill-row ${state}" data-k="${k}" ${dis ? 'disabled' : ''}>
         <span class="sk-mp">${sk.mp}</span>
-        <div><b>${sk.name}${badge}<em class="sk-rng">사거리 ${skRange(u, sk)}</em></b><span>${sk.desc}</span></div>
+        <div><b>${sk.name}${badge}<em class="sk-rng">${rngTxt}</em></b><span>${sk.desc}</span></div>
       </button>`;
     }).join('');
     const lockNote = lockedN
@@ -9734,6 +9869,9 @@
   }
 
   function castInstant(u, sk) {
+    /* v6.15 — 열전 전용 책략: 즉시 발동형도 컷인 + 임팩트 연출을 먼저 펼친다
+       (검수 훅 castForce 로 발동해도 같은 연출이 나온다) */
+    storySkillFlair(u, sk, null, u.x, u.y);
     busy = true;
     spendSkill(u, sk);
     const auraCol = sk.kind === 'buffSelf' ? '150,210,255'
@@ -9825,6 +9963,17 @@
           if (sk.eva) t.buffs.evade = { v: Math.max(sk.eva, (t.buffs.evade && t.buffs.evade.t > 0 && t.buffs.evade.v) || 0), t: sk.turns };
           if (sk.move) t.buffs.move = { v: sk.move, t: sk.turns };
           if (mo) moraleShift(t, mo);
+          /* v6.15 — 열전 「덕왕의 호령」: 버프와 함께 소량 회복 */
+          if (sk.healPct) {
+            const hl = Math.max(1, Math.round(t.maxHp * Number(sk.healPct)));
+            const before = t.hp;
+            t.hp = Math.min(t.maxHp, t.hp + hl);
+            if (t.hp > before) {
+              addHeal(t, t.hp - before, u);
+              addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.4) * TILE, '+' + (t.hp - before), '#a8f0b8');
+              addFx({ kind: 'heal', x: (rxOf(t) + 0.5) * TILE, y: (ryOf(t) + 0.5) * TILE, life: 640 });
+            }
+          }
           if (sk.cleanse || /상태이상\s*해제|공포\s*상태\s*해제/.test(sk.desc || '')) ailClear(t, 2);
           addFx({ kind: 'buff', x: (rxOf(t) + 0.5) * TILE, y: (ryOf(t) + 0.5) * TILE, life: 600 });
         }
@@ -9853,6 +10002,8 @@
     if (!selfSkill && sk.minRange && dist < sk.minRange) { SK.toast(`최소 사거리 ${sk.minRange}칸입니다.`); return; }
     if (dist > skRange(u, sk)) { SK.toast(`사거리 밖입니다. (사거리 ${skRange(u, sk)})`); return; }
     const target = B.units.find((o) => o.alive && o.x === x && o.y === y);
+    /* v6.15 — 열전 전용 책략: 대상 지점이 정해진 순간 컷인·임팩트 연출 */
+    storySkillFlair(u, sk, target, x, y);
     const finish = (delay) => {
       u.acted = true; pendingSkill = null; mode = 'idle';
       SKBattle.refreshUI();
@@ -10134,9 +10285,11 @@
     skillFxAt(u, sk, x, y, { target: target });
     if (ranged) SK.sfx.play(forceKind === 'rock' ? 'rock' : forceKind === 'bolt' ? 'bolt' : 'bow');
     const hits = sk.hits || 1;
+    /* v6.15 — 「백호 쌍참」: 숲·산지·갈대밭에서 치명 확률을 크게 올린다 */
+    const terrCrit = (sk.critTerrain && 'FMJ'.indexOf(tileAt(u.x, u.y)) >= 0) ? Number(sk.critTerrain) : 0;
     const apply = (n) => {
       attackUnit(u, target, { mult, ignoreTerrain: sk.ignoreTerrain, forceKind, lifesteal: sk.lifesteal || 0,
-        defPierce: sk.defPierce || 0, noDodge: !!sk.ignoreEvade, critBonus: sk.crit || 0 }, () => {
+        defPierce: sk.defPierce || 0, noDodge: !!sk.ignoreEvade, critBonus: (sk.crit || 0) + terrCrit }, () => {
         /* v5.31 — 파천격(기절 35%)·방패돌진(기절 20%) */
         if (target.alive && B && !B.over) skillAilApply(u, target, sk);
         /* v5.60 — 패왕참·산채습격처럼 '적 사기 -N'이 붙은 강타 */
@@ -10331,6 +10484,7 @@
     el.style.setProperty('--ult-c', spec.c || '255,220,140');
     /* v5.81 — A급 컷인은 한 단계 조용한 연출 (CSS #ult-cutin[data-tier="A"]) */
     el.dataset.tier = spec.tier || 'S';
+    el.classList.toggle('story', !!spec.story);   // v6.15 — 열전 책략 컷인은 대사가 길다
     el.hidden = false;
     el.setAttribute('aria-hidden', 'false');
     el.classList.remove('show');
@@ -10375,6 +10529,48 @@
         shakeScreen(6);
       }, 320);
     }
+  }
+
+  /* v6.15 — 열전 전용 책략 연출 (컷인 + 임팩트)
+     · 덕왕의 호령 : 금빛 파동 + 아군 전체 번쩍임 + 화면 금빛 물들임
+     · 백호 쌍참  : 쌍검 베기 섬광 + 큰 화면 흔들림
+     · 역학 화공  : 붉은 화염 폭발 파티클 + 갈대밭 연소 불티 + 흔들림 */
+  function storySkillFlair(u, sk, tgt, x, y) {
+    if (!u || !sk || !sk.storyCutin) return;
+    const cc = sk.storyCutin.c || '255,220,140';
+    const v = sk.storyCutin.v || 'royal_aura';
+    showUltCutin(u, { n: sk.name, q: sk.storyCutin.q || '', c: cc, v: v, tier: 'S', e: {}, story: true });
+    const tx = (x == null ? u.x : x), ty = (y == null ? u.y : y);
+    wait(() => {
+      if (!B || B.over) return;
+      ultVfx(u, { n: sk.name, c: cc, v: v, e: { r: sk.radius || 2 } }, tgt || null);
+      if (v === 'royal_aura') {
+        /* 금빛 파동이 아군 전원을 훑고 지나간다 */
+        B.units.forEach((t) => {
+          if (!t.alive || t.side !== u.side) return;
+          addFx({ kind: 'buff', x: (rxOf(t) + 0.5) * TILE, y: (ryOf(t) + 0.5) * TILE, life: 760, color: cc });
+          addFx({ kind: 'ring', x: (rxOf(t) + 0.5) * TILE, y: (ryOf(t) + 0.5) * TILE, life: 620, color: cc });
+        });
+        addFx({ kind: 'tint', life: 620, color: cc });
+        shakeScreen(4);
+      } else if (v === 'slash_crimson') {
+        addFx({ kind: 'burst', x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE, life: 520, color: cc });
+        shakeScreen(9);
+        wait(() => { if (B && !B.over) shakeScreen(6); }, 190);
+      } else if (v === 'fire_storm') {
+        const rad = (sk.radius || 1);
+        for (let dy = -rad; dy <= rad; dy++) {
+          for (let dx = -rad; dx <= rad; dx++) {
+            if (Math.abs(dx) + Math.abs(dy) > rad) continue;
+            const fx2 = (tx + dx + 0.5) * TILE, fy2 = (ty + dy + 0.5) * TILE;
+            addFx({ kind: 'fire', x: fx2, y: fy2, life: 900 });
+            addFx({ kind: 'burst', x: fx2, y: fy2, life: 520, color: '255,140,70' });
+          }
+        }
+        addFx({ kind: 'tint', life: 520, color: '255,120,60' });
+        shakeScreen(7);
+      }
+    }, 150);
   }
 
   /* ── 효과 적용 ─────────────────────────────────────────────────────── */
@@ -12375,8 +12571,9 @@
       if (i >= enemies.length) {
         // back to player's turn
         B.turn += 1;
-        /* v5.17 — 대형 전장(28·32칸)은 턴 한도를 늘린다 */
-        if (B.turn > (Math.max(COLS, ROWS) >= 28 ? 40 : 30)) return defeat();
+        /* v5.17 — 대형 전장(28·32칸)은 턴 한도를 늘린다
+           v6.15 — 열전은 story.turns(1화 15턴)를 따른다 */
+        if (B.turn > (B.turnLimit || (Math.max(COLS, ROWS) >= 28 ? 40 : 30))) return defeat();
         B.units.forEach((u) => {
           if (!u.alive) return;
           u.acted = false;
@@ -12391,7 +12588,7 @@
           lastMovedUid = null;
           Object.keys(u.buffs).forEach((k) => { u.buffs[k].t -= 1; if (u.buffs[k].t <= 0) delete u.buffs[k]; });
           /* v5.82 — 기백 순환(고유 특기): 매 턴 MP 회복 */
-          const pMp = pasP(u, 'mpRegen');
+          const pMp = pasP(u, 'mpRegen') + ((u.storyFx && Number(u.storyFx.mpRegen)) || 0);
           /* v5.82 — 가리기(cover) 지속 턴 */
           if (u.vpCover > 0) u.vpCover -= 1;
           if (u.side === 'ally') u.mp = Math.min(u.maxMp, u.mp + 3 + Math.max(0, (u.tfx && u.tfx.mp) || 0) + pMp);
@@ -12419,10 +12616,15 @@
         /* v5.82 — 아군 턴 시작: 40종 특기 (사기진작·군의술·의장) */
         B.units.forEach((u) => { if (u.side === 'ally' && u.alive) vpTurnStart(u); });
         classAuraPhase('ally');
+        /* v6.15 — 열전 이벤트 확인 (마을 구원 → 우번 합류 · 두목 조우 컷인) */
+        if (B.story && SK.StoryYan && SK.StoryYan.battleTick) {
+          try { SK.StoryYan.battleTick(B); } catch (e) { /* 열전 연출 실패가 전투를 멈추지 않게 */ }
+          if (!B || B.over) return;
+        }
         banner('아군 페이즈', 'ally');
         SKBattle.refreshUI();
         /* v5.97 — 아군 턴이 시작될 때마다 복구용 스냅샷을 갱신한다 */
-        if (!skipMode) saveSnap();
+        if (!skipMode && !B.story) saveSnap();
         const startAllyTurn = () => {
           if (!B || B.over) return;
           const first = B.units.find((u) => u.side === 'ally' && u.alive && !u.acted);
@@ -13930,6 +14132,35 @@
 
   /* ───────────── 승패 ───────────── */
   /* v6.13 — 연무장 결산: 성·영토·보물·전적에 아무것도 쓰지 않는다 (연습 대전) */
+  /* ══════════════════════════════════════════════════════════════
+     v6.15 — 열전(시나리오) 결산
+     · 성·영토·금·병력·전적에 아무것도 남기지 않는다 (이야기 전장).
+     · 전투를 닫고 결과 요약을 SKStoryYan.battleEnd 로 넘긴다 (엔딩 대사·기록은 열전 모듈이 맡는다).
+     ══════════════════════════════════════════════════════════════ */
+  function storyFinish(win) {
+    if (!B || B.over) return;
+    B.over = true;
+    clearBattleProgress();
+    try { SK.sfx.play(win ? 'victory' : 'defeat'); } catch (e) { /* ignore */ }
+    if (win && window.JojoBGM) { try { JojoBGM.play('victory'); } catch (e) { /* ignore */ } }
+    const st = B.story || {};
+    const mine = B.units.filter((u) => u.side === 'ally');
+    const theirs = B.units.filter((u) => u.side === 'enemy');
+    const mineAlive = mine.filter((u) => u.alive);
+    const thAlive = theirs.filter((u) => u.alive);
+    const kills = mine.reduce((a, u) => a + ((u.stat && u.stat.kills) || 0), 0);
+    const report = {
+      win: !!win, reason: B.winReason || (win ? '적 두목 격파' : '아군 전멸'),
+      turns: Math.max(1, Number(B.turn) || 1),
+      allyTotal: mine.length, allyAlive: mineAlive.length,
+      enemyTotal: theirs.length, enemyAlive: thAlive.length,
+      kills, bossDown: !theirs.some((u) => u.storyBoss && u.alive),
+      allies: mine.map((u) => ({ name: u.name, hp: Math.max(0, Math.round(u.hp)), maxHp: Math.round(u.maxHp), alive: !!u.alive })),
+    };
+    closeBattle();
+    if (SK.StoryYan && SK.StoryYan.battleEnd) SK.StoryYan.battleEnd(report, st);
+  }
+
   function arenaFinish(win) {
     if (!B || B.over) return;
     B.over = true;
@@ -13981,6 +14212,8 @@
 
   function victory() {
     if (B.over) return;
+    /* v6.15 — 열전은 성 점령·보상 없이 이야기 결산만 */
+    if (B.story) { B.winReason = B.winReason || '적 두목 격파'; storyFinish(true); return; }
     /* v6.13 — 연무장은 점령·보상 없이 결산만 */
     if (B.arena) { B.winReason = B.winReason || '상대 전멸'; arenaFinish(true); return; }
     if (B.intercept) { if (B.intercept.invasion) { invasionInterceptVictory(); return; } interceptVictory(); return; }
@@ -14201,6 +14434,11 @@
 
   function defeat() {
     if (B.over) return;
+    /* v6.15 — 열전 패배도 결산만 (병력·금·포로·부상병 없음) */
+    if (B.story) {
+      if (!B.winReason) B.winReason = B.units.some((u) => u.side === 'ally' && u.alive) ? '턴 제한' : '아군 전멸';
+      storyFinish(false); return;
+    }
     /* v6.13 — 연무장 패배도 결산만 (병력·금·포로·부상병 없음) */
     if (B.arena) { B.winReason = B.winReason || '아군 전멸'; arenaFinish(false); return; }
     if (B.intercept) { if (B.intercept.invasion) { invasionInterceptDefeat(); return; } interceptDefeat(); return; }
@@ -14435,6 +14673,8 @@
     if (B.defense) { defenseDefeat(); return; }
     /* v6.13 — 연무장 후퇴 = 연무 패배 (성·병력·금에 아무 영향 없음) */
     if (B.arena) { B.winReason = '후퇴'; arenaFinish(false); return; }
+    /* v6.15 — 열전 후퇴 = 패배 (다시 도전) */
+    if (B.story) { B.winReason = '후퇴'; storyFinish(false); return; }
     /* v5.98 — 튜토리얼 후퇴: 행군 없이 연 전장이라 병력을 잃지 않고 진류로 돌려보낸 뒤
        다시 도전할 수 있게 한다 (입문에서 병력을 날리고 막혀 버리지 않게) */
     if (typeof window !== 'undefined' && window.SKTUT && window.SKTUT.active) {
@@ -15200,6 +15440,16 @@
     spectateInfo() {
       return { live: !!B && !B.over, spectate: !!spectateMode, skip: !!skipMode, paused: !!specPaused };
     },
+    /* v6.15 — 열전: 전투 중 아군 합류(우번) · 전용 책략 목록 · 사기 보상 (열전 모듈이 부른다) */
+    addStoryAlly(spec) { return addStoryAlly(spec); },
+    storySkillKeysOf(u) { return storySkillKeysOf(u); },
+    storyMorale(u, n) { if (B && u && u.alive) { moraleShift(u, Number(n) || 0, '마을 구원'); return u.morale; } return null; },
+    storyInfo() {
+      if (!B || !B.story) return null;
+      return { name: B.name, turn: B.turn, turnLimit: B.turnLimit || 0, objective: B.objective,
+        allies: B.units.filter((u) => u.side === 'ally').map((u) => ({ name: u.name, cls: u.cls, lv: u.lv, hp: Math.round(u.hp), x: u.x, y: u.y, skills: (u.storySkills || []).slice() })),
+        enemies: B.units.filter((u) => u.side === 'enemy' && u.alive).map((u) => ({ name: u.name, boss: !!u.storyBoss, hp: Math.round(u.hp) })) };
+    },
     /* v6.14a — 관전 종료 (확인창 → 남은 전투 자동 결산) */
     leaveSpectate() { resolveSpectateNow(); },
     askLeaveSpectate() { return askLeaveSpectate(); },
@@ -15702,6 +15952,10 @@
         return { fate: u.fate, alive: u.alive };
       },
       openSkillMenu,
+      /* v6.15 — 열전: 전투 중 아군 합류(우번) · 전용 책략 목록 조회 */
+      addStoryAlly,
+      storySkillKeysOf,
+      storyMorale(u, n) { if (B && u && u.alive) { moraleShift(u, Number(n) || 0, '마을 구원'); return u.morale; } return null; },
       beginSkill,
       /* v5.13 — 자동전투 판단 점검: 이 부대가 고를 책략(회복 포함)을 그대로 돌려준다 */
       planSupport(name) {

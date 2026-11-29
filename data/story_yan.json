@@ -1,0 +1,388 @@
+{
+  "id": "yan",
+  "title": "엄백호전",
+  "subtitle": "오군 산채 열전",
+  "tagline": "산적 왕이 아니라, 오군 백성의 식구가 되겠다",
+  "cast": {
+    "yanbaihu": {
+      "name": "엄백호",
+      "uid": "story_yanbaihu",
+      "cls": "gunwoong",
+      "role": "군주 · 오군 산채의 주인",
+      "lv": 3,
+      "troops": 2600,
+      "stat": {
+        "tong": 84,
+        "wu": 86,
+        "ji": 62,
+        "pol": 68,
+        "cha": 82
+      },
+      "portrait": "assets/portraits/v64c/58_yanbaihu.webp",
+      "unit": "assets/units/unified/285.webp",
+      "passive": {
+        "title": "동오의 덕왕",
+        "summary": "주변 2칸 아군 공·방 +12% 오라 · 측면·배후 공격 피해 +25%",
+        "fx": {
+          "aura": {
+            "atk": 0.12,
+            "def": 0.12,
+            "r": 2
+          },
+          "flank": 0.25
+        }
+      },
+      "skills": [
+        "sy_deokwang"
+      ]
+    },
+    "yanyu": {
+      "name": "엄여",
+      "uid": "story_yanyu",
+      "cls": "yasubyung",
+      "role": "야수병 · 엄백호의 동생",
+      "lv": 2,
+      "troops": 2000,
+      "stat": {
+        "tong": 74,
+        "wu": 88,
+        "ji": 45,
+        "pol": 38,
+        "cha": 64
+      },
+      "portrait": "assets/portraits/story/yanyu.webp",
+      "unit": "assets/units/story/yanyu.webp",
+      "passive": {
+        "title": "백호의 송곳니",
+        "summary": "숲·산지·갈대밭 치명타 +20%p · 적 부대 격파 시 사기 +15",
+        "fx": {
+          "critTerrain": 0.2,
+          "killMorale": 15
+        }
+      },
+      "skills": [
+        "sy_ssangcham"
+      ]
+    },
+    "wuban": {
+      "name": "우번",
+      "uid": "story_wuban",
+      "cls": "dosa",
+      "role": "도사 · 마을에 머물던 책사",
+      "lv": 2,
+      "troops": 1500,
+      "stat": {
+        "tong": 68,
+        "wu": 44,
+        "ji": 92,
+        "pol": 86,
+        "cha": 72
+      },
+      "portrait": "assets/portraits/v589a/159.webp",
+      "unit": "assets/units/unified/159.webp",
+      "passive": {
+        "title": "역학의 점괘",
+        "summary": "책략 피해 +22% · 매 턴 MP 추가 회복 +2 · 회피 +12%p",
+        "fx": {
+          "magic": 0.22,
+          "mpRegen": 2,
+          "evade": 0.12
+        }
+      },
+      "skills": [
+        "sy_yeokhak"
+      ]
+    }
+  },
+  "skills": {
+    "sy_deokwang": {
+      "name": "덕왕의 호령",
+      "mp": 18,
+      "kind": "buffAreaAllies",
+      "radius": 3,
+      "atk": 0.12,
+      "def": 0.12,
+      "morale": 15,
+      "turns": 3,
+      "healPct": 0.08,
+      "desc": "주변 3칸 아군 전원 공·방 +12% · 사기 +15 · 병력 8% 회복 (3턴)",
+      "storyCutin": {
+        "q": "남들이 날 산적 왕이라 부르지만 — 오군 백성은 내 식구다. 동오의 덕왕이 간다!",
+        "c": "255,214,110",
+        "v": "royal_aura"
+      }
+    },
+    "sy_ssangcham": {
+      "name": "백호 쌍참",
+      "mp": 10,
+      "kind": "power",
+      "range": 1,
+      "power": 1.65,
+      "defPierce": 0.3,
+      "critTerrain": 35,
+      "desc": "방어 30%를 무시하는 165% 강타 · 숲·산지·갈대밭에서 치명 +35%p (두 번 베는 섬광)",
+      "storyCutin": {
+        "q": "호랑이 새끼의 송곳니가 어떤지, 직접 맞아 봐라!",
+        "c": "255,120,100",
+        "v": "slash_crimson"
+      }
+    },
+    "sy_yeokhak": {
+      "name": "역학 화공",
+      "mp": 20,
+      "kind": "magicArea",
+      "range": 3,
+      "radius": 2,
+      "power": 300,
+      "confuse": true,
+      "desc": "3칸 앞 지점 2칸 범위에 화공 — 갈대밭이 타오르고 적이 혼란에 빠진다",
+      "storyCutin": {
+        "q": "무작정 돌진부터 하시니 원… 저 갈대밭에 불부터 지르십시오!",
+        "c": "255,130,70",
+        "v": "fire_storm"
+      }
+    }
+  },
+  "chapters": [
+    {
+      "id": "yan_01",
+      "no": 1,
+      "label": "제1화",
+      "act": "제1막 · 오군 산채",
+      "title": "오군 산채의 불청객",
+      "stage": "yan_01",
+      "where": "오군 어귀 · 여울과 부교",
+      "turns": 15,
+      "objective": "황건 잔당 두목을 격파하라 (또는 적 전멸) · 15턴 제한",
+      "teaser": "황건 잔당이 아랫마을을 털었다. 엄백호가 동생 엄여를 데리고 산채 문을 박차고 나선다.",
+      "brief": [
+        "황건 잔당의 약탈대가 오군 어귀 마을을 덮쳤습니다. 산채의 두목 엄백호는 이번에도 '내 식구'를 두고 볼 수 없습니다.",
+        "동생 엄여와 둘이서 출진합니다. 여울과 부교로 강을 건너, 마을을 구하고 목책 산채의 두목을 격파하세요.",
+        "우군이 하나 부족합니다. 갈대밭과 숲을 등지고 싸우면 엄여의 송곳니가 더 날카로워집니다."
+      ],
+      "intro": [
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "형님! 아랫마을이야. 황건 잔당 놈들이 곡식이며 닭이며 싹 쓸어 갔대. 촌장 영감이 울면서 뛰어왔어."
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "……또 아랫마을인가. 남들이 날 산적 왕이라 부르지만, 오군 백성은 내 식구다. 동오의 덕왕이 간다!"
+        },
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "둘이서 가는 거야? 저쪽은 두목까지 여섯 부대라는데."
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "둘이면 충분해. 넌 갈대밭 쪽으로 돌아. 송곳니는 숲에서 제일 무섭잖아."
+        },
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "좋아, 형님. 대신 오늘은 내가 제일 먼저 놈들 코를 물어뜯는다!"
+        }
+      ],
+      "villageEvent": {
+        "gold": 0,
+        "morale": 15,
+        "mp": 8,
+        "lines": [
+          {
+            "cast": "wuban",
+            "side": "ally",
+            "text": "무작정 돌진부터 하시니 원… 저 갈대밭에 불부터 지르십시오! 바람이 서쪽에서 부는데 왜 정면으로만 가십니까."
+          },
+          {
+            "cast": "yanbaihu",
+            "side": "ally",
+            "text": "어라? 마을에 이런 선비가 있었나. 촌장, 이분은?"
+          },
+          {
+            "cast": "wuban",
+            "side": "ally",
+            "text": "우번이라 합니다. 점을 좀 보고 책을 좀 읽는 사람입니다. 마을을 지키려다 여기 묶여 있었지요."
+          },
+          {
+            "cast": "yanyu",
+            "side": "ally",
+            "text": "형님, 이 사람 눈이 이상해. 방금 내가 어디로 뛸지까지 맞혔어."
+          },
+          {
+            "cast": "wuban",
+            "side": "ally",
+            "text": "동쪽 숲으로 도는 것까지는 좋은데, 두목은 목책 안에 웅크리고 있습니다. 제가 길을 열어 드리죠 — 대신 마을 사람들 밥은 굶기지 마십시오."
+          },
+          {
+            "cast": "yanbaihu",
+            "side": "ally",
+            "text": "좋다! 우번, 오늘부터 우리 식구다. 밥은 내가 책임진다!"
+          }
+        ]
+      },
+      "bossEvent": {
+        "lines": [
+          {
+            "cast": "foe",
+            "side": "enemy",
+            "text": "왔구나, 산적 왕 나리. 웬일로 목책 앞까지 몸소 오시고?"
+          },
+          {
+            "cast": "yanbaihu",
+            "side": "ally",
+            "text": "황건 잔당 두목! 아랫마을 곡식, 오늘 전부 내놔라. 한 톨이라도 흘리면 네 목책부터 태운다."
+          },
+          {
+            "cast": "foe",
+            "side": "enemy",
+            "text": "곡식? 그건 이미 내 배 속에 들어갔다. 대신 네 산채를 내놔라 — 오군의 산적 왕은 오늘로 끝이다."
+          },
+          {
+            "cast": "wuban",
+            "side": "ally",
+            "text": "주군, 저자는 이미 군량고를 뒤에 두고 도망칠 셈입니다. 갈대밭에 불을 놓아 물러설 곳을 지우십시오."
+          }
+        ]
+      },
+      "outro": [
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "후우… 두목은 잡았고 곡식도 되찾았다. 아랫마을 사람들, 오늘은 굶지 않겠군."
+        },
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "형님, 나 오늘 열두 명 베었어! 그런데 다들 어디 갔어? 금은커녕 동전 한 닢도 없네."
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "전리품을 세는 것보다 급한 게 있습니다. 저 산 너머에서 또 연기가 올라옵니다 — 황건 잔당은 이 두목 하나가 아니었습니다."
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "……좋다. 산채로 돌아가 곡식을 나눠 주고, 내일 다시 나선다. 오군 백성이 우는 한 내 칼은 쉬지 않는다."
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "그 마음이면, 다음 점괘는 훨씬 좋게 나오겠군요. …기대하지는 마십시오. 점은 늘 흐리니까."
+        },
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "다음엔 나도 점 좀 봐 줘! 언제쯤 형님보다 세질지!"
+        }
+      ],
+      "next": {
+        "title": "제2화 · 황건의 잔불",
+        "text": "산 너머 들판에서 다시 연기가 오른다. 흩어진 황건 잔당을 소탕하는 3인방 — 그 끝에서 오군의 이름이 처음으로 천하에 오른다."
+      }
+    },
+    {
+      "id": "yan_02",
+      "no": 2,
+      "label": "제2화",
+      "act": "제1막 · 오군 산채",
+      "title": "황건의 잔불",
+      "stage": null,
+      "where": "준비 중",
+      "teaser": "흩어진 황건 잔당을 소탕하고, 오군 산채의 이름을 세운다."
+    },
+    {
+      "id": "yan_03",
+      "no": 3,
+      "label": "제3화",
+      "act": "제2막 · 반동탁",
+      "title": "빈집을 노린 칼",
+      "stage": null,
+      "where": "준비 중",
+      "teaser": "손견이 낙양으로 떠난 사이, 오군은 텅 빈 강동을 지켜야 한다."
+    }
+  ],
+  "roadmap": [
+    {
+      "title": "제1막 · 황건적 소탕",
+      "note": "1~3화 · 오군 산채의 불청객 → 황건의 잔불"
+    },
+    {
+      "title": "제2막 · 반동탁",
+      "note": "손견의 빈집을 노리는 칼 — 강동 수비"
+    },
+    {
+      "title": "제3막 · 오의 패자",
+      "note": "강동을 합쳐 오의 패자로"
+    },
+    {
+      "title": "제4막 · 천하로",
+      "note": "천하를 향한 야심 — 본편 지도와 연결"
+    }
+  ],
+  "stage": {
+    "yan_01": {
+      "allies": [
+        {
+          "cast": "yanbaihu"
+        },
+        {
+          "cast": "yanyu"
+        }
+      ],
+      "join": {
+        "cast": "wuban",
+        "afterTurn": 2
+      },
+      "enemies": [
+        {
+          "name": "황건 잔당 두목",
+          "cls": "sanjeok",
+          "lv": 3,
+          "troops": 1800,
+          "boss": true,
+          "train": 68
+        },
+        {
+          "name": "황건 약탈병 · 도끼",
+          "cls": "sanjeok",
+          "lv": 2,
+          "troops": 900
+        },
+        {
+          "name": "황건 약탈병 · 창",
+          "cls": "changbyung",
+          "lv": 2,
+          "troops": 900
+        },
+        {
+          "name": "황건 약탈병 · 활",
+          "cls": "gungsu",
+          "lv": 2,
+          "troops": 850
+        },
+        {
+          "name": "황건 약탈병 · 방패",
+          "cls": "geombyung",
+          "lv": 2,
+          "troops": 1000
+        },
+        {
+          "name": "황건 약탈병 · 산길",
+          "cls": "sanjeok",
+          "lv": 2,
+          "troops": 850
+        }
+      ]
+    }
+  },
+  "foe": {
+    "name": "황건 잔당 두목",
+    "portrait": null,
+    "cls": "sanjeok"
+  }
+}

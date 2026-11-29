@@ -6,6 +6,24 @@
 
 > 이어서 개발할 사람·AI는 **[`HANDOFF.md`](HANDOFF.md)**(인수인계서)와 **[`HANDOFF_PROMPT.md`](HANDOFF_PROMPT.md)**(복붙용 지시서)부터 보세요.
 
+## v6.17 열전 《🐯 엄백호전》 1화 — 관리자 전용 시나리오 캠페인 (?v=162)
+
+배포는 **`?v=162`** 입니다. 그림은 **새로 더하기만** 했으므로(엄여 초상·SD) v6.16의 `SK.ASSET_V` **141** 그대로이고, **본편 세이브 필드도 늘지 않았습니다**(`samgukji-jojo-v4-save` · `version: 5` 유지). 열전 기록은 별도 키 `samgukji-jojo-story-v1` 에만 씁니다.
+
+조조전식 시나리오 캠페인의 **1회차(1화)** 를 개발·검증·배포했습니다. 본편 `data/generals.json`·`SK.GENERALS`·주점·도감은 **한 줄도 건드리지 않았고**, 열전 장수·특기·책략은 전용 데이터(`data/story_yan.json`)와 전용 장수 객체에만 있습니다.
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| ① 관리자 전용 입구 | 표지 `.title-actions` 의 **[🐯 엄백호전 (열전 · DEV)]** 은 `?admin=1` · **표지 제목 5연타** · `?story=1` 일 때만 나타난다. 일반 접속(`SK.adminMode === false`)에서는 표지·시나리오 어디에도 없다. 5연타는 **관리자 모드 + 개발 입구 선택창**(엄백호전 / 원정 시나리오)을 함께 열고, 원정 입구도 같이 살아난다 | `index.html` `#btn-story-yan` · `js/expedition.js` `bindEntry`(5연타 → `SK.adminUnlock`) · `js/story_yan.js` |
+| ② 엄여 전용 그림 | 동생 **엄여**의 초상(`assets/portraits/story/yanyu.webp`)·전장 SD(`assets/units/story/yanyu.webp`)를 꼬마영웅 화풍으로 새로 그려 256×256 WebP(투명 RGBA)로 넣었다 | `assets/portraits/story/` · `assets/units/story/` |
+| ③ 3인방 고유 특기 | 엄백호 「동오의 덕왕」(2칸 오라 공·방 +12% · 측면·배후 +25%) · 엄여 「백호의 송곳니」(숲·산지·갈대밭 치명 +20%p · 격파 시 사기 +15) · 우번 「역학의 점괘」(책략 +22% · 매 턴 MP +2 · 회피 +12%p). 전투 계산의 한 자리(`vpAura`·`vpAtkMul`·`critChanceOf`·`vpMagicMul`·`evadeRateOf`·MP 회복)에서 `u.storyFx` 만 읽는다 | `js/battle.js` · `data/story_yan.json` |
+| ④ 전용 책략 3종 | **덕왕의 호령**(주변 3칸 공·방 +12% · 사기 +15 · 병력 8% 회복) · **백호 쌍참**(방어 30% 무시 165% · 숲·산지·갈대밭 치명 +35%p) · **역학 화공**(2칸 화공 + 갈대밭 연소 + 혼란). 책략 메뉴 맨 앞에 뜨고, 발동하면 **전용 컷인(초상·스킬명·대사) + 임팩트**(금빛 파동·아군 번쩍임 / 쌍검 섬광·화면 흔들림 / 붉은 화염 폭발·불티)이 함께 터진다 | `js/story_yan.js`(등록) · `js/battle.js` `storySkillFlair` · `css/game.css` `.ult-cutin.story` |
+| ⑤ 1화 전장 | 18×18 전용 타일 맵 `__yan01` — 남서 아군 본진 → 중앙 여울(S)·부교(L) → 동쪽 마을(V) → 북동 목책 산채(N)·군량고(Q)·적 본진(E). 적은 황건 두목(산적 Lv.3)+약탈병 5부대, **15턴 제한**, 두목 격파(또는 전멸)가 승리 조건 | `js/data.js` `yan01Map` · `SK.BATTLE_TYPES.story` |
+| ⑥ 조조전식 연출 | 개전 5장면(엄여 보고 → 엄백호 출진 선언) → **2턴째/마을 도달 시 촌장 감사 + 우번 합류**(사기 +15 · 기력 +8, `SKBattle.addStoryAlly`) → 두목 2칸 접근 시 설전 컷인 → 승리 엔딩(3인방 티키타카)과 2화 예고 | `js/battle.js` `storyFinish`·`addStoryAlly`·`battleTick` · `js/story_yan.js` `playLines` |
+| ⑦ 챕터 UI·기록 | 열전 대기실(3인방 카드 · 고유 특기 · 전용 책략 · 화 목록 · 줄거리 로드맵). 1화 클리어는 `localStorage['samgukji-jojo-story-v1']` 에 턴·격파 수와 함께 남고, 2·3화는 **준비 중**으로 자리를 잡아 둔다 | `index.html` `#screen-story` · `js/story_yan.js` |
+
+검수: `bash tools/v615_run.sh tools/v615_browser.py` **83항목 OK** — 일반 접속 은닉, 5연타 진입, `?admin=1` 진입, 대기실/브리핑, 18×18 전장·3인방 능력치, 전용 책략 3종의 컷인·효과(공·방·사기·피해·화공·연소·혼란), 우번 합류(강제·자연 흐름 2턴째), 두목 설전, 승리 → 기록 저장 → 대기실 복귀, 본편 회귀. 390×844 `window.__errs` 0 · 가로 넘침 0. 스크린샷 `preview/v615/`.
+
 ## v6.16 12명 S급 승격·능력치 상향 · v6.4b 화풍 초상 6장 · 온달 전장 SD·고유 필살기 · 도로 정리 (?v=161)
 
 배포는 **`?v=161`** 입니다. 초상을 새로 그렸으므로 `SK.ASSET_V`를 **140 → 141**로 올렸고(그림 파일 경로에 `?v=141`), **새 세이브 필드는 없습니다**(`samgukji-jojo-v4-save` · `version: 5` 유지). 다만 `SK.load`에 v6.16 이관을 넣어, 옛 세이브에 이미 데리고 있던 12명도 등급 `S`·상향 수치로 올라갑니다(레벨·전직·장비는 그대로, 수치는 내려가지 않게 `max`).

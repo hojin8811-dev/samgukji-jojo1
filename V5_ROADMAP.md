@@ -1,6 +1,18 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-11-29 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=161`
+기준: 2026-11-29 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=162`
+
+## ✅ v6.17 — 열전 《🐯 엄백호전》 1화 (2026-11-29 · `?v=162`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 관리자 입구 | 표지 **[🐯 엄백호전 (열전 · DEV)]** 은 `?admin=1`·**표지 제목 5연타**·`?story=1` 에서만. 5연타는 `SK.adminUnlock()` → 관리자 모드 + 개발 입구 선택창 | `index.html`·`js/expedition.js`·`js/story_yan.js` |
+| 3인방 | 엄여 초상·전장 SD 신규(투명 256×256 WebP) · 고유 특기 3종(`u.storyFx`) · 전용 책략 3종(덕왕의 호령·백호 쌍참·역학 화공) + 컷인/임팩트 | `assets/*/story/`·`data/story_yan.json`·`js/battle.js` `storySkillFlair` |
+| 1화 전장 | 18×18 `__yan01` — 여울·부교·마을·목책 산채·군량고, 15턴, 두목 격파 | `js/data.js` `yan01Map`·`SK.BATTLE_TYPES.story` |
+| 연출·기록 | 개전 5장면 → 2턴째 마을 구원·우번 합류 → 두목 설전 → 승리 엔딩·2화 예고. 클리어는 `samgukji-jojo-story-v1` | `js/battle.js` `storyFinish`/`battleTick`/`addStoryAlly`·`js/story_yan.js` |
+| 다음 | 2화 '황건의 잔불' · 3화 '빈집을 노린 칼'(반동탁) 자리를 대기실에 준비 중으로 잡아 둠 | `data/story_yan.json` `chapters` |
+
+검수: `bash tools/v615_run.sh tools/v615_browser.py` (83항목 OK) · 스크린샷 `preview/v615/`.
 
 ## ✅ v6.16 — 12명 S급 승격·능력치 상향 · v6.4b 화풍 초상 6장 · 온달 전장 SD·고유 필살기 · 도로 정리 (2026-11-29 · `?v=161`)
 

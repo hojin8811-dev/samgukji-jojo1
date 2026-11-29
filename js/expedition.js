@@ -2474,6 +2474,10 @@
         taps.push(now);
         if (taps.length < 5) return;
         taps = [];
+        /* v6.15 — 5연타는 '관리자 모드 열기' 하나로 모은다.
+           관리자 모드는 표지의 개발 입구(엄백호전 · 원정 시나리오)를 함께 열어 주고,
+           어디로 들어갈지는 그 창에서 한 번에 고른다 (예전처럼 곧장 원정으로 끌고 가지 않는다). */
+        if (SK && SK.adminUnlock) { SK.adminUnlock(); return; }
         if (btn) btn.hidden = false;
         if (root) { renderRoom(); return; }
         open();

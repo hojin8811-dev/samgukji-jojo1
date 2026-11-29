@@ -170,6 +170,11 @@
       if (!press('#exp-back')) SK.show('screen-title');
       return 'sub';
     }
+    /* v6.15 — 열전 《엄백호전》 대기실: 뒤로가기는 표지로 */
+    if (scr === 'screen-story') {
+      if (!press('#sy-back')) SK.show('screen-title');
+      return 'sub';
+    }
     return 'exit';
   }
 
