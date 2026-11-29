@@ -63,6 +63,11 @@
    "detail": "none"
   },
   {
+   "name": "(검수 조건) 성문 복구 후 hp > 0",
+   "ok": true,
+   "detail": "[2200]"
+  },
+  {
    "name": "교착 아님(성문 살아 있음) 상태에서 성 밖 이동 후보 0",
    "ok": true,
    "detail": "{'gateRow': 11, 'outTiles': 0}"
@@ -70,12 +75,12 @@
   {
    "name": "성 밖에 세운 2부대가 성 안으로 복귀",
    "ok": true,
-   "detail": "{'pulled': 2, 'gateRow': 11, 'pos': [['관우', 11, 10], ['장비', 12, 8], ['강유', 12, 10], ['제갈량', 12, 9], ['유비', 11, 11], ['방통', 11, 9]]}"
+   "detail": "{'pulled': 2, 'gateRow': 11, 'pos': [['관우', 11, 10], ['장비', 12, 10], ['강유', 13, 9], ['제갈량', 12, 9], ['유비', 11, 11], ['방통', 11, 9]]}"
   },
   {
    "name": "성문 파괴 뒤 출격(성 밖 이동) 복원",
    "ok": true,
-   "detail": "{'beforeOut': 0, 'afterOut': 38}"
+   "detail": "{'unit': '유비', 'mov': None, 'beforeOut': 0, 'afterOut': 15}"
   },
   {
    "name": "지도 본진 좌표가 비어도 수성전 스폰이 성 안",
@@ -85,17 +90,17 @@
   {
    "name": "적 1부대 최대 병력 5,000 이하 (53,000 수비병)",
    "ok": true,
-   "detail": "{'neutral': (3080, 3080), 'liubei': (3710, 3710), 'goryeo': (5000, 5000)}"
+   "detail": "{'neutral': (3080, 3080), 'liubei': (3710, 3710), 'baekje': (5000, 5000)}"
   },
   {
    "name": "적 일반 부대 3,600 이하",
    "ok": true,
-   "detail": "{'neutral': 3080, 'liubei': 3710, 'goryeo': 5000}"
+   "detail": "{'neutral': 3080, 'liubei': 3710, 'baekje': 5000}"
   },
   {
    "name": "관작이 낮은 세력은 상한도 낮다",
    "ok": true,
-   "detail": "{'neutral': 2450, 'liubei': 2850, 'goryeo': 3600}"
+   "detail": "{'neutral': 2450, 'liubei': 2850, 'baekje': 3600}"
   },
   {
    "name": "sw.js v6.28 · ?v=181 등록",
@@ -293,12 +298,12 @@
     [
      "장비",
      12,
-     8
+     10
     ],
     [
      "강유",
-     12,
-     10
+     13,
+     9
     ],
     [
      "제갈량",
@@ -318,8 +323,10 @@
    ]
   },
   "gate_broken": {
+   "unit": "유비",
+   "mov": null,
    "beforeOut": 0,
-   "afterOut": 38
+   "afterOut": 15
   },
   "spawn_meta_null": {
    "slots": {
@@ -405,7 +412,7 @@
     "leader": 3710,
     "per": 3780
    },
-   "goryeo": {
+   "baekje": {
     "cities": 24,
     "fame": 3800,
     "rank": "거기장군",
