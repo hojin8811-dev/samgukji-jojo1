@@ -14,7 +14,7 @@
 
 | 갈래 | 내용 | 코드 |
 | --- | --- | --- |
-| ① 관리자 전용 입구 | 표지 `.title-actions` 의 **[🐯 엄백호전 (열전 · DEV)]** 은 `?admin=1` · **표지 제목 5연타** · `?story=1` 일 때만 나타난다. 일반 접속(`SK.adminMode === false`)에서는 표지·시나리오 어디에도 없다. 5연타는 **관리자 모드 + 개발 입구 선택창**(엄백호전 / 원정 시나리오)을 함께 열고, 원정 입구도 같이 살아난다 | `index.html` `#btn-story-yan` · `js/expedition.js` `bindEntry`(5연타 → `SK.adminUnlock`) · `js/story_yan.js` |
+| ① 관리자 전용 입구 | 표지 `.title-actions` 의 **[🐯 엄백호전 (열전 · DEV)]** 은 `?admin=1` · **표지 제목 5연타** · `?story=1` 일 때만 나타난다. 일반 접속(`SK.adminMode === false`)에서는 표지·시나리오 어디에도 없다. 표지 오른쪽 아래 **버전 표기 5연타**(v6.15의 관리자 모드 저장)로 관리자 모드를 켠 뒤 다시 열어도 버튼이 함께 나타난다. 5연타는 **관리자 모드 + 개발 입구 선택창**(엄백호전 / 원정 시나리오)을 함께 열고, 원정 입구도 같이 살아난다 | `index.html` `#btn-story-yan` · `js/expedition.js` `bindEntry`(5연타 → `SK.adminUnlock`) · `js/story_yan.js` |
 | ② 엄여 전용 그림 | 동생 **엄여**의 초상(`assets/portraits/story/yanyu.webp`)·전장 SD(`assets/units/story/yanyu.webp`)를 꼬마영웅 화풍으로 새로 그려 256×256 WebP(투명 RGBA)로 넣었다 | `assets/portraits/story/` · `assets/units/story/` |
 | ③ 3인방 고유 특기 | 엄백호 「동오의 덕왕」(2칸 오라 공·방 +12% · 측면·배후 +25%) · 엄여 「백호의 송곳니」(숲·산지·갈대밭 치명 +20%p · 격파 시 사기 +15) · 우번 「역학의 점괘」(책략 +22% · 매 턴 MP +2 · 회피 +12%p). 전투 계산의 한 자리(`vpAura`·`vpAtkMul`·`critChanceOf`·`vpMagicMul`·`evadeRateOf`·MP 회복)에서 `u.storyFx` 만 읽는다 | `js/battle.js` · `data/story_yan.json` |
 | ④ 전용 책략 3종 | **덕왕의 호령**(주변 3칸 공·방 +12% · 사기 +15 · 병력 8% 회복) · **백호 쌍참**(방어 30% 무시 165% · 숲·산지·갈대밭 치명 +35%p) · **역학 화공**(2칸 화공 + 갈대밭 연소 + 혼란). 책략 메뉴 맨 앞에 뜨고, 발동하면 **전용 컷인(초상·스킬명·대사) + 임팩트**(금빛 파동·아군 번쩍임 / 쌍검 섬광·화면 흔들림 / 붉은 화염 폭발·불티)이 함께 터진다 | `js/story_yan.js`(등록) · `js/battle.js` `storySkillFlair` · `css/game.css` `.ult-cutin.story` |
