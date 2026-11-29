@@ -16734,5 +16734,41 @@
       "chance": 0.28,
       "pct": 0.7
     }
+  },
+  {
+    "name": "순심",
+    "title": "설복",
+    "trigger": "domestic",
+    "effect": "이 성 사자의 외교 성공률 <b>+12%p</b>",
+    "valuePct": 0,
+    "cooldown": 0,
+    "tier": "B",
+    "kind": "domestic",
+    "role": "domestic",
+    "applied": "성 내정에 반영",
+    "v582": "d_diplo",
+    "vp": {},
+    "adm": {
+      "diplo": 12
+    },
+    "dom": {
+      "diplo": 12
+    }
+  },
+  {
+    "name": "공손월",
+    "title": "선봉돌격",
+    "trigger": "passive",
+    "effect": "전투 첫 턴 공격력 <b>+21%</b>",
+    "valuePct": 21,
+    "cooldown": 0,
+    "tier": "B",
+    "kind": "combat",
+    "role": "combat",
+    "applied": "실제 적용: 전투 1턴째에만 공격 +21%",
+    "v582": "charge",
+    "vp": {
+      "atk": 0.21
+    }
   }
 ]

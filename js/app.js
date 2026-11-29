@@ -191,6 +191,15 @@
   SK.CAP_RATE = CAP_RATE;
   function cityCap(cs) { return Math.max(1500, Math.floor((cs.pop || 10000) * CAP_RATE)); }
   SK.cityCap = cityCap;
+  /* v6.24a — 밸런스 3번: 공백지(중립·산적) 수호병은 성 크기에 맞춘다.
+     예전엔 도시 등급과 무관하게 1,500~2,500명뿐이라 평양(상한 5.6만) 같은 대도시도
+     한 번에 휘어 잡혀 스노우볼이 심했다. 이제 **인구 상한의 10%**(최소 1,500)로 두고,
+     시작·옛 세이브 이관·매달 회복이 모두 이 한 함수를 쓴다. */
+  function neutralGarrisonOf(cs) {
+    const cap = Math.max(1500, Math.floor(((cs && cs.pop) || 10000) * CAP_RATE));
+    return Math.max(1500, Math.round(cap * 0.10));
+  }
+  SK.neutralGarrisonOf = neutralGarrisonOf;
 
   /* 시작 등급 — 대도시·중도시는 Lv.2, 소도시·관문·요새는 Lv.1 */
   function enforceStartLevel(cs, c) {
@@ -865,8 +874,8 @@
       const cs = st.cities[c.id];
       if (cs.owner !== 'neutral') return;
       const h = hashStr(c.id);
-      /* v5.11 — 중립 공백지도 토호 수비병 1,500~2,500명은 지킨다 (거저먹기 방지) */
-      cs.troops = 1500 + (h % 1001);
+      /* v6.24a — 중립 공백지 수호병 = 인구 상한의 10% (성 크기에 맞는 저항력, 최소 1,500) */
+      cs.troops = neutralGarrisonOf(cs);
       cs.def = Math.max(40, Math.min(cs.def, 62));
       cs.loyalty = 40 + (h % 15);
       cs.genIds = [];
@@ -897,6 +906,10 @@
     assignGarrisons(st);
     seedTalents(st);
     appointDefaults(st);
+    /* v6.24a — ⚖️ 밸런스 2번: 한국 캠페인 5왕조 수도를 중도시급으로 균등 보정 (새 판에서만).
+       시작 금·군량을 성별로 나누기 전에 맞춰야 유지비·군량 바닥이 병력과 어긋나지 않는다. */
+    if (st.campaignMode === MODE_KOREA) { try { balanceKoreaCapitals(st); } catch (e) { /* 새 판 시작을 막지 않는다 */ } }
+    else { try { restoreKoreaCapitalMeta(); } catch (e) { /* ignore */ } }
     /* v5.11 — 시작 금·군량을 성별 창고로 나눠 담는다 (인구 비례, 나머지는 수도) */
     SK.CITY_LIST.forEach((c) => {
       const cs = st.cities[c.id];
@@ -1824,13 +1837,14 @@
       SK.CITY_LIST.forEach((c) => {
         if (!s.cities || s.cities[c.id]) return;
         const h = hashStr(c.id);
+        const pop = basePop(c);
         const cs = {
           owner: 'neutral',
-          troops: 1500 + (h % 1001),
+          troops: neutralGarrisonOf({ pop }),
           def: Math.max(40, Math.min(c.defense + (c.type === 'pass' ? 8 : c.type === 'fortress' ? 6 : 0), 62)),
           loyalty: 40 + (h % 15),
           order: 55,
-          pop: basePop(c),
+          pop,
           agri: ({ capital: 34, mid: 29, town: 25, pass: 19, fortress: 21 }[c.type] || 24) + (h % 9),
           comm: ({ capital: 31, mid: 26, town: 23, pass: 17, fortress: 19 }[c.type] || 22) + ((h >> 3) % 10),
           train: 50, gold: 0, food: 0, genIds: [], advisor: null, governor: null,
@@ -1890,6 +1904,9 @@
       s.affinity = (s.affinity && typeof s.affinity === 'object') ? s.affinity : {};
       s.cityUpgrade = (s.cityUpgrade && typeof s.cityUpgrade === 'object') ? s.cityUpgrade : {};
       applyCityUpgrades(s);
+      /* v6.24a — 한국 캠페인 5왕조 수도 보정 표식이 있는 세이브면 성 등급·기본값을 다시 칠한다
+         (다른 세이브로 가면 원래 값으로 돌려놓는다 — 성 등급은 SK.CITY 정적 데이터에 산다) */
+      if (SK.syncKoreaCapitals) { try { SK.syncKoreaCapitals(s); } catch (e) { /* ignore */ } }
       s.rp = s.rp || 0;
       s.marches = s.marches || [];
       s.recruitFail = s.recruitFail || {};
@@ -5162,19 +5179,19 @@
      v6.14b — 시설 레벨별 내정 상한 (사용자 합의 2026-11-28)
      · 농원 Lv ↔ 농업(agri) · 시장 Lv ↔ 상업(comm) · 순찰소 Lv ↔ 치안(order) · 성벽 Lv ↔ 성벽(def)
      · 농원·시장 Lv.1 60 · Lv.2 75 · Lv.3 90 · Lv.4~5 100
-     · 치안만 따로 부드럽게 (v6.14d) — Lv.1 65 · Lv.2 78 · Lv.3 90 · Lv.4~5 100
-     · 성벽만 따로 부드럽게 (v6.14c) — Lv.1 75 · Lv.2 85 · Lv.3 92 · Lv.4~5 100
+     · 치안은 따로 부드럽게 — Lv.1 70 · Lv.2 82 · Lv.3 91 · Lv.4~5 100 (v6.24a 밸런스 4번: 65→70)
+     · 성벽은 따로 부드럽게 — Lv.1 80 · Lv.2 88 · Lv.3 94 · Lv.4~5 100 (v6.24a 밸런스 4번: 75→80)
      · 그 시설이 없는 성은 Lv.1로 본다 — 소도시는 순찰소·성벽이 기본으로 없으므로
        치안·성벽을 더 올리려면 공터에 그 시설을 먼저 지어야 한다.
      · 이미 상한보다 높게 시작한 성(성도 85 · 낙양 88 · 장안 84 …)은 수치를 깎지 않는다.
        상한에 '닿은' 것으로 보고 더 오르지 않게만 막는다(화면에는 '상한 위'로 적는다).
      ══════════════════════════════════════════════════════════════ */
   const DOM_CAP_STEPS = [60, 75, 90, 100, 100];
-  /* v6.14c — 성벽(def)만 상한을 더 부드럽게 (사용자 지시 2026-11-28): 75 / 85 / 92 / 100 / 100 */
-  const DOM_CAP_STEPS_DEF = [75, 85, 92, 100, 100];
-  /* v6.14d — 치안(order)도 따로 부드럽게 (사용자 지시 2026-11-29): 65 / 78 / 90 / 100 / 100
+  /* v6.14c — 성벽(def) 상한 (v6.24a 밸런스 4번: 75/85/92 → 80/88/94 — 초반 성벽 보수 잠김 완화) */
+  const DOM_CAP_STEPS_DEF = [80, 88, 94, 100, 100];
+  /* v6.14d — 치안(order) 상한 (v6.24a 밸런스 4번: 65/78/90 → 70/82/91 — 초반 순찰 잠김 완화)
      순찰소가 없는 성이 많아 초반에 60에서 전부 잠기던 문제를 성벽과 같은 방식으로 푼다. */
-  const DOM_CAP_STEPS_ORDER = [65, 78, 90, 100, 100];
+  const DOM_CAP_STEPS_ORDER = [70, 82, 91, 100, 100];
   /* stat → 상한표 한 곳 (농원·시장 공용 · 치안 전용 · 성벽 전용) */
   const DOM_CAP_TABLE = { agri: DOM_CAP_STEPS, comm: DOM_CAP_STEPS, order: DOM_CAP_STEPS_ORDER, def: DOM_CAP_STEPS_DEF };
   const DOM_CAP_FAC = { agri: 'farm', comm: 'market', order: 'patrol', def: 'wall' };
@@ -8728,8 +8745,8 @@
   /* ── v5.8 물음표 도움말 — 민심·치안·훈련도·대수확·세율 옆의 ? 버튼 ── */
   const HELP_TIPS = {
     loyal: { t: '민심', lines: ['백성이 다스림을 따르는 마음입니다. 세수와 인구가 민심을 따라 오르내립니다.', '40 아래로 떨어지면 소란이 나 병력이 줄고, 70을 넘으면 세수 15%가 붙습니다. [관아 → 백성 위로]로 올립니다.', '<b>치안과 함께 60을 넘으면 인구가 더 빨라지고, 둘 다 90이면 인구 증가가 최대 1.7배</b>까지 붙습니다.'] },
-    order: { t: '치안', lines: ['성안이 얼마나 안전한지입니다. 동시에 <b>적의 계략(첩보·이간·유언비어)을 막는 힘</b>입니다 — 50부터 오르기 시작해 100이면 +25%. 성벽 방어와 합쳐 <b>최대 80%</b>까지만 막히고, 100% 차단은 없습니다.', '40 아래면 계략 방어가 <b>0%</b>가 되고 <b>도적</b>이 들어 금·병력이 새어 나갑니다. 순찰소에 장수를 배속하면 달마다 오르고, 배속이 없으면 조금씩 풀립니다.', '<b>민심과 함께 60을 넘으면 인구가 빨리 늘고, 둘 다 90이면 최대 1.7배</b> — 다스림이 고를수록 사람이 모입니다.', '<b>시설 상한</b> — 치안은 <b>순찰소 Lv</b>이 정합니다: Lv.1 <b>65</b> · Lv.2 <b>78</b> · Lv.3 <b>90</b> · Lv.4~5 <b>100</b> (성벽처럼 조금 넉넉하게 잡았습니다). 순찰소가 없는 성(소도시·관문 등)은 Lv.1(65)로 보며, 상한에 닿으면 <b>[시설 관리]에서 순찰소를 건설</b>하고 필요하면 증축해야 더 오릅니다.'] },
-    wall: { t: '성벽 · 계략 방어', lines: ['성을 지키는 높이(방어도)이자, 적의 첩보·이간·유언비어를 걸러 내는 그물입니다.', '성벽 Lv과 담당 통솔이 높을수록 더 막습니다(최대 55%). 여기에 <b>치안이 최대 +25%</b>, <b>관아 머리의 지력이 최대 +6%</b>를 더하지만, 모두 합쳐도 <b>80%까지</b>입니다 — 아무리 높여도 적 계략이 20%는 통합니다.', '<b>시설 상한</b> — 성벽 수치는 <b>성벽 Lv</b>이 정합니다: Lv.1 <b>75</b> · Lv.2 <b>85</b> · Lv.3 <b>92</b> · Lv.4~5 <b>100</b> (성벽은 농원·시장·순찰소보다 상한이 조금 높습니다 — Lv.1 75부터). 이미 상한보다 높게 시작한 성(장안·낙양·성도 등)은 수치를 깎지 않고 그대로 두며, 성벽이 없는 성은 <b>[시설 관리]에서 성벽을 건설</b>하고(그래도 모자라면 Lv.2까지 증축) 더 보수할 수 있습니다.'] },
+    order: { t: '치안', lines: ['성안이 얼마나 안전한지입니다. 동시에 <b>적의 계략(첩보·이간·유언비어)을 막는 힘</b>입니다 — 50부터 오르기 시작해 100이면 +25%. 성벽 방어와 합쳐 <b>최대 80%</b>까지만 막히고, 100% 차단은 없습니다.', '40 아래면 계략 방어가 <b>0%</b>가 되고 <b>도적</b>이 들어 금·병력이 새어 나갑니다. 순찰소에 장수를 배속하면 달마다 오르고, 배속이 없으면 조금씩 풀립니다.', '<b>민심과 함께 60을 넘으면 인구가 빨리 늘고, 둘 다 90이면 최대 1.7배</b> — 다스림이 고를수록 사람이 모입니다.', '<b>시설 상한</b> — 치안은 <b>순찰소 Lv</b>이 정합니다: Lv.1 <b>70</b> · Lv.2 <b>82</b> · Lv.3 <b>91</b> · Lv.4~5 <b>100</b> (성벽처럼 조금 넉넉하게 잡았습니다). 순찰소가 없는 성(소도시·관문 등)은 Lv.1(70)로 보며, 상한에 닿으면 <b>[시설 관리]에서 순찰소를 건설</b>하고 필요하면 증축해야 더 오릅니다.'] },
+    wall: { t: '성벽 · 계략 방어', lines: ['성을 지키는 높이(방어도)이자, 적의 첩보·이간·유언비어를 걸러 내는 그물입니다.', '성벽 Lv과 담당 통솔이 높을수록 더 막습니다(최대 55%). 여기에 <b>치안이 최대 +25%</b>, <b>관아 머리의 지력이 최대 +6%</b>를 더하지만, 모두 합쳐도 <b>80%까지</b>입니다 — 아무리 높여도 적 계략이 20%는 통합니다.', '<b>시설 상한</b> — 성벽 수치는 <b>성벽 Lv</b>이 정합니다: Lv.1 <b>80</b> · Lv.2 <b>88</b> · Lv.3 <b>94</b> · Lv.4~5 <b>100</b> (성벽은 농원·시장·순찰소보다 상한이 조금 높습니다 — Lv.1 80부터). 이미 상한보다 높게 시작한 성(장안·낙양·성도 등)은 수치를 깎지 않고 그대로 두며, 성벽이 없는 성은 <b>[시설 관리]에서 성벽을 건설</b>하고(그래도 모자라면 Lv.2까지 증축) 더 보수할 수 있습니다.'] },
     train: { t: '훈련도', lines: [
       '이 성 병사들의 숙련도입니다. <b>전장에서는 50이 기준(100%)</b>이고, 50을 중심으로 <b>연속 비례</b>해서 공·방이 오르내립니다. <b>100 → 공·방 +12% · 치명 +4%p</b>, 75 → +6%, 50 → 0%, 25 → −5%, 0 → −10%.',
       '<b>[병영 → 훈련]</b> 또는 연병장으로 올립니다. 출진할 때 이 수치가 부대 훈련도로 그대로 넘어갑니다.',
@@ -13549,6 +13566,8 @@
      · 한국 패키지(한국 모드 · campaignMode 'korea')
        한반도(+요동)에서 한국 세력으로 시작한다. 중원은 봉인이고, 회랑
        (산해관 · 북평 · 계 · 남피 · 업 · 평원 · 진양)만 열려 있다.
+       v6.24a — 요동(遼東)은 한반도와 같은 '내 대륙'이다. 예전에는 region 이 '요동'이라
+       한국 모드에서 봉인되어 국내성→안시성→요동→산해관 길이 끊겼다(진행 불가).
        한반도를 통일하고 업 · 진양 · 평원 세 관문을 차지하면 '중국 보스전'이
        발동하며 중원 전체가 보스 땅으로 열린다. 그 보스까지 이기면 최종 통일.
      · 두 모드는 같은 문법의 대칭 구조다 — "내 대륙을 통일하면 반대편 대륙의
@@ -13599,7 +13618,9 @@
     if (mode === MODE_KOREA) {
       if (!s.chinaBoss) {
         SK.CITY_LIST.forEach((c) => {
-          if (c.region === '한국') return;                 // 한반도(+요동)는 내 대륙
+          /* v6.24a — 한반도와 요동(요동·산해관 두 거점)은 내 대륙이라 봉인하지 않는다.
+             (예전엔 '한국' 지역만 통과시켜 요동이 봉인 → 국내성에서 회랑으로 나가는 길이 막혔다) */
+          if (c.region === '한국' || c.region === '요동') return;
           if (KOREA_CORRIDOR.indexOf(c.id) >= 0) return;    // 회랑은 전선 확장 대상
           const cs = s.cities[c.id];
           if (cs && cs.owner === pf) return;               // 옛 세이브가 이미 가진 성은 지킨다
@@ -13633,7 +13654,7 @@
       SK.modal({
         kicker: '봉인된 중원', title: `${name} — 아직 길이 열리지 않았습니다`,
         body: `<div class="pack-seal-note"><span class="psn-seal">封</span>
-          <p class="modal-p">한국 패키지 캠페인은 <b>한반도</b>에서 시작합니다. 중원은 안개에 잠겨 있고,
+          <p class="modal-p">한국 패키지 캠페인은 <b>한반도와 요동</b>에서 시작합니다. 중원은 안개에 잠겨 있고,
           서쪽 <b>회랑</b>(산해관 · 북평 · 계 · 남피 · 업 · 평원 · 진양)만 열려 있습니다.</p>
           <ul class="psn-list">
             <li>한반도를 통일한 뒤 <b>업 · 진양 · 평원</b> 세 관문을 차지하세요.</li>
@@ -13656,6 +13677,98 @@
     });
   }
   SK.sealedNote = sealedNote;
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.24a — ⚖️ 밸런스 2번: 한국 캠페인 5왕조 수도 등급 균등화
+     ──────────────────────────────────────────────────────────────
+     · 고구려 국내성(중도시) · 백제 한성(대도시) · 신라 경주(대도시) ·
+       고려 개성(소도시) · 조선 완산(중도시) — 등급 차이로 월 세수 2.1배 ·
+       최대 병력 1.6배 격차가 나 1성 출발 경쟁이 공평하지 않았다.
+     · 한국 캠페인 새 판에서만 다섯 수도를 **중도시급**으로 맞춘다.
+       (성 등급·기본 금·기본 병력은 SK.CITY 정적 데이터라, 성 증축(s.cityUpgrade)과
+        같은 방식으로 저장 표식(s.koreaCapitals)을 남겨 불러올 때 다시 칠한다.
+        표식이 없는 세이브(본편 중원·옛 세이브)를 열면 원래 값으로 되돌린다.)
+     · 수치는 다섯 수도 공통 — 인구 20만(최대 병력 3.4만) · 병력 1.2만 ·
+       성벽 78 · 치안 62 · 민심 66 · 농업 30 · 상업 27 · 핵심 시설 6칸 Lv.1.
+     ══════════════════════════════════════════════════════════════ */
+  const KOREA_EVEN_CAPITALS = ['guknaeseong', 'hanseong', 'gyeongju', 'gaeseong', 'wansan'];
+  const KOREA_EVEN = {
+    type: 'mid', gold: 10500, food: 14000, baseTroops: 12000, defense: 80,
+    pop: 200000, troops: 12000,
+    agri: 30, comm: 27, loyalty: 66, order: 62, def: 78, train: 50,
+    slots: ['market', 'farm', 'barracks', 'training', 'patrol', 'wall'],
+  };
+  SK.KOREA_EVEN_CAPITALS = KOREA_EVEN_CAPITALS;
+  SK.KOREA_EVEN = KOREA_EVEN;
+  let koreaMetaOrig = null;
+  function koreaMetaSnapshot() {
+    if (koreaMetaOrig) return koreaMetaOrig;
+    koreaMetaOrig = {};
+    KOREA_EVEN_CAPITALS.forEach((id) => {
+      const m = SK.CITY[id];
+      if (!m) return;
+      koreaMetaOrig[id] = { type: m.type, gold: m.gold, food: m.food, baseTroops: m.baseTroops, defense: m.defense, maxSlots: m.maxSlots };
+    });
+    return koreaMetaOrig;
+  }
+  function restoreKoreaCapitalMeta() {
+    const orig = koreaMetaSnapshot();
+    Object.keys(orig).forEach((id) => {
+      const m = SK.CITY[id], o = orig[id];
+      if (!m || !o) return;
+      m.type = o.type;
+      m.gold = o.gold; m.food = o.food; m.baseTroops = o.baseTroops; m.defense = o.defense;
+      if (o.maxSlots == null) delete m.maxSlots; else m.maxSlots = o.maxSlots;
+    });
+  }
+  /* 정적 데이터(SK.CITY)만 다시 칠한다 — 불러오기·다른 세이브 전환용 */
+  function paintKoreaCapitalMeta(s) {
+    koreaMetaSnapshot();
+    KOREA_EVEN_CAPITALS.forEach((id) => {
+      const m = SK.CITY[id];
+      if (!m) return;
+      /* 플레이어가 증축으로 올린 성은 그 등급을 그대로 존중한다 */
+      if (s && s.cityUpgrade && s.cityUpgrade[id]) return;
+      m.type = KOREA_EVEN.type;
+      m.gold = KOREA_EVEN.gold; m.food = KOREA_EVEN.food;
+      m.baseTroops = KOREA_EVEN.baseTroops; m.defense = KOREA_EVEN.defense;
+    });
+  }
+  /* 새 판 시작 — 정적 데이터 + 다섯 성의 시작 수치를 한 번에 맞춘다 */
+  function balanceKoreaCapitals(s) {
+    if (!s || campaignModeOf(s) !== MODE_KOREA) return 0;
+    paintKoreaCapitalMeta(s);
+    let n = 0;
+    KOREA_EVEN_CAPITALS.forEach((id) => {
+      const m = SK.CITY[id];
+      const cs = s.cities && s.cities[id];
+      if (!m || !cs) return;
+      if (s.cityUpgrade && s.cityUpgrade[id]) return;   // 이미 올린 성이면 건드리지 않는다
+      ensureSlots(cs, m);
+      cs.pop = KOREA_EVEN.pop;
+      cs.troops = KOREA_EVEN.troops;
+      cs.agri = KOREA_EVEN.agri; cs.comm = KOREA_EVEN.comm;
+      cs.loyalty = KOREA_EVEN.loyalty; cs.order = KOREA_EVEN.order;
+      cs.def = KOREA_EVEN.def; cs.train = KOREA_EVEN.train;
+      /* 핵심 시설 6칸은 어느 수도나 같게 — 없는 시설은 빈 칸에 넣는다 */
+      KOREA_EVEN.slots.forEach((key) => {
+        const have = (cs.slots || []).find((x) => x && x.key === key);
+        if (have) { if (!have.lv) have.lv = 1; return; }
+        const hole = (cs.slots || []).find((x) => x && !x.key);
+        if (hole) { hole.key = key; hole.lv = 1; hole.uid = null; }
+      });
+      n += 1;
+    });
+    s.koreaCapitals = { ver: 624, ids: KOREA_EVEN_CAPITALS.slice() };
+    return n;
+  }
+  SK.balanceKoreaCapitals = balanceKoreaCapitals;
+  /* 불러오기 — 표식이 있으면 성 등급을 다시 칠하고, 없으면 원래 값으로 돌려 놓는다 */
+  function syncKoreaCapitals(s) {
+    if (s && s.koreaCapitals) paintKoreaCapitalMeta(s);
+    else restoreKoreaCapitalMeta();
+  }
+  SK.syncKoreaCapitals = syncKoreaCapitals;
 
   /* ══════════════════════════════════════════════════════════════
      v6.21 — 봉인 대륙의 랜덤 통일 보스
@@ -14009,6 +14122,12 @@
     sealClear();
     const per = cfg.perCity || {};
     const mul = Number(cfg.troopMul) || 1;
+    /* v6.24a — 밸런스 1번: 보스 성 병력은 '인구 상한의 몇 %'까지인가 (capRatio).
+       예전에는 아래 레벨 스케일링이 `Math.max(병력, cityCap)` 으로 전 성을 풀병력으로
+       덮어써 perCity·troopMul 이 통째로 무시됐다(중국 보스 55성 148만 = 내 32성의 1.8~2.5배).
+       capRatio 가 있으면 성 병력은 그 비율에서 정하고, perCity·troopMul 은 capRatio 가 없는
+       옛 보스 설정(한국 보스 등)에만 쓰인다. */
+    const capRatio = Number(cfg.capRatio) || 0;
     const defAdd = Number(cfg.defAdd) || 10;
     const train = Number(cfg.train) || 76;
     regionIds.forEach((id) => {
@@ -14025,6 +14144,12 @@
       if (!Array.isArray(cs.slots)) ensureSlots(cs, c);
       const floor = per[c.type] || per.town || 11000;
       cs.troops = Math.round(Math.max(Number(cs.troops) || 0, floor) * mul);
+      /* v6.24a — capRatio 가 있으면 성 병력은 인구 상한의 그 비율에서 정해진다
+         (perCity·troopMul 은 capRatio 가 없는 옛 보스 설정의 바닥값으로만 남는다) */
+      if (capRatio > 0) {
+        const capT = cityCap(cs);
+        cs.troops = clamp(Math.round(capT * capRatio), 1500, capT);
+      }
       cs.def = Math.min(150, Math.round((Number(cs.def) || 60) + defAdd));
       cs.train = Math.max(Number(cs.train) || 50, train);
       cs.loyalty = Math.max(Number(cs.loyalty) || 50, 60);
@@ -14072,7 +14197,14 @@
         cs.genLv[gid] = Math.max(cur, targetLv);
         cs.genExp[gid] = 0;       // 레벨에 맞춘 상태로 되돌려 다음 달에 곧바로 또 오르지 않게
       });
-      cs.troops = Math.max(Math.round(Number(cs.troops) || 0), cityCap(cs));
+      /* v6.24a — capRatio 가 있으면 그 비율까지만 채운다. 없으면 예전처럼 풀병력(인구 상한)까지.
+         (쓰러진 성·나중에 합류한 성도 같은 천장을 쓴다 — 한 성만 풀병력으로 남지 않게) */
+      const capT = cityCap(cs);
+      if (capRatio > 0) {
+        cs.troops = clamp(Math.round(capT * capRatio), 1500, capT);
+      } else {
+        cs.troops = Math.max(Math.round(Number(cs.troops) || 0), capT);
+      }
     });
     const seated = new Set();
     SK.CITY_LIST.forEach((c) => {
@@ -14400,6 +14532,17 @@
     });
     const defUids = new Set(plan.pool.map((h) => h.uid));
     s.heroes = (s.heroes || []).filter((h) => !h || !defUids.has(h.uid));
+    /* v6.24a(버그 2) — ③·④에서 반란 성의 genIds가 비워지므로, 거기 앉아 있던 남만 인물을 미리 줍는다.
+       (반란의 지도자는 먼저 이 사람들이다 — 맹획·축융·목록대왕 …) */
+    const nanGarrison = [];
+    ids.forEach((id) => {
+      const cs = s.cities[id];
+      (cs && cs.genIds ? cs.genIds : []).forEach((gid) => {
+        const g = SK.GEN_BY_ID[gid];
+        if (g && nnIsNanman(g.name) && nanGarrison.indexOf(g) < 0 && !SK.isDead(g.id, g.name)) nanGarrison.push(g);
+      });
+    });
+    nanGarrison.sort((a, b) => (NANMAN_LEADERS.indexOf(a.name) - NANMAN_LEADERS.indexOf(b.name)));
     /* ③ 9성 반란 — 잃은 성의 남은 장수는 가장 가까운 내 성으로 물러난다(loseCity) */
     ids.forEach((id) => {
       if (s.cities[id].owner !== s.playerFaction) return;
@@ -14439,9 +14582,47 @@
       if (names.indexOf(g.name) < 0) names.push(g.name);
       return true;
     };
-    /* 지도자 — 맹획(투항했으면 그 사람, 아니면 자유 남만 인물) */
+    /* 지도자 — 맹획(투항했으면 그 사람, 아니면 자유 남만 인물)
+       v6.24a(버그 2) — 남만 인물이 한 명도 투항하지 않았을 때 names[0](아무 중원 장수)이
+       지도자로 올라서던 문제를 고쳤다. 순서: ① 투항한 맹획 → ② 투항한 남만 인물 →
+       ③ 명부에서 빈 남만 인물(축융·목록대왕·올돌골 …)을 한 명 앉힌다 → ④ 그래도 없으면
+       지도자 이름만 '맹획'으로 지정한다(중원 장수가 남만왕이 되는 일은 없다). */
     let lordPick = plan.pool.find((h) => nnNorm(h.name) === nnNorm('맹획')) || null;
     if (!lordPick) lordPick = plan.pool.find((h) => nnIsNanman(h.name)) || null;
+    let lordGen = null;                      // 투항 명단 밖에서 새로 앉힐 남만 인물
+    if (!lordPick) {
+      /* ③-0 반란 성에 앉아 있던 남만 인물 (가장 먼저 — 반란의 주인공) */
+      if (nanGarrison.length) lordGen = nanGarrison[0];
+      /* ③-a 명부의 빈 남만 인물 (축융·목록대왕·올돌골 …) */
+      if (!lordGen) {
+        const taken = garrisonedIds(s);
+        NANMAN_LEADERS.forEach((nm) => {
+          if (lordGen) return;
+          const g = SK.GEN_BY_NAME[nnNorm(nm)];
+          if (g && !taken.has(g.id) && !SK.isDead(g.id, g.name)
+            && !s.heroes.some((h) => h && h.name === g.name)) lordGen = g;
+        });
+      }
+      /* 빈 남만 인물도 없으면, 다른(반란 성이 아닌) 성에 앉아 있는 남만 장수를 지도자로 데려온다.
+         (그 성의 마지막 장수는 데려가지 않는다 — 빈 성을 만들지 않기 위해) */
+      if (!lordGen) {
+        NANMAN_LEADERS.forEach((nm) => {
+          if (lordGen) return;
+          const g = SK.GEN_BY_NAME[nnNorm(nm)];
+          if (!g || SK.isDead(g.id, g.name)) return;
+          const host = SK.CITY_LIST.find((c) => {
+            const hcs = s.cities[c.id];
+            if (!hcs || ids.indexOf(c.id) >= 0 || hcs.owner === s.playerFaction) return false;
+            return (hcs.genIds || []).indexOf(g.id) >= 0 && (hcs.genIds || []).length > 1;
+          });
+          if (!host) return;
+          const hcs = s.cities[host.id];
+          hcs.genIds = hcs.genIds.filter((x) => x !== g.id);
+          lordGen = g;
+        });
+      }
+    }
+    if (lordGen) seat(s.cities[lordCityId], lordGen, SK.genLv(lordGen), 0);
     let ci = 0;
     plan.pool.forEach((h) => {
       const g = SK.GEN_BY_ID[h.genId];
@@ -14465,7 +14646,12 @@
       empty.forEach((id) => { const g = fill[fi]; if (g) { fi += 1; seat(s.cities[id], g, SK.genLv(g), 0); } });
     }
     f.generals = names.slice();
-    const lordName = (lordPick ? lordPick.name : '') || names[0] || '맹획';
+    /* 새로 앉힌 남만 인물 → 이미 남만 성에 있는 남만 장수 → 이름만 맹획 → 마지막에야 아무 장수 */
+    const freeNan = lordGen ? lordGen.name : '';
+    const nativeNan = names.find((n) => nnIsNanman(n)) || '';
+    const mg = SK.GEN_BY_NAME[nnNorm('맹획')];
+    const lordName = (lordPick ? lordPick.name : '') || freeNan || nativeNan
+      || (mg ? '맹획' : '') || names[0] || '맹획';
     f.lord = lordName;
     f.capital = lordCityId || order[0] || null;
     /* ⑦ 기록 — 같은 판에서 다시 발동하지 않는다 */
@@ -16433,7 +16619,7 @@
     as.troops = Math.min(cityCap(as), (as.troops || 0) + back);
     /* v5.12 — 실패한 공격으로 재야 수비병이 300명까지 깎여 거저먹기 표적이 되지 않게
        중립 성은 기지의 40%(최소 600명) 아래로는 내려가지 않는다. */
-    const floor = ts.owner === 'neutral' ? Math.round((1500 + (hashStr(plan.target) % 1001)) * 0.4) : 300;
+    const floor = ts.owner === 'neutral' ? Math.round(neutralGarrisonOf(ts) * 0.4) : 300;
     ts.troops = Math.max(floor, (ts.troops || 0) - Math.round(commit * 0.35));
     return { win: false, from: plan.from, target: plan.target, faction: fid };
   }
@@ -18282,8 +18468,11 @@
       const inCorps = new Set();
       s.corps.forEach((cp) => (cp.cityIds || []).forEach((id) => inCorps.add(id)));
       const direct = cities.filter((c) => !inCorps.has(c.id));
-      /* v5.87b — 군단 개방 완화: 내 성 4개 이상 → 수도 밖 성 1곳부터 */
-      const canCreate = cities.filter((c) => c.id !== cap).length >= 1;
+      /* v5.87b — 군단 개방 완화: 내 성 4개 이상 → 수도 밖 성 1곳부터
+         v6.24a(버그 3) — 버튼은 '성을 1성 이상 선택했을 때'만 활성이다.
+         예전엔 맡길 수 있는 성이 하나라도 있으면 0성에서도 [군단 창설]이 눌렸다. */
+      const hasPickable = cities.filter((c) => c.id !== cap).length >= 1;
+      const canCreate = hasPickable && draft.cityIds.length >= 1;
       const corpsHtml = s.corps.length ? s.corps.map((cp) => {
         const gov = (s.heroes || []).find((h) => h.uid === cp.governorId) || null;
         const chips = (cp.cityIds || []).map((id) => {
@@ -18326,7 +18515,9 @@
           <label class="cp-gov">총도독<select id="cp-gov">${govOpts}</select></label>
           <div class="cp-cities">${cityBoxes || '<p class="cp-empty">군단에 넣을 수 있는 성이 없습니다 — 수도는 직할로 남습니다.</p>'}</div>
           <div class="cp-form-foot">${editingId ? `<button class="btn btn-paper" id="cp-cancel" type="button">편집 취소</button>` : ''}<button class="btn btn-primary" id="cp-save" type="button" ${canCreate ? '' : 'disabled'}>${editingId ? '군단 저장' : '군단 창설'}</button></div>
-          ${canCreate ? '' : '<p class="cp-warn">수도는 직할로 남습니다 — 성을 하나 더 차지하면 바로 군단을 세울 수 있습니다.</p>'}
+          ${canCreate ? '' : (hasPickable
+            ? '<p class="cp-warn">군단에 맡길 성을 <b>1성 이상</b> 선택해야 합니다.</p>'
+            : '<p class="cp-warn">수도는 직할로 남습니다 — 성을 하나 더 차지하면 바로 군단을 세울 수 있습니다.</p>')}
         </div>`;
 
       body.querySelector('#cp-name').oninput = (e) => { draft.name = e.target.value; };
@@ -19273,11 +19464,12 @@
       }
     }
     /* v5.12 — 재야 토호의 수비병 회복. AI의 실패한 요격으로 300명까지 깎인
-       공백지가 거저먹기 표적이 되지 않게, 달마다 6%(최소 30명)씩 제자리로 돌아간다. */
+       공백지가 거저먹기 표적이 되지 않게, 달마다 6%(최소 30명)씩 제자리로 돌아간다.
+       v6.24a — 기준값은 성 크기에 맞춘 neutralGarrisonOf (예전엔 늘 1,500~2,500). */
     SK.CITY_LIST.forEach((c) => {
       const st = s.cities[c.id];
       if (!st || st.owner !== 'neutral') return;
-      const base = 1500 + (hashStr(c.id) % 1001);
+      const base = neutralGarrisonOf(st);
       if (st.troops < base) st.troops = Math.min(base, Math.round((st.troops || 0) + Math.max(60, base * 0.1)));
     });
     s.fame += 3;

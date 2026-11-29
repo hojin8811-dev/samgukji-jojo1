@@ -1096,9 +1096,15 @@
       .sort(function (a, b) { return a.price - b.price; })[0];
     var best = can.sort(function (a, b) { return b.price - a.price; })[0];
     var left = next ? Math.max(0, next.price - coin) : 0;
+    /* v6.24a(버그 4) — 살 수 있는 장비가 없을 때 원인을 맞춰 적는다.
+       예전엔 군자금이 0이어도 "화를 하나 더 깨면 열립니다"라고 해서 오해를 샀다. */
     var line = best
       ? '🛒 지금 살 수 있는 최고 장비 <b>「' + esc(best.name) + '」</b>'
-      : '🛒 아직 살 수 있는 장비가 없습니다 — 화를 하나 더 깨면 열립니다';
+      : (gears.length
+        ? (coin <= 0
+          ? '🛒 군자금이 없습니다 — 전투로 코인을 모으면 살 수 있습니다'
+          : '🛒 군자금이 모자랍니다 — 전투로 코인을 더 모으면 살 수 있습니다')
+        : '🛒 아직 살 수 있는 장비가 없습니다 — 화를 하나 더 깨면 열립니다');
     var line2 = next ? '다음 장비 <b>「' + esc(next.name) + '」</b>까지 <b>' + left + '</b>' : '모든 장비를 살 수 있습니다';
     return '<div class="sy-shop-tip"><p>' + line + '</p><p>' + line2 + (can.length ? ' · 구매 가능 <b>' + can.length + '</b>종' : '') + '</p></div>';
   }

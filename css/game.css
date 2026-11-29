@@ -11263,3 +11263,10 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
 /* v6.24 — 예고 카드 구간 설명 한 줄 */
 .sy-next-main .sy-next-note { font-size: 9px; line-height: 1.45; color: #ddc9a0; margin-top: 1px; }
 .sy-fin-next-parts .sy-next-main .sy-next-note { color: #6a7f92; }
+
+/* v6.24a — 군단 창설 [disabled] 시각 구분 (0성 선택이면 눌리지 않는 것이 보이게) */
+.cp-form-foot .btn:disabled,
+.cp-form-foot .btn[disabled] {
+  opacity: 0.42; filter: grayscale(0.35); cursor: not-allowed; box-shadow: none;
+}
+.cp-form-foot .btn[disabled]:active { transform: none; }

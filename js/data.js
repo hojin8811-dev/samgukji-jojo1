@@ -648,6 +648,11 @@ SK.EXTRA_GENERALS = {
   '장위': { job: '검병', tier: 'B', war: 67, intel: 54, lead: 60 },
   '공손도': { job: '군주', tier: 'B', war: 62, intel: 70, lead: 66 },
   '공손공': { job: '기병', tier: 'B', war: 66, intel: 54, lead: 58 },
+  /* v6.24a(버그 1) — 한국 캠페인 원소군·공손찬군 명부에만 있고 장수 명부에 없던 2인.
+     (명부에 없으면 다른 인물로 대체되어 순심·공손월이 게임에 나오지 않았다)
+     초상·치비는 병과 공용 규칙 그대로 — 책사·기병 기본 그림을 쓴다. */
+  '순심': { job: '책사', tier: 'B', war: 32, intel: 78, lead: 62, birth: 160, debut: 190 },   // 荀諶 — 원소의 모사
+  '공손월': { job: '기병', tier: 'B', war: 71, intel: 45, lead: 59, birth: 162, debut: 185 }, // 公孫越 — 공손찬의 종제
   '남중 호족': { job: '군주', tier: 'B', war: 55, intel: 52, lead: 58 },
   '후성': { job: '기병', tier: 'B', war: 71, intel: 48, lead: 60, birth: 156 },
   '마휴': { job: '기병', tier: 'B', war: 71, intel: 52, lead: 63 },
