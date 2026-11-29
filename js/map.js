@@ -584,7 +584,7 @@
   }
   /* 계절별 섬 색 — 겨울 배경은 섬이 눈에 덮여 흰색이라 모래색으로 그리면 튄다 */
   const ISLET_TONE = {
-    winter: { land: '#dfe7ec', inner: 'rgba(150, 172, 190, 0.55)', coast: 'rgba(40, 68, 90, 0.55)' },
+    winter: { land: '#dde6ec', inner: 'rgba(150, 172, 190, 0.5)', coast: 'rgba(36, 64, 88, 0.7)' },
     spring: { land: '#cfbd7c', inner: 'rgba(132, 146, 84, 0.46)', coast: 'rgba(56, 52, 24, 0.55)' },
     autumn: { land: '#c9b373', inner: 'rgba(140, 126, 66, 0.46)', coast: 'rgba(58, 48, 22, 0.55)' },
     summer: { land: '#cdb271', inner: 'rgba(120, 124, 64, 0.45)', coast: 'rgba(54, 50, 24, 0.56)' },
