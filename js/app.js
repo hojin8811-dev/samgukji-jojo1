@@ -2121,23 +2121,30 @@
   }
   SK.buySaveSlot = buySaveSlot;
 
+  /* v6.24e — 세이브 슬롯 두 줄 배치: 위 줄(번호·초상·세력/날짜), 아래 줄(버튼).
+     390px 화면에서 [저장][불러오기][삭제][해금] 네 버튼이 한 줄에 붙으면
+     가운데 세력명·날짜 영역이 15px까지 찌그러져 글자가 세로로 찢어졌다(사용자 제보). */
   function slotRow(label, info, idx, isAuto) {
     const has = !!info;
     const locked = !isAuto && !has && !slotUnlocked(idx);
     if (locked) {
       return `<div class="save-slot locked">
-        <span class="ss-no">${label}</span>
-        <span class="ss-pt empty lock">🔒</span>
-        <div class="ss-main"><b>잠긴 슬롯</b><span>슬롯당 ${SAVE_SLOT_PRICE.toLocaleString('ko-KR')}원 · 1번 슬롯은 무료</span><em>구매하면 이 계정에서 영구히 쓸 수 있습니다</em></div>
+        <div class="ss-top">
+          <span class="ss-no">${label}</span>
+          <span class="ss-pt empty lock">🔒</span>
+          <div class="ss-main"><b>잠긴 슬롯</b><span>슬롯당 ${SAVE_SLOT_PRICE.toLocaleString('ko-KR')}원 · 1번 슬롯은 무료</span><em>구매하면 이 계정에서 영구히 쓸 수 있습니다</em></div>
+        </div>
         <div class="ss-btns"><button class="ss-buy" data-buy="${idx}" title="슬롯 해금">${SAVE_SLOT_PRICE.toLocaleString('ko-KR')}원 해금</button></div>
       </div>`;
     }
     return `<div class="save-slot ${has ? 'on' : ''} ${isAuto ? 'auto' : ''}">
-      <span class="ss-no">${label}</span>
-      ${has ? `<img class="ss-pt ${SK.tcls(info.tier || SK.tierOfPerson(info.lord))}" src="${SK.ptSrc(info.portrait || 'caocao')}" alt="">` : '<span class="ss-pt empty">＋</span>'}
-      <div class="ss-main">${has
-        ? `<b>${info.faction || '세력'}${info.lord ? ` · ${info.lord}` : ''}</b><span>${info.date} · 거점 ${info.cities}곳${info.round > 1 ? ` · <em class="ss-round">${info.round}회차</em>` : ''}</span><em>${info.savedAt}</em>`
-        : `<b>빈 슬롯</b><span>${idx > 1 && slotPurchased(idx) ? '해금됨 — 저장할 수 있습니다' : '저장하면 여기에 군주와 연월이 표시됩니다'}</span>`}</div>
+      <div class="ss-top">
+        <span class="ss-no">${label}</span>
+        ${has ? `<img class="ss-pt ${SK.tcls(info.tier || SK.tierOfPerson(info.lord))}" src="${SK.ptSrc(info.portrait || 'caocao')}" alt="">` : '<span class="ss-pt empty">＋</span>'}
+        <div class="ss-main">${has
+          ? `<b>${info.faction || '세력'}${info.lord ? ` · ${info.lord}` : ''}</b><span>${info.date} · 거점 ${info.cities}곳${info.round > 1 ? ` · <em class="ss-round">${info.round}회차</em>` : ''}</span><em>${info.savedAt}</em>`
+          : `<b>빈 슬롯</b><span>${idx > 1 && slotPurchased(idx) ? '해금됨 — 저장할 수 있습니다' : '저장하면 여기에 군주와 연월이 표시됩니다'}</span>`}</div>
+      </div>
       <div class="ss-btns">
         ${!isAuto ? `<button class="ss-save" data-save="${idx}" title="저장">저장</button>` : ''}
         ${has ? `<button class="ss-load" data-load="${idx}" data-auto="${isAuto ? 1 : 0}" title="불러오기">불러오기</button>` : ''}
@@ -11881,15 +11888,19 @@
   const AUTO_UPGRADE_RESERVE = 100;
   const AUTO_UPGRADE_MAX = 2;
   const AUTO_UP_PRIORITY = { market: 0, farm: 1, barracks: 2, patrol: 3, training: 4, wall: 5, tavern: 6, lab: 7 };
-  function pickAutoUpgrade(cs, s, used) {
+  function pickAutoUpgrade(cs, s, used, opts) {
     if (!cs || !Array.isArray(cs.slots)) return null;
+    /* v6.24e — 총도독처럼 s.purseCity 를 건드리지 않고 그 성 금고로 판정할 때 opts.gold 를 준다 */
+    const opt = opts || {};
+    const goldHave = opt.gold == null ? s.gold : opt.gold;
+    const reserve = opt.reserve == null ? AUTO_UPGRADE_RESERVE : opt.reserve;
     let best = null;
     cs.slots.forEach((sl) => {
       if (!sl.key || sl.lv >= 5) return;
       if (used && used.indexOf(sl) >= 0) return;
       if ((sl.exp || 0) < slotExpNeed(sl.lv)) return;
       const cost = buildCost(sl, cityIdOf(cs));
-      if (s.gold - cost < AUTO_UPGRADE_RESERVE) return;
+      if (goldHave - cost < reserve) return;
       const pri = AUTO_UP_PRIORITY[sl.key] != null ? AUTO_UP_PRIORITY[sl.key] : 8;
       const r = (sl.exp || 0) / slotExpNeed(sl.lv) + sl.lv * 0.01;
       if (!best || pri < best.pri || (pri === best.pri && r > best.r)) {
@@ -11899,8 +11910,91 @@
     return best;
   }
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.24e — 공터 건설 공통 규칙 (총도독 군단 · 태수 자동 내정 · 적 AI)
+     · 빈 공터(!sl.key)가 있고 금이 넉넉하면(건설비 + 120) **없는 시설부터** 짓는다.
+       예전에는 태수 자동 내정도 총도독도 증축만 하고, 공터는 플레이어가 손으로
+       눌러야만 메워졌다(사용자 제보: 맡긴 성이 비어 있다).
+     · 순서는 성 방침(정책)에 맞춘다 — 상업 중시면 시장, 농업 중시면 농원,
+       전시 체제면 병영·연병장·성벽이 앞선다. 같은 시설은 2채까지.
+     · 짓고 나면 noteBuild 에 남겨 월정산 '완공' 줄·성 화면에 그대로 뜬다.
+     ══════════════════════════════════════════════════════════════ */
+  const AUTO_BUILD_ORDER = ['market', 'farm', 'barracks', 'patrol', 'training', 'wall', 'tavern', 'lab', 'academy', 'workshop'];
+  const AUTO_BUILD_BY_POLICY = {
+    trade: ['market', 'farm', 'barracks', 'patrol', 'training', 'wall', 'tavern', 'lab', 'academy', 'workshop'],
+    farm: ['farm', 'market', 'patrol', 'barracks', 'training', 'wall', 'tavern', 'lab', 'academy', 'workshop'],
+    war: ['barracks', 'training', 'wall', 'market', 'farm', 'patrol', 'lab', 'tavern', 'academy', 'workshop'],
+    supply: ['market', 'farm', 'barracks', 'patrol', 'training', 'wall', 'tavern', 'lab', 'academy', 'workshop'],
+    balanced: AUTO_BUILD_ORDER,
+  };
+  const AUTO_BUILD_RESERVE = 120;      // 건설 뒤 금고에 남겨 둘 금
+  const AUTO_BUILD_MAX_SAME = 2;       // 같은 시설 최대 2채 (3채째부터는 증축이 낫다)
+  function autoBuildOrder(cs) {
+    const pol = cs && cs.policy;
+    return AUTO_BUILD_BY_POLICY[pol] || AUTO_BUILD_ORDER;
+  }
+  /* 그 성에 지을 만한 시설 하나 — 없으면 null */
+  function autoBuildPick(cs, opts) {
+    if (!cs || !Array.isArray(cs.slots)) return null;
+    const opt = opts || {};
+    const empty = cs.slots.find((sl) => sl && !sl.key);
+    if (!empty) return null;
+    const cost = opt.cost == null ? ECON.buildNew : opt.cost;
+    const gold = opt.gold == null ? (Number(cs.gold) || 0) : opt.gold;
+    const reserve = opt.reserve == null ? AUTO_BUILD_RESERVE : opt.reserve;
+    if (gold - cost < reserve) return null;
+    const counts = {};
+    cs.slots.forEach((sl) => { if (sl && sl.key) counts[sl.key] = (counts[sl.key] || 0) + 1; });
+    const order = autoBuildOrder(cs);
+    const block = opt.block || null;
+    let key = order.find((k) => !counts[k] && !(block && block[k]));
+    if (!key) key = order.find((k) => (counts[k] || 0) < AUTO_BUILD_MAX_SAME && !(block && block[k]));
+    if (!key) return null;
+    return { slot: empty, key: key, cost: cost, name: (SLOT_DEFS[key] || {}).name || key };
+  }
+  /* 실제로 짓는다 — 금은 그 성 금고에서 빼고, 담당(uid)은 비워 둔 채 배속이 채운다 */
+  function autoBuildAt(cityId, cs, opts) {
+    const pick = autoBuildPick(cs, opts);
+    if (!pick) return null;
+    cs.gold = Math.max(0, Math.round((Number(cs.gold) || 0) - pick.cost));
+    pick.slot.key = pick.key;
+    pick.slot.lv = 1;
+    pick.slot.exp = 0;
+    pick.slot.uid = null;
+    if (pick.key === 'workshop') pick.slot.craft = 0;
+    if (cityId) noteBuild(cityId, pick.key, 0, 1);
+    return pick;
+  }
+  SK.autoBuildPick = autoBuildPick;
+  SK.autoBuildAt = autoBuildAt;
+
+  /* v6.24e — 비어 있는 건물담당 자리를 그 성 장수로 채운다(배속은 행동을 쓰지 않는다).
+     first 를 주면 그 슬롯(이번 달에 지은 건물)부터 앉힌다.
+     수련관은 수련 등록으로 따로 돌아 담당을 잡지 않는다. */
+  function fillEmptyDuty(cityId, cs, first) {
+    if (!cs || !Array.isArray(cs.slots)) return 0;
+    let empty = cs.slots.filter((sl) => sl && sl.key && !sl.uid && sl.key !== 'academy');
+    if (!empty.length) return 0;
+    if (first && empty.indexOf(first) > 0) empty = [first].concat(empty.filter((sl) => sl !== first));
+    const pool = cityGens(cityId).filter((g) => g && !SK.researchOf(g)
+      && !cs.slots.some((x) => x && (x.uid === g.uid || x.deputy === g.uid)));
+    if (!pool.length) return 0;
+    let n = 0;
+    empty.forEach((sl) => {
+      if (!pool.length) return;
+      const stat = (SLOT_DEFS[sl.key] || {}).stat || 'pol';
+      pool.sort((a, b) => effStat(b, stat) - effStat(a, stat));
+      const g = pool.shift();
+      if (!g) return;
+      sl.uid = g.uid;
+      n += 1;
+    });
+    return n;
+  }
+  SK.fillEmptyDuty = fillEmptyDuty;
+
   /* v5.50 — 위임 거점 보고에 쓰는 행동 이름 (CMDS의 짧은 이름 대신 화면에 익숙한 말로) */
-  const AUTO_ACT_NAME = { farm: '개간', trade: '상업', recruit: '징병', train: '훈련', repair: '성벽 보수', comfort: '백성 위로', supply: '수송', upgrade: '증축' };
+  const AUTO_ACT_NAME = { farm: '개간', trade: '상업', recruit: '징병', train: '훈련', repair: '성벽 보수', comfort: '백성 위로', supply: '수송', upgrade: '증축', build: '건설' };
 
   /* 태수 자동 내정 — 태수(또는 수도의 군주)가 앉은 성에서 움직인다.
      v5.66 — 수도(본성)도 [수도 자동 내정]을 켜면 달마다 자동으로 내정한다.
@@ -11941,6 +12035,13 @@
         upActs.push({ key: 'upgrade', name: '증축', short: `${up.name} Lv.${from}→${to} 완공 · 금 −${fmt(up.cost)}` });
       }
       let guard = 0;
+      /* v6.24e — 증축 뒤에 공터를 한 칸 짓는다 (달 1칸 · 그 성 금고로)
+         금이 건설비+120 이상 남을 때만. 지은 건물의 담당은 아래에서 행동 장수로 채운다.
+         총도독(군단) 성은 군단이 같은 규칙으로 짓는다 — 둘 다 지으면 한 달에 2칸이
+         메워져 '월 성당 최대 1칸' 규칙이 깨지므로 여기서는 건너뛰다. */
+      const inCorps = !!(SK.corpsOfCity && SK.corpsOfCity(c.id));
+      const built = inCorps ? null : autoBuildAt(c.id, cs, { reserve: AUTO_BUILD_RESERVE });
+      if (built) upActs.push({ key: 'build', name: '건설', short: `${built.name} Lv.1 완공 · 금 −${fmt(built.cost)}` });
       while (guard++ < 8) {
         const actor = cityGens(c.id).find((g) => !g.actedThisMonth && !SK.researchOf(g));
         if (!actor) { idle = '일할 장수가 남지 않았습니다'; break; }
@@ -12030,9 +12131,17 @@
           idle = '보낼 잉여 병력·금·군량이 없습니다';
         }
       }
-      acts.push(...upActs);        // 보고는 '한 일 먼저, 증축은 끝에'
+      acts.push(...upActs);        // 보고는 '한 일 먼저, 증축·건설은 끝에'
+      /* v6.24e — 이번 달에 지은 건물은 담당 자리가 비어 있으니 그 성 장수로 채운다 */
+      if (built) {
+        const filled = fillEmptyDuty(c.id, cs, built.slot);
+        if (filled) acts.push({ key: 'build', name: '배속', short: `새 건물 담당 ${filled}명` });
+      }
       if (!acts.length && !idle && cs.slots && cs.slots.some((sl) => sl.key && sl.lv < 5 && (sl.exp || 0) >= slotExpNeed(sl.lv)))
         idle = '증축할 금이 모자랍니다';
+      /* v6.24e — 공터가 남았는데 금이 모자라 짓지 못한 성은 그 이유를 적는다 */
+      if (!acts.length && !idle && cs.slots && cs.slots.some((sl) => sl && !sl.key))
+        idle = `공터를 지을 금 ${fmt(ECON.buildNew)}이 모자랍니다`;
       if (acts.length) SK.gainExp(gov, 8 * acts.length);
       out.push({
         city: CITY[c.id].name, cityId: c.id, gov: gov.name, govUid: gov.uid, capital: isCap,
@@ -17122,6 +17231,50 @@
   }
   SK.aiLevelGoal = aiLevelGoal;
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.24e — 적 AI 성의 실제 시설 건설·증축 (달 1회, 성마다)
+     · 공터가 남아 있으면 먼저 메우고(중반부터), 그 다음 레벨을 목표(aiFacLv)까지 올린다.
+     · 목표 Lv = 1 + Math.round(boost × 4) — 내정 상한표와 같은 곡선이라
+       적이 갑자기 세지도 약해지지도 않는다(상한은 runAiDomestic 이 max 로 바닥을 받친다).
+     · 플레이어가 이 성을 점령하면 짓고 올려 둔 시설이 그대로 살아 있다.
+     · newLv: 새로 짓는 건물은 그 성 성장 단계보다 낮게(후반 도시에 갑자기 Lv.1 건물이 생기지 않게).
+     ══════════════════════════════════════════════════════════════ */
+  const AI_BUILD_ORDER = ['market', 'farm', 'barracks', 'patrol', 'training', 'wall', 'tavern', 'lab', 'academy', 'workshop'];
+  function aiBuildFacilities(st, c, boost) {
+    if (!st) return 0;
+    if (!Array.isArray(st.slots)) { try { ensureSlots(st, c || SK.CITY[cityIdOf(st)] || { type: 'town' }); } catch (e) { return 0; } }
+    if (!Array.isArray(st.slots) || !st.slots.length) return 0;
+    const b = clamp(Number(boost) || 0, 0, 1);
+    const want = clamp(1 + Math.round(b * 4), 1, 5);
+    let n = 0;
+    const counts = {};
+    st.slots.forEach((sl) => { if (sl && sl.key) counts[sl.key] = (counts[sl.key] || 0) + 1; });
+    /* ① 공터 건설 — 달마다 확률로 1칸, 없는 시설부터 */
+    const empty = st.slots.find((sl) => sl && !sl.key);
+    if (empty && Math.random() < 0.18 + 0.5 * b) {
+      const key = AI_BUILD_ORDER.find((k) => !counts[k]) || 'market';
+      empty.key = key;
+      empty.lv = Math.max(1, want - 2);   // 성장 단계보다 낮게 — 초반엔 Lv.1, 후반 도시는 Lv.3
+      empty.exp = 0;
+      empty.uid = null;
+      if (key === 'workshop') empty.craft = 0;
+      n += 1;
+    }
+    /* ② 증축 — 목표 Lv 까지, 달마다 1~2칸 (boost 가 클수록 자주) */
+    const maxUp = b >= 0.55 ? 2 : 1;
+    for (let i = 0; i < maxUp; i++) {
+      if (Math.random() > 0.32 + 0.55 * b) break;
+      const low = st.slots.filter((sl) => sl && sl.key && clamp(Math.round(Number(sl.lv) || 1), 1, 5) < want);
+      if (!low.length) break;
+      const pick = low[Math.floor(Math.random() * low.length)];
+      pick.lv = clamp(Math.round(Number(pick.lv) || 1), 1, 5) + 1;
+      pick.exp = 0;
+      n += 1;
+    }
+    return n;
+  }
+  SK.aiBuildFacilities = aiBuildFacilities;
+
   function runAiDomestic(s) {
     const news = [];    /* v5.75 — 내 평균 성 병력이 커진 만큼 적도 더 징병한다 (중후반 추격) */
     const pScale = aiPowerScale(s);
@@ -17159,10 +17312,20 @@
       const trNow = st.train == null ? 50 : Math.round(st.train);
       st.train = clamp(trNow + (trNow < 72 ? 3 : 1) + Math.round(3 * boost), 0, 100);
       st.pop = Math.round((st.pop || 10000) * (1.003 + 0.004 * boost));
+      /* v6.24e — 적 AI도 실제 시설(st.slots)을 짓고 올린다.
+         예전에는 AI 성 시설이 시작 Lv.1 그대로라, 자란 세력의 성을 점령해도
+         빈 공터와 Lv.1 건물만 남았다(사용자 제보).
+         · AI 성은 세수·금고 경제로 움직이지 않는다(성장은 boost). 그래서 금으로 막지 않고
+           boost 에 맞춰 달마다 — 중반부터 공터가 메워지고 Lv 이 오른다.
+         · 목표 Lv 은 아래 aiFacLv(1 + boost×4)와 같은 값이라 내정 상한과 충돌하지 않는다. */
+      try { aiBuildFacilities(st, c, boost); } catch (e) { /* 시설 성장이 달력를 막지 않는다 */ }
       /* v6.14b — AI도 같은 시설 상한을 쓴다. AI 성은 시설을 직접 올리지 않으므로
          세력이 커진 만큼(boost 0→1) 시설 Lv을 1→5로 함께 올려 잡는다.
-         →초반 Lv.1(상한 60)·중반 Lv.2~3·후반 Lv.4~5(상한 100)로 예전 성장 곡선을 지킨다. */
-      const aiFacLv = clamp(1 + Math.round(boost * 4), 1, 5);
+         →초반 Lv.1(상한 60)·중반 Lv.2~3·후반 Lv.4~5(상한 100)로 예전 성장 곡선을 지킨다.
+         v6.24e — 이제 시설이 실제로 올라가므로, 이미 높은 시설 Lv보다 상한이 낮아지지 않게 max 로 묶는다 */
+      const maxSlotLv = (Array.isArray(st.slots) ? st.slots : [])
+        .reduce((a, sl) => (sl && sl.key ? Math.max(a, clamp(Math.round(Number(sl.lv) || 1), 1, 5)) : a), 1);
+      const aiFacLv = clamp(Math.max(1 + Math.round(boost * 4), maxSlotLv), 1, 5);
       /* v6.14c — 성벽은 성벽 전용 상한표(75/85/92/100/100)를 쓴다 */
       const aiDefCap = domCapStep('def', aiFacLv);
       if (st.def < Math.min(95, aiDefCap) && Math.random() < 0.4 + 0.35 * boost) {
@@ -18974,6 +19137,34 @@
       });
       if (appointN) acts.push(`태수·군사 임명 ${appointN}건`);
       if (moveN) news.push({ kind: 'move', text: `${cp.name} — 장수 ${moveN}명을 전방으로 재배치했습니다` });
+      /* ⓪ v6.24e — 공터 건설 + 기존 시설 증축 (총도독이 맡은 성도 성을 키운다)
+         · 내정·징병보다 **먼저** 한다 — v5.50 태수 자동 내정과 같은 이유다(금을 다 쓴 뒤엔
+           건설비 220도 남지 않는다). 달마다 성당 1칸 건설 · 1칸 증축, 금은 그 성 금고에서.
+         · 지은 건물담당은 그 성 장수로 채운다(배속은 행동을 쓰지 않는다). */
+      let facBuilt = 0, facUp = 0;
+      const facBits = [];
+      ids.forEach((id) => {
+        const c2 = SK.CITY[id], cs2 = s.cities[id];
+        if (!c2 || !cs2) return;
+        ensureSlots(cs2, c2);
+        const bt = autoBuildAt(id, cs2, { reserve: AUTO_BUILD_RESERVE });
+        if (bt) { facBuilt += 1; facBits.push(`공터 ${bt.name} Lv.1`); }
+        const up2 = pickAutoUpgrade(cs2, s, null, { gold: Number(cs2.gold) || 0 });
+        if (up2) {
+          const from = up2.sl.lv, to = from + 1;
+          cs2.gold = Math.max(0, Math.round((Number(cs2.gold) || 0) - up2.cost));
+          up2.sl.exp = Math.max(0, (up2.sl.exp || 0) - slotExpNeed(from));
+          up2.sl.lv = to;
+          noteBuild(id, up2.sl.key, from, to);
+          facUp += 1; facBits.push(`${up2.name} Lv.${to}`);
+        }
+        /* 버린 자리(이동·전출)로 비어 있는 건물담당도 매꿔 준다 — 새로 지은 건물부터 */
+        if (cs2.slots.some((sl) => sl && sl.key && !sl.uid && sl.key !== 'academy')) fillEmptyDuty(id, cs2, bt && bt.slot);
+      });
+      if (facBuilt || facUp) {
+        const head = [facBuilt ? `건설 ${facBuilt}칸` : '', facUp ? `증축 ${facUp}칸` : ''].filter(Boolean).join(' · ');
+        acts.push(`시설 ${head} — ${facBits.slice(0, 3).join(', ')}${facBits.length > 3 ? ` 외 ${facBits.length - 3}` : ''}`);
+      }
       /* ① 자동 내정·징병 */
       let drafted = 0, developed = 0;
       ids.forEach((id) => {

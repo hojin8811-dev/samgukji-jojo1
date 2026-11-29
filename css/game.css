@@ -11273,3 +11273,32 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
 
 /* v6.24c — 수송 창에서 받는 성이 총도독(군단) 위임 성일 때의 안내 줄 */
 .talent-note.tr-corps { color: #7a5a1d; background: rgba(217, 185, 111, 0.16); border-left: 3px solid #d9b96f; border-radius: 6px; padding: 5px 8px; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   v6.24e — 세이브 슬롯 두 줄 배치 (390×844에서 세력명·날짜가 세로로 찢기던 문제)
+   · 한 줄에 [번호·초상·정보][저장][불러오기][삭제][해금] 을 몰아넣으면 정보 칸이
+     15px까지 줄어 한 글자씩 세로로 깨졌다(사용자 제보 스크린샷).
+   · 위 줄 = 번호 + 초상 + 세력·연월 / 아래 줄 = 버튼. 정보 칸은 nowrap + 말줄임.
+   ══════════════════════════════════════════════════════════════════════ */
+.save-wrap { gap: 4px; }
+.save-slot { flex-direction: column; align-items: stretch; gap: 4px; padding: 5px 8px; }
+.save-slot .ss-top { display: flex; align-items: center; gap: 7px; min-width: 0; width: 100%; }
+.save-slot .ss-top .ss-no { flex: 0 0 40px; }
+.save-slot .ss-top .ss-pt { flex: 0 0 34px; width: 34px; height: 40px; }
+.save-slot .ss-top .ss-main { flex: 1 1 auto; min-width: 0; gap: 1px; overflow: hidden; }
+.save-slot .ss-top .ss-main b { font-size: 12.5px; line-height: 1.32; }
+.save-slot .ss-top .ss-main span { font-size: 10px; line-height: 1.35; }
+.save-slot .ss-top .ss-main em { font-size: 9px; line-height: 1.3; }
+/* 세력명·연월·저장 시각은 한 줄로 — 넘치면 말줄임(세로 쪼개짐 금지) */
+.save-slot .ss-main b,
+.save-slot .ss-main span,
+.save-slot .ss-main em {
+  display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.save-slot .ss-btns { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; width: 100%; }
+.save-slot .ss-btns button { flex: 0 0 auto; min-width: 44px; padding: 4px 8px; font-size: 9.5px; white-space: nowrap; }
+.save-slot .ss-btns .ss-load { min-width: 62px; }
+.save-slot .ss-btns .ss-buy { flex: 0 0 auto; }
+/* 잠긴 슬롯도 같은 두 줄 — 해금 버튼은 아래 줄 오른쪽 */
+.save-slot.locked .ss-btns { justify-content: flex-end; }
+/* 자동 저장 줄도 같은 두 줄 — 한 줄에 몰면 정보 칸이 100px로 줄어 말줄임이 생긴다 */
