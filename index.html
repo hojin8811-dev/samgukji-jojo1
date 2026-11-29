@@ -25,10 +25,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <title>삼국지-꼬마영웅 난타전</title>
 <link rel="manifest" href="manifest.webmanifest" />
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=162" />
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=163" />
 <meta name="apple-mobile-web-app-title" content="삼국지-꼬마영웅 난타전" />
-<link rel="stylesheet" href="css/game.css?v=162" />
-<link rel="icon" type="image/png" href="assets/icons/icon-192.png?v=162" />
+<link rel="stylesheet" href="css/game.css?v=163" />
+<link rel="icon" type="image/png" href="assets/icons/icon-192.png?v=163" />
 </head>
 <body>
 <!-- ═══ 그림 아이콘 모음 (한자 대신 쓰는 인라인 SVG) ═══ -->
@@ -260,23 +260,25 @@
         <small>열전 · 시나리오 캠페인</small>
         <b>🐯 엄백호전</b>
       </div>
-      <span class="sy-badge" id="sy-clear-badge" title="1화 클리어 기록">0 / 1 클리어</span>
+      <span class="sy-badge" id="sy-clear-badge" title="열전 클리어 기록">0 / 5 클리어</span>
     </header>
     <div class="sy-scroll" id="sy-scroll">
       <section class="sy-hero" aria-label="열전 소개">
         <div class="sy-hero-art" aria-hidden="true">🐯</div>
         <div class="sy-hero-text">
-          <p class="sy-hero-kicker">제1막 · 오군 산채</p>
+          <p class="sy-hero-kicker">제1막 · 오군 산채 → 제2막 · 반동탁</p>
           <h2 class="sy-hero-title">엄백호전</h2>
           <p class="sy-hero-sub">산적 왕이 아니라, 오군 백성의 식구가 되겠다</p>
         </div>
       </section>
-      <section class="sy-sec" aria-label="주인공 3인방">
-        <h3 class="sy-sec-h">주인공 3인방 <small>고유 특기 · 전용 책략</small></h3>
+      <section class="sy-sec" aria-label="주인공 4인방">
+        <h3 class="sy-sec-h">주인공 4인방 <small>고유 특기 · 전용 책략 · 보물</small></h3>
         <div class="sy-cast" id="sy-cast"></div>
       </section>
       <section class="sy-sec" aria-label="화 목록">
-        <h3 class="sy-sec-h">화 목록 <small>1화부터</small></h3>
+        <h3 class="sy-sec-h">화 목록 <small>1화부터 순서대로</small>
+          <button id="sy-dev" class="sy-dev" type="button" hidden>🔓 DEV 전체 열기</button>
+        </h3>
         <div class="sy-chapters" id="sy-chapters"></div>
       </section>
       <section class="sy-sec" aria-label="앞으로의 줄거리">
@@ -610,36 +612,36 @@
   window.addEventListener('error', function (e) { window.__errs.push(String((e && e.message) || e)); });
   window.addEventListener('unhandledrejection', function (e) { window.__errs.push('rejection: ' + String(e && e.reason)); });
 </script>
-<script src="js/mapgeo.js?v=162"></script>
-<script src="js/mapmask.js?v=162"></script>
-<script src="js/city_geo.js?v=162"></script>
-<script src="js/data.js?v=162"></script>
-<script src="js/comedy_v64b.js?v=162"></script>
-<script src="js/ult_v582.js?v=162"></script>
-<script src="js/patch_v584.js?v=162"></script>
-<script src="js/bgm.js?v=162"></script>
-<script src="js/sfx.js?v=162"></script>
-<script src="js/app.js?v=162"></script>
-<script src="js/dlc.js?v=162"></script>
-<script src="js/map.js?v=162"></script>
-<script src="js/battle.js?v=162"></script>
-<script src="js/tutorial.js?v=162"></script>
-<script src="js/expedition.js?v=162"></script>
-<script src="js/story_yan.js?v=162"></script>
-<script src="js/arena.js?v=162"></script>
-<script src="js/backguard.js?v=162"></script>
-<script src="js/admin.js?v=162"></script>
+<script src="js/mapgeo.js?v=163"></script>
+<script src="js/mapmask.js?v=163"></script>
+<script src="js/city_geo.js?v=163"></script>
+<script src="js/data.js?v=163"></script>
+<script src="js/comedy_v64b.js?v=163"></script>
+<script src="js/ult_v582.js?v=163"></script>
+<script src="js/patch_v584.js?v=163"></script>
+<script src="js/bgm.js?v=163"></script>
+<script src="js/sfx.js?v=163"></script>
+<script src="js/app.js?v=163"></script>
+<script src="js/dlc.js?v=163"></script>
+<script src="js/map.js?v=163"></script>
+<script src="js/battle.js?v=163"></script>
+<script src="js/tutorial.js?v=163"></script>
+<script src="js/expedition.js?v=163"></script>
+<script src="js/story_yan.js?v=163"></script>
+<script src="js/arena.js?v=163"></script>
+<script src="js/backguard.js?v=163"></script>
+<script src="js/admin.js?v=163"></script>
 <!-- v5.86 — 민첩(병과 agi+무력 보정) 명중·회피 · 운(매력) 상태저항·치명 · 관리자 숨은 스탯
      (전투 계산은 js/battle.js v5.86 블록, 편집 UI는 js/admin.js — admin=1 에서만) -->
 <!-- v5.85 — 관리자 전장맵·천하맵 에디터 (admin=1 에서만 동작, 일반 주소는 아무것도 만들지 않음) -->
 <!-- v5.86a — 전장맵 [💾 내 맵 저장] 슬롯: 여러 새 맵 보관·불러오기·삭제 (같은 관리자 파일 안, admin=1 에서만) -->
 <!-- v5.86b — 커스텀(에디터) 전장은 통이미지 대신 칠한 타일(강물·다리·성벽·성문…)을 그대로 직접 렌더링
      (battle.js v5.86b B.customTilesRender · 정식 12종 전장은 battle_*.webp 그대로) -->
-<script src="js/patch_v585_map_editor.js?v=162"></script>
+<script src="js/patch_v585_map_editor.js?v=163"></script>
 <script>/* v5.50 — 통과(cache-free) 서비스 워커 등록: 크롬 '앱 설치'(주소창 없는 standalone) 요건 */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js?v=162').catch(function () { /* 설치 환경 아니면 조용히 넘어간다 */ });
+      navigator.serviceWorker.register('./sw.js?v=163').catch(function () { /* 설치 환경 아니면 조용히 넘어간다 */ });
     });
   }
 </script>

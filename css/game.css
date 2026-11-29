@@ -10439,3 +10439,45 @@ body.tut-on #screen-city .city-commands { position: relative; z-index: 41; }
 body:has(#screen-story.active) .adm-fab {
   top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 78px); right: 8px;
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   v6.18 — 열전 성장/계승 UI (대기실 카드의 레벨·EXP·보물, 화 목록 잠금,
+   [DEV 전체 열기], 승리 창의 성장 요약). 파일 끝 추가형 오버라이드 —
+   기존 DOM·ID·클래스 규칙은 건드리지 않는다.
+   ══════════════════════════════════════════════════════════════════════ */
+.sy-exp-row { display: flex; align-items: center; gap: 5px; margin: 1px 0 5px; }
+.sy-exp { flex: 1 1 auto; height: 4px; border-radius: 3px; background: rgba(255, 240, 205, 0.14); overflow: hidden; }
+.sy-exp i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #e6c270, #a8df8a); }
+.sy-exp-row em { flex: none; font-style: normal; font-size: 8.5px; font-weight: 700; color: #c3ad7d; }
+.sy-plus { font-style: normal; font-size: 8.5px; color: #9ee0ac; margin-left: 1px; }
+.sy-tre-row { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
+.sy-tre {
+  font-size: 9px; font-weight: 700; color: #ffe6ac; padding: 1.5px 6px; border-radius: 999px;
+  background: rgba(216, 168, 78, 0.16); border: 1px solid rgba(216, 168, 78, 0.5);
+}
+.sy-tre b { font-weight: 800; }
+.sy-tre-none { font-size: 8.5px; color: #8d7a55; }
+.sy-dev {
+  margin-left: auto; flex: none; padding: 4px 8px; border-radius: 8px; font-size: 9px; font-weight: 800;
+  color: #cfe4ff; background: rgba(30, 46, 66, 0.9); border: 1px solid rgba(120, 170, 230, 0.6);
+}
+.sy-dev.on { color: #10240f; background: linear-gradient(180deg, #b9e6a0, #7fbf63); border-color: #4e7f3a; }
+.sy-ch.seq-lock { border-style: dashed; opacity: 0.78; }
+.sy-ch-go.dev {
+  background: linear-gradient(180deg, #4a6a8c, #2f4a63); color: #eaf4ff; border-color: #7ea8cc;
+}
+.sy-ch-reward { margin: -3px 0 7px; font-size: 9.5px; color: #e7c884; }
+.sy-gain { padding: 8px; border-radius: 10px; background: #f6ecd4; border: 1px dashed #c9a259; display: flex; flex-direction: column; gap: 5px; }
+.sy-gain-top { display: flex; align-items: baseline; gap: 8px; }
+.sy-gain-exp { font-size: 11px; font-weight: 900; color: #6b4c10; }
+.sy-gain-party { font-size: 9px; font-weight: 700; color: #8a7448; }
+.sy-lvup { font-size: 10.5px; font-weight: 800; color: #2f6b3f; }
+.sy-lvup b { color: #1d4a29; }
+.sy-gain-note { margin: 0; font-size: 9.5px; color: #7a6335; }
+.sy-gain-tre { font-size: 10px; color: #4a3413; }
+.sy-gain-tre b { font-weight: 900; }
+.sy-gain-tre i { display: block; font-style: normal; font-size: 9px; color: #7a6335; margin-top: 1px; }
+
+/* v6.18 — 관리자 FAB이 열전 화 목록 카드를 가리지 않게 오른쪽 여백을 비운다 (관리자 모드에서만) */
+body:has(#screen-story.active) .adm-fab { right: 4px; }
+body:has(#screen-story.active):has(#adm-fab:not([hidden])) .sy-scroll { padding-right: 74px; }

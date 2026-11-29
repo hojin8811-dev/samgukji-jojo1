@@ -1,6 +1,19 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-11-29 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=162`
+기준: 2026-11-29 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=163`
+
+## ✅ v6.18 — 열전 2~5화 · 주태 합류 · 성장/보물 계승 (2026-11-29 · `?v=163`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 성장 계승 | 세이브 `roster` 에 주인공 4인의 레벨·경험치·보유 보물을 남겨 다음 화로 이어 쓴다(클리어 EXP + 격파×12, 상한 Lv.12) | `js/story_yan.js` `rosterOf`/`awardProgress` |
+| 보물 계승 | 열전 전용 보물 5종을 `data/story_yan.json` `treasures` 에만 두고 능력치·전장 효과를 장수 객체에 합산(본편 `SK.TREASURES` 불변) | `data/story_yan.json`·`js/story_yan.js` `mergeFx` |
+| 대기실 | 카드에 Lv·EXP 바·보유 보물 칩 · 순차 해금(`🔒 앞 화 클리어`) · 관리자 **[🔓 DEV 전체 열기]** | `js/story_yan.js`·`index.html` `#sy-dev`·`css/game.css` |
+| 주태 | 수적 Lv.4 · 「불굴의 상흔」(HP 50% 이하 방어 +20%·반격 +25%) · 「수적의 일섬」(175% · 기절 30%·혼란 25% · 물보라/참격 컷인) | `data/story_yan.json`·`js/battle.js` |
+| 2~5화 | `__yan02` 태호 물가 · `__yan03` 마지막 밤(주태 합류) · `__yan04` 빈집 · `__yan05` 오성 공성 — 6화(유요·왕랑) 준비 중 예고 | `js/data.js`·`data/story_yan.json` |
+| 다음 | 6화 '유요와 왕랑, 강동의 두 얼굴' — 대기실에 준비 중 슬롯으로 잡아 둠 | `data/story_yan.json` `chapters` |
+
+검수: `bash tools/v618_run.sh tools/v618_browser.py` (101항목 OK) · 회귀 `tools/v615_browser.py` (90항목 OK) · 스크린샷 `preview/v618/`.
 
 ## ✅ v6.17 — 열전 《🐯 엄백호전》 1화 (2026-11-29 · `?v=162`)
 

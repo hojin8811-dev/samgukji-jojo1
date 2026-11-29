@@ -230,7 +230,8 @@
     const isSiege = (SK.isSiegeType ? SK.isSiegeType(type) : (type === 'siege' || type === 'defense'));
     const cellState = story ? null : s.cities[opts.targetId];
     const rings = isSiege ? (SK.siegeRingsOfCity ? SK.siegeRingsOfCity(target) : 1) : 0;
-    const mapKey = (SK.mapKeyFor ? SK.mapKeyFor(type, rings) : (isSiege && SK.siegeMapKey ? SK.siegeMapKey(rings) : def.map));
+    const mapKey = story ? (story.map || def.map || '__yan01')
+      : (SK.mapKeyFor ? SK.mapKeyFor(type, rings) : (isSiege && SK.siegeMapKey ? SK.siegeMapKey(rings) : def.map));
     /* v5.86b — 에디터에서 칠한 커스텀 전장(__map_editor)은 통이미지 대신 타일을 직접 그린다 */
     const customTilesRender = !!(opts.customTiles) || (typeof mapKey === 'string' && mapKey.slice(0, 2) === '__');
     const mapRows = SK.MAPS[mapKey] || SK.MAPS[def.map];
@@ -241,7 +242,8 @@
     const rows = meta ? meta.rows : tiles.length;
     COLS = cols; ROWS = rows;
     WORLD_W = COLS * TILE; WORLD_H = ROWS * TILE;
-    const bgKey = isSiege
+    const bgKey = story ? 'plain'
+      : isSiege
       ? (rings >= 3 ? 'siege3' : (rings === 2 ? 'siege2' : 'siege'))
       : (def.img || def.map);
     /* v5.33 — 요격 출진은 '아군 성'에서 벌어지므로 targetId의 주인이 곧 아군이다.
@@ -550,14 +552,15 @@
        수성전·비공성 전장은 그대로 아래 SK.allySlots 를 쓴다. */
     const tutSlots = (typeof window !== 'undefined' && window.SKTUT && window.SKTUT.active && !defense && isSiege)
       ? tutorialSpawnSlots(tiles, cols, rows) : null;
-    /* v5.90 — 배치 도우미에도 가로·세로를 함께 넘긴다 (직사각형 지도 대응) */
-    placeSide(allies, tutSlots || SK.allySlots(type, rings, cols, rows), 'ally',
+    /* v5.90 — 배치 도우미에도 가로·세로를 함께 넘긴다 (직사각형 지도 대응)
+       v6.18 — 열전은 무대마다 본진 자리가 달라 슬롯도 그 지도의 meta에서 만든다 */
+    placeSide(allies, tutSlots || (story ? storyAllySlots(meta, cols, rows) : SK.allySlots(type, rings, cols, rows)), 'ally',
       Object.assign({ blocked: spawnTaken }, type === 'defense' ? { zones: defenseZoneSlots(tiles, meta, cols, rows) } : null));
     /* v5.81 — AI 진형: 탱커(검병·창병·등갑병)를 전열에, 원거리·보조를 후열에 세운다 */
     const DEPLOY_RANK = { geombyung: 0, changbyung: 1, deunggabyung: 0, mudoga: 2, yasubyung: 2, sanjeok: 2, sujeok: 2, gibi: 2, gunwoong: 3,
       gungsu: 4, gunggi: 4, yeonnobyung: 4, pocha: 5, balseokcha: 5, chaeksa: 6, dosa: 6, pungsusa: 7, muhui: 7, gunakdae: 7 };
     enemies.sort((a, b) => (DEPLOY_RANK[a.cls] == null ? 3 : DEPLOY_RANK[a.cls]) - (DEPLOY_RANK[b.cls] == null ? 3 : DEPLOY_RANK[b.cls]));
-    placeSide(enemies, SK.enemySlots(type, rings, cols, rows), 'enemy', { blocked: spawnTaken });
+    placeSide(enemies, story ? storyEnemySlots(meta, cols, rows) : SK.enemySlots(type, rings, cols, rows), 'enemy', { blocked: spawnTaken });
     /* v5.31 — 사기·상태이상 초기화 (보물의 사기 +N·상태이상 저항이 여기서 붙는다) */
     B.units.forEach(initStatus);
     /* v6.0 — 전략 지형 상태: 연소 중인 갈대밭(B.fire)과 군량고·무기고(B.objs) */
@@ -1096,6 +1099,8 @@
       mov: C.mov, rng: C.rng, minRng: C.minRng || 1,
       wu: boss ? 80 : 54, ji: 42 + (C.ji || 0), tong: boss ? 72 : 50, cha: boss ? 62 : 50,
       boss, storyBoss: boss,
+      /* v6.18 — 열전 2화 주태처럼 두목은 아니지만 만나면 설전이 오가는 적 */
+      storyRival: !!sp.rival,
       portrait: sp.portrait || CLASS_PORTRAIT[cls], unit: sp.unit || CLASS_UNIT[cls],
       skills: SK.skillsFor(cls, lv), x: 0, y: 0, acted: false, alive: true, buffs: {}, items: 1, face: -1,
       train: Number(sp.train) || (boss ? 68 : 46),
@@ -1183,6 +1188,39 @@
 
   /* v6.0 — 목책(N)도 통행 불가라 부대 자리로 쓰지 않는다 */
   function passable(ch) { return ch !== 'C' && ch !== 'H' && ch !== 'N'; }
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.18 — 열전 무대별 진영 슬롯
+     SK.allySlots/SK.enemySlots는 SK.mapKeyFor(type)로 지도를 찾으므로
+     type:'story'에서는 언제나 1화(__yan01)의 본진을 본다. 열전은 화마다
+     무대가 달라서, 이 전투의 meta(본진·마을)에서 자리를 직접 만든다.
+     ══════════════════════════════════════════════════════════════ */
+  function storyAllySlots(meta, cols, rows) {
+    const base = (meta && meta.allyBase) || { x: Math.floor(cols / 2), y: rows - 2 };
+    const out = [];
+    [0, -1, -2].forEach((dy) => [-2, -1, 0, 1, 2].forEach((dx) => {
+      const x = base.x + dx, y = base.y + dy;
+      if (x >= 0 && y >= 0 && x < cols && y < rows) out.push([x, y]);
+    }));
+    return out.length ? out : [[base.x, base.y]];
+  }
+  function storyEnemySlots(meta, cols, rows) {
+    const base = (meta && meta.enemyBase) || { x: Math.floor(cols / 2), y: 2 };
+    const out = [];
+    for (let dy = 0; dy <= 3; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const x = base.x + dx, y = base.y + dy;
+        if (x >= 0 && y >= 0 && x < cols && y < rows) out.push([x, y]);
+      }
+      if (dy > 0) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const x = base.x + dx, y = base.y - dy;
+          if (x >= 0 && y >= 0 && x < cols && y < rows) out.push([x, y]);
+        }
+      }
+    }
+    return out.length ? out : [[base.x, base.y]];
+  }
 
   /* v6.8a — 3분 입문 전용 근거리 스폰: 바깥 성문 바로 아래(성 밖) 두세 줄에 아군을 세운다.
      성문(y=G)에서 1~3칸 — 첫 턴에 바로 문을 두드리거나 성문으로 들어갈 수 있다. */
@@ -7696,6 +7734,8 @@
     }
     const sfa = a.storyFx;
     if (sfa && sfa.flank && melee && !(opts && opts.counterHit) && !vpFront(a, d)) m *= 1 + Number(sfa.flank || 0);
+    /* v6.18 — 열전 보물·특기의 상시 공격 보정 (오성의 깃발·보초의 뿔피리) */
+    if (sfa && sfa.atk) m *= 1 + Number(sfa.atk || 0);
     return m * (1 + vpAura(a, 'atk'));
   }
   function vpDefMul(d) {
@@ -8009,7 +8049,7 @@
     if (sk && sk.stun) out.push({ k: 'stun', p: Math.min(0.6, Number(sk.stun) / 100) });
     /* v5.81 — 이동불가(20~30%)를 적어 준 기술(마상돌격·백수급습) */
     if (sk && sk.root) out.push({ k: 'root', p: Math.min(0.6, Number(sk.root) / 100) });
-    if (sk && sk.confuse) out.push({ k: 'confuse', p: 0.7 });
+    if (sk && sk.confuse) out.push({ k: 'confuse', p: Math.max(0.1, Math.min(0.7, Number(sk.confuseP) ? Number(sk.confuseP) / 100 : 0.7)) });
     if (sk && sk.fear) out.push({ k: 'fear', p: 0.75 });
     if (sk && sk.slow) out.push({ k: 'slow', p: 1 });
     /* v5.60 — 독무술·만독진: classes.json 의 poison:true 면 중독(턴마다 3%)을 건다 */
@@ -8255,7 +8295,10 @@
     return u.def * troopGuard(u) * (1 - terr(u).def * 1.0 + aff.def * 1.25 + typeBonus(u) * 0.6 + tdef)
       * mul * hold * sit * boat * fortWall * shade * moraleMul(u) * trainMul(u)
       /* v5.82 — 방진(인접 아군 있으면 방어 +)·문무겸전·지휘 오라 */
-      * vpDefMul(u) * (1 + vpAura(u, 'def'));
+      * vpDefMul(u) * (1 + vpAura(u, 'def'))
+      /* v6.18 — 열전 특기·보물 (주태 「불굴의 상흔」: 병력 50% 이하 방어 +20%) */
+      * ((u.storyFx && u.storyFx.lowHpDef && u.maxHp && u.hp / u.maxHp <= 0.5) ? 1 + Number(u.storyFx.lowHpDef) : 1)
+      * ((u.storyFx && u.storyFx.def) ? 1 + Number(u.storyFx.def) : 1);
   }
   /* v5.96 — 성문 그늘(바깥 성문 안쪽 두 줄)에 선 수비 부대인가
      v5.97 — 수성전(아군 수비)에도 똑같이 적용한다. 예전에는 공성전 적 수비대에만 붙어
@@ -8829,7 +8872,9 @@
     return (u && u.cls === 'geombyung' ? COUNTER_MUL_SHIELD : COUNTER_MUL) + fxPct(u, 'counter') + pasFx(u, 'counter')
       + (vpid(u) === 'ironwall' ? vpv(u, 'counter') : 0)
       /* v5.86 — 병과·장수 숨은 스탯: 반격 피해(%) */
-      + (classHiddenOf(u).cntPct + ((genHiddenOf(u) && genHiddenOf(u).cntPct) || 0)) / 100;
+      + (classHiddenOf(u).cntPct + ((genHiddenOf(u) && genHiddenOf(u).cntPct) || 0)) / 100
+      /* v6.18 — 열전 「불굴의 상흔」: 병력 50% 이하에서 반격 피해 +25% */
+      + ((u && u.storyFx && u.storyFx.lowHpCounter && u.maxHp && u.hp / u.maxHp <= 0.5) ? Number(u.storyFx.lowHpCounter) : 0);
   }
   function canCounterAt(a, d) {
     if (!a || !d || !a.alive || !d.alive) return false;
@@ -10534,7 +10579,8 @@
   /* v6.15 — 열전 전용 책략 연출 (컷인 + 임팩트)
      · 덕왕의 호령 : 금빛 파동 + 아군 전체 번쩍임 + 화면 금빛 물들임
      · 백호 쌍참  : 쌍검 베기 섬광 + 큰 화면 흔들림
-     · 역학 화공  : 붉은 화염 폭발 파티클 + 갈대밭 연소 불티 + 흔들림 */
+     · 역학 화공  : 붉은 화염 폭발 파티클 + 갈대밭 연소 불티 + 흔들림
+     · 수적의 일섬(v6.18): 푸른 물보라 + 참격 섬광 + 흔들림 */
   function storySkillFlair(u, sk, tgt, x, y) {
     if (!u || !sk || !sk.storyCutin) return;
     const cc = sk.storyCutin.c || '255,220,140';
@@ -10569,6 +10615,24 @@
         }
         addFx({ kind: 'tint', life: 520, color: '255,120,60' });
         shakeScreen(7);
+      } else if (v === 'tide_slash') {
+        /* v6.18 — 주태 「수적의 일섬」: 푸른 물보라가 터지고, 그 물보라를 가르는 참격 섬광 */
+        const cx2 = (tx + 0.5) * TILE, cy2 = (ty + 0.5) * TILE;
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI * 2 * i) / 6;
+          addFx({ kind: 'ring', x: cx2 + Math.cos(ang) * TILE * 0.5, y: cy2 + Math.sin(ang) * TILE * 0.35,
+            life: 620 + i * 40, color: cc });
+        }
+        addFx({ kind: 'burst', x: cx2, y: cy2, life: 560, color: cc });
+        addFx({ kind: 'slash', x: cx2, y: cy2, life: 460 });
+        addFx({ kind: 'tint', life: 460, color: '90,170,255' });
+        shakeScreen(8);
+        wait(() => {
+          if (!B || B.over) return;
+          addFx({ kind: 'slash', x: cx2 + TILE * 0.3, y: cy2 - TILE * 0.2, life: 380 });
+          addFx({ kind: 'burst', x: cx2, y: cy2, life: 380, color: '190,230,255' });
+          shakeScreen(5);
+        }, 170);
       }
     }, 150);
   }
@@ -15861,6 +15925,11 @@
         return { name: u.name, cls: u.cls, side: u.side, hp: Math.round(u.hp), maxHp: Math.round(u.maxHp), mp: Math.round(u.mp),
           x: u.x, y: u.y, buffs: Object.keys(u.buffs || {}), morale: u.morale, passive: u.passive ? { title: u.passive.title, fx: u.passive.fx, p: u.passive.p } : null,
           atk: Math.round(effAtk(u)), def: Math.round(effDef(u)), crit: Math.round(critChanceOf(u) * 100), mov: movOf(u) };
+      },
+      /* v6.18 — 열전 「불굴의 상흔」 검수용: 반격 피해 배율(75%/90% + 보정) */
+      counterMulOf(name) {
+        const u = B && B.units.find((o) => o.name === name && o.alive);
+        return u ? Math.round(counterMulOf(u) * 1000) / 1000 : null;
       },
       move(name, x, y) { const u = B && B.units.find((o) => o.name === name); if (!u) return false; u.x = x; u.y = y; u.rx = x; u.ry = y; return true; },
       setHp(name, hp) { const u = B && B.units.find((o) => o.name === name); if (!u) return false; u.hp = Math.max(1, Math.min(u.maxHp, hp)); return true; },

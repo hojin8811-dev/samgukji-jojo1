@@ -92,6 +92,34 @@
       "skills": [
         "sy_yeokhak"
       ]
+    },
+    "zhoutai": {
+      "name": "주태",
+      "uid": "story_zhoutai",
+      "cls": "sujeok",
+      "role": "수적 · 태호 물길의 창",
+      "lv": 4,
+      "troops": 2400,
+      "stat": {
+        "tong": 80,
+        "wu": 92,
+        "ji": 52,
+        "pol": 40,
+        "cha": 70
+      },
+      "portrait": "assets/portraits/v2/zhoutai.webp",
+      "unit": "assets/units/top100/44.webp",
+      "passive": {
+        "title": "불굴의 상흔",
+        "summary": "병력 50% 이하일 때 방어 +20% · 반격 피해 +25%",
+        "fx": {
+          "lowHpDef": 0.2,
+          "lowHpCounter": 0.25
+        }
+      },
+      "skills": [
+        "sy_ilseom"
+      ]
     }
   },
   "skills": {
@@ -141,6 +169,92 @@
         "c": "255,130,70",
         "v": "fire_storm"
       }
+    },
+    "sy_ilseom": {
+      "name": "수적의 일섬",
+      "mp": 8,
+      "kind": "power",
+      "range": 1,
+      "power": 1.75,
+      "stun": 30,
+      "confuseP": 25,
+      "desc": "물보라를 가르는 175% 일섬 강타 · 기절 30% · 혼란 25%",
+      "storyCutin": {
+        "q": "물속에서는 숨을 참아라. 창은 이미 네 등 뒤에 있다.",
+        "c": "120,196,255",
+        "v": "tide_slash"
+      }
+    }
+  },
+  "treasures": {
+    "sy_sanchae": {
+      "name": "산채의 나팔",
+      "type": "문물",
+      "grade": "희귀",
+      "statBonus": {
+        "charm": 2,
+        "leadership": 1
+      },
+      "fx": {
+        "killMorale": 5
+      },
+      "effect": "매력 +2 · 통솔 +1 · 적 부대 격파 시 사기 +5",
+      "from": "제1화 클리어"
+    },
+    "sy_mulgil": {
+      "name": "물길의 노",
+      "type": "병법서·보물",
+      "grade": "희귀",
+      "statBonus": {
+        "intel": 3
+      },
+      "fx": {
+        "magic": 0.08
+      },
+      "effect": "지력 +3 · 책략 위력 +8%",
+      "from": "제2화 클리어"
+    },
+    "sy_hope": {
+      "name": "동오의 호피",
+      "type": "방어구",
+      "grade": "영웅",
+      "statBonus": {
+        "leadership": 4,
+        "war": 3
+      },
+      "fx": {
+        "def": 0.08
+      },
+      "effect": "통솔 +4 · 무력 +3 · 방어 +8%",
+      "from": "제3화 클리어 · 제1막 완결"
+    },
+    "sy_bocho": {
+      "name": "보초의 뿔피리",
+      "type": "문물",
+      "grade": "희귀",
+      "statBonus": {
+        "charm": 3
+      },
+      "fx": {
+        "atk": 0.05
+      },
+      "effect": "매력 +3 · 공격력 +5%",
+      "from": "제4화 클리어"
+    },
+    "sy_oseong": {
+      "name": "오성의 깃발",
+      "type": "비보",
+      "grade": "영웅",
+      "statBonus": {
+        "leadership": 5,
+        "politics": 4
+      },
+      "fx": {
+        "def": 0.05,
+        "atk": 0.05
+      },
+      "effect": "통솔 +5 · 정치 +4 · 공·방 +5%",
+      "from": "제5화 클리어"
     }
   },
   "chapters": [
@@ -280,9 +394,14 @@
           "text": "다음엔 나도 점 좀 봐 줘! 언제쯤 형님보다 세질지!"
         }
       ],
+      "reward": {
+        "exp": 200,
+        "treasure": "sy_sanchae",
+        "to": "yanyu"
+      },
       "next": {
-        "title": "제2화 · 황건의 잔불",
-        "text": "산 너머 들판에서 다시 연기가 오른다. 흩어진 황건 잔당을 소탕하는 3인방 — 그 끝에서 오군의 이름이 처음으로 천하에 오른다."
+        "title": "제2화 · 태호 물가의 수적",
+        "text": "산 너머 물가에서 배 세 척이 사라졌다. 물에는 황건 잔당이 숨었고, 그 물길에는 아직 만나지 못한 창이 하나 있다."
       }
     },
     {
@@ -290,30 +409,540 @@
       "no": 2,
       "label": "제2화",
       "act": "제1막 · 오군 산채",
-      "title": "황건의 잔불",
-      "stage": null,
-      "where": "준비 중",
-      "teaser": "흩어진 황건 잔당을 소탕하고, 오군 산채의 이름을 세운다."
+      "title": "태호 물가의 수적",
+      "stage": "yan_02",
+      "where": "태호 물가 · 여울과 부교",
+      "turns": 16,
+      "objective": "수적 두목을 격파하라 (또는 적 전멸) · 16턴 제한",
+      "teaser": "흩어진 황건 잔당이 물로 도망쳐 수적과 한패가 됐다. 우번이 처음부터 배에 오르고, 물결 사이에서 낯선 창이 모습을 드러낸다.",
+      "brief": [
+        "태호 물가에서 곡식 배 세 척이 사라졌습니다. 흩어진 황건 잔당이 수적과 손을 잡은 모양입니다.",
+        "이번엔 우번이 처음부터 함께 나섭니다. 여울과 부교 두 길로만 강을 건널 수 있고, 갈대밭에는 불을 놓을 수 있습니다.",
+        "두목은 물가 창고에 곡식을 쌓아 두었습니다. 그 옆에 낯선 수적 하나가 서 있는데 — 아무 말 없이 길을 비켜 줄 생각이 없어 보입니다."
+      ],
+      "intro": [
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "형님! 태호 물가에 배 세 척이 그냥 사라졌어. 곡식 배였는데 노 자국도 없고, 물 위에 자국만 남았대."
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "수적입니다. 흩어진 황건 잔당이 물로 도망쳐 수적과 한패가 된 모양입니다. …점괘에도 물이 크게 나왔습니다. 좋게도, 나쁘게도."
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "물이든 산이든 내 식구 것을 훔치면 같은 값으로 돌려받는다. 우번, 오늘은 네가 배에 올라. 네 점이 맞는지 직접 보자."
+        },
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "나는 여울로 갈게! 물속은 발이 미끄러워서… 아무튼 갈게!"
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "여울은 얕지만 갈대밭이 길을 가립니다. 불을 놓으면 길이 드러나겠지요 — 대신 배는 밀지 마십시오. 배를 밀면 물이 먼저 화를 냅니다."
+        }
+      ],
+      "rivalEvent": {
+        "matchName": "주태",
+        "dist": 2,
+        "lines": [
+          {
+            "cast": "zhoutai",
+            "side": "enemy",
+            "text": "……여기서 뭘 하고 있나. 산적이 남의 물길에 발을 담그면, 발목부터 잘린다."
+          },
+          {
+            "cast": "yanbaihu",
+            "side": "ally",
+            "text": "물길에 주인이 있었어? 그럼 곡식 배 세 척은 왜 가져갔나."
+          },
+          {
+            "cast": "zhoutai",
+            "side": "enemy",
+            "text": "내가 가져간 게 아니다. 하지만 내 물에서 훔친 놈을 네가 잡는다면, 그건 내가 아니라고 말해 주겠다."
+          },
+          {
+            "cast": "wuban",
+            "side": "ally",
+            "text": "주군, 저자는 두목이 아닙니다. 저 눈은 돈을 세는 눈이 아니라… 지킬 것을 세는 눈입니다."
+          },
+          {
+            "cast": "zhoutai",
+            "side": "enemy",
+            "text": "…쓸데없이 눈이 좋군. 다음에 물에서 만나면, 그때는 내 창이 먼저 말한다."
+          }
+        ]
+      },
+      "bossEvent": {
+        "lines": [
+          {
+            "cast": "boss",
+            "side": "enemy",
+            "text": "산적 왕이 배까지 몰고 왔네? 물에서는 우리가 왕이다."
+          },
+          {
+            "cast": "yanbaihu",
+            "side": "ally",
+            "text": "물에서든 뭍에서든, 남의 곡식에 손대면 왕이고 뭐고 없다. 오늘 배째라."
+          },
+          {
+            "cast": "boss",
+            "side": "enemy",
+            "text": "배? 이 물가엔 배가 열 척이다. 네 산채를 걸고 한 척 사 가라."
+          },
+          {
+            "cast": "yanyu",
+            "side": "ally",
+            "text": "형님, 저 놈 뒤에 곡식 자루가 쌓여 있어! 저거 우리 거야!"
+          },
+          {
+            "cast": "wuban",
+            "side": "ally",
+            "text": "부교를 끊으면 도망칠 길이 없습니다. 여울로 돌아 들어가십시오 — 저 창고를 물에 잠그면 두목은 스스로 걸어 나옵니다."
+          }
+        ]
+      },
+      "outro": [
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "곡식은 되찾았다. 그런데 두목은 자백을 안 했어. '주태'라는 이름만 남기고 물로 뛰어들었지."
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "물로 뛰어든 사람을 배 없이 쫓는 법은 없습니다. 다만… 그자가 마지막에 '네 산채 이름은 기억해 두겠다'고 했습니다."
+        },
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "칭찬이야? 협박이야?"
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "둘 다입니다. 점괘에는 '물에서 만난 칼이 등 뒤를 지킨다'고 나왔습니다. 나쁘지 않은 괘입니다."
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "그럼 다음에 물에서 만나면, 칼부터 빼들지 말고 밥부터 먹여 봐야겠군."
+        }
+      ],
+      "reward": {
+        "exp": 240,
+        "treasure": "sy_mulgil",
+        "to": "wuban"
+      },
+      "next": {
+        "title": "제3화 · 어지러운 오군의 마지막 밤",
+        "text": "산 너머에서 황건 총대장이 마지막 불을 지핀다. 어지러운 오군의 마지막 밤 — 네 사람이 처음으로 어깨를 맞댄다."
+      }
     },
     {
       "id": "yan_03",
       "no": 3,
       "label": "제3화",
+      "act": "제1막 · 오군 산채",
+      "title": "어지러운 오군의 마지막 밤",
+      "stage": "yan_03",
+      "where": "오군 산기슭 · 목책과 군량고",
+      "turns": 18,
+      "objective": "황건 총대장을 격파하라 (또는 적 전멸) · 18턴 제한",
+      "teaser": "황건 총대장이 산채 마을까지 태우려 군량고에 기름을 부었다. 그 밤, 물에서 온 창 하나가 어깨를 맞댄다.",
+      "brief": [
+        "황건 총대장이 산기슭에 목책을 치고 군량고에 기름을 부었습니다. 바람이 서쪽에서 불면 오군 마을까지 탑니다.",
+        "산지와 고지대가 길을 가르고, 목책 어귀는 두 칸뿐입니다. 넷이 한꺼번에 들어갈 수 없으니 순서를 정해야 합니다.",
+        "2턴째, 물에서 온 손님 주태가 아군으로 전장에 합류합니다. 4인방의 첫 합동 전투입니다."
+      ],
+      "intro": [
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "형님, 산허리가 다 불이야! 황건 총대장이 산채 아래 마을까지 태우겠대."
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "밤에 불을 놓으면 바람이 어디로 부는지도 모르고 죽는다. 총대장은 그걸 모르는 놈이다. 우리가 알려 주자."
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "군량고에 기름을 몰아 두었습니다. 저들은 길도 잘 알고 밤눈도 좋지만, 목책 어귀가 좁아 여럿이 못 들어옵니다."
+        },
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "그럼 나는 목책을 부수고 들어갈게. 부수는 건 자신 있어!"
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "우번은 고지대에서 길을 열어라. 그리고… 오늘은 한 사람이 더 온다고 했지."
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "점괘에 물에서 온 손님이 있습니다. …배를 타고 오지는 않겠지요."
+        }
+      ],
+      "joinEvent": {
+        "morale": 10,
+        "mp": 6,
+        "lines": [
+          {
+            "cast": "zhoutai",
+            "side": "ally",
+            "text": "…불 냄새가 여기까지 왔다. 산적 왕, 어젯밤에 곡식 배는 돌려받았나?"
+          },
+          {
+            "cast": "yanbaihu",
+            "side": "ally",
+            "text": "네가 그때의 물결이었군. 왜 왔어? 창 들고 복수하러?"
+          },
+          {
+            "cast": "zhoutai",
+            "side": "ally",
+            "text": "복수할 건 총대장이다. 그놈이 내 물길에서 곡식을 훔쳐 산채에 팔았더군. 그 몫은 내가 직접 받겠다."
+          },
+          {
+            "cast": "yanyu",
+            "side": "ally",
+            "text": "와! 우리 편이야? 그럼 네 등 뒤는 내가 지킬게. 나, 그러다 다치는 거 잘해."
+          },
+          {
+            "cast": "zhoutai",
+            "side": "ally",
+            "text": "등은 내가 지킨다. …네가 내 옆에 서면, 상처는 내가 뒤집어쓰지."
+          },
+          {
+            "cast": "yanbaihu",
+            "side": "ally",
+            "text": "좋다, 주태. 어젯밤 물결이 오늘 우리 창이 되었군. 밥도 창도 나눠 먹자!"
+          }
+        ]
+      },
+      "bossEvent": {
+        "lines": [
+          {
+            "cast": "boss",
+            "side": "enemy",
+            "text": "산적 왕, 황건의 마지막 밤이 왜 이리 밝은 줄 아나?"
+          },
+          {
+            "cast": "yanbaihu",
+            "side": "ally",
+            "text": "네가 태운 불이겠지. 그 불에 산채 말고 또 무엇이 탔는지 알고 있나?"
+          },
+          {
+            "cast": "boss",
+            "side": "enemy",
+            "text": "마음뿐이다. 굶주린 마음이 불을 지피면, 무슨 의로운 명분이 이기겠나."
+          },
+          {
+            "cast": "wuban",
+            "side": "ally",
+            "text": "주군, 저자는 군량고에 기름을 다 부었습니다. 불을 처음 지른 자가 제일 먼저 탑니다 — 탈출로를 막으십시오."
+          },
+          {
+            "cast": "zhoutai",
+            "side": "ally",
+            "text": "물을 부을 데는 저 군량고다. 명령만 내려라, 덕왕."
+          }
+        ]
+      },
+      "outro": [
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "총대장은 잡았다. 불은 껐고, 마을은 남았다. 오군의 마지막 밤은… 아직 꺼지지 않았군."
+        },
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "형님, 주태 형! 우리 넷인데? 우리 지금 우리끼리 진짜 부대 같아!"
+        },
+        {
+          "cast": "zhoutai",
+          "side": "ally",
+          "text": "네 박자가 이상하다, 엄여야. 그래도 방패 구실은 되겠어."
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "제1막이 끝났습니다. 오군 산채에 네 사람이 남았고, 강동에는 손견이라는 큰 물이 흘러오고 있습니다."
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "강동에도 물이 있다고? 그럼 배를 더 크게 만들자. 제2막, 간다."
+        }
+      ],
+      "reward": {
+        "exp": 320,
+        "treasure": "sy_hope",
+        "to": "yanbaihu",
+        "title": "제1막 완결"
+      },
+      "next": {
+        "title": "제4화 · 빈집을 노려라!",
+        "text": "손견이 낙양으로 떠났다. 빈 강동, 그 빈집을 노리는 칼이 우리뿐인 줄 아나?"
+      }
+    },
+    {
+      "id": "yan_04",
+      "no": 4,
+      "label": "제4화",
       "act": "제2막 · 반동탁",
-      "title": "빈집을 노린 칼",
+      "title": "빈집을 노려라!",
+      "stage": "yan_04",
+      "where": "강동 어귀 · 도로와 망루",
+      "turns": 16,
+      "objective": "손견군 보초장을 격파하라 (또는 적 전멸) · 16턴 제한",
+      "teaser": "손견이 낙양으로 떠난 사이 강동 거점은 텅 비었다. 엄백호의 야심이 처음으로 입 밖에 나온다.",
+      "brief": [
+        "손견이 반동탁 연합으로 낙양에 올라갔습니다. 강동 거점에는 보초병만 남았지요.",
+        "도로를 따라 마을과 망루가 늘어선 길목입니다. 망루에 오른 궁수를 먼저 떨어뜨려야 길이 열립니다.",
+        "보초장을 꺾으면 강동 어귀는 우리 땅입니다. 마을 사람들을 굶기지 않는 조건으로 말입니다."
+      ],
+      "intro": [
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "손견이 낙양으로 갔습니다. 서쪽에서 동탁과 맞붙는 동안, 강동에는 보초병만 남았지요."
+        },
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "형님, 그럼 우리 강동도 가질 수 있는 거야? 성 하나 있으면 진짜 왕 같은데!"
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "산적 왕으로 늙을 생각은 없다. 오군 백성 밥을 책임지려면 오군 땅도 책임져야 한다. …오늘부터 나는 땅을 훔치는 놈이 아니라, 빌리는 놈이다."
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "빌린 땅은 곧 장부에 적힙니다. 그리고 그 장부를 붙든 자가 강동의 주인이지요."
+        },
+        {
+          "cast": "zhoutai",
+          "side": "ally",
+          "text": "보초장 하나 보내겠지. 그 하나를 세우면, 오늘 이 강동에는 우리 덕왕만 남는다."
+        }
+      ],
+      "bossEvent": {
+        "lines": [
+          {
+            "cast": "boss",
+            "side": "enemy",
+            "text": "여기는 손견 장군 땅이다. 산적이든 왕이든, 이름을 대라."
+          },
+          {
+            "cast": "yanbaihu",
+            "side": "ally",
+            "text": "덕왕이다. 빌린 땅을 돌려주러 왔고, 대신 이 빈집은 내가 지킨다."
+          },
+          {
+            "cast": "boss",
+            "side": "enemy",
+            "text": "…빈집? 우리가 지키는 이 마을이? 망루마다 화살이 열 명씩 버티고 있다!"
+          },
+          {
+            "cast": "wuban",
+            "side": "ally",
+            "text": "주군, 망루는 한 번에 못 올라갑니다. 하나부터 차례로, 화살이 쉬는 틈을 노리십시오."
+          },
+          {
+            "cast": "yanyu",
+            "side": "ally",
+            "text": "내가 앞에서 깽판 놓을게! 망대 앞에서 짖는 개는 호랑이도 피하지?"
+          }
+        ]
+      },
+      "outro": [
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "보초장은 물러났고, 강동 어귀는 우리 거다. 마을 사람들은 곡식을 숨겼다가 다시 꺼냈더군."
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "그리고 우리가 왔다는 소문이 오성까지 갔습니다. 손견군 수비대장이 성문을 닫고 버티고 있습니다."
+        },
+        {
+          "cast": "zhoutai",
+          "side": "ally",
+          "text": "성문은 물에서 올라가면 바로 앞이다. …내가 배를 준비하지."
+        },
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "형님! 이제 진짜 왕처럼 성 하나 갖는 거야?"
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "성은 사람이 들어와야 성이다. 문은 부수지 말고, 열게 하자."
+        }
+      ],
+      "reward": {
+        "exp": 300,
+        "treasure": "sy_bocho",
+        "to": "yanyu"
+      },
+      "next": {
+        "title": "제5화 · 강동의 불꽃, 오성 점령",
+        "text": "성문 하나, 성벽 한 겹. 그 안에 손견군 수비대장이 서 있다. 오늘 강동의 불꽃은 성 안에서 피어난다."
+      }
+    },
+    {
+      "id": "yan_05",
+      "no": 5,
+      "label": "제5화",
+      "act": "제2막 · 반동탁",
+      "title": "강동의 불꽃, 오성 점령",
+      "stage": "yan_05",
+      "where": "오성 · 성문과 마당",
+      "turns": 20,
+      "objective": "손견군 수비대장을 격파하라 (또는 적 전멸) · 20턴 제한",
+      "teaser": "강동의 마지막 빈 의자, 오성. 성문을 여는 것은 칼이 아니라 성 안 사람들의 마음이다.",
+      "brief": [
+        "오성은 성벽 한 겹, 성문 하나입니다. 정면으로 부수면 하루가 걸리고, 부순 성문은 다시 세워야 합니다.",
+        "성 안은 마당과 망루로 이어집니다. 성벽 위에서 쏘는 화살을 피하려면 길을 나눠 들어가야 합니다.",
+        "수비대장을 꺾고 오성을 점령하면 제2막의 하이라이트입니다. 클리어 후 제6화 유요·왕랑 대치가 예고됩니다."
+      ],
+      "intro": [
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "오성입니다. 성벽은 한 겹이지만 문이 하나뿐입니다. 정면으로 부수면 하루가 걸립니다."
+        },
+        {
+          "cast": "zhoutai",
+          "side": "ally",
+          "text": "물에서 성벽에 붙어 오를 수는 있다. 하지만 그건 내 부하가 죽는 길이다. 문을 열게 하자."
+        },
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "그럼 내가 문 앞에서 제일 크게 짖을게! 안에서 누가 나올지 궁금하지 않아?"
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "문은 부수지 말고 열게 하자고 했다. 수비대장에게 말을 던져라. 오군 백성이 누구를 왕이라 부르는지도 같이."
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "성 아래서 말 한 마디가 성문 하나보다 무겁습니다. 부르면, 은근히 나오겠지요."
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "종을 쳐라. 오늘 강동의 불꽃은 우리가 지피는 게 아니다 — 성 안에서 스스로 피어나야 한다."
+        }
+      ],
+      "bossEvent": {
+        "lines": [
+          {
+            "cast": "boss",
+            "side": "enemy",
+            "text": "엄백호! 손견 장군의 성문에 얼굴을 내민 걸 후회하게 해 주마."
+          },
+          {
+            "cast": "yanbaihu",
+            "side": "ally",
+            "text": "강동에 손견이 없는 동안, 이 성 안 사람들이 굶는지 궁금했다. 문을 열어라. 내가 밥 보러 왔다."
+          },
+          {
+            "cast": "boss",
+            "side": "enemy",
+            "text": "성문은 내 목숨과 같다. 내가 죽기도 전에 열리지 않는다."
+          },
+          {
+            "cast": "zhoutai",
+            "side": "ally",
+            "text": "문은 네 목숨이 아니라 네 등 뒤에 있다. …돌아보면 보일 거다."
+          },
+          {
+            "cast": "wuban",
+            "side": "ally",
+            "text": "장부를 보니 이 성의 곡식은 석 달치뿐입니다. 문을 닫은 자가 누구인지, 병사들이 이미 알고 있습니다."
+          }
+        ]
+      },
+      "outro": [
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "오성 문이 열렸다. 한 칼도 더 세우지 않고 열렸어. 이게 내가 원한 왕이다."
+        },
+        {
+          "cast": "yanyu",
+          "side": "ally",
+          "text": "나 망루에 올라가서 깃발 꽂았다! 내가 제일 높은 데 있었어!"
+        },
+        {
+          "cast": "zhoutai",
+          "side": "ally",
+          "text": "물자루는 내가 챙겼다. 성 안 우물이 마르면, 이 물이 목숨이 된다."
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "강동에는 아직 두 얼굴이 남았습니다. 유요와 왕랑 — 서로를 노려보고 있지요."
+        },
+        {
+          "cast": "yanbaihu",
+          "side": "ally",
+          "text": "그 두 얼굴이 우리와 싸우기 전에 서로 싸우겠지. 우리는 그 사이에 밥상을 차려 놓는다."
+        },
+        {
+          "cast": "wuban",
+          "side": "ally",
+          "text": "제2막 하이라이트가 끝났습니다. 다음 장은 준비 중입니다 — 유요와 왕랑, 강동의 두 얼굴."
+        }
+      ],
+      "reward": {
+        "exp": 380,
+        "treasure": "sy_oseong",
+        "to": "zhoutai",
+        "title": "제2막 하이라이트"
+      },
+      "next": {
+        "title": "제6화 · 유요와 왕랑, 강동의 두 얼굴 — 준비 중",
+        "text": "유요는 곡식을 쥐고, 왕랑은 성벽을 쥐었다. 두 얼굴이 서로를 물어뜯는 사이, 우리는 밥상을 차린다. (다음 업데이트에서 이어집니다)"
+      }
+    },
+    {
+      "id": "yan_06",
+      "no": 6,
+      "label": "제6화",
+      "act": "제2막 · 반동탁",
+      "title": "유요와 왕랑, 강동의 두 얼굴",
       "stage": null,
       "where": "준비 중",
-      "teaser": "손견이 낙양으로 떠난 사이, 오군은 텅 빈 강동을 지켜야 한다."
+      "teaser": "유요는 곡식을 쥐고, 왕랑은 성벽을 쥐었다. 두 얼굴 사이에서 엄백호의 밥상이 시험대에 오른다."
     }
   ],
   "roadmap": [
     {
       "title": "제1막 · 황건적 소탕",
-      "note": "1~3화 · 오군 산채의 불청객 → 황건의 잔불"
+      "note": "1~3화 · 오군 산채의 불청객 → 태호 물가의 수적 → 어지러운 오군의 마지막 밤 (완결)"
     },
     {
       "title": "제2막 · 반동탁",
-      "note": "손견의 빈집을 노리는 칼 — 강동 수비"
+      "note": "4~6화 · 빈집을 노려라! → 강동의 불꽃, 오성 점령 → 유요와 왕랑 (6화 준비 중)"
     },
     {
       "title": "제3막 · 오의 패자",
@@ -326,6 +955,7 @@
   ],
   "stage": {
     "yan_01": {
+      "map": "__yan01",
       "allies": [
         {
           "cast": "yanbaihu"
@@ -336,7 +966,8 @@
       ],
       "join": {
         "cast": "wuban",
-        "afterTurn": 2
+        "afterTurn": 2,
+        "trigger": "village"
       },
       "enemies": [
         {
@@ -376,6 +1007,250 @@
           "cls": "sanjeok",
           "lv": 2,
           "troops": 850
+        }
+      ]
+    },
+    "yan_02": {
+      "map": "__yan02",
+      "allies": [
+        {
+          "cast": "yanbaihu"
+        },
+        {
+          "cast": "yanyu"
+        },
+        {
+          "cast": "wuban"
+        }
+      ],
+      "enemies": [
+        {
+          "name": "수적 두목 · 큰물",
+          "cls": "sujeok",
+          "lv": 4,
+          "troops": 2100,
+          "boss": true,
+          "train": 70
+        },
+        {
+          "name": "주태",
+          "cls": "sujeok",
+          "lv": 4,
+          "troops": 2200,
+          "rival": true,
+          "train": 74,
+          "portrait": "assets/portraits/v2/zhoutai.webp",
+          "unit": "assets/units/top100/44.webp"
+        },
+        {
+          "name": "수적 노꾼",
+          "cls": "sujeok",
+          "lv": 2,
+          "troops": 900
+        },
+        {
+          "name": "수적 창수",
+          "cls": "changbyung",
+          "lv": 2,
+          "troops": 950
+        },
+        {
+          "name": "수적 궁수",
+          "cls": "gungsu",
+          "lv": 2,
+          "troops": 850
+        },
+        {
+          "name": "물도적",
+          "cls": "mudoga",
+          "lv": 2,
+          "troops": 850
+        }
+      ]
+    },
+    "yan_03": {
+      "map": "__yan03",
+      "allies": [
+        {
+          "cast": "yanbaihu"
+        },
+        {
+          "cast": "yanyu"
+        },
+        {
+          "cast": "wuban"
+        }
+      ],
+      "join": {
+        "cast": "zhoutai",
+        "afterTurn": 2,
+        "trigger": "bossNear",
+        "near": 4
+      },
+      "enemies": [
+        {
+          "name": "황건 총대장",
+          "cls": "gunwoong",
+          "lv": 5,
+          "troops": 2200,
+          "boss": true,
+          "train": 78
+        },
+        {
+          "name": "황건 방패병",
+          "cls": "geombyung",
+          "lv": 3,
+          "troops": 1100
+        },
+        {
+          "name": "황건 창병",
+          "cls": "changbyung",
+          "lv": 3,
+          "troops": 1000
+        },
+        {
+          "name": "황건 활잡이",
+          "cls": "gungsu",
+          "lv": 3,
+          "troops": 900
+        },
+        {
+          "name": "황건 화병",
+          "cls": "chaeksa",
+          "lv": 3,
+          "troops": 800
+        },
+        {
+          "name": "황건 산악대",
+          "cls": "sanjeok",
+          "lv": 3,
+          "troops": 950
+        },
+        {
+          "name": "황건 기병",
+          "cls": "gunggi",
+          "lv": 3,
+          "troops": 900
+        }
+      ]
+    },
+    "yan_04": {
+      "map": "__yan04",
+      "allies": [
+        {
+          "cast": "yanbaihu"
+        },
+        {
+          "cast": "yanyu"
+        },
+        {
+          "cast": "wuban"
+        },
+        {
+          "cast": "zhoutai"
+        }
+      ],
+      "enemies": [
+        {
+          "name": "손견군 보초장",
+          "cls": "changbyung",
+          "lv": 4,
+          "troops": 2000,
+          "boss": true,
+          "train": 72
+        },
+        {
+          "name": "보초병 · 창",
+          "cls": "changbyung",
+          "lv": 3,
+          "troops": 900
+        },
+        {
+          "name": "보초병 · 활",
+          "cls": "gungsu",
+          "lv": 3,
+          "troops": 850
+        },
+        {
+          "name": "보초병 · 검",
+          "cls": "geombyung",
+          "lv": 3,
+          "troops": 1000
+        },
+        {
+          "name": "순찰 기병",
+          "cls": "gunggi",
+          "lv": 3,
+          "troops": 950
+        },
+        {
+          "name": "망루수",
+          "cls": "gungsu",
+          "lv": 3,
+          "troops": 800
+        }
+      ]
+    },
+    "yan_05": {
+      "map": "__yan05",
+      "allies": [
+        {
+          "cast": "yanbaihu"
+        },
+        {
+          "cast": "yanyu"
+        },
+        {
+          "cast": "wuban"
+        },
+        {
+          "cast": "zhoutai"
+        }
+      ],
+      "enemies": [
+        {
+          "name": "손견군 수비대장",
+          "cls": "geombyung",
+          "lv": 5,
+          "troops": 2400,
+          "boss": true,
+          "train": 80
+        },
+        {
+          "name": "성문 수비병 · 검",
+          "cls": "geombyung",
+          "lv": 3,
+          "troops": 1100
+        },
+        {
+          "name": "성문 수비병 · 창",
+          "cls": "changbyung",
+          "lv": 3,
+          "troops": 1050
+        },
+        {
+          "name": "성벽 연노병",
+          "cls": "yeonnobyung",
+          "lv": 3,
+          "troops": 950
+        },
+        {
+          "name": "성벽 궁수",
+          "cls": "gungsu",
+          "lv": 3,
+          "troops": 900
+        },
+        {
+          "name": "성 안 책사",
+          "cls": "chaeksa",
+          "lv": 3,
+          "troops": 800
+        },
+        {
+          "name": "성 안 기병",
+          "cls": "gunggi",
+          "lv": 3,
+          "troops": 1000
         }
       ]
     }
