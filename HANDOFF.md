@@ -1,6 +1,6 @@
 # 인수인계 — 《삼국지-꼬마영웅 난타전》 (`samgukji-jojo1`)
 
-> 기준 **v6.14d · 2026-11-29 · 라이브 `?v=158`** (최신 커밋 해시는 `git log -1 --oneline`)
+> 기준 **v6.14e · 2026-11-29 · 라이브 `?v=159`** (최신 커밋 해시는 `git log -1 --oneline`)
 > 이 문서는 "바로 이어서 개발"용 요약본입니다. 버전별 상세 이력은 `README.md`, 예전(v5.75) 상세 인수인계서는 `HANDOFF_ARCHIVE_v575.md`, 복붙용 지시서는 `HANDOFF_PROMPT.md`에 있습니다.
 > **수익화 정책(광고 노출 규칙·무뽑기)과 유료 상품 5대 축은 §1-1에 사용자가 확정한 그대로 적혀 있다(2026-11-28 갱신: 전투 3판마다 5초 스킵 전면 광고 1회 + 광고 제거 패스). 협업 AI는 임의로 바꾸지 않는다.**
 
@@ -14,7 +14,7 @@
 | 화면 | 표지 → 천하 지도 → 성 내정 → 격자 전장 (모바일 **세로 390×844** 우선) |
 | 기술 | **정적 HTML/CSS/JS만.** 빌드 도구·프레임워크·번들러 없음. 데이터는 `fetch()`로 `data/*.json` 로드 |
 | 저장소·배포 | `https://github.com/hojin8811-dev/samgukji-jojo1` · 브랜치 `main` = GitHub Pages 루트. push하면 몇 초~수십 초 뒤 반영. CI·워크플로 없음 |
-| 라이브 | `https://hojin8811-dev.github.io/samgukji-jojo1/` (캐시 버스터 `?v=158`) |
+| 라이브 | `https://hojin8811-dev.github.io/samgukji-jojo1/` (캐시 버스터 `?v=159`) |
 | 규모(실측) | 거점 80(`data/cities.json`) · 장수 **901**(명부 `data/generals.json` **796** + 시나리오·재야 인물 105) · 병과 18(`data/classes.json`, 군주 포함 19) · 보물 350(`data/treasures.json`) · 고유 특기 **901**(`data/unique_passives.json`) · 시나리오 4 · 18×18 격자 전장 · **특전 영웅 30(1·2·3탄) + 편의·후원·세이브 슬롯 상품 6(출시 전 비공개)** |
 
 ---
@@ -102,10 +102,10 @@
 
 ---
 
-## 2. 지금 상태 — 실제로 확인한 값 (2026-11-29 v6.14d 기준)
+## 2. 지금 상태 — 실제로 확인한 값 (2026-11-29 v6.14e 기준)
 
-- **최신 커밋**: `v6.14d — QA 1·2·3·6번 수정: 치안 상한 65/78/90/100/100 · 미건설 성 '건설' 안내 · 조언 징병 고리 탈출 · 내정 탭 조언 진입 (?v=158)` — 2026-11-29 `main` HEAD
-- **`index.html`**: `css/game.css?v=158`, `js/*.js?v=158`(19개 — `js/arena.js` 포함, 새 JS 파일은 추가하지 않았다), `manifest start_url "./index.html?v=158"`, 서비스워커 등록도 `sw.js?v=158`
+- **최신 커밋**: `v6.14e — 관전 멈춤→관전 종료 영구 정지 · 자동결산 진행 배너 · 군단 위임 수동창 차단 (?v=159)` — 2026-11-29 `main` HEAD
+- **`index.html`**: `css/game.css?v=159`, `js/*.js?v=159`(19개 — `js/arena.js` 포함, 새 JS 파일은 추가하지 않았다), `manifest start_url "./index.html?v=159"`, 서비스워커 등록도 `sw.js?v=159`
 - **초상 캐시는 따로 관리**: `js/data.js`의 `SK.ASSET_V = '140'`. 캐시 버스터 `?v=`와 별개이므로, **초상 파일을 실제로 덮어썼을 때만** `ASSET_V`를 올린다(그림을 안 바꿨으면 `?v=`만 올린다 — v6.8·v6.13·v6.14가 그 예).
 - **`sw.js`**: 캐시를 쌓지 않는 **통과형(network)** 서비스워커. `CACHE` 상수 없음, 파일 주석에 배포별 이력만 남는다.
 - **세이브**: `localStorage` 키 `samgukji-jojo-v4-save`, 저장 데이터는 `version: 5` 검사(`SK.load`). v6.14b는 **새 세이브 필드가 없다** — 내정 상한은 `cs.slots`의 시설 Lv에서 매번 계산한다. 화면상 슬롯 5칸 + 자동 저장 1 — **1번 무료, 2~5번은 각 1,900원 해금**(v6.12, 이미 저장이 있으면 무료로 열림). v6.13 새 필드는 **`round`(회차, 기본 1)·`carryInfo`(계승 요약)**, v6.14 새 필드는 **`campaignMode`(`jungwon`/`korea`, 옛 세이브는 `jungwon`으로 읽힘)·`koreaBoss`·`chinaBoss`**, v6.14a 새 필드는 **`lastCaptureBy`**(성을 빼앗긴 세력별 `{ by, cityId, turn }` — 멸망 속보의 '누구에게 빼앗겼는지', 옛 세이브는 `{}`)다. 2회차 계승 데이터는 새 판을 시작할 때만 쓰는 별도 키 `samgukji-jojo-carry-v1`.
@@ -170,6 +170,7 @@
 
 | 커밋 | 날짜 | 내용 |
 | --- | --- | --- |
+| **v6.14e** | 11-29 | **관전·자동결산·군단위임 버그 수정 (?v=159)** — ① **관전 [⏸ 멈춤] → [관전 나가기] → [관전 종료] 영구 정지 수정**: `wait()`가 `skipMode`면 `holdQ`에 쌓지 않고, `resolveSpectateNow()`가 `holdQ`를 버리지 않고 `drainHoldQ()`로 순서대로 풀어 적군 루프·아군 autoStep 사슬을 잇는다(적군 턴 3회·아군 턴 2회 반복 모두 정상 결과 창) ② **헤드리스 [자동결산] 진행 배너**: 지도 하단 `#settle-bar`(`⚔️ 자동 결산 중... 잠시 뒤 결과가 뜹니다`) + `#btn-next-month.settling` 잠금 표시 + 결산 중 지도 버튼 클릭 시 토스트 `⚔️ 자동 결산 중입니다 — 잠시만 기다려 주세요`(`SK.settleBusy`/`SK.settleBar`) ③ **군단 위임 성 수동 창 차단**: `invasionInterceptDefeat`이 `corpsId`/`spectate`/`skip`/`corpsOfCity` 맥락이면 배치 창 없이 `SK.startDefense`로 자동 진행, `openDefenseDeploy`도 위임 성이면 자동 수성으로 빠지고, 야전 승리 선택창도 위임·관전·자동결산이면 단일 진행 버튼 ④ **`SK.loseCity`가 잃은 성을 군단 `cityIds`에서 즉시 제거** · 검수 `tools/v614e_verify.py` **99항목 OK**(관전 멈춤→종료 5회·재개·배너·요격 패배 2종·함락·회귀) + `tools/v614b_regress.py` 17항목 OK + `tools/v614d_browser.py` 57항목 OK(캐시버스터 4건만 구번호 기대) |
 | **v6.14d** | 11-29 | **QA 1·2·3·6번 (?v=158)** — ① **치안 상한 분리 `DOM_CAP_STEPS_ORDER = [65,78,90,100,100]`**: `domCapStep`이 `DOM_CAP_TABLE`에서 stat별 표를 고르고 도움말·시설 상세·내정 카드·명령 가드·매달 성장·AI(`aiOrdCap`)가 모두 이 값 ② **시설이 없는 성은 '건설' 안내**: `SK.domCapWhy`/`SK.domCapActionLine`이 슬롯 유무로 분기(영안 성벽 76·개성, 순찰소 없는 소도시 치안) ③ **조언 징병 무한 고리 탈출**: 병력이 상한의 78% 이상이면 징병 급함을 띄우지 않고, 민심 55·훈련도 45 미만이면 민심·훈련 우선, 조언 4줄은 `급한 일 2 → 출진 → 나머지` 순 ④ **내정 탭 [군사 조언 · 내정 실행] 진입 버튼**(`#btn-dom-advice`, 목판 톤) · 검수 `tools/v614d_browser.py` 45항목 OK + `tools/v614b_regress.py` 17항목 OK |
 | **v6.14c** | 11-28 | **성벽 상한만 완화 (?v=157)** — ① 시설 레벨별 내정 상한 중 **성벽(def)**만 **75 / 85 / 92 / 100 / 100**으로 (농원·시장·순찰소는 60/75/90/100/100 그대로) ② 정본은 `DOM_CAP_STEPS_DEF` 한 줄 + `domCapStep(stat, lv)` — 토스트·조언·시설 상세·내정 카드·도움말·AI(`aiDefCap`)가 모두 이 값을 읽는다 ③ 새 게임 성벽 60~88 중 **62곳이 Lv.1 상한 75 안**이 되어 증축 없이 바로 보수 가능(나머지 14곳 Lv.2·4곳 Lv.3) · 검수 `tools/v614c_browser.py` 31항목 OK + `tools/v614b_regress.py` 17항목 OK |
 | **v6.14b** | 11-28 | **시설 레벨별 내정 상한 (?v=156)** — ① **농원 Lv↔농업 · 시장 Lv↔상업 · 순찰소 Lv↔치안 · 성벽 Lv↔성벽**의 상한을 **Lv.1 60 · Lv.2 75 · Lv.3 90 · Lv.4~5 100**으로. 시설이 없는 성은 Lv.1(60)로 본다 ② 상한에 닿으면 개간·상업·성벽 보수를 **턴·금 없이 거절하고 이유를 알린다**(토스트·조언·시설 상세·내정 카드 `/60`·시설 카드 `상한` 배지) ③ 시설 담당·달마다 성벽 보강·태수 자동 내정·위임·자동 내정 패스도 같은 상한 ④ **AI 세력도 같은 상한**(AI 시설 Lv은 세력 규모로 1→5) ⑤ **이미 상한보다 높게 시작한 성은 수치를 깎지 않는다**(장안 84·낙양 88·성도 85 — 성장만 멈춤) · 검수 42+17항목 |
@@ -331,6 +332,28 @@
 - **검수**: `python3 tools/v614d_browser.py`(45항목 — 캐시버스터·상한표 3종·건설 안내·치안 상한·조언 9종·내정 탭 진입 버튼·AI 치안·월정산) · `python3 tools/v614c_browser.py`(31항목) · `python3 tools/v614b_regress.py`(17항목 — 새 게임→내정→다음 달×3→출진→전장→승리) · 스크린샷 `preview/v614d/`·`preview/v614c/`. playwright 실행 시 `LD_LIBRARY_PATH=/workspace/tmp/libs/usr/lib/x86_64-linux-gnu:/workspace/tmp/libs/lib/x86_64-linux-gnu`.
 - **v6.14d가 손댄 조언 규칙 (`buildAdvice`)** — 위협(`threat`)이 있어도 ① `cs.troops >= cap*0.78`이면 징병 대신 훈련을 권하고 ② `cs.loyalty < 55` 또는 `cs.train < 45`면 민심 위로·훈련을 먼저 권한다 ③ 조언 4줄은 `급한 일 2 → 출진(sortieReady) → 나머지 → 밀린 급한 일` 순으로 정렬한다. 병력 상한은 인구의 17%라 징병이 인구를 깎으면 상한이 내려가, 이 가드가 없으면 "급함: 징병"이 영원히 1순위로 남았다.
 - (참고) `tools/v614b_browser.py`는 v6.14b 시점의 단언이라 이제 6항목이 실패한다 — `?v=156` 4건과 성벽 상한 60/90을 기대하는 B5·C8 2건. 그 외 36항목은 통과한다.
+
+## 6-9. v6.14e — 관전 멈춤→관전 종료 정지 · 자동결산 배너 · 군단 위임 수동창 차단 (2026-11-29 · `?v=159`)
+
+### ① 관전 [⏸ 멈춤] → [관전 나오기] → [관전 종료] 영구 정지 수정 (`js/battle.js`)
+- **원인** — `wait()`가 `specPaused && B.spectate`이면 콜백을 `holdQ`에 쌓아 두는데, `resolveSpectateNow()`가 `holdQ.length = 0`으로 폐기해 `enemyActLoop`의 `step`·`autoStep` 사슬이 끊겼다. 바깥 루프(`autoStep`)는 `B.phase !== 'ally'`라 계속 기다리기만 해 전투가 `phase='enemy'`로 영구 정지했다.
+- **수정 1** — `wait()`의 보류 조건에 `&& !skipMode` 를 넣어 관전 종료 뒤에는 쌓지 않는다.
+- **수정 2** — `drainHoldQ(restartAuto)` 함수를 두고 `resolveSpectateNow()`·`setSpecPaused(false)`가 같이 쓴다. `holdQ`를 **버리지 않고** 예약 순서대로 풀어 사슬을 잇고, 풀다가 다시 멈추면 남은 콜백을 `holdQ` 맨 앞으로 되돌리고, 끝에서 `autoTimer`가 비어 있으면 아군 자동 루프를 **한 번만** 다시 건다(중복 루프 없음).
+
+### ② 헤드리스 [자동결산] 진행 배너 (`js/app.js`·`index.html`·`css/game.css`)
+- `#settle-bar`(지도 하단, `[다음 달]` 위) — `⚔️ 자동 결산 중... 잠시 뒤 결과가 뜨입니다`. 표시 판정은 `SK.settleBusy()` 하나: `battle`가 살아 있고 **끝나지 않았고**, `#screen-map.active`이며 `#screen-battle.active` 가 아닐 때(=화면 없는 결산). `SK.settleBar(true/false)`를 `js/battle.js`가 부르고, 350ms 감시로 끝나면 스스로 내려간다(결과 창이 뜨면 `b.over` 로 즉시 사라진다).
+- 결산 중 지도 위 버튼은 `#btn-next-month.settling`(흐림)으로 보이고, 클릭하면 보류 대신 즉시 토스트 `⚔️ 자동 결산 중입니다 — 잠시만 기다려 주세요`(capture 단계 가로채기). 확대·축소·전체보기·수도·범례·취소 버튼은 결산 중에도 그대로 동작한다.
+
+### ③ 군단 위임(`corpsId`/`spectate`/`skip`) 시 수동 선택·배치 창 차단 (`js/battle.js`·`js/app.js`)
+- `delegatedDefenseContext(inv)` = `B.corpsId || B.spectate || B.skip || headlessMode || SK.corpsOfCity(inv.target)`.
+- `invasionInterceptDefeat` — 위 맥락이면 `[수성전으로]`가 `SK.openDefenseDeploy` 대신 **`SK.startDefense(inv, null, {skip, spectate})`** 로 바로 잇는다(자동결산이었으면 자동결산으로, 관전이었으면 관전으로).
+- `openDefenseDeploy` — 어떤 경로로 불려도 `SK.corpsOfCity(inv.target)`면 배치 창 없이 자동 수성(`{skip:true}`)으로 넘긴다(안전망).
+- `interceptVictory`의 성하 야전(`field`) 분기에도 `B.corpsId || B.spectate || B.skip`이면 **[이번 달 물러난다(회군)] 선택 없이 "성으로 공격한다" 한 버튼**만 남긴다(맞공격 `headOn` 분기는 원래 단일 진행).
+- **`SK.loseCity`** — 성을 잃으면 모든 군단의 `cityIds`에서 **그 자리에서** 뺀다(다음 달 `runCorpsTurn` 정리까지 남아 지도 표시·잠금·내정 판정이 꼬이던 문제).
+
+### 검수
+- `python3 tools/v614e_verify.py 1 2 3 3b 5 6 4` — **99항목 OK**. ① 적군 턴 멈춤→관전종료 3회 + 아군 턴 2회 모두 결과 창·지도 복귀·다음 달 진행 ② 결산 중 배너·`settling` 잠금·토스트, 결산 뒤 해제 및 다음 달 정상 ③ 요격 패배(자동결산·관전 각 1회) 뒤 "누가 어디서 지킬까" 창 없이 수성전이 자동으로 이어져 결과까지 ④ 함락 시 `corps.cityIds` 즉시 제거 ⑤ 멈춤→재개 정상 ⑥ 수동 전투·자동결산 2연속 회귀.
+- `python3 tools/v614b_regress.py` 17항목 OK · `python3 tools/v614d_browser.py` 57항목 OK(구번호 `?v=158`을 기대하는 캐시버스터 4건만 FAIL). 390×844 `window.__errs` 0·가로 넘침 0. 스크린샷 `preview/v614e_fix/`.
 
 ## 6. 작업 마칠 때 체크리스트
 

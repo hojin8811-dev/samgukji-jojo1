@@ -1,6 +1,17 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-11-28 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=156`
+기준: 2026-11-29 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=159`
+
+## ✅ v6.14e — 관전 멈춤→관전 종료 정지 · 자동결산 진행 배너 · 군단 위임 수동창 차단 (2026-11-29 · `?v=159`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 관전 정지 | `wait()`가 `skipMode`면 `holdQ`에 쌓지 않고, `resolveSpectateNow()`가 `holdQ`를 버리지 않고 `drainHoldQ()`로 순서대로 풀어 적군 루프·아군 autoStep 사슬을 잇는다 | `js/battle.js` `wait`·`drainHoldQ`·`resolveSpectateNow`·`setSpecPaused` |
+| 결산 배너 | 지도 하단 `#settle-bar`(⚔️ 자동 결산 중...) + `#btn-next-month.settling` + 결산 중 지도 버튼 클릭 토스트 | `index.html`·`js/app.js` `SK.settleBusy`/`SK.settleBar`·`css/game.css` |
+| 위임 창 차단 | 군단 위임·관전·자동결산이면 요격 패배 뒤 배치 창 없이 자동 수성, 야전 승리 뒤에도 단일 진행 | `js/battle.js` `delegatedDefenseContext`·`invasionInterceptDefeat`·`interceptVictory`·`js/app.js` `openDefenseDeploy` |
+| 군단 정리 | 성을 잃으면 군단 `cityIds`에서 즉시 제거 | `js/app.js` `SK.loseCity` |
+
+검수: `python3 tools/v614e_verify.py 1 2 3 3b 5 6 4` (99항목) · `tools/v614b_regress.py` (17항목) · 스크린샷 `preview/v614e_fix/`.
 
 ## ✅ v6.14b — 시설 레벨별 내정 상한: 농원·시장·순찰소·성벽 Lv이 상한을 정한다 (2026-11-28 · `?v=156`)
 

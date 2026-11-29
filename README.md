@@ -6,6 +6,19 @@
 
 > 이어서 개발할 사람·AI는 **[`HANDOFF.md`](HANDOFF.md)**(인수인계서)와 **[`HANDOFF_PROMPT.md`](HANDOFF_PROMPT.md)**(복붙용 지시서)부터 보세요.
 
+## v6.14e 관전·자동결산·군단 위임 버그 수정 (?v=159)
+
+배포는 **`?v=159`** 입니다. 그림을 안 바꿔 `SK.ASSET_V`는 **140** 그대로이고, **새 세이브 필드도 없습니다**(`samgukji-jojo-v4-save` · `version: 5` 유지).
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| ① 관전 정지 버그 | 관전 중 `[⏸ 멈춤]` → `[관전 나가기]` → `[관전 종료]` 를 하면 전투가 `적군 페이즈`에 멈춘 채 영구 정지했다. 이제 붙잡아 둔 대기 콜백을 **버리지 않고 순서대로 풀어** 적군 루프·아군 자동 사슬이 그대로 이어진다(중복 루프 없이) | `js/battle.js` `wait`·`drainHoldQ`·`resolveSpectateNow`·`setSpecPaused` |
+| ② 자동결산 진행 표시 | 지도에서 화면 없이 도는 `[자동결산]`(3~24초) 동안 지도 하단에 `⚔️ 자동 결산 중... 잠시 뒤 결과가 뜨립니다` 배너. 그때 [다음 달]은 흐리게 보이고 누르면 **바로 토스트**로 이유를 알린다(보류로 인한 '먹통' 오해 제거). 결산이 끝나면 스스로 풀린다 | `index.html` `#settle-bar` · `js/app.js` `SK.settleBusy`·`SK.settleBar` · `js/battle.js` `startBattle`/`closeBattle` · `css/game.css` |
+| ③ 군단 위임 수동창 | 군단에 맞긴 성이 `[길목 요격 — 자동결산/관전]`에서 지면 `"누가 어디서 지킬까"` 수성 배치 창이 떴다. 이제 위임·관전·자동결산 맥락이면 총도독이 그대로 자동 수성으로 잇는다(야전 승리 뒤 회군/공성 선택창도 단일 진행) | `js/battle.js` `delegatedDefenseContext`·`invasionInterceptDefeat`·`interceptVictory` · `js/app.js` `openDefenseDeploy` |
+| ④ 군단 관할 정리 | 성을 잃으면 군단 `cityIds`에서 **즉시** 빼 다음 달까지 지도 표시·잠금 판정이 꼬이지 않게 | `js/app.js` `SK.loseCity` |
+
+검수: `python3 tools/v614e_verify.py 1 2 3 3b 5 6 4` **99항목 OK** — 적군/아군 턴 멈춤→관전 종료 5회·재개, 결산 배너·잠금·토스트, 요격 패배 2종의 자동 수성, 함락 시 군단 정리, 수동 전투·자동결산 2연속 회귀. 390×844 `window.__errs` 0 · 가로 넘침 0, `tools/v614b_regress.py` 17항목 OK. 스크린샷 `preview/v614e_fix/`.
+
 ## v6.14d QA 1·2·3·6번 — 치안 상한 완화 · '건설' 안내 · 징병 무한 고리 탈출 · 내정 탭 조언 진입 (?v=158)
 
 배포는 **`?v=158`** 입니다. 그림은 그리지 않아 `SK.ASSET_V`는 **140** 그대로이고, **세이브 필드도 늘지 않았습니다**(`samgukji-jojo-v4-save` · `version: 5` 유지 — 상한은 `cs.slots`의 시설 Lv에서 매번 계산합니다).

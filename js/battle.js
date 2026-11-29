@@ -108,8 +108,10 @@
   }
   function wait(fn, ms) {
     return setTimeout(() => {
-      /* v6.12 — 관전 중 멈춤: 예약된 대기 콜백을 붙잡아 두었다가 재개 때 순서대로 실행한다 */
-      if (specPaused && B && B.spectate) { holdQ.push(fn); return; }
+      /* v6.12 — 관전 중 멈춤: 예약된 대기 콜백을 붙잡아 두었다가 재개 때 순서대로 실행한다
+         v6.14e — [관전 종료]로 자동 결산(skipMode)에 넘어간 뒤에는 붙잡지 않는다.
+         붙잡으면 적군 루프(step)·아군 autoStep 사슬이 끊겨 전투가 영구히 멈췄다. */
+      if (specPaused && B && B.spectate && !skipMode) { holdQ.push(fn); return; }
       fn();
     }, paceMs(ms));
   }
@@ -693,6 +695,8 @@
     if (!resumed) { try { saveSnap(); } catch (e) { /* ignore */ } }
     /* v5.89 — [건너뛰기]는 인트로를 건너뛰고 바로 자동 결산으로 들어간다 */
     if (skipMode || resumed) finishIntro(); else showIntro();
+    /* v6.14e — 화면 없이 도는 자동결산이면 지도 위에 진행 배너를 띄운다 */
+    if (headlessMode && SK.settleBar) SK.settleBar(true);
     if (supportNames.length) {
       wait(() => SK.toast(`적 지원군 합류 — ${supportNames.join(' · ')}`), 260);
     }
@@ -13282,6 +13286,15 @@
      · 패배: 살아남은 아군은 성으로 물러나고, 적 생존 병력만 줄어든 채 다시 성 앞에 선다
        (openPendingInvasion 이 줄어든 병력으로 수성전을 다시 연다).
      ══════════════════════════════════════════════════════════════ */
+  /* v6.14e — 이 전투가 군단 위임(corpsId)·관전·자동결산 맥락인지.
+     그런 맥락에서는 플레이어에게 수동 선택·배치 창을 띄우지 않고 기본 진행(위임 AI)으로 넘긴다.
+     `inv`를 주면 그 성이 군단 관할인지까지 본다(요격전은 corpsId 없이 시작할 수 있다). */
+  function delegatedDefenseContext(inv) {
+    if (!B) return false;
+    if (B.corpsId || B.spectate || B.skip || headlessMode) return true;
+    return !!(inv && inv.target && SK.corpsOfCity && SK.corpsOfCity(inv.target));
+  }
+
   function invasionInterceptVictory() {
     if (SK.recBattle) SK.recBattle(true);   // v6.10 — 천하통일 결산 전적
     B.over = true;
@@ -13357,6 +13370,11 @@
     SK.sfx.play('defeat');
     const s = SK.state;
     const inv = B.intercept.invasion || {};
+    /* v6.14e — 군단 위임 성·관전·자동결산 맥락이면 플레이어에게 수동 수성 배치 창을 다시 띄우지 않는다.
+       예전에는 군단 성이 [길목 요격 — 자동결산/관전]에서 지면 '누가 어디서 지킬까' 배치 창이 떠
+       위임해 둔 성에 직접 명령을 하라는 창이 나왔다(사용자 제보). */
+    const delegatedDefense = delegatedDefenseContext(inv);
+    const keepSkip = !!(B.skip || headlessMode);
     /* v5.33 — 한 침공에 요격 출진은 한 번뿐. 패배하면 곧바로 수성전으로 넘어간다
        (사용자 제보: 요격에서 진 뒤 같은 침공의 요격 창이 또 떴다) */
     inv.intercepted = true;
@@ -13399,8 +13417,13 @@
       actions: [{ label: '수성전으로', primary: true, onClick: () => {
         closeBattle();
         /* 바로 수성전 배치로 — 선택 창을 다시 띄우지 않는다 */
+        const mode = { skip: keepSkip, spectate: !keepSkip };
         setTimeout(() => {
-          if (SK.openDefenseDeploy) SK.openDefenseDeploy(inv);
+          if (delegatedDefense) {
+            /* 위임 성은 총도독이 지휘한다 — 배치 창 없이 같은 맥락(관전/자동결산)으로 이어 간다 */
+            if (SK.startDefense) SK.startDefense(inv, null, mode);
+            else if (SK.openPendingInvasion) SK.openPendingInvasion();
+          } else if (SK.openDefenseDeploy) SK.openDefenseDeploy(inv);
           else if (SK.openPendingInvasion) SK.openPendingInvasion();
         }, 380);
       } }],
@@ -13521,7 +13544,14 @@
           </div>
           ${gift ? `<p class="rm-village">요격전 성과 — ${gift.goals.indexOf('granary') >= 0 ? '군량고' : ''}${gift.goals.length > 1 ? '·' : ''}${gift.goals.indexOf('armory') >= 0 ? '무기고' : ''}를 끊었습니다. 이어지는 공성전에서 <b>성문 HP ${Math.round((1 - gift.gate) * 100)}% 감소 · 적 사기 −${gift.morale}</b>.</p>` : ''}
           ${ts ? `<p class="rm-note">성벽 ${Math.round(ts.def || 0)} · 성안에 남은 수비병으로 성을 지킬 것입니다.<br>회군하면 이번 달은 성을 못 빼앗지만, 살아 돌아온 병력은 그대로 보존됩니다(적 수비병은 이미 줄어든 상태로 남습니다).</p>` : ''}</div>`,
-        actions: [
+        actions: (B.corpsId || B.spectate || B.skip) ? [
+          /* v6.14e — 군단 위임·관전·자동결산 맥락에서는 회군/공격 선택을 받지 않고 바로 성으로 간다 */
+          { label: '성으로 공격한다', primary: true, onClick: () => {
+            closeBattle();
+            if (SK.afterFieldBattle) setTimeout(() => SK.afterFieldBattle(mid), 320);
+            else SK.showMap();
+          } },
+        ] : [
           { label: '이번 달 물러난다(회군)', onClick: () => {
             closeBattle();
             if (SK.fieldRetreat) SK.fieldRetreat(mid);
@@ -14464,6 +14494,8 @@
   }
   function closeBattle() {
     clearBattleProgress();
+    /* v6.14e — 지도 위 자동결산 진행 배너도 함께 걷는다 */
+    if (SK.settleBar) SK.settleBar(false);
     /* v5.89 — 관전·자동결산 상태와 배속을 다음 전장으로 넘기지 않는다 */
     spectateMode = false;
     skipMode = false;
@@ -14617,7 +14649,6 @@
     autoSpeed = 4;
     paceBoost = 12;
     specPaused = false;
-    holdQ.length = 0;
     paintSpeedBtn();
     const bar = document.querySelector('#spectate-bar');
     if (bar) {
@@ -14628,14 +14659,44 @@
     if (scr) scr.classList.add('spec-skip');
     const spd = document.querySelector('#btn-speed');
     if (spd) spd.hidden = true;
+    /* v6.14e — 이제 격자 전장이 보이므로 지도 위 결산 배너는 내린다 */
+    if (SK.settleBar) SK.settleBar(false);
     SK.toast('관전을 마칩니다 — 남은 전투는 자동 결산으로 진행합니다.');
-    if (!autoOn) { autoOn = true; autoClear(); }
+    autoOn = true;
     autoPending = null;
     autoClear();
-    autoTimer = wait(autoStep, 0);
+    /* v6.14e — 붙잡아 둔 콜백을 버리지 않고 그대로 풀어 사슬을 잇는다(battle.js v6.14d 버그)
+       예전에는 holdQ.length = 0 으로 폐기해, 적군 턴에서 멈춘 채 종료하면 적군 루프가
+       끊긴 전투가 phase='enemy' 로 영구 정지했다. */
+    drainHoldQ(true);
   }
   SK.leaveSpectate = resolveSpectateNow;
   SK.askLeaveSpectate = askLeaveSpectate;
+
+  /* v6.14e — 붙잡아 둔 대기 콜백을 예약 순서대로 푼다.
+     관전 재개(setSpecPaused(false))와 [관전 종료](resolveSpectateNow)가 함께 쓴다.
+     · 풀다가 다시 멈추면 남은 콜백은 holdQ 맨 앞으로 되돌려 둔다(사슬을 잃지 않게)
+     · restartAuto 면 끝에서 아군 자동 루프를 한 번만 다시 건다
+       (멈춤에서 autoClear 가 예약을 지웠거나, 방금 푼 콜백이 루프를 다시 걸지 못한 경우) */
+  function drainHoldQ(restartAuto) {
+    const q = holdQ.splice(0, holdQ.length);
+    let i = 0;
+    const step = () => {
+      if (!B || B.over) { if (autoOn) autoStop(); return; }
+      if (specPaused) {
+        if (i < q.length) holdQ.unshift.apply(holdQ, q.slice(i));
+        return;
+      }
+      if (i >= q.length) {
+        if (restartAuto && autoOn && !autoTimer) { autoClear(); autoTimer = wait(autoStep, 120); }
+        return;
+      }
+      const fn = q[i++];
+      try { fn(); } catch (e) { console.warn('[관전 재개]', e); }
+      setTimeout(step, 0);
+    };
+    setTimeout(step, 0);
+  }
 
   /* v6.12 — 관전 멈춤/재개. 예약된 대기 콜백을 붙잡아 두었다가 재개에서 풀어 준다 */
   function setSpecPaused(on) {
@@ -14648,21 +14709,8 @@
     }
     if (specPaused) { autoClear(); SK.toast('관전을 멈췄습니다 — 부대를 누르면 장수 정보를 볼 수 있습니다.'); return; }
     /* 재개 — 붙잡아 둔 콜백을 예약 순서대로 하나씩 푼다 */
-    const q = holdQ.splice(0, holdQ.length);
-    let i = 0;
-    const step = () => {
-      if (!B || B.over) return;
-      if (specPaused) return;
-      if (i >= q.length) {
-        if (autoOn) { autoClear(); autoTimer = wait(autoStep, 120); }
-        return;
-      }
-      const fn = q[i++];
-      try { fn(); } catch (e) { console.warn('[관전 재개]', e); }
-      setTimeout(step, 0);
-    };
     SK.toast('관전을 다시 시작합니다.');
-    setTimeout(step, 0);
+    drainHoldQ(true);
   }
   SK.setSpecPaused = setSpecPaused;
 

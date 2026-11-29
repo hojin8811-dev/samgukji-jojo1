@@ -2194,6 +2194,68 @@
   /* 창이 아닌 화면(멸망 속보 배너 등)도 전투가 끝난 뒤로 미룰 때 쓴다 */
   SK.queuePopup = function (fn) { if (typeof fn === 'function') SK.popupQueue.push({ fn: fn }); };
   SK.popupPending = function () { return SK.popupQueue.length; };
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.14e — 헤드리스 [자동결산] 진행 표시
+     · 6v6 공성전 자동결산은 3~24초 걸리는데 그동안 지도가 그대로 보였다.
+       그때 [다음 달] 등을 누르면 SK.battleLive() 때문에 창이 popupQueue 에 밀려
+       '버튼이 먹통'으로 느껴졌다(사용자 제보).
+     · 결산이 도는 동안 지도 하단에 배너를 띄우고, 그때 눌러도 미뤄지는 버튼은
+       즉시 토스트로 이유를 알린다. 결산이 끝나면 배너·표시가 스스로 풀린다.
+     ══════════════════════════════════════════════════════════════ */
+  let settleWatch = null;
+  /* 전장 화면이 보이지 않는 자동결산(지도 위에서 도는 결산)인가
+     · 화면 노출 판정은 screen-battle 의 'active' 클래스다. 관전·자동결산은
+       'spectating' 클래스를 따로 붙이므로 그것으로 판정하면 안 된다. */
+  function settleBusy() {
+    try {
+      const b = window.SKBattle && SKBattle.debug ? SKBattle.debug.battle : null;
+      if (!b || b.over) return false;
+      const map = document.getElementById('screen-map');
+      if (!map || !map.classList.contains('active')) return false;
+      const scr = document.getElementById('screen-battle');
+      if (scr && scr.classList.contains('active')) return false;
+      return true;
+    } catch (e) { return false; }
+  }
+  SK.settleBusy = settleBusy;
+  function paintSettleBar() {
+    const on = settleBusy();
+    const bar = document.getElementById('settle-bar');
+    if (bar) bar.hidden = !on;
+    const nm = document.getElementById('btn-next-month');
+    if (nm) nm.classList.toggle('settling', on);
+    if (on) { if (!settleWatch) settleWatch = setInterval(paintSettleBar, 350); }
+    else if (settleWatch) { clearInterval(settleWatch); settleWatch = null; }
+  }
+  SK.paintSettleBar = paintSettleBar;
+  /* 전투 엔진(battle.js)이 자동결산을 시작·종료할 때 부른다 */
+  SK.settleBar = function (on) {
+    if (!on) {
+      const bar = document.getElementById('settle-bar');
+      if (bar) bar.hidden = true;
+      const nm = document.getElementById('btn-next-month');
+      if (nm) nm.classList.remove('settling');
+      if (settleWatch) { clearInterval(settleWatch); settleWatch = null; }
+      return;
+    }
+    paintSettleBar();
+  };
+  /* 결산 중에는 지도 위 버튼이 '보류'되므로, 누른 즉시 이유를 알린다(무반응 오해 방지) */
+  const SETTLE_LIVE_SEL = '#zoom-in, #zoom-out, #zoom-fit, #go-capital, #legend-toggle, #btn-pick-cancel';
+  document.addEventListener('click', (e) => {
+    if (!settleBusy()) return;
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#settle-bar')) return;
+    const map = t.closest('#screen-map');
+    if (!map) return;
+    const hit = t.closest('button, .btn, .map-pill, .city-marker, [role="button"]');
+    if (!hit || hit.closest(SETTLE_LIVE_SEL)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    SK.toast('⚔️ 자동 결산 중입니다 — 잠시만 기다려 주세요');
+  }, true);
   SK.modalStack = SK.modalStack || [];
   SK.modal = function (opts) {
     if (opts && opts.delay) {
@@ -15331,8 +15393,7 @@
       ts.trainCrew = [];
     }
     ts.owner = faction;
-    ts.troops = Math.max(600, Math.round(o.garrison || 800));
-    ts.def = Math.max(25, Math.round((ts.def || 50) * 0.7));
+    ts.troops = Math.max(600, Math.round(o.garrison || 800));    ts.def = Math.max(25, Math.round((ts.def || 50) * 0.7));
     ts.loyalty = 40;
     ts.governor = null;
     ts.advisor = null;
@@ -15341,6 +15402,16 @@
     ts.policy = 'balanced';
     ts.genIds = o.genIds || [];
     if (s.playerCapital === id) s.playerCapital = refuge || null;
+    /* v6.14e — 잃은 성은 군단 관할에서 즉시 뺀다.
+       예전에는 다음 달 runCorpsTurn 까지 cityIds 에 남아, 그 사이 지도 표시·잠금·
+       군단 내정 판정이 남의 성을 내 성처럼 보았다(사용자 제보). */
+    if (Array.isArray(s.corps)) {
+      s.corps.forEach((cp) => {
+        if (!cp || !Array.isArray(cp.cityIds)) return;
+        const k = cp.cityIds.indexOf(id);
+        if (k >= 0) cp.cityIds.splice(k, 1);
+      });
+    }
     syncFactionCities(s);
     SK.save();
     return { refuge, moved };
@@ -16603,6 +16674,12 @@
   function openDefenseDeploy(inv) {
     const s = SK.state;
     const cityId = inv.target;
+    /* v6.14e — 군단 위임 성은 어떤 경로로 불려도 수동 배치 창을 띄우지 않는다.
+       (위임 = 총도독이 지휘 — 배치 창이 뜨면 위임한 성에 직접 명령을 하라는 뜻이 된다) */
+    if (inv && SK.corpsOfCity && SK.corpsOfCity(cityId)) {
+      if (SK.startDefense) setTimeout(() => SK.startDefense(inv, null, { skip: true }), 120);
+      return;
+    }
     const c = CITY[cityId];
     const st = s.cities[cityId];
     const f = SK.factionInfo(inv.faction);
