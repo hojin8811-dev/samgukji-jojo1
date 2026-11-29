@@ -14471,7 +14471,7 @@
           <p>${g.tier === 'S' || g.tier === 'A' ? '이름난 장수라 쉽게 무릎을 굽히지 않습니다.' : '싸움에 진 자세로 고개를 숙이고 있습니다.'}</p>
         </div>
       </div>
-      <p class="prison-note"><b>생포</b>는 이 적 장수를 포로로 잡았다는 뜻입니다 — ① <b>등용</b>(매력 대결 ${Math.round(pRec * 100)}% 성공 시 충성 55의 우리 장수) ② <b>석방</b>(몸값 금 +${gold} · 명성 +3) ③ <b>포로 억류</b>(포로 명부 ${PRISON_CAP}명까지 · 3개월 탈출 불가 뒤엔 매달 탈출 판정). 금은 <b>석방할 때만</b> 들어옵니다.</p>
+      <p class="prison-note"><b>생포</b>는 이 적 장수를 포로로 잡았다는 뜻입니다 — ① <b>등용</b>(매력 대결 ${Math.round(pRec * 100)}% 성공 시 충성 55의 우리 장수, <b>실패하면 순찰소에 억류</b>) ② <b>석방</b>(몸값 금 +${gold} · 명성 +3) ③ <b>포로 억류</b>(포로 명부 ${PRISON_CAP}명까지 · 3개월 탈출 불가 뒤엔 매달 탈출 판정). 금은 <b>석방할 때만</b> 들어옵니다.</p>
       <div class="prison-opts">
         <button class="prison-opt hire" data-p="hire"><b>등용</b><span>매력 대결 · 성공 ${Math.round(pRec * 100)}%</span></button>
         <button class="prison-opt free" data-p="free"><b>석방</b><span>금 +${gold} · 명성 +3</span></button>
@@ -14494,10 +14494,19 @@
           } else {
             s.fame = Math.max(0, (s.fame || 0) + 1);
             if (SK.state) { SK.state.genLoyal = SK.state.genLoyal || {}; }
-            line = `<b>${g.name}</b> — “두 번 다시 그런 말 마시오.” 등용 실패. 풀어 주었습니다. 명성 +1.`;
-            /* v5.78 — 풀려난 장수는 재야가 되어 주점에 다시 앉는다 (군주도 포함) */
-            if (SK.wildRelease) SK.wildRelease(g, cityId);
-            SK.sfx.play('deny');
+            /* v6.22 — 등용 실패는 그냥 풀어 주지 않고 순찰소(포로 명부)에 억류한다.
+               자리가 없으면(6/6) 예전처럼 재야로 풀어 준다. */
+            const rec = addPrisoner(g, cityId);
+            const cityName = (cityId && SK.CITY[cityId]) ? SK.CITY[cityId].name : '성';
+            if (rec) {
+              line = `<b>${g.name}</b> — “지금은 마음이 동하지 않소.” 등용 실패. ${cityName} 순찰소에 가뒀습니다(3개월 탈출 불가 · 매달 설득 가능).`;
+              SK.sfx.play('drum');
+            } else {
+              line = `<b>${g.name}</b> — 등용 실패. 억류할 자리(${PRISON_CAP}명)가 없어 풀어 주었습니다.`;
+              /* v5.78 — 자리가 없어 풀어 준 경우에만 재야로 돌려보낸다 */
+              if (SK.wildRelease) SK.wildRelease(g, cityId);
+              SK.sfx.play('deny');
+            }
           }
         } else if (act === 'free') {
           if (SK.setPurse) SK.setPurse(cityId);
