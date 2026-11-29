@@ -926,7 +926,7 @@
 
 ### ⑧ 검수 · 회귀
 
-- `bash tools/v621_run.sh tools/v623_browser.py` — **78항목 0 FAIL**. A 표지·캐시버스터 168·10화/핀10/4막·무대 전환 / B 1~5화 조기 승리·정보/황개·5화 결의·특전 / C 6화 작전·대사 큐·인접 일기토·조기 승리·태사자 / D 상점 13종·추천·상위 장비 / E 7~10화·조운/장료·10화 결의·완결 엔딩·10인 도열 / F 본편 특전(143·64·금·군량·중복 없음·350종 불변) / G 본편 지도·전투 예고·오류 0·넘침 0.
+- `bash tools/v623_run.sh tools/v623_browser.py` — **78항목 0 FAIL**. A 표지·캐시버스터 170·10화/핀10/4막·무대 전환 / B 1~5화 조기 승리·정보/황개·5화 결의·특전 / C 6화 작전·대사 큐·인접 일기토·조기 승리·태사자 / D 상점 13종·추천·상위 장비 / E 7~10화·조운/장료·10화 결의·완결 엔딩·10인 도열 / F 본편 특전(143·64·금·군량·중복 없음·350종 불변) / G 본편 지도·전투 예고·오류 0·넘침 0.
 - 회귀: `bash tools/v619c_run.sh tools/v619c_tutorial.py` — **56항목 0 FAIL**(가로 넘침·콘솔 오류 0 포함).
 - 밸런스: `python3 tools/v623_balance.py yan_06 head yan_01,…,yan_05` 처럼 화·작전·선행 클리어를 줘서 잰다.
 - 검수 훅(v6.23 추가): `SK.StoryYan.choice(ch)`/`pickChoice(ch,id)`/`gifts()`/`dialogue()`, `state().choices`·`duelsNow`, `SKBattle.debug.previewAttack(a,d)`, `SK.storyGiftFlags()`/`SK.grantStoryGift()`.
