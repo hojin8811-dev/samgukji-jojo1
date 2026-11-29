@@ -14361,7 +14361,7 @@
         </div>
         ${vgGold.gold ? `<p class="rm-village">마을 <b>${vgGold.count}</b>곳 점령 수당 — 금 <b>+${vgGold.gold.toLocaleString('ko-KR')}</b></p>` : ''}
         ${fled > 0 ? `<p class="rm-note">적 잔여 병력 ${fled.toLocaleString('ko-KR')}은 출발 성으로 쫓겨났습니다.</p>` : ''}
-        ${prisoners.length ? `<div class="rm-prisoners"><span class="rp-tag">포로 ${prisoners.length}명</span>${prisoners.map((g) => `<img class="${SK.tcls(g)}" src="${SK.ptSrc(SK.genPortrait(g))}" title="${g.name}">`).join('')}<em>승리를 마치면 [포로 처리]에서 <b>등용</b>·<b>석방(몸값 금)</b>·<b>억류</b>(포로 명부 최대 6명) 중 고릅니다</em></div>` : ''}
+        ${prisoners.length ? `<div class="rm-prisoners"><span class="rp-tag">포로 ${prisoners.length}명</span>${prisoners.map((g) => `<img class="${SK.tcls(g)}" src="${SK.ptSrc(SK.genPortrait(g))}" title="${g.name}">`).join('')}<em>승리를 마치면 [포로 처리]에서 <b>등용</b>·<b>석방(몸값 금)</b>·<b>억류</b>(포로 명부 인원 제한 없음) 중 고릅니다</em></div>` : ''}
       </div>`,
       actions: [{ label: prisoners.length ? '포로를 처리한다' : '지도로', primary: true, onClick: () => {
         closeBattle();
@@ -14747,10 +14747,10 @@
   }
 
   let prisonCity = null;
-  const PRISON_CAP = 6;
+  /* v6.27 — 포로 수용 인원 상한(6명)을 없앴다. 순찰소 자리는 무제한이고, 탈출·몸값·설득 규칙만 그대로다. */
   function statePrisonCapLeft() {
     const n = ((SK.state && SK.state.prisoners) || []).length;
-    return n >= PRISON_CAP ? '억류 자리 가득' : `억류 ${n}/${PRISON_CAP}`;
+    return n ? `억류 ${n}명` : '억류 0명';
   }
   function addPrisoner(g, cityId) {
     const s = SK.state;
@@ -14758,7 +14758,6 @@
     s.prisoners = s.prisoners || [];
     const found = s.prisoners.find((p) => p.gid === g.id);
     if (found) return found;
-    if (s.prisoners.length >= PRISON_CAP) return null;
     /* v5.17 — 몸값 제안은 "누가 잡았나"가 아니라 "원 소속 세력"이 보낸다.
        사로잡은 순간의 상대 세력을 by에 남겨 두고, 그 세력이 멸망했으면 외교 제안을 끊는다.
        v6.26 — 전장 세력(B.faction)이 비어 있거나 중립(연무·열전)이면 장수 자신의 소속으로 채운다. */
@@ -14817,7 +14816,7 @@
           <p>${g.tier === 'S' || g.tier === 'A' ? '이름난 장수라 쉽게 무릎을 굽히지 않습니다.' : '싸움에 진 자세로 고개를 숙이고 있습니다.'}</p>
         </div>
       </div>
-      <p class="prison-note"><b>생포</b>는 이 적 장수를 포로로 잡았다는 뜻입니다 — ① <b>등용</b>(매력 대결 ${Math.round(pRec * 100)}% 성공 시 충성 55의 우리 장수, <b>실패하면 순찰소에 억류</b>) ② <b>석방</b>(몸값 금 +${gold} · 명성 +3) ③ <b>포로 억류</b>(포로 명부 ${PRISON_CAP}명까지 · 3개월 탈출 불가 뒤엔 매달 탈출 판정). 금은 <b>석방할 때만</b> 들어옵니다.</p>
+      <p class="prison-note"><b>생포</b>는 이 적 장수를 포로로 잡았다는 뜻입니다 — ① <b>등용</b>(매력 대결 ${Math.round(pRec * 100)}% 성공 시 충성 55의 우리 장수, <b>실패하면 순찰소에 억류</b>) ② <b>석방</b>(몸값 금 +${gold} · 명성 +3) ③ <b>포로 억류</b>(포로 명부 인원 제한 없음 · 3개월 탈출 불가 뒤엔 매달 탈출 판정). 금은 <b>석방할 때만</b> 들어옵니다.</p>
       <div class="prison-opts">
         <button class="prison-opt hire" data-p="hire"><b>등용</b><span>매력 대결 · 성공 ${Math.round(pRec * 100)}%</span></button>
         <button class="prison-opt free" data-p="free"><b>석방</b><span>금 +${gold} · 명성 +3</span></button>
@@ -14841,14 +14840,14 @@
             s.fame = Math.max(0, (s.fame || 0) + 1);
             if (SK.state) { SK.state.genLoyal = SK.state.genLoyal || {}; }
             /* v6.22 — 등용 실패는 그냥 풀어 주지 않고 순찰소(포로 명부)에 억류한다.
-               자리가 없으면(6/6) 예전처럼 재야로 풀어 준다. */
+               v6.27 — 자리 상한이 없어졌으므로 사실상 언제나 억류된다(판 상태가 없을 때만 풀어 준다). */
             const rec = addPrisoner(g, cityId);
             const cityName = (cityId && SK.CITY[cityId]) ? SK.CITY[cityId].name : '성';
             if (rec) {
               line = `<b>${g.name}</b> — “지금은 마음이 동하지 않소.” 등용 실패. ${cityName} 순찰소에 가뒀습니다(3개월 탈출 불가 · 매달 설득 가능).`;
               SK.sfx.play('drum');
             } else {
-              line = `<b>${g.name}</b> — 등용 실패. 억류할 자리(${PRISON_CAP}명)가 없어 풀어 주었습니다.`;
+              line = `<b>${g.name}</b> — 등용 실패. 억류하지 못해 풀어 주었습니다.`;
               /* v5.78 — 자리가 없어 풀어 준 경우에만 재야로 돌려보낸다 */
               if (SK.wildRelease) SK.wildRelease(g, cityId);
               SK.sfx.play('deny');
@@ -14867,7 +14866,7 @@
           const rec = addPrisoner(g, cityId);
           line = rec
             ? `<b>${g.name}</b> — 포로 억류. ${cityId && SK.CITY[cityId] ? SK.CITY[cityId].name : '성'} 순찰소에 가뒀습니다. 3개월은 탈출하지 못하고, 그 뒤로는 순찰소·치안이 높을수록 탈출이 어려워집니다.`
-            : `<b>${g.name}</b> — 억류할 자리가 없습니다. 6명까지만 가둘 수 있어 풀어 주었습니다.`;
+            : `<b>${g.name}</b> — 억류하지 못해 풀어 주었습니다.`;
           /* v5.78 — 자리가 없어 풀어 준 경우에도 재야로 돌려보낸다 */
           if (!rec && SK.wildRelease) SK.wildRelease(g, cityId);
           if (rec) SK.sfx.play('drum'); else SK.sfx.play('deny');
@@ -15235,7 +15234,7 @@
         </div>` : ''}
         ${levelUps.length ? `<div class="rm-levels">${levelUps.map((l) => `<span class="${l.promote ? 'promote' : ''}">${l.name} Lv.${l.lv}${l.promote ? ` · ${l.title} 승급!` : ' 달성'}</span>`).join('')}</div>` : ''}
         <div class="rm-survivors">${survivors.map((u) => `<img class="${SK.tcls(u)}" src="${SK.ptSrc(u.portrait)}" title="${u.name}">`).join('')}</div>
-        ${prisoners.length ? `<div class="rm-prisoners"><span class="rp-tag">포로 ${prisoners.length}명</span>${prisoners.map((g) => `<img class="${SK.tcls(g)}" src="${SK.ptSrc(SK.genPortrait(g))}" title="${g.name}">`).join('')}<em>승리를 마치면 [포로 처리]에서 <b>등용</b>·<b>석방(몸값 금)</b>·<b>억류</b>(포로 명부 최대 6명) 중 고릅니다</em></div>` : ''}
+        ${prisoners.length ? `<div class="rm-prisoners"><span class="rp-tag">포로 ${prisoners.length}명</span>${prisoners.map((g) => `<img class="${SK.tcls(g)}" src="${SK.ptSrc(SK.genPortrait(g))}" title="${g.name}">`).join('')}<em>승리를 마치면 [포로 처리]에서 <b>등용</b>·<b>석방(몸값 금)</b>·<b>억류</b>(포로 명부 인원 제한 없음) 중 고릅니다</em></div>` : ''}
         ${woundedAdd ? `<p class="rm-note">부상병 ${woundedAdd.toLocaleString('ko-KR')}명이 ${c.name}에서 회복 중입니다 — 달이 바뀌면 돌아오고, [병영]에서 금으로 바로 치료할 수 있습니다.</p>` : ''}
         ${B.event ? `<p class="rm-event">특별 이벤트 — ${B.event.title} · 명성 +5</p>` : ''}
         ${siegeWreck ? `<p class="rm-war">전란 피해 — ${siegeWreck.turn}턴 공성${siegeWreck.gates ? ` · 성문 ${siegeWreck.gates}개 파괴` : ''} · 성벽 −${siegeWreck.def} · 농업 −${siegeWreck.agri} · 상업 −${siegeWreck.comm} · 치안 −${siegeWreck.order} · 인구 −${Math.round(siegeWreck.pop).toLocaleString('ko-KR')}${siegeWreck.wrecked ? ` · 시설 ${siegeWreck.wrecked}곳 Lv. 하락` : ''} · 내성 건물 경험치 −${Math.round((0.15 + 0.35 * siegeWreck.sev) * 100)}%<br><em>성을 오래 두드리면 함락해도 쓸모가 줄어듭니다. 다음에는 행군 길목에서 [요격]해 적을 먼저 꺾으십시오.</em></p>` : ''}
@@ -15404,7 +15403,7 @@
         ${levelUps.length ? `<div class="rm-levels">${levelUps.map((l) => `<span class="${l.promote ? 'promote' : ''}">${l.name} Lv.${l.lv}${l.promote ? ` · ${l.title} 승급!` : ' 달성'}</span>`).join('')}</div>` : ''}
         ${battleReportHTML({ mvp: true })}
         <div class="rm-survivors">${survivors.map((u) => `<img class="${SK.tcls(u)}" src="${SK.ptSrc(u.portrait)}" title="${u.name}">`).join('')}</div>
-        ${prisoners.length ? `<div class="rm-prisoners"><span class="rp-tag">포로 ${prisoners.length}명</span>${prisoners.map((g) => `<img class="${SK.tcls(g)}" src="${SK.ptSrc(SK.genPortrait(g))}" title="${g.name}">`).join('')}<em>승리를 마치면 [포로 처리]에서 <b>등용</b>·<b>석방(몸값 금)</b>·<b>억류</b>(포로 명부 최대 6명) 중 고릅니다</em></div>` : ''}
+        ${prisoners.length ? `<div class="rm-prisoners"><span class="rp-tag">포로 ${prisoners.length}명</span>${prisoners.map((g) => `<img class="${SK.tcls(g)}" src="${SK.ptSrc(SK.genPortrait(g))}" title="${g.name}">`).join('')}<em>승리를 마치면 [포로 처리]에서 <b>등용</b>·<b>석방(몸값 금)</b>·<b>억류</b>(포로 명부 인원 제한 없음) 중 고릅니다</em></div>` : ''}
         ${woundedAdd || (rfgInfo && rfgInfo.left) ? `<p class="rm-note">${woundedAdd ? `부상병 ${woundedAdd.toLocaleString('ko-KR')}명이 성에서 회복 중입니다. ` : ''}${rfgInfo && rfgInfo.home ? `${rfgInfo.home} 원군 ${Math.round(rfgInfo.left).toLocaleString('ko-KR')}명이 돌아갔습니다.` : ''}</p>` : ''}
         ${warDamage ? `<p class="rm-war">전란 피해 — 성벽 −${warDamage.def} · 농업 −${warDamage.agri} · 상업 −${warDamage.comm} · 치안 −${warDamage.order} · 내성 건물 경험치 −25%<br><em>성이 침공받으면 이겨도 성이 상합니다. 다음에는 성 밖에서 [요격]해 미리 막는 편이 이득입니다.</em></p>` : ''}
         <p class="rm-note">${dead.length ? '전사한 장수는 체력 1로 살아났습니다. ' : ''}민심 +2 · 성벽 −${warDamage ? warDamage.def : 6}</p></div>`,
