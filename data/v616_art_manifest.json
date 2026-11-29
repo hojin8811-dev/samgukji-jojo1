@@ -1,0 +1,21 @@
+{
+ "장료": {
+  "portrait": "assets/portraits/v616/jangnyo.webp"
+ },
+ "하후돈": {
+  "portrait": "assets/portraits/v616/hahoudun.webp"
+ },
+ "태사자": {
+  "portrait": "assets/portraits/v616/taesaja.webp"
+ },
+ "온달": {
+  "portrait": "assets/portraits/v616/ondal.webp",
+  "unit": "assets/units/v616/ondal.webp"
+ },
+ "정약용": {
+  "portrait": "assets/portraits/v616/jeongyakyoung.webp"
+ },
+ "황진이": {
+  "portrait": "assets/portraits/v616/hwangjini.webp"
+ }
+}

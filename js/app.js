@@ -1777,6 +1777,26 @@
         if (h.transitTo && !s.transitQueue.some((e) => (e.heroes || []).indexOf(h.uid) >= 0)) { h.transitTo = null; h.transitLeft = 0; }
       });
       (s.heroes || []).forEach((h) => { h.equip = h.equip || {}; });
+      /* v6.16 — S급 승격 12명: 옛 세이브에 이미 들어 있는 내 장수도 새 등급·상향 수치로 맞춘다.
+         레벨·전직·장비·경험은 건드리지 않고, 수치는 내려가지 않게 max로만 올린다.
+         (설전 승리 지력 +1 같은 개인 보정이 있어도 깎이지 않는다) */
+      const V616_UP = {
+        '장료': [95, 94, 78, 58, 79], '하후돈': [91, 93, 58, 70, 81], '하후연': [88, 93, 55, 52, 76],
+        '황충': [87, 95, 60, 52, 75], '손견': [93, 93, 74, 71, 90], '태사자': [88, 95, 66, 58, 79],
+        '여몽': [94, 81, 92, 78, 82], '원소': [90, 69, 70, 84, 95], '동탁': [90, 92, 68, 41, 22],
+        '온달': [88, 95, 48, 44, 85], '정약용': [62, 34, 96, 96, 88], '황진이': [34, 20, 90, 80, 98],
+      };
+      (s.heroes || []).forEach((h) => {
+        const up = V616_UP[h.name];
+        if (!up) return;
+        const g = SK.GEN_BY_NAME[h.name];
+        h.tong = Math.max(Number(h.tong) || 0, up[0]);
+        h.wu = Math.max(Number(h.wu) || 0, up[1]);
+        h.ji = Math.max(Number(h.ji) || 0, up[2]);
+        h.pol = Math.max(Number(h.pol) || 0, up[3]);
+        h.cha = Math.max(Number(h.cha) || 0, up[4]);
+        if (g && g.tier === 'S') h.tier = 'S';
+      });
       /* v5.29 — 옛 저장의 단일 침공 경고(invasionWarn)를 배열로 옮기고, 대기열도 정리한다 */
       s.invasionQueue = (s.invasionQueue || []).filter((q) => q && s.cities && s.cities[q.target]);
       if (s.invasionWarn && !Array.isArray(s.invasionWarn)) s.invasionWarns = [s.invasionWarn];
@@ -2746,6 +2766,12 @@
         const r11 = await fetch('data/v660_art_manifest.json', { cache: 'no-cache' });
         if (r11.ok) SK.addTopArt(await r11.json());
       } catch (e11) { console.warn('v6.6 한국 왕 10명 초상 목록을 불러오지 못했습니다.', e11); }
+      /* v6.16 — S급 승격 12명 중 화풍이 어긋나던 6명(장료·하후돈·태사자·온달·정약용·황진이)을
+         v64b 화풍으로 다시 그려 얹었다. 온달은 전장 SD도 새로 만들어 함께 연결한다. 맨 마지막에 얹어 이 그림이 이긴다. */
+      try {
+        const r12 = await fetch('data/v616_art_manifest.json', { cache: 'no-cache' });
+        if (r12.ok) SK.addTopArt(await r12.json());
+      } catch (e12) { console.warn('v6.16 S급 초상 목록을 불러오지 못했습니다.', e12); }
       applyLordArt();
       return true;
     } catch (e) { console.warn('전용 일러스트 목록을 불러오지 못했습니다.', e); return false; }
@@ -3075,7 +3101,7 @@
         그 보스(조조 · 사마의 · 여포 · 제갈량)까지 격파하면 최종 천하통일입니다.</p>
         <ul class="pki-list">
           <li>기본판(중원)은 <b>무료 그대로</b> — 중원을 통일하면 <b>한국 보스가 침공</b>하는 엔드 콘텐츠도 무료입니다.</li>
-          <li>이 패키지는 방향이 반대인 캠페인을 더합니다. 한국 영웅 30명 · 보물 · 시너지는 잠그지 않습니다.</li>
+          <li>이 패키지는 방향이 반대인 캠페인을 더합니다. 한국 영웅 33명 · 보물 · 시너지는 잠그지 않습니다.</li>
         </ul></div>`,
       actions: open
         ? [{ label: '닫기' }, { label: '상점에서 보기', primary: true, onClick: () => { if (SK.DLC && SK.DLC.openShop) SK.DLC.openShop(); } }]
