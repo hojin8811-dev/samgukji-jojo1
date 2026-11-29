@@ -12,7 +12,7 @@
 | 연출·기록 | 개전 5장면 → 2턴째 마을 구원·우번 합류 → 두목 설전 → 승리 엔딩·2화 예고. 클리어는 `samgukji-jojo-story-v1` | `js/battle.js` `storyFinish`/`battleTick`/`addStoryAlly`·`js/story_yan.js` |
 | 다음 | 2화 '황건의 잔불' · 3화 '빈집을 노린 칼'(반동탁) 자리를 대기실에 준비 중으로 잡아 둠 | `data/story_yan.json` `chapters` |
 
-검수: `bash tools/v615_run.sh tools/v615_browser.py` (83항목 OK) · 스크린샷 `preview/v615/`.
+검수: `bash tools/v615_run.sh tools/v615_browser.py` (90항목 OK) · 스크린샷 `preview/v615/`.
 
 ## ✅ v6.16 — 12명 S급 승격·능력치 상향 · v6.4b 화풍 초상 6장 · 온달 전장 SD·고유 필살기 · 도로 정리 (2026-11-29 · `?v=161`)
 
