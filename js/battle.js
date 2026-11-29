@@ -4824,6 +4824,21 @@
       if (o) destroyBeacon(o, '선점');
     }
     B.storyPlanApplied = { id: B.planId, secret: B.secretOpen, traps: plan.traps || null, oil: (plan.oil || []).length };
+    /* v6.20 — 이 전장에 무엇이 깔렸는지 한 줄로 알려 준다 (처음 보는 사람이 기믹을 놓치지 않게) */
+    const cnt = (k) => (B.objs || []).filter((o) => o.kind === k && !o.done).length;
+    const gim = [];
+    if (cnt('oil')) gim.push('기름통 ' + cnt('oil'));
+    if (cnt('trap')) gim.push('함정 ' + cnt('trap'));
+    if (cnt('beacon')) gim.push('봉화대');
+    const ambN = story.ambush ? (Array.isArray(story.ambush) ? story.ambush.length : 1) : 0;
+    if (ambN) gim.push('복병 ' + ambN + '군');
+    if (story.stage && story.stage.reinforce) gim.push('적 증원');
+    if (gim.length) {
+      wait(() => {
+        if (!B || B.over) return;
+        SK.toast('⚙ 전장 기믹 — ' + gim.join(' · ') + (ambN ? ' · 책사를 앞세우면 복병을 미리 읽습니다' : ''));
+      }, 1600);
+    }
   }
 
   /* v6.20 — 열전: 복병·증원을 전투 중에 세운다 (열전 모듈이 부른다) */
