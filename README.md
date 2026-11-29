@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | ① 증상 | 표지 **[🎓 튜토리얼]** → 1단계(공터에 시장 + 담당) → **[다음 달]** 에 **'천하통일 대업 달성!'** 엔딩이 떴다(지도에 들어가기만 해도 620ms 뒤 같은 판정). 입문 판은 87거점 중 **진류 1성만 아군·나머지 86거점 재야**라 적대 성이 0으로 세어졌다 | `SK.checkUnification` |
 | ② 원인 | `hostileCities() === 0` 통과 → `sealNeutralCities()` 가 **재야 86거점을 전부 조조군으로 넘기고** `s.unified = true` → `showUnification()` | `js/app.js` 13734행 |
-| ③ 수정 | `checkUnification(force)` 에 `if (!force && (s.tutorial \|\| s.story \|\| SK.isTutorial())) return false;`, `sealNeutralCities(s)` 에 `if (!s \|\| s.tutorial \|\| s.story) return 0;`, `triggerBoss(side)` 에도 같은 가드, `js/tutorial.js` 에 **`SK.isTutorial()`** 공개 | `js/app.js` · `js/tutorial.js` |
+| ③ 수정 | `checkUnification(force)` 에 `if (!force && (s.tutorial \|\| s.story \|\| (SK.isTutorial && SK.isTutorial()))) return false;`, `sealNeutralCities(s)` 에 `if (!s \|\| s.tutorial \|\| s.story) return 0;`, `triggerBoss(side)` 에도 같은 가드, `js/tutorial.js` 에 **`SK.isTutorial()`** 공개 | `js/app.js` · `js/tutorial.js` |
 | ④ 그대로인 것 | 본편·한국 패키지·2회차·일괄 항복(`force`)의 87/87 통일 엔딩은 예전처럼 발동. 판정 호출 지점(지도 진입·월정산 [계속]·항복 권고 뒤)도 그대로 | 회귀 검수 통과 |
 
 검수: `bash tools/v619c_run.sh tools/v619c_tutorial.py` **48항목 0 FAIL** — 390×844에서 **표지 → 1단계(시장 건설·담당) → [다음 달] 월정산 → [군사]→[출진](장수 3 + 포차대 1) → 허창 전투 승리 → 입문 완료**까지 실제 클릭으로 완주하며 통일·보스 창 0건, **12개월 연속 [다음 달]** 도 통일 0건, 대조군(가드를 끄고 호출)에서만 **아군 1 → 87 · unified true** 로 증상 재현, 본편 87/87 통일은 정상 발동, 콘솔 오류 0 · 가로 넘침 0. 스크린샷 `preview/v619c/`.
