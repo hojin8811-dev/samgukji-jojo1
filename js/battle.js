@@ -176,26 +176,39 @@
     const opt = o || {};
     const intercept = opt.intercept || null;
     const cityTroops = Math.max(0, Math.round(Number(opt.cityTroops) || 0));
+    /* v6.28 — 적 세력의 관작에 맞는 부대 상한 (아군 관작 체계와 같은 눈금)
+       · 일반 부대 최대 3,600 · 대장(첫 부대·총대장) 최대 5,000
+       · 성이 적은 세력은 관작이 낮아 상한도 그만큼 낮다 (군주·장수 이름은 그대로) */
+    const limitsOf = (lv) => (SK.enemyTroopLimits ? SK.enemyTroopLimits(opt.faction, lv) : { unit: 3600, leader: 5000 });
     let count, per;
     if (intercept) {
       /* 요격전은 경고창에 적힌 요격대 병력과 같은 수로 (v5.21) */
       count = clamp(2 + Math.round((intercept.troops || 800) / 1200), 2, 6);
       per = Math.max(120, Math.round(((intercept.troops || 800) / (count + 0.5)) / 20) * 20);
+      const limI = limitsOf(clamp(2 + Math.floor(per / 900), 2, 10));
+      per = Math.min(per, limI.leader);
     } else {
       count = clamp(6 + Math.floor(cityTroops / 3800), 6, 10);
-      per = clamp(Math.round(cityTroops / count / 100) * 100, 300, 5200);
+      const rawPer = clamp(Math.round(cityTroops / count / 100) * 100, 300, 5200);
+      /* 레벨 추정은 부대를 만드는 makeEnemyCls 와 같은 식(per/900)을 쓴다 */
+      const lim0 = limitsOf(clamp(2 + Math.floor(rawPer / 900), 2, 10));
+      per = clamp(rawPer, 300, lim0.leader);
     }
     const defGens = Math.max(0, Math.round(Number(opt.defGens) || 0));
     const hasBoss = !!opt.hasBoss;
+    const lim = limitsOf(clamp(2 + Math.floor(per / 900), 2, 10));
     const troops = [];
     for (let i = 0; i < count; i++) {
       let mul = ENEMY_FRAC[i % 8];
       if (i < defGens) mul = (i === 0) ? 1.5 : 1;
       else if (i === 0 && hasBoss) mul = 1.5;
-      troops.push(Math.round(per * mul));
+      const thumb = Math.round(per * mul);
+      /* v6.28 — 첫 부대(총대장)는 대장 상한, 나머지는 일반 상한 */
+      const capHere = (i === 0) ? lim.leader : lim.unit;
+      troops.push(Math.min(capHere, thumb));
     }
     const total = troops.reduce((a, b) => a + b, 0);
-    return { count, per, troops, total };
+    return { count, per, troops, total, cap: { unit: lim.unit, leader: lim.leader, rank: lim.rank || null } };
   }
   SK.enemyPlan = enemyPlan;
 
@@ -290,7 +303,7 @@
       .filter(Boolean)
       .slice(0, 99);
     /* v5.65 — 부대 수·부대별 병력은 enemyPlan 하나가 정한다 (편성 카드 예측과 같은 수) */
-    const plan = enemyPlan({ cityTroops, intercept, defGens: defGens.length, hasBoss: !!bossInfo });
+    const plan = enemyPlan({ cityTroops, intercept, defGens: defGens.length, hasBoss: !!bossInfo, faction: faction });
     const enemyCount = plan.count;
     const per = plan.per;
     const enemies = [];
@@ -407,6 +420,17 @@
         u.train = Math.min(100, Math.round((u.train || 60) + 4 * (roundNow - 1)));
         const rp = SK.roundPassiveOf ? SK.roundPassiveOf(u.name, roundNow) : null;
         if (rp) u.passive = rp;
+      });
+    }
+    /* v6.28 — 적 부대 병력 천장 한 번 더 잠금.
+       난이도·회차·에이스 배율(1.2~1.5배)·보스 1.5배까지 다 붙은 뒤라 여기서 잠근다.
+       (일반 부대 최대 3,600 · 대장·보스 최대 5,000 — 연무장·열전은 제외) */
+    if (!arena && !story && SK.enemyTroopLimits) {
+      const limAce = SK.enemyTroopLimits(faction, 10);
+      enemies.forEach((u, i) => {
+        if (!u || u.survivor) return;
+        const cap = (i === 0 || u.boss || u.leader) ? limAce.leader : limAce.unit;
+        if (u.maxHp > cap) { u.maxHp = cap; u.hp = Math.min(u.hp, cap); }
       });
     }
     /* v5.65 — 실제로 세운 적 부대의 총병력 (편성·도착 카드의 예측과 같은 수) */
@@ -619,6 +643,10 @@
       if (enemyPos) B.sites.push({ type: 'enemyHQ', x: enemyPos.x, y: enemyPos.y, owner: 'enemy' });
       (meta.villages || []).forEach((v) => B.sites.push({ type: 'village', x: v.x, y: v.y, owner: null }));
     }
+    /* v6.28 — 본진·마을을 세운 뒤 수성전 집(성문 줄) 캐시를 다시 잡고,
+       혹시 성 밖에 서게 된 수비대가 있으면 성 안으로 돌린다 */
+    B._home = null;
+    if (type === 'defense') defenseKeepInside('spawn');
     /* v5.91 — 공성·수성전: 성문 좌우에 자동 포격 망루 (성 규모 1/2/3 → 2/3/4대) */
     initTowers();
     /* v5.17 — 총대장(적)·아군 총대장 표식. v5.32 — 격파해도 전투는 끝나지 않는다(금관 표시용) */
@@ -838,6 +866,8 @@
     B.reachCache = null;
     B._home = null;
     B._safeRing = null;
+    /* v6.28 — 이탈 복구로 좌표가 되살아난 수성전 수비대도 성 안으로 맞춘다 */
+    defenseKeepInside('resume');
     return true;
   }
   /* 저장된 스냅샷으로 전장을 다시 연다 (opt.skip 이면 자동 결산) */
@@ -1180,6 +1210,16 @@
         }
       }
       if (x == null) [x, y] = slots[i % slots.length];
+      /* v6.28 — 수성전 아군은 성문 밖(성문 줄보다 아래)에 서지 않는다.
+         스폿 계산이 어긋나거나 슬롯이 모자라도 성 안 빈칸으로 다시 잡는다.
+         (사용자 제보: 광주 수성전 성문 2,200/2,200인데 아군이 성 밖에 스폰) */
+      if (side === 'ally' && B.defense) {
+        const h0 = defenseHome();
+        if (h0 && h0.gateRow >= 0 && (x == null || y == null || y > h0.gateRow)) {
+          const inside0 = defenseInnerSpotAt(x == null ? Math.floor(COLS / 2) : x, y == null ? h0.insideY : y, u);
+          if (inside0) { x = inside0.x; y = inside0.y; }
+        }
+      }
       if (x == null || !B.tiles[y] || !passable(B.tiles[y][x]) || B.units.some((o) => o.x === x && o.y === y)
         || (avoid && avoid.has(x + ',' + y))) {
         const alt = findFree(B.tiles, x == null ? 1 : x, y == null ? 1 : y, avoid);
@@ -9475,6 +9515,15 @@
   }
 
   function moveUnit(u, x, y) {
+    /* v6.28 — 수성전: 문이 살아 있고 교착 출격이 아니면 성 밖 칸으로는 걸어 나가지 못한다.
+       (AI·수동 조작·이탈 복구 어느 경로로든 문 밖 목적지는 성 안으로 바꿔 잡는다) */
+    if (B && B.defense && u && u.side === 'ally') {
+      const home0 = defenseHome();
+      if (home0 && home0.gateRow >= 0 && y > home0.gateRow && !outerGateBroken() && !defenseSortieNeeded(home0)) {
+        const spot0 = defenseInnerSpotAt(x, y, u);
+        if (spot0) { x = spot0.x; y = spot0.y; }
+      }
+    }
     const path = findPath(u, x, y);
     if (SKBattle && SKBattle.debug) SKBattle.debug._move = { n: u.name, from: [u.x, u.y], to: [x, y], len: path.length };
     if (!path.length) {
@@ -12540,13 +12589,6 @@
       return y <= line || row[x] === 'G';
     };
     const sortie = defenseSortieNeeded(home);
-    const openField = (x, y) => {
-      const row = B.tiles[y];
-      if (!row || row[x] == null || row[x] === 'C' || row[x] === 'H') return false;
-      return true;
-    };
-    const uOut = !!(u && u.y > (home.gateRow != null ? home.gateRow : line));
-    const foesNear = (x, y) => B.units.some((o) => o.alive && o.side !== 'ally' && manh(x, y, o.x, o.y) <= 3);
     if (role === 'keep') {
       /* v6.26 — 교착이어서 근접이 나가더라도 보조·원거리는 성문 밖으로 나가지 않는다.
          (사용자 지시: 원거리·보조는 성벽·안쪽에서 사격·지원) */
@@ -12559,11 +12601,60 @@
     }
     if (role === 'wall') return (x, y) => inside(x, y) && y >= line - 5;
     /* 근접 — 문이 버티는 동안에는 성문 안쪽에서 막고, 문이 깨지거나 교착이면 나가서 맞는다.
-       이미 문 밖에 있는 부대는 다시 안으로 들어가지 않고 적 곁에서 계속 싸울 수 있다. */
+       v6.28 — 이미 문 밖에 있는 부대도 밖에 머물지 못하고 성 안으로 돌아온다(바로 위 sortie 분기가 아닐 때만). */
     if (outerGateBroken() || sortie) return () => true;
-    if (uOut) return (x, y) => inside(x, y) || foesNear(x, y);
     return inside;
   }
+
+  /* v6.28 — 성문이 살아 있고 교착 출격이 아닐 때, 성 밖에 있는 아군을 성 안 빈칸으로 되돌린다.
+     사용자 제보: 광주 수성전 2턴째 성문 2,200/2,200인데 아군 3부대가 성 밖에 서 있음.
+     스폰·원군·이탈 복구 등 어떤 경로로든 밖에 서게 된 수비대를 성 안으로 복귀시킨다. */
+  function defenseInnerSpotAt(px, py, skip) {
+    if (!B || !B.tiles) return null;
+    const home = defenseHome();
+    if (!home || home.gateRow < 0) return null;
+    const line = Math.max(0, defenseBoundary(home));
+    let best = null;
+    for (let y = 0; y <= Math.min(ROWS - 1, line); y++) {
+      const row = B.tiles[y];
+      if (!row) continue;
+      for (let x = 0; x < COLS; x++) {
+        const ch = row[x];
+        if (!ch || ch === 'C' || ch === 'H' || ch === 'N' || ch === 'W' || ch === 'M') continue;
+        if (B.units.some((o) => o !== skip && o.alive && o.x === x && o.y === y)) continue;
+        const d = manh(x, y, px, py);
+        if (!best || d < best.d) best = { x, y, d };
+      }
+    }
+    return best ? { x: best.x, y: best.y } : null;
+  }
+  function defenseKeepInside(where) {
+    if (!B || !B.defense || B.over) return 0;
+    const home = defenseHome();
+    if (!home || home.gateRow < 0) return 0;
+    if (outerGateBroken() || defenseSortieNeeded(home)) return 0;   // 문이 뚫렸거나 교착 출격이면 통과
+    let n = 0;
+    B.units.forEach((u) => {
+      if (!u || !u.alive || u.side !== 'ally') return;
+      if (u.y <= home.gateRow) return;
+      const spot = defenseInnerSpotAt(u.x, u.y, u);
+      if (!spot) return;
+      u.x = u.rx = spot.x; u.y = u.ry = spot.y;
+      u.turnStartX = spot.x; u.turnStartY = spot.y;
+      u.movedThisTurn = false;
+      n += 1;
+      addFx({ kind: 'ring', x: (spot.x + 0.5) * TILE, y: (spot.y + 0.5) * TILE, life: 520, color: '160,200,255' });
+      addFloat((spot.x + 0.5) * TILE, (spot.y + 0.1) * TILE, '성 안으로 복귀', '#a8c8ff', { back: true });
+    });
+    if (n) {
+      B.reachCache = null;
+      feed(`수성전 — 성 밖에 있던 아군 ${n}부대를 성 안으로 되돌렸습니다`, 'good');
+      if (SKBattle && SKBattle.debug) (B._defPull = B._defPull || []).push({ where: where || '', turn: B.turn, n: n });
+    }
+    return n;
+  }
+  SK.defenseKeepInside = defenseKeepInside;
+  SK.defenseInnerSpotAt = defenseInnerSpotAt;
 
   /* v5.27 — 수성전 보조 부대가 서도 되는 '안전한 성 안 후방'.
      적마다 (사거리 + 근접 2·원거리 1)을 위협 반경으로 보고, 그 밖의 성 안 칸을 안전으로 본다.
@@ -13349,6 +13440,8 @@
           }
         });
         B.phase = 'ally';
+        /* v6.28 — 아군 턴이 열릴 때마다 성 밖으로 새어 나간 수비대를 성 안으로 되돌린다 */
+        defenseKeepInside('turn-start');
         sitePhase(true);       // v5.17 — 아군 턴 시작: 본진·점령 마을 위 부대 회복
         if (B.over) return;
         objPhase();            // v6.0 — 군량고·무기고 점령 확인

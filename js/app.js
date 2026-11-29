@@ -13089,6 +13089,8 @@
       /* startBattle 과 같은 기준 — 장수 명부에 없는 id 는 세지 않는다 */
       defGens: (ts.genIds || []).filter((id) => SK.GEN_BY_ID[id]).length,
       hasBoss: !!(info && info.lord),
+      /* v6.28 — 적 세력 관작에 따른 상한을 예측에도 같은 식으로 넣는다 */
+      faction: ts.owner,
     });
     let supMax = 0;
     (support || []).forEach((sp) => {
@@ -13137,14 +13139,29 @@
     /* v5.3 — 명장 최소 출진 1,000 · 기본 출진 2,000 (v5.41 — 상수로 묶어 장수 상세 안내와 같은 값을 쓴다) */
     const MIN_T = SK.DEPLOY_MIN;
     const capOf = (h) => SK.troopCapOf(h);   // v5.2 — 군주 10,000 / 일반 5,000
-    const baseTroops = (h) => clamp(SK.DEPLOY_BASE, MIN_T, capOf(h));
+    /* v6.28 — 출진 창은 관작 상한(cap)까지 자동으로 채운다.
+       예전에는 늘 2,000(DEPLOY_BASE)에서 시작해 관작이 올라도 +를 계속 눌러야 했다.
+       (사용자 제보: 웅진 공략 명장 출진이 장수마다 2,000으로 열림)
+       · 성 병력이 넉넉하면 장수마다 상한까지
+       · 모자라면 남은 병력을 나눠 준다 (최소 1,000) */
+    const baseTroops = (h) => Math.max(MIN_T, capOf(h));
     const pick = {};          // uid → 병력
-    let budget = avail;
-    /* v5.80 — 이번 달에 이미 행동한 장수는 기본 선택에서 뺀다 */
-    pool.filter((h) => !h.actedThisMonth).slice(0, 4).forEach((h) => {
-      const c = baseTroops(h);
-      if (c <= budget) { pick[h.uid] = c; budget -= c; }
-    });
+    (function autoPick() {
+      /* v5.80 — 이번 달에 이미 행동한 장수는 기본 선택에서 뺀다 */
+      const list = pool.filter((h) => !h.actedThisMonth).slice(0, 4);
+      if (!list.length) return;
+      const caps = list.map((h) => Math.max(MIN_T, capOf(h)));
+      const want = caps.reduce((a, b) => a + b, 0);
+      if (want <= avail) { list.forEach((h, i) => { pick[h.uid] = caps[i]; }); return; }
+      let rest = avail, remain = list.length;
+      list.forEach((h) => {
+        const share = Math.min(Math.max(MIN_T, capOf(h)), Math.max(0, Math.round(rest / Math.max(1, remain) / 100) * 100));
+        remain -= 1;
+        if (share < MIN_T || share > rest) return;
+        pick[h.uid] = share;
+        rest -= share;
+      });
+    })();
     const regs = {};
     SK.REGIMENTS.forEach((r) => { regs[r.cls] = 0; });
     const MAX_UNITS = 10;

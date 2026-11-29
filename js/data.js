@@ -1016,6 +1016,50 @@ SK.troopCapParts = function (hero, st) {
     fameBonus: fameBonus, cap: cap, capMax: capMax };
 };
 SK.troopCapOf = function (hero, st) { return SK.troopCapParts(hero, st).cap; };
+/* ══ v6.28 — 적 세력의 관작(관직)과 부대 병력 상한 ══
+   사용자 지시: "적도 관직에 따른 최대 병력으로 맞춰줘, 쟤네도 관직이 있을 거 아냐".
+   적 세력도 아군과 같은 눈금을 쓴다.
+     · 적 세력의 명성 = 보유 성 수 × 150 + 수도 보유 +200 (아군 명성이 성을 얻으면 오르는 것과 같은 결)
+     · 그 명성으로 열리는 가장 높은 무관 자리(SK.OFFICES)를 적 관작으로 본다
+     · 부대 상한 = 기본 2,000 + 레벨 보너스 + 관작 보너스 (아군 SK.troopCapParts 와 같은 식,
+       천장 5,000 — 군주·대장은 명성 보너스까지 10,000이지만 적 부대는 5,000에서 잠근다)
+     · 그 위에 절대 천장을 하나 더 둔다: 일반 부대 3,600 · 대장 5,000
+       (대도시 수비병이 8.5k 한 부대로 불어나던 것을 막는다) */
+SK.ENEMY_CAP_UNIT = 3600;
+SK.ENEMY_CAP_LEADER = 5000;
+SK.enemyFactionFame = function (fid, st) {
+  const state = st || SK.state || {};
+  if (!fid || fid === 'neutral') return 0;
+  const f = (state.factions || {})[fid] || null;
+  /* 성 수는 세력 명부의 목록이 아니라 지도의 주인을 직접 세는 게 정확하다(성을 잃어도 바로 반영) */
+  let n = 0;
+  if (state.cities) Object.keys(state.cities).forEach((id) => { if (state.cities[id].owner === fid) n += 1; });
+  if (!n) return 0;
+  const cap = !!(f && f.capital && (state.cities[f.capital] || {}).owner === fid);
+  return Math.max(0, n * 150 + (cap ? 200 : 0));
+};
+SK.enemyRankOf = function (fid, st) {
+  const fame = SK.enemyFactionFame(fid, st);
+  let best = SK.OFFICES[0];
+  SK.OFFICES.forEach((o) => { if (o.branch === 'mil' && fame >= o.fame) best = o; });
+  return { fame: fame, office: best.key, title: best.name, add: best.add || 0 };
+};
+SK.enemyUnitCap = function (fid, lv, st) {
+  const fame = SK.enemyFactionFame(fid, st);
+  let office = SK.OFFICES[0];
+  SK.OFFICES.forEach((o) => { if (o.branch === 'mil' && fame >= o.fame) office = o; });
+  const officeBonus = SK.officeTroopBonusOf({ appoint: office.key });
+  const cap = Math.max(SK.TROOP_CAP_START, Math.min(SK.TROOP_CAP.base.named,
+    SK.TROOP_CAP_START + SK.lvTroopBonus(lv || 2) + officeBonus));
+  return { cap: cap, office: office.key, title: office.name, fame: fame };
+};
+/* 일반 부대·대장 상한 (천장까지 한 번 더 잠근 값) */
+SK.enemyTroopLimits = function (fid, lv, st) {
+  const r = SK.enemyUnitCap(fid, lv, st);
+  const unit = Math.min(SK.ENEMY_CAP_UNIT, r.cap);
+  const leader = Math.min(SK.ENEMY_CAP_LEADER, Math.round(unit * 1.4));
+  return { unit: unit, leader: Math.max(unit, leader), rank: r };
+};
 SK.nextPromo = function (lv) {
   for (let i = 0; i < SK.PROMO_AT.length; i++) if (lv < SK.PROMO_AT[i]) return SK.PROMO_AT[i];
   return null;
