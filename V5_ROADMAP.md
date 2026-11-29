@@ -1,6 +1,18 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-11-29 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=159`
+기준: 2026-11-29 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=160`
+
+## ✅ v6.15 — 한국 5거점 추가(80→85) · 표지 버전 5연타 관리자 모드 · 유료 상품 전체 해금 (2026-11-29 · `?v=160`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 한국 5거점 | 살수(`안시성↔살수↔평양`)·길주(`옥저↔길주↔함흥`)·동모산(`부여↔동모산↔옥저`) 육로, 대마도(`부산`)·울릉도(`대관령 관문`) 해로 — **80 → 85거점(한국 18 → 23)** | `data/cities.json`·`js/city_geo.js`·`js/mapgeo.js`·`js/data.js`(`ISLAND_GROUP`·`ROAD_EDGES`·`SEALANES`·`ROAD_VIA`)·`data/korea_campaign.json` |
+| 섬 도형 | 대마도·울릉도가 물에 뜨 것처럼 보이지 않게 배경 그림 위에 계절별 섬 도형을 덧그린다 | `js/map.js` `drawIslets`·`ISLET_TONE` |
+| 표지 5연타 | 표지 오른쪽 아래 `v6.15`를 3초 안에 5번 → 관리자 모드 ON/OFF(`localStorage['samgukji-jojo-admin-flag']`) — `?admin=1` 없이도 열린다 | `index.html` `#title-ver`·`js/admin.js` `setAdminMode`·`css/game.css` `.title-ver` |
+| 유료 전체 해금 | 관리자 모드면 `isDlcOpen()` 참 + 한국 패키지·특전 30·자동 내정 패스·응원 팩·세이브 슬롯 2~5가 모두 보유 판정(해금 기록은 안 씀) · 상점 `30/30 · 7/7` | `js/dlc.js` `adminOn`·`isUnlocked`·`ownedHeroN`/`ownedGoodsN`/`epOwned` |
+| 세이브·판정 | 80성 세이브는 `SK.load`가 없는 5성을 재야로 더하고, 하드코딩 `80`을 없애 `85/85` 천통·지도 하단 `1/62`·`한반도 23곳 봉인` | `js/app.js` `SK.load`(v6.15 이관)·문구 |
+
+검수: `tools/v615_verify.py`(36항목) · `tools/v615_admin.py`(39항목) · `tools/v615_live.py`(23항목, 라이브 `?v=160`) · 스크린샷 `preview/v615/`.
 
 ## ✅ v6.14e — 관전 멈춤→관전 종료 정지 · 자동결산 진행 배너 · 군단 위임 수동창 차단 (2026-11-29 · `?v=159`)
 
