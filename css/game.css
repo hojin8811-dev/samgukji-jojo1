@@ -10174,3 +10174,8 @@ body.tut-on #screen-city .city-commands { position: relative; z-index: 41; }
 }
 /* 결산 중 눌러도 미뤄지는 버튼은 '잠김'으로 보이게 */
 #btn-next-month.settling { opacity: .5; filter: grayscale(.4); }
+/* 결산 중에는 지도 필(연무장·총도독·세력일람 등)을 배너 위로 잠깐 올려 겹치지 않게 */
+#screen-map:has(#settle-bar:not([hidden])) .map-pill {
+  transform: translateY(-36px);
+  transition: transform .18s ease;
+}

@@ -342,6 +342,7 @@
 
 ### ② 헤드리스 [자동결산] 진행 배너 (`js/app.js`·`index.html`·`css/game.css`)
 - `#settle-bar`(지도 하단, `[다음 달]` 위) — `⚔️ 자동 결산 중... 잠시 뒤 결과가 뜨입니다`. 표시 판정은 `SK.settleBusy()` 하나: `battle`가 살아 있고 **끝나지 않았고**, `#screen-map.active`이며 `#screen-battle.active` 가 아닐 때(=화면 없는 결산). `SK.settleBar(true/false)`를 `js/battle.js`가 부르고, 350ms 감시로 끝나면 스스로 내려간다(결과 창이 뜨면 `b.over` 로 즉시 사라진다).
+- 배너가 뜨는 동안 지도 필(연무장·총도독·세력일람)은 CSS `#screen-map:has(#settle-bar:not([hidden])) .map-pill { transform: translateY(-36px) }`로 36px 위로 올라가 겹치지 않는다(180ms transition).
 - 결산 중 지도 위 버튼은 `#btn-next-month.settling`(흐림)으로 보이고, 클릭하면 보류 대신 즉시 토스트 `⚔️ 자동 결산 중입니다 — 잠시만 기다려 주세요`(capture 단계 가로채기). 확대·축소·전체보기·수도·범례·취소 버튼은 결산 중에도 그대로 동작한다.
 
 ### ③ 군단 위임(`corpsId`/`spectate`/`skip`) 시 수동 선택·배치 창 차단 (`js/battle.js`·`js/app.js`)
