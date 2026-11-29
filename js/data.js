@@ -2461,10 +2461,10 @@ SK.ROAD_EDGES = [
   /* v5.5 — 북방 신규 거점: 국내성 북서 부여, 함흥 북동 옥저 */
   ['guknaeseong', 'buyeo'],
   ['hamhung', 'pyongyang'], ['pyongyang', 'gaeseong'], ['gaeseong', 'cheolwon'],
-  ['gaeseong', 'hanseong'], ['cheolwon', 'wonju'], ['hanseong', 'wonju'],
+  ['gaeseong', 'hanseong'], ['hanseong', 'wonju'],
   ['hanseong', 'ungjin'], ['wonju', 'cheongju'],
   ['wonju', 'daegwallyeong'], ['daegwallyeong', 'gyeongju'], ['cheongju', 'ungjin'],
-  ['cheongju', 'wansan'], ['ungjin', 'gwangju'], ['wansan', 'gwangju'],
+  ['cheongju', 'wansan'], ['wansan', 'gwangju'],
   ['gyeongju', 'busan'], ['busan', 'wansan'],
   /* v6.15 — 81~85번 한국 거점. 살수는 서북 방어선(안시성↔살수↔평양),
      길주는 동북 요충지(옥저↔길주↔함흥), 동모산은 북방 요충지(부여↔동모산↔옥저)다.
@@ -2476,6 +2476,11 @@ SK.ROAD_EDGES = [
      · 안시성↔국내성(살수 아이콘 4.6px) 제거 → 안시성↔살수↔국내성
      · 옥저↔함흥(길주 14.6px) 제거 → 옥저↔길주↔함흥
      · 부여↔옥저(동모산 10.3px) 제거 → 부여↔동모산↔옥저 */
+  /* v6.18 — 86~87번 한국 거점. 익산은 웅진↔광주 직통선을 대신하는 금강 연안 역참로,
+     춘천은 철원 요새↔원주 직통선을 대신하는 동북 산간 길목이다.
+     (직통선을 빼고 새 성을 거치게 해 성 아이콘 위를 지나는 선을 만들지 않는다) */
+  ['ungjin', 'iksan'], ['iksan', 'gwangju'],
+  ['cheolwon', 'chuncheon'], ['chuncheon', 'wonju'],
   /* 섬 — 같은 섬 안에서만 */
   ['taipei', 'tainan'],
 ];
@@ -2483,8 +2488,8 @@ SK.ROAD_EDGES = [
 SK.ROAD_VIA = {
   /* v5.6 — 80거점 확정 좌표(도안 A)에 맞춰 다시 잡았다. 예전 픽셀 꺾은점은 좌표 이동으로
      길이 성에서 떨어진 곳을 지나갔다. 지금은 바다를 스치는 구간 하나만 손으로 돌린다. */
-  /* 웅진 → 광주: 서해안으로 부풀지 않게 안쪽(동쪽)으로 살짝 돌린다 */
-  'ungjin|gwangju': [[1706, 500], [1712, 548]],
+  /* v6.18 — 웅진↔광주 직통선을 걷어내고 익산을 거치게 바꾸면서, 그 사이를 동쪽으로
+     돌리던 꺾은점('ungjin|gwangju')도 함께 지웠다(그 선은 이제 없다). */
   /* v6.15 — 안시성 → 살수: 두 성 사이로 서해 물이 파고들어 기본 곡선이 바다를 스친다.
      북쪽 해안 띠를 따라 살짝 돌린다. (살수→평양·옥저→길주·길주→함흥·부여→동모산은 곡선 그대로 육지) */
   'ansiseong|salsu': [[1516, 268], [1536, 262]],
@@ -2538,7 +2543,10 @@ SK.buildRoads = function () {
     if (cand.length) add(a, cand[0]);
   });
   // 5) 해로 — 배로만 건너는 길은 모두 여기에 둔다 (탐라·대만·발해·황해·남해)
-  const sea = [['tamna', 'busan'], ['tamna', 'hailing'], ['tamna', 'jianye'],
+  /* v6.19 — `['tamna','jianye']`(건업↔탐라) 직통 해로를 뺐다. 그 점선이 해릉 요새
+     육지를 그대로 가로질러 지도에서 어색했다. 건업↔탐라는 `건업↔광릉` + `탐라↔해릉 요새`
+     두 다리로 그대로 이어지므로 섬이 끊기지 않는다. */
+  const sea = [['tamna', 'busan'], ['tamna', 'hailing'],
     ['taipei', 'jianan'], ['tainan', 'nanhai'], ['jianye', 'guangling'],
     ['shanhaiguan', 'beihai'],
     /* v6.15 — 대마도는 부산, 울릉도는 대관령 관문에서 배로만 간다 */

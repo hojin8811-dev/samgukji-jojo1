@@ -1018,5 +1018,29 @@
     "troops": 6600,
     "defense": 63,
     "governor": ""
+  },
+  {
+    "id": 86,
+    "name": "익산",
+    "type": "중도시",
+    "faction": "한국",
+    "battleType": "plain",
+    "gold": 8200,
+    "food": 11900,
+    "troops": 9500,
+    "defense": 77,
+    "governor": "성충"
+  },
+  {
+    "id": 87,
+    "name": "춘천",
+    "type": "소도시",
+    "faction": "한국",
+    "battleType": "mountain",
+    "gold": 7400,
+    "food": 10400,
+    "troops": 9100,
+    "defense": 78,
+    "governor": "신숭겸"
   }
 ]

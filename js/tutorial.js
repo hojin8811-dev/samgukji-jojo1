@@ -399,7 +399,7 @@
         '<li><span class="tlx"><b>출진</b> 이어진 성에만 나갈 수 있고, 행군 뒤 전투가 열립니다</span></li>' +
         '<li><span class="tlx"><b>전투</b> 고지대는 사거리·명중이 오르고, 갈대밭은 엄폐가 되고, <b>군량고</b>를 차지하면 적 보급이 끊깁니다</span></li>' +
         '</ul>' +
-        '<p class="modal-sub">본편은 85개 거점 · 28세력입니다. 입문 추천은 <b>유비군</b> — 떨어져 있고 좋은 장수가 많습니다.</p>' +
+        '<p class="modal-sub">본편은 87개 거점 · 28세력입니다. 입문 추천은 <b>유비군</b> — 떨어져 있고 좋은 장수가 많습니다.</p>' +
         '</div>',
       actions: [
         { label: '타이틀로', onClick: function () { exit(); backToTitle(); } },

@@ -462,7 +462,7 @@
     el.innerHTML =
       '<div class="adm-box">' +
         '<header class="adm-h">' +
-          '<div class="adm-h-l"><b>🛠️ 관리자 모드</b><small>' + (PARAM_ON ? '?admin=1' : '표지 버전 5연타') + ' · v6.17</small></div>' +
+          '<div class="adm-h-l"><b>🛠️ 관리자 모드</b><small>' + (PARAM_ON ? '?admin=1' : '표지 버전 5연타') + ' · v6.19</small></div>' +
           '<div class="adm-h-r">' +
             '<button type="button" class="adm-mini" id="adm-copy-top">📋 복사</button>' +
             '<button type="button" class="adm-mini ghost" id="adm-off" title="관리자 모드 끄기">🔓 끄기</button>' +
