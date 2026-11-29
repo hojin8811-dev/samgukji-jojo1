@@ -11205,3 +11205,61 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
 /* v6.21 — 배지·추천 칩이 줄 전체로 늘어나지 않게 (`.sy-shop-tx em` 의 block 보다 우선) */
 .sy-shop-tx .sy-shop-badge { display: inline-block; width: -moz-fit-content; width: fit-content; margin-top: 3px; }
 .sy-shop-tx .sy-shop-rec { display: inline-block; width: auto; margin-left: 3px; vertical-align: middle; }
+
+/* ═══════════ v6.24 — 열전 '1부(1~10화) / 총 50관문' 표기 ═══════════ */
+/* 화 목록 맨 아래 — 제11~50화 잠긴 예고 카드 */
+.sy-ch.next-part {
+  border: 1px dashed rgba(200, 160, 83, 0.42);
+  background: linear-gradient(180deg, rgba(42, 31, 17, 0.96), rgba(24, 18, 10, 0.96));
+}
+.sy-ch.next-part .sy-ch-label.soon { color: #fbeecb; background: #6d5220; border: 1px solid rgba(227, 189, 99, 0.5); }
+.sy-ch.next-part .sy-ch-title { color: #e9d7ae; }
+.sy-ch.next-part .sy-ch-act { color: #c9a86a; }
+.sy-ch.next-part .sy-ch-teaser { color: #cdbc97; }
+.sy-ch.next-part .sy-ch-note { color: #a48f68; }
+.sy-ch-parts { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 7px; }
+.sy-ch-parts span {
+  font-size: 9px; font-weight: 800; color: #e7c884; letter-spacing: -0.01em;
+  background: rgba(227, 189, 99, 0.12); border: 1px solid rgba(227, 189, 99, 0.36);
+  border-radius: 999px; padding: 2px 7px;
+}
+/* 1부 완결 엔딩 창 — 1부 진도 · 제2부 예고 (밝은 모달 위) */
+.sy-fin-part { display: flex; flex-direction: column; gap: 4px; padding: 8px 9px; border-radius: 10px; background: #f7ecd6; border: 1px solid #dcc196; }
+.sy-fin-part-top { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.sy-fin-part-top b { font-size: 10.5px; font-weight: 900; color: #4a3413; }
+.sy-fin-part-top em { margin-left: auto; font-style: normal; font-size: 9px; font-weight: 800; color: #8a6a2a; }
+.sy-fin-bar { display: block; height: 7px; border-radius: 999px; background: #e2cfa8; overflow: hidden; }
+.sy-fin-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #e0a530, #f6d981); }
+.sy-fin-next { padding: 8px 9px; border-radius: 10px; background: #eaf0f7; border: 1px solid #b6c8dc; }
+.sy-fin-next > b { display: block; font-size: 10px; font-weight: 900; color: #274a68; margin-bottom: 3px; }
+.sy-fin-next p { margin: 0; font-size: 9.5px; line-height: 1.5; color: #465a6d; }
+.sy-fin-next-parts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.sy-fin-next-parts span {
+  font-size: 8.5px; font-weight: 800; color: #274a68; background: #fff;
+  border: 1px solid #b6c8dc; border-radius: 999px; padding: 1px 6px;
+}
+/* 배지가 길어져도 제목·머리글을 밀어내지 않게 (390px) */
+.sy-badge { white-space: nowrap; letter-spacing: -0.01em; }
+
+/* v6.24 — 10화 아래 1부 다음 구간 목록 (제11~18화 / 19~37화 / 38~50화) */
+.sy-ch-nextlist { display: flex; flex-direction: column; gap: 5px; margin: 0 0 7px; }
+.sy-next-row {
+  display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 9px;
+  background: rgba(227, 189, 99, 0.07); border: 1px solid rgba(227, 189, 99, 0.22);
+}
+.sy-next-range {
+  flex: 0 0 auto; font-size: 8.5px; font-weight: 900; color: #2b200c; background: #d9b96f;
+  border-radius: 5px; padding: 2px 5px; white-space: nowrap;
+}
+.sy-next-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sy-next-main b { font-size: 10.5px; font-weight: 800; color: #f0ddb4; line-height: 1.3; }
+.sy-next-main i { font-style: normal; font-size: 8.5px; font-weight: 700; color: #bda47a; }
+/* 엔딩 창(밝은 모달)의 같은 목록 */
+.sy-fin-next-parts { display: flex; flex-direction: column; gap: 4px; margin-top: 5px; }
+.sy-fin-next-parts .sy-next-row { background: #fff; border-color: #c3d3e3; }
+.sy-fin-next-parts .sy-next-range { color: #fff; background: #3f6a92; }
+.sy-fin-next-parts .sy-next-main b { color: #274a68; font-size: 9.5px; }
+.sy-fin-next-parts .sy-next-main i { color: #6a7f92; font-size: 8.5px; }
+/* v6.24 — 예고 카드 구간 설명 한 줄 */
+.sy-next-main .sy-next-note { font-size: 9px; line-height: 1.45; color: #ddc9a0; margin-top: 1px; }
+.sy-fin-next-parts .sy-next-main .sy-next-note { color: #6a7f92; }

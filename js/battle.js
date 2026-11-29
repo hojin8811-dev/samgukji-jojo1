@@ -9855,7 +9855,7 @@
      on_attack: 공격 후 주변 아군 강화 / turn_start: 매 턴 아군 지원 / 그 외: 공격 시 발동으로 본다 */
   function triggerPassive(u, when) {
     const p = u && u.passive;
-    if (!p || !u.alive || B.over) return;
+    if (!p || !u.alive || !B || B.over) return;   /* v6.24 — 전투가 닫힌 뒤(B=null) 지연 콜백 보호 */
     const trig = p.trigger || 'on_attack';
     /* v5.56 — 내정형 특기(domestic)는 전장에서 발동하지 않는다 (성에 주둔했을 때만 힘을 낸다) */
     if (trig === 'domestic') return;

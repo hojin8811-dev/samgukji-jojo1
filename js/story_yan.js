@@ -48,7 +48,7 @@
   var dlgQ = [];              // v6.21 — 전투 중 대사 팝업 큐 (겹쳐 뜨지 않게 하나씩)
   var dlgBusy = false;
   var CAST_ORDER = ['yanbaihu', 'yanyu', 'wuban', 'zhangxin', 'zhoutai', 'lvfan', 'nengcao',
-    'taishici', 'zhaoyun', 'zhangliao'];   /* v6.21 — 6·8·9화 합류 3인 (총 10인) */
+    'taishici', 'huanggai', 'xusheng'];   /* v6.24 — 강동 패권전: 태사자(6화)·황개(8화)·서성(9화) 손씨 정예가 합류 (총 10인) */
   var MAX_TREASURE = 4;       // 장수 한 명이 낄 수 있는 보물·장비 수
 
   /* ───────────────────────────── 데이터 ───────────────────────────── */
@@ -327,7 +327,11 @@
       btn.hidden = false;
       var publicNow = !data || !data.entry || data.entry.public !== false;
       btn.innerHTML = '🐯 엄백호전 <em>' + (publicNow ? '스토리 모드' : '열전 · DEV') + '</em>';
-      btn.title = publicNow ? '열전 《엄백호전》 — 1~10화 스토리 모드' : '열전 (개발 중)';
+      var ser = seriesInfo();
+      btn.title = publicNow
+        ? (ser.total ? '열전 《엄백호전》 — ' + ser.part + ' 1~' + ser.partEnd + '화 스토리 모드 · 총 ' + ser.total + '관문'
+          : '열전 《엄백호전》 — 스토리 모드')
+        : '열전 (개발 중)';
     }
   }
   /* 표지 제목 5연타 — 관리자 모드와 열전 입구를 함께 연다 (expedition.js 가 부른다) */
@@ -459,6 +463,37 @@
     ((data && data.chapters) || []).forEach(function (c) { if (c.stage && clearedOf(c.id)) n += 1; });
     return n;
   }
+  /* v6.24 — 1부(1~10화)만 공개된 전체 50관문 대장정을 화면에 드러낸다.
+     숫자 정본은 data/story_yan.json 의 series.total 하나이고, 없으면 공개 화 수로 줄여서 동작한다. */
+  function seriesInfo() {
+    var s = (data && data.series) || {};
+    var n = playableChapters().length;
+    var total = Math.max(n, Number(s.total) || n);
+    return {
+      total: total,
+      part: s.part || '제1부',
+      partEnd: Number(s.partEnd) || n,
+      parts: Array.isArray(s.parts) ? s.parts : [],
+      nextTitle: s.nextTitle || '다음 이야기',
+      nextWhen: s.nextWhen || '업데이트 예정',
+      nextDesc: s.nextDesc || '',
+      finaleKicker: s.finaleKicker || ('제1부 완료 · ' + (n ? '제' + n + '화' : '') + ' / 총 ' + total + '관문'),
+      finaleThanks: s.finaleThanks || '',
+      remain: Math.max(0, total - n),
+    };
+  }
+  /* v6.24 — 1부 다음 구간(예: 제11~18화 강동 패권 완결)을 줄로 보여 준다 */
+  function partsRows(ser, cls) {
+    var list = (ser && ser.parts) || [];
+    if (!list.length) return '';
+    return '<div class="' + cls + '">' + list.map(function (p) {
+      if (typeof p === 'string') return '<div class="sy-next-row"><div class="sy-next-main"><b>' + esc(p) + '</b></div></div>';
+      return '<div class="sy-next-row"><span class="sy-next-range">' + esc(p.range || '') + '</span>'
+        + '<div class="sy-next-main"><b>' + esc(p.title || '') + '</b>'
+        + (p.cast ? '<i>' + esc(p.cast) + '</i>' : '')
+        + (p.note ? '<span class="sy-next-note">' + esc(p.note) + '</span>' : '') + '</div></div>';
+    }).join('') + '</div>';
+  }
   /* 순차 해금 — 앞선 화(무대가 있는 화)를 모두 클리어해야 다음 화가 열린다 */
   function unlockedOf(ch) {
     if (!ch || !ch.stage) return false;
@@ -517,7 +552,13 @@
   function render() {
     if (!data) return;
     var badge = document.getElementById('sy-clear-badge');
-    if (badge) badge.textContent = clearCount() + ' / ' + playableChapters().length + ' 클리어';
+    if (badge) {
+      /* v6.24 — '10화로 끝'이 아니라 '1부 5 / 10 · 총 50화' 로 보이게 */
+      var ser = seriesInfo();
+      badge.textContent = ser.part + ' ' + clearCount() + '/' + playableChapters().length + ' · 총 ' + ser.total + '화';
+      badge.title = '열전 클리어 기록 — ' + ser.part + ' ' + clearCount() + ' / ' + playableChapters().length
+        + ' · 전체 ' + ser.total + '관문 중 ' + ser.remain + '관문 남음';
+    }
     renderCoin();
     renderEra();
     renderFresh();
@@ -599,7 +640,7 @@
   function renderChapters() {
     var box = document.getElementById('sy-chapters');
     if (!box) return;
-    box.innerHTML = (data.chapters || []).map(function (c) {
+    var listHtml = (data.chapters || []).map(function (c) {
       var playable = !!c.stage;
       var cleared = playable && clearedOf(c.id);
       var rec = cleared ? (readSave()[c.id] || {}) : null;
@@ -640,6 +681,18 @@
         + btn
         + '</article>';
     }).join('');
+    /* v6.24 — 10화 아래 잠긴 예고 카드: 전체 50관문 중 1부만 공개됐다는 것을 화 목록에서 바로 보여 준다 */
+    var ser = seriesInfo();
+    var nextHtml = !ser.remain ? '' : '<article class="sy-ch next-part" data-part="next" aria-label="제2부 예고">'
+      + '<div class="sy-ch-top"><span class="sy-ch-label soon">제' + (playableChapters().length + 1) + '~' + ser.total + '화</span>'
+      + '<b class="sy-ch-title">' + esc(ser.nextTitle) + '</b>'
+      + '<em class="sy-ch-lock">🔒 ' + esc(ser.nextWhen) + '</em></div>'
+      + '<p class="sy-ch-act">총 ' + ser.total + '관문 중 ' + esc(ser.part) + '(1~' + ser.partEnd + '화) 공개 · 남은 ' + ser.remain + '관문</p>'
+      + (ser.nextDesc ? '<p class="sy-ch-teaser">' + esc(ser.nextDesc) + '</p>' : '')
+      + partsRows(ser, 'sy-ch-nextlist')
+      + '<p class="sy-ch-note">제' + (playableChapters().length + 1) + '화는 다음 업데이트에서 열립니다. 1부의 기록·레벨·보물은 그대로 이어집니다.</p>'
+      + '</article>';
+    box.innerHTML = listHtml + nextHtml;
     box.querySelectorAll('.sy-ch-go').forEach(function (b) {
       b.onclick = function (e) {
         if (e) e.stopPropagation();
@@ -647,6 +700,7 @@
       };
     });
     box.querySelectorAll('.sy-ch').forEach(function (card) {
+      if (!card.dataset.ch) return;   /* v6.24 — 2부 예고 카드는 눌러도 아무 일 없음 */
       card.onclick = function (e) {
         if (e && e.target && e.target.closest && e.target.closest('.sy-ch-go')) return;
         pickChapter(card.dataset.ch, { silent: true });
@@ -1391,6 +1445,12 @@
       var b = (stage.enemies || []).filter(function (e) { return e.boss; })[0] || {};
       return { name: b.name || '적 두목', portrait: b.portrait || (SK.CLASS_PORTRAIT && SK.CLASS_PORTRAIT[b.cls || 'sanjeok']) || 'gen_sanjeok' };
     }
+    /* v6.24 — 두목이 아닌 적장도 자기 이름·초상으로 말한다 (예: 주유·여몽·주혼) */
+    if (L.who) {
+      var st2 = (data.stage || {})[(ch && ch.stage) || ''] || {};
+      var e2 = (st2.enemies || []).filter(function (e) { return e.name === L.who; })[0] || {};
+      return { name: L.who, portrait: e2.portrait || (SK.CLASS_PORTRAIT && SK.CLASS_PORTRAIT[e2.cls || 'sanjeok']) || 'gen_sanjeok' };
+    }
     var c = (data.cast || {})[L.cast];
     if (!c) return { name: '?', portrait: null };
     return { name: c.name, portrait: c.portrait };
@@ -1941,16 +2001,16 @@
       wide: true,
       body: '<div class="sy-win">'
         + '<p class="sy-win-line">' + (report.bossDown ? '적 두목이 쓰러졌습니다 — 남은 잔당은 스스로 물러납니다. ' : '')
-        + '다음 화에서도 레벨과 보물이 그대로 이어집니다.</p>'
+        + (ch.id === 'yan_10' ? '레벨과 보물은 다음 부(제11화)로 그대로 이어집니다.' : '다음 화에서도 레벨과 보물이 그대로 이어집니다.') + '</p>'
         + '<div class="sy-win-row"><span>' + report.turns + '턴</span><span>격파 ' + (report.kills || 0) + '부대</span><span>최고 기록 ' + (rec && rec.best ? rec.best + '턴' : report.turns + '턴') + '</span></div>'
         + tactHtml
         + '<div class="sy-win-hp">' + hpLine + '</div>'
         + gainLine
-        + (next.title ? '<div class="sy-next"><em>다음 화 예고</em><b>' + esc(next.title) + '</b><p>' + esc(next.text || '') + '</p></div>' : '')
+        + (next.title ? '<div class="sy-next"><em>' + (ch.id === 'yan_10' ? '1부 완결 · 제2부 예고' : '다음 화 예고') + '</em><b>' + esc(next.title) + '</b><p>' + esc(next.text || '') + '</p></div>' : '')
         + '</div>',
       actions: (ch.id === 'yan_10')
         ? [
-          { label: '🏁 열전 완결 엔딩', primary: true, onClick: function () { showFinale(ch); } },
+          { label: '🏁 1부 완결 엔딩', primary: true, onClick: function () { showFinale(ch); } },
           { label: '📖 열전으로', ghost: true, onClick: function () { open(); } },
         ]
         : [
@@ -1963,30 +2023,40 @@
 
   /* ═════════════ v6.21 — 열전 완결 엔딩 (10화) ═════════════
      빨강/파랑 결의에 따라 문구가 갈리고, 본편 특전 안내를 함께 보여 준다. */
+  /* v6.24 — '열전 완결(=시리즈 끝)'이 아니라 '1부(1~10화) 완료 · 총 50관문 중 40관문 남음' 으로 보여 준다. */
   function showFinale(ch) {
     var pick = savedChoice('yan_10') || (choicePickOf(ch) || {}).id || 'blue';
     var c = (ch && ch.choice) || {};
     var def = c[pick] || c.blue || {};
-    var ending = def.ending || '산적 왕의 깃발이 중원에 섰다. 열전은 여기서 끝난다.';
+    var ending = def.ending || '산적 왕의 깃발이 중원의 문턱에 섰다. 1부는 여기서 막을 내린다.';
+    var ser = seriesInfo();
     var g = giftFlags();
     var nm = (data.cast || {}).yanbaihu || {};
     var cleared = clearCount();
+    var pct = Math.round(cleared / Math.max(1, ser.total) * 100);
+    var pickTxt = pick === 'red' ? '야심의 길(패왕)' : '덕의 길(덕왕)';
     var giftRows = [
       '<li class="' + (g.five ? 'on' : '') + '">🎁 5화 완주 — 본편 보물 「호피망토」' + (g.five ? ' ✔' : '') + '</li>',
       '<li class="' + (g.ten ? 'on' : '') + '">🏆 10화 완주 — 「옥새」 + 엄백호 특전(금 +3,000 · 군량 +3,000)' + (g.ten ? ' ✔' : '') + '</li>'
     ].join('');
     SK.modal({
-      kicker: '열전 완결 · 제10화 · ' + (pick === 'red' ? '야심의 길' : '덕의 길'),
-      title: '🏁 엄백호전 — 천하의 주인은 누구인가',
+      kicker: esc(ser.finaleKicker) + ' · ' + pickTxt,
+      title: '🏁 엄백호전 제1부 완결 — 천하의 주인은 누구인가',
       wide: true,
       body: '<div class="sy-fin">'
         + '<div class="sy-fin-hero tf"><img src="' + SK.ptSrc(nm.portrait || 'gen_sanjeong') + '" alt="엄백호"></div>'
         + '<p class="sy-fin-end">' + esc(ending) + '</p>'
-        + '<div class="sy-fin-row"><span>클리어 ' + cleared + ' / ' + playableChapters().length + '</span>'
-        + '<span>군자금 ' + coinOf() + '</span><span>산채 식구 ' + members().length + '인</span></div>'
+        + '<div class="sy-fin-part"><div class="sy-fin-part-top"><b>' + esc(ser.part) + ' ' + cleared + '/' + playableChapters().length + '</b>'
+        + '<em>총 ' + ser.total + '관문 중 ' + ser.remain + '개 남음</em></div>'
+        + '<span class="sy-fin-bar"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></span></div>'
+        + '<div class="sy-fin-row"><span>결의 · ' + esc(pickTxt) + '</span><span>군자금 ' + coinOf() + '</span><span>산채 식구 ' + members().length + '인</span></div>'
         + '<div class="sy-fin-gift"><b>본편 연계 특전</b><ul>' + giftRows + '</ul>'
         + '<small>본편 지도로 들어가면 자동으로 지급됩니다.</small></div>'
-        + '<p class="sy-fin-thanks">1화의 산채에서 10화의 중원까지 — 끝까지 함께해 주셔서 감사합니다.</p>'
+        + '<div class="sy-fin-next"><b>제2부 예고 · 제' + (playableChapters().length + 1) + '~' + ser.total + '화</b>'
+        + '<p>' + esc(ser.nextDesc || ser.nextTitle) + '</p>'
+        + partsRows(ser, 'sy-fin-next-parts')
+        + '</div>'
+        + '<p class="sy-fin-thanks">' + esc(ser.finaleThanks || '1화의 산채에서 10화의 강동까지 — 1부를 끝까지 함께해 주셔서 감사합니다.') + '</p>'
         + '</div>',
       actions: [
         { label: '📖 열전으로', primary: true, onClick: function () { open(); } },
@@ -2098,6 +2168,7 @@
         reinforced: !!stageState.reinforced, blocked: !!stageState.reinforceBlocked } : null,
       clearCount: data ? clearCount() : 0,
       playableCount: data ? playableChapters().length : 0,
+      series: data ? seriesInfo() : null,
       lastReport: lastReport,
       lastGain: lastGain,
     };
