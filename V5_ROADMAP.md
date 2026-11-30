@@ -1,6 +1,23 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-11-30 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=185`
+기준: 2026-11-30 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=187`
+
+## ✅ v6.34 — 관리자 모드 설전(v6.9+v6.9b) 해금 (2026-11-30 · `?v=187`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 전장 설전 | 정론·궤변·숙고·간파·논파 + 대설파(지력 100+, 1회) · 지력 기세 100·5턴 · 승리 시 적 사기 −30·혼란 2턴·방어 −0.2·이긴 장수 지력 +1 | `js/battle.js` `DEBATE_MOVES`·`DEBATE_ULT`·`debateApply` |
+| 탐색 인카운터 | 매력 80+ 10% 설전(충성 100·명성 +3·지력 +1) / 무력 80+ 5% 일기토(충성 55·명성 +4·무력 +1) · 주점 자동 탐색 제외 · 카드 배지 | `js/app.js` `encRoll`·`openEncounter` |
+| 게이트 | `const DEBATE_PUBLIC = false` + `SK.isAdmin()` + `SK.isDebateUnlocked()` — 전장 발동·탐색 굴림·카드 배지·안내문 4곳 잠금. 출시 후 1차 업데이트는 `true` 한 줄 | `js/app.js`·`js/battle.js` |
+| 자동결산 가드 | `debateOffer()` 에 `spectateMode/skipMode/headlessMode` 금지 추가(v6.12 규칙 복원) | `js/battle.js` |
+
+검수: `tools/v634_gate.py` **61항목 0 FAIL**(로컬 390×844 — 비관리자 미노출·관리자 상점 37종·설전 5+1·탐색 10%/5%·404 0·넘침 0) · 스크린샷 `preview/v634/`.
+
+## 🕒 출시 후 1차 업데이트 후보
+
+- **설전 전 유저 공개** — `js/app.js` `DEBATE_PUBLIC = true` 한 줄(v6.34에서 게이트·검수를 끝낸 상태).
+- **원정 《꼬마영웅 원정대》 어려움 → 지옥** — `feat/expedition-v70`(v7.3, 보통 100관문) 이어서.
+
 
 ## ✅ v6.32 — 진동 손맛 · 첫 3분 막힘 안내 · 내 전적(명예의 전당) · 평타 −16.7% (2026-11-30 · `?v=185`)
 
