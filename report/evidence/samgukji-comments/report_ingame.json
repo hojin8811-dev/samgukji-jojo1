@@ -1,0 +1,115 @@
+{
+ "checks": [
+  {
+   "name": "L1 새 게임 시작(유비군) — 손오공 없는 상태",
+   "ok": true,
+   "detail": {
+    "turn": 1,
+    "fac": "liubei",
+    "lord": "유비",
+    "heroes": 12,
+    "hasWukong": false,
+    "cap": "yongan"
+   }
+  },
+  {
+   "name": "L2 군령 메뉴 → 응원 댓글판 열림",
+   "ok": true,
+   "detail": {
+    "cheer": true,
+    "nick": "유비",
+    "code": false,
+    "rows": 5
+   }
+  },
+  {
+   "name": "L3 닉네임 기본값 = 저장된 군주 이름",
+   "ok": true,
+   "detail": {
+    "nick": "유비",
+    "lord": "유비"
+   }
+  },
+  {
+   "name": "L4 댓글 전에는 코드 미공개",
+   "ok": true,
+   "detail": {
+    "cheer": true,
+    "nick": "유비",
+    "code": false,
+    "rows": 5
+   }
+  },
+  {
+   "name": "L5 인게임 등록 → 목록 6건",
+   "ok": true,
+   "detail": 6
+  },
+  {
+   "name": "L6 [바로 손오공 받기] → 지급 완료 카드·본성 이름 표시",
+   "ok": true,
+   "detail": "🎉 손오공 지급 완료 |  | 손오공 | 제천대성 · S급 |  | 영안에 합류했습니다. 장수 명부에서 출진에 넣을 수 있습니다."
+  },
+  {
+   "name": "L7 손오공이 본성에 즉시 합류(장수 명부)",
+   "ok": true,
+   "detail": {
+    "hero": {
+     "name": "손오공",
+     "city": "yongan",
+     "lv": 5,
+     "uid": "dlc01"
+    },
+    "cap": "yongan",
+    "capName": "영안",
+    "cityName": "영안"
+   }
+  },
+  {
+   "name": "L8 장수 명부에 손오공 표시",
+   "ok": true,
+   "detail": "내 장수 |  | 장수 명부 | 장수 | 보물 | 배치 | 전체 13 | 영안 13 | 이름 | 레벨 | 통솔▲ | 무력 | 지략 | 정치 | 매력 | 충성 | 직책 | 위치 | 관우 | 기병 | Lv.1 | 99 "
+  },
+  {
+   "name": "L9 새로고침·이어하기 후 손오공 유지",
+   "ok": true,
+   "detail": {
+    "loaded": true,
+    "inRoster": true,
+    "mine": 1,
+    "heroes": 13,
+    "owned": true
+   }
+  },
+  {
+   "name": "L10 댓글 기록 유지",
+   "ok": true,
+   "detail": 1
+  },
+  {
+   "name": "L11 인게임 쿠폰 창 → 댓글판 전환·보유 표시",
+   "ok": true,
+   "detail": {
+    "cheer": true,
+    "owned": true,
+    "more": true,
+    "code": true
+   }
+  },
+  {
+   "name": "L12 콘솔 error·pageerror 0",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "L13 HTTP 4xx/5xx 0",
+   "ok": true,
+   "detail": []
+  }
+ ],
+ "summary": {
+  "total": 13,
+  "pass": 13,
+  "fail": 0
+ }
+}

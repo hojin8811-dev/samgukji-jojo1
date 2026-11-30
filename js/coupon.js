@@ -166,7 +166,9 @@
         '<li>이벤트 코드는 <b>기기당 1회</b> 쓸 수 있습니다.</li>' +
         '<li>댓글 이벤트 코드는 <b>WUKONG-XXXX-XX</b> 형식이고, 대소문자·하이픈은 넣지 않아도 됩니다.</li>' +
         '<li>이미 손오공을 보유하고 있으면 다시 넣어도 중복 지급되지 않습니다.</li>' +
-      '</ul>' + admin +
+      '</ul>' +
+      /* v6.33 — 응원 댓글을 남기면 코드가 바로 열리는 댓글판으로 넘어간다 */
+      '<button type="button" class="cp-alt" id="cp-alt">💬 응원 댓글판 — 댓글 쓰고 손오공 코드 받기</button>' + admin +
     '</div>';
   }
 
@@ -254,6 +256,13 @@
       });
       setTimeout(function () { try { input.focus(); } catch (e) { /* ignore */ } }, 240);
     }
+    var alt = m.el.querySelector('#cp-alt');
+    if (alt) alt.onclick = function () {
+      m.close();
+      setTimeout(function () {
+        if (SK.Cheer) SK.Cheer.open(); else if (SK.toast) SK.toast('응원 댓글판을 아직 불러오지 못했습니다.');
+      }, 260);
+    };
     var copy = m.el.querySelector('#cp-admin-copy');
     if (copy) copy.onclick = function () {
       var txt = codes(1, 20).join('\n');
