@@ -2467,7 +2467,10 @@
   function refreshTitleFoot() {
     const el = document.querySelector('.title-foot');
     if (!el) return;
-    const n = (SK.GENERALS || []).length, c = (SK.CITY_LIST || []).length, k = Object.keys(SK.CLASSES || {}).length;
+    const n = (SK.GENERALS || []).length, c = (SK.CITY_LIST || []).length;
+    /* v6.41 — 특전 영웅 30명은 부팅 때 각자 병과를 SK.CLASSES 에 등록한다(19+30=49).
+       표지의 'N개 병과'는 본편 병과만 세야 하므로 dlc 표시가 붙은 병과는 뺀다. */
+    const k = Object.keys(SK.CLASSES || {}).filter((key) => !(SK.CLASSES[key] || {}).dlc).length;
     if (!n || !c || !k) return;
     el.textContent = `${c}개 거점 ◆ ${k}개 병과 ◆ ${n}명 장수 ◆ 32×32 전장`;
   }
