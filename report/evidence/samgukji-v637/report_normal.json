@@ -1,0 +1,69 @@
+{
+ "checks": [
+  {
+   "name": "일반 접속 — 관전 바 없음",
+   "ok": true,
+   "detail": {
+    "obs": false,
+    "admin": false,
+    "watch": false
+   }
+  },
+  {
+   "name": "일반 접속 — 12개월 진행 오류 없음",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "일반 접속 — AI 관전 큐가 쌓이지 않음",
+   "ok": true,
+   "detail": {
+    "q": 0
+   }
+  },
+  {
+   "name": "일반 플레이 전투 진입",
+   "ok": true,
+   "detail": {
+    "target": "chengdu",
+    "units": 10,
+    "enemyGear": 6
+   }
+  },
+  {
+   "name": "전투가 정상 진행·종료(멈춤 없음)",
+   "ok": true,
+   "detail": {
+    "last": {
+     "battle": true,
+     "over": false,
+     "turn": 7,
+     "phase": "ally",
+     "alive": 6,
+     "modal": false
+    },
+    "turns": [
+     6,
+     6,
+     6,
+     7,
+     7,
+     7
+    ]
+   }
+  },
+  {
+   "name": "콘솔 error / pageerror 0건(일반)",
+   "ok": true,
+   "detail": {
+    "page": [],
+    "console": []
+   }
+  }
+ ],
+ "summary": {
+  "total": 6,
+  "fail": 0,
+  "names": []
+ }
+}

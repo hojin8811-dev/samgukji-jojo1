@@ -684,8 +684,11 @@
     var u = h.ultimate || {};
     var cd = h.classDef || {};
     var owned = isUnlocked(h.productId);
+    /* v6.37 — 스킬 4개 · 해금 Lv 을 상점 상세에서도 보여 준다 (일반 장수와 같은 단계 성장) */
     var skills = (h.skills || []).map(function (s) {
-      return '<li><b>' + esc(s.name) + '</b> <i>MP ' + s.mp + '</i><span>' + esc(s.desc || '') + '</span></li>';
+      var lv = Number(s.unlockLv) || 1;
+      var badge = lv > 1 ? '<em class="dd-lock">🔒 Lv.' + lv + ' 해금</em>' : '<em class="dd-open">Lv.1</em>';
+      return '<li><b>' + esc(s.name) + badge + '</b> <i>MP ' + s.mp + '</i><span>' + esc(s.desc || '') + '</span></li>';
     }).join('');
     return '<div class="dlc-detail">' +
       '<div class="dd-top"><div class="dlc-port tf tier-' + (h.tier || 'S') + '"><img src="' + SK.ptSrc(h.portrait) + '" alt=""></div>' +

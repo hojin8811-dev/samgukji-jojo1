@@ -248,7 +248,8 @@
     try { if (window.skTrack) window.skTrack('battle_start', { battle_type: type }); } catch (e) { /* ignore */ }
     const def = SK.BATTLE_TYPES[type] || SK.BATTLE_TYPES.siege;
     /* v5.97 — 이 전투를 다시 열 때 필요한 최소 정보만 남긴다 (이탈 복구용 스냅샷) */
-    const snapOpts = (arena || story) ? null : snapOptsOf(opts, type);
+    /* v6.37 — 관리자 AI 전쟁 관전은 플레이어 전투가 아니라 스냅샷·재개 대상이 아니다 */
+    const snapOpts = (arena || story || opts.aiWatch) ? null : snapOptsOf(opts, type);
     /* v5.11 — 공성·수성 통일: 같은 성이면 공격/방어 모두 같은 성벽 맵을 쓴다.
        도시 등급이 높을수록 성벽이 1중 → 2중 → 3중으로 겹친다. */
     /* v6.0 — 수상 공성·산성 공략도 공성 계열이다 (성문·성벽·겹성벽 규칙을 그대로 쓴다) */
@@ -310,7 +311,9 @@
         if (!g) return null;
         /* v5.10 — 적 성 장수도 Lv.1에서 시작해 달마다 자란다 (수성전은 공격해 온 성 기준) */
         const lv = SK.enemyGenLevel ? SK.enemyGenLevel(genLvFrom, id) : 1;
-        return Object.assign({}, g, { _lv: lv });
+        /* v6.37 — AI 정예 장비 보정 (등급·레벨) — 플레이어의 보물 장비에 대응하는 소폭 보정 */
+        const gear = SK.aiGearOf ? SK.aiGearOf(g, lv) : 0;
+        return Object.assign({}, g, { _lv: lv, _gear: gear });
       })
       .filter(Boolean)
       .slice(0, 99);
@@ -398,7 +401,7 @@
         const base = SK.GEN_BY_ID[gid];
         if (!base) return;
         const lv = SK.enemyGenLevel ? SK.enemyGenLevel(sp.from, gid) : 1;
-        const u = makeNamedEnemy(Object.assign({}, base, { _lv: lv }), share, false);
+        const u = makeNamedEnemy(Object.assign({}, base, { _lv: lv, _gear: SK.aiGearOf ? SK.aiGearOf(base, lv) : 0 }), share, false);
         u.id = u.id + '_r' + k + j;
         u.support = sp.name;
         u.isSupport = true;
@@ -534,6 +537,8 @@
       wallPct: story ? 0 : Math.max(0, Math.min(100, Number((((s.cities[opts.targetId] || {}).def) == null ? 50 : s.cities[opts.targetId].def)))),
       /* v6.15 — 열전 전장 표식 (승패·턴 한도·연출이 이 표식을 먼저 본다) */
       story: story,
+      /* v6.37 — 관리자 [AI 전쟁 관전] 표식. 결산은 플레이어 보상·점령 없이 SK.applyAiWatchBattleResult 가 맡는다. */
+      aiWatch: opts.aiWatch || null,
     };
     /* v6.15 — 열전 전장은 이야기 무대다: 턴 한도·목표·보상을 story 객체 것이 되고
        성·영토·금·군량 계산을 타지 않는다. */
@@ -1066,14 +1071,16 @@
     const mul = boss ? 1.5 : 1;
     const troops = Math.round(per * mul);
     const lvMul = 1 + LV_GROW * (lv - 1);
+    /* v6.37 — AI 정예 장비 보정 (js/app.js aiGearOf). 연무장·열전은 값을 넘기지 않아 0이다. */
+    const gear = clamp(Number(g._gear) || 0, 0, 0.12);
     return {
       id: 'ng' + g.id, side: 'enemy', name: g.name, hanja: '', cls, lv, genId: g.id,
       hp: troops, maxHp: troops, mp: maxMpBase(C.mp + lv * 2, cls), maxMp: maxMpBase(C.mp + lv * 2, cls),
       /* v5.17 — 적 명장도 아군과 같은 모양의 계산을 쓴다 (능력치 60 기준).
          예전에는 g.war를 그대로 더해 A급 적장이 아군보다 1.8배 강했다 — 반격까지 겹쳐
          아군이 4배 이상 손해를 보던 원인. */
-      atk: (C.atk + (g.war - 60) * 0.14) * (1 + (SK.TIER_LV[g.tier] || 3) * 0.025) * lvMul,
-      def: (C.def + (g.leadership - 60) * 0.08) * (1 + 0.04 * ((SK.TIER_LV[g.tier] || 3) - 1)) * lvMul,
+      atk: (C.atk + (g.war - 60) * 0.14) * (1 + (SK.TIER_LV[g.tier] || 3) * 0.025) * lvMul * (1 + gear),
+      def: (C.def + (g.leadership - 60) * 0.08) * (1 + 0.04 * ((SK.TIER_LV[g.tier] || 3) - 1)) * lvMul * (1 + gear),
       mov: C.mov, rng: C.rng, minRng: C.minRng || 1, wu: g.war, ji: g.intel + (C.ji || 0), tong: g.leadership,
       cha: Number(g.charm == null ? 60 : g.charm) || 60,
       boss: boss && g.tier === 'S', portrait: SK.genPortrait(g), unit: SK.genUnit(g),
@@ -13878,7 +13885,8 @@
     const enemies = B.units.filter((u) => u.side === 'enemy' && u.alive).sort((a, b) => a.y - b.y);
     let i = 0;
     const step = () => {
-      if (B.over) return;
+      /* v6.37 — 관전 건너뛰기로 전투가 닫히면(B=null) 적군 루프의 남은 콜백이 터지지 않게 */
+      if (!B || B.over) return;
       if (i >= enemies.length) {
         // back to player's turn
         B.turn += 1;
@@ -15601,8 +15609,98 @@
     });
   }
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.37 — 관리자 [AI 전쟁 관전] 결산
+     · 플레이어 전투가 아니므로 보상·포로·전적·부상병을 만들지 않는다.
+     · 결과(점령·병력 소모)는 js/app.js SK.applyAiWatchBattleResult 하나에서 반영한다.
+     ══════════════════════════════════════════════════════════════ */
+  function aiWatchFinish(win) {
+    if (!B) return false;
+    B.over = true;
+    clearBattleProgress();
+    spectateMode = false;
+    skipMode = false;
+    specPaused = false;
+    holdQ.length = 0;
+    let res = null;
+    try { res = SK.applyAiWatchBattleResult ? SK.applyAiWatchBattleResult(B, !!win) : null; } catch (e) { console.error('[aiWatch]', e); }
+    try { SK.sfx.play(win ? 'victory' : 'defeat'); } catch (e) { /* ignore */ }
+    closeBattle();
+    if (SK.showMap) { try { SK.showMap(); } catch (e) { /* ignore */ } }
+    SK.modal({
+      kicker: '👁 AI 전쟁 관전 · 결산',
+      title: res ? `${res.faction} — ${win ? '승리' : '패배'}` : (win ? '공격측 승리' : '수비측 승리'),
+      body: `<div class="result-modal ${win ? 'win' : 'lose'}"><p class="modal-p">${res && res.line ? res.line : ''}</p></div>`,
+      actions: [{ label: '지도로', primary: true }],
+    });
+    return true;
+  }
+
+  /* v6.37 — 관전 중 [⚔️ 직접 조작] / [🤖 AI 복귀] */
+  function ensureHandoverBtn(on) {
+    let b = document.getElementById('spec-handback');
+    if (!on) { if (b && b.parentNode) b.parentNode.removeChild(b); return; }
+    if (b) return;
+    b = document.createElement('button');
+    b.id = 'spec-handback';
+    b.className = 'spec-handback';
+    b.type = 'button';
+    b.textContent = '🤖 AI 지휘 복귀';
+    b.onclick = () => giveBackToAi();
+    const scr = document.getElementById('screen-battle');
+    if (scr) scr.appendChild(b);
+  }
+  function takeControl() {
+    if (!B || B.over) return false;
+    spectateMode = false;
+    skipMode = false;
+    B.spectate = false;
+    autoStop();
+    autoOn = false;
+    autoPending = null;
+    autoClear();
+    const bar = document.querySelector('#spectate-bar');
+    if (bar) bar.hidden = true;
+    const scr = document.getElementById('screen-battle');
+    if (scr) { scr.classList.remove('spectating'); scr.classList.remove('spec-skip'); }
+    const autoBtn = document.querySelector('#battle-actions .act.auto');
+    if (autoBtn) autoBtn.hidden = false;
+    const retreat = document.querySelector('#btn-retreat');
+    if (retreat) retreat.hidden = false;
+    paintSpeedBtn();
+    ensureHandoverBtn(true);
+    busy = false; mode = 'idle';
+    SK.toast('⚔️ 직접 조작 — AI 지휘를 꿨습니다. [🤖 AI 지휘 복귀]로 돌아갑니다.');
+    if (B.phase === 'ally') nextUnitOrWait(); else SKBattle.refreshUI();
+    return true;
+  }
+  function giveBackToAi() {
+    if (!B || B.over) return false;
+    ensureHandoverBtn(false);
+    B.spectate = true;
+    spectateMode = true;
+    startSpectating();
+    return true;
+  }
+  SK.takeControl = takeControl;
+  SK.giveBackToAi = giveBackToAi;
+
+  /* v6.37 — AI 전쟁 관전 [⏩ 건너뛰기]: 남은 전력 비교로 바로 결산한다.
+     (관전을 오래 끌지 않고 다음 달로 넘어가려는 관리자용 지름길 — 결과는 같은 aiWatchFinish 가 반영) */
+  function aiWatchSkip() {
+    if (!B || B.over) return false;
+    const a = B.units.filter((u) => u.side === 'ally' && u.alive).reduce((s, u) => s + (u.hp || 0), 0);
+    const e = B.units.filter((u) => u.side === 'enemy' && u.alive).reduce((s, u) => s + (u.hp || 0), 0);
+    const win = a >= e * 0.95;
+    SK.toast(`⏩ 관전 건너뛰기 — 남은 병력으로 결산합니다 (공격 ${Math.round(a)} : 수비 ${Math.round(e)})`);
+    return aiWatchFinish(win);
+  }
+  SK.aiWatchSkip = aiWatchSkip;
+
   function victory() {
     if (B.over) return;
+    /* v6.37 — 관리자 AI 전쟁 관전: 플레이어 점령·보상 없이 AI 세력의 승리만 반영한다 */
+    if (B.aiWatch) { aiWatchFinish(true); return; }
     /* v6.15 — 열전은 성 점령·보상 없이 이야기 결산만 */
     if (B.story) { B.winReason = B.winReason || '적 두목 격파'; storyFinish(true); return; }
     /* v6.13 — 연무장은 점령·보상 없이 결산만 */
@@ -15827,6 +15925,8 @@
 
   function defeat() {
     if (B.over) return;
+    /* v6.37 — 관리자 AI 전쟁 관전: 공격군 패배도 AI 세력 결과만 반영 */
+    if (B.aiWatch) { aiWatchFinish(false); return; }
     /* v6.15 — 열전 패배도 결산만 (병력·금·포로·부상병 없음) */
     if (B.story) {
       if (!B.winReason) B.winReason = B.units.some((u) => u.side === 'ally' && u.alive) ? '턴 제한' : '아군 전멸';
@@ -16232,13 +16332,18 @@
     const bar = document.querySelector('#spectate-bar');
     if (bar) {
       bar.hidden = false;
+      /* v6.37 — AI 전쟁 관전 바는 버튼이 5개라 두 줄로 서고, 상단 HUD를 가리지 않게 조금 내린다 */
+      bar.classList.toggle('spec-aiwatch', !!B.aiWatch);
       /* v6.14a — 관전 중에는 [⏸ 멈춤] 옆에 [관전 나가기]를 둔다.
          예전에는 나가는 길이 안드로이드 뒤로가기뿐이었고 그 창이 '후퇴'를 물었다. */
       bar.innerHTML = skipMode
         ? '<b>👁 자동 결산</b><span class="sb-msg">총도독이 지휘합니다 — 결과까지 AI가 진행합니다</span>'
-        : '<b>👁 관전 중</b><span class="sb-msg">AI가 지휘합니다 — 직접 조작은 잠김</span>'
+        : '<b>👁 ' + (B.aiWatch ? 'AI 전쟁 관전' : '관전 중') + '</b><span class="sb-msg">AI가 지휘합니다 — 직접 조작은 잠김</span>'
           + '<span class="spec-btns">'
+          + (B.aiWatch ? '<button type="button" id="spec-hand" class="spec-hand" aria-label="직접 조작">⚔️ 직접 조작</button>' : '')
           + '<button type="button" id="spec-pause" class="spec-pause" aria-label="관전 멈춤">⏸ 멈춤</button>'
+          + (B.aiWatch ? '<button type="button" id="spec-skip" class="spec-skip" aria-label="건너뛰기">⏩ 건너뛰기</button>'
+            + '<button type="button" id="spec-watch-off" class="spec-watch-off" aria-label="전체 관전 끄기">👁 관전 끄기</button>' : '')
           + '<button type="button" id="spec-exit" class="spec-exit" aria-label="관전 나가기">관전 나가기</button>'
           + '</span>';
     }
@@ -16248,6 +16353,17 @@
     if (pauseBtn) pauseBtn.onclick = () => setSpecPaused(!specPaused);
     const exitBtn = document.getElementById('spec-exit');
     if (exitBtn) exitBtn.onclick = () => askLeaveSpectate();
+    /* v6.37 — AI 전쟁 관전 전용: 직접 조작 · 건너뛰기 · 관전 끄기 */
+    const handBtn = document.getElementById('spec-hand');
+    if (handBtn) handBtn.onclick = () => takeControl();
+    const skipBtn = document.getElementById('spec-skip');
+    if (skipBtn) skipBtn.onclick = () => { if (B && B.aiWatch) aiWatchSkip(); else resolveSpectateNow(); };
+    const offBtn = document.getElementById('spec-watch-off');
+    if (offBtn) offBtn.onclick = () => {
+      if (SK.aiWatchSet) SK.aiWatchSet(false);
+      resolveSpectateNow();
+    };
+    ensureHandoverBtn(false);
     const autoBtn = document.querySelector('#battle-actions .act.auto');
     if (autoBtn) autoBtn.hidden = true;
     const retreat = document.querySelector('#btn-retreat');

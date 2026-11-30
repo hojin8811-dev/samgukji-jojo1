@@ -17527,6 +17527,13 @@
     ai.forEach((fid) => { pw[fid] = aiFactionPower(s, fid) || 1; });
     const sorted = ai.map((fid) => pw[fid]).sort((a, b) => a - b);
     const median = sorted[Math.floor(sorted.length / 2)] || 0;
+    /* v6.37 — 강대국 견제: 내(플레잉) 세력이 판 전력의 38% 이상을 차지하면
+       중·소 AI끼리 맞손을 잡는다(동맹·휴전확률↑, 보관 상한 2 → 3). */
+    const myPow = aiFactionPower(s, me) || 1;
+    const totalPow = ai.reduce((acc, f) => acc + (pw[f] || 0), 0) + myPow;
+    const playerShare = myPow / Math.max(1, totalPow);
+    const coalition = playerShare >= 0.38;
+    if (coalition) s.aiCoalitionShare = Math.round(playerShare * 100);
     const neighboursOf = (fid) => {
       const out = new Set();
       SK.CITY_LIST.forEach((c) => {
@@ -17544,15 +17551,21 @@
       neighboursOf(a).forEach((b) => {
         if (!ai.includes(b) || a >= b) return;                 // 쌍당 한 번만 판정
         if (s.aiPacts[aiPactKey(a, b)]) return;
-        if (aiPactCount(s, a) >= AI_PACT_MAX || aiPactCount(s, b) >= AI_PACT_MAX) return;
+        if (aiPactCount(s, a) >= (coalition ? 3 : AI_PACT_MAX) || aiPactCount(s, b) >= (coalition ? 3 : AI_PACT_MAX)) return;
         const weak = pw[a] < median || pw[b] < median;          // 약소국은 더 적극적으로 손을 잡는다
-        if (Math.random() >= (weak ? 0.12 : 0.05)) return;
+        const base = weak ? 0.12 : 0.05;
+        /* v6.37 — 우리가 커지면 AI끼리 손을 잡을 확률을 크게 올린다 (공동 견제) */
+        const pPact = coalition ? Math.min(0.42, base * 2.4 + 0.06) : base;
+        if (Math.random() >= pPact) return;
         const hi = Math.max(pw[a], pw[b]), lo = Math.min(pw[a], pw[b]);
         const type = (hi / lo) > 1.6 ? 'truce' : 'ally';        // 격차가 크면 휴전, 비슷하면 동맹
         const months = type === 'ally' ? 12 + Math.floor(Math.random() * 13) : 6 + Math.floor(Math.random() * 7);
         s.aiPacts[aiPactKey(a, b)] = { type, until: now + months };
         const A = SK.factionName(a), B = SK.factionName(b);
-        push('pact', type === 'ally' ? `${SK.josa(A, 'gwa')} ${SK.josa(B, 'i')} 동맹을 맺었습니다` : `${SK.josa(A, 'gwa')} ${SK.josa(B, 'i')} 휴전했습니다`);
+        const vsUs = coalition && (aiBordersPlayer(s, a) || aiBordersPlayer(s, b));
+        push('pact', vsUs
+          ? `${SK.josa(A, 'gwa')} ${SK.josa(B, 'i')} 동맹을 맺었습니다 — 우리를 함께 견제하려는 움직임입니다`
+          : (type === 'ally' ? `${SK.josa(A, 'gwa')} ${SK.josa(B, 'i')} 동맹을 맺었습니다` : `${SK.josa(A, 'gwa')} ${SK.josa(B, 'i')} 휴전했습니다`));
       });
     });
     /* v6.29 — AI끼리의 조약을 정리한 뒤, 플레이어에게도 같은 로직으로 사자를 보낸다 */
@@ -17577,6 +17590,31 @@
     });
   }
   SK.aiBordersPlayer = aiBordersPlayer;
+  /* v6.37 — 이 세력이 몇 개 세력과 동시에 국경을 맞대고 있는가 (양면전선 판단) */
+  function aiFrontCount(s, fid) {
+    const set = new Set();
+    SK.CITY_LIST.forEach((c) => {
+      const cs = s.cities[c.id];
+      if (!cs || cs.owner !== fid) return;
+      SK.allNeighbors(c.id).forEach((n) => {
+        const ns = s.cities[n];
+        if (ns && ns.owner !== fid && ns.owner !== 'neutral') set.add(ns.owner);
+      });
+    });
+    return set.size;
+  }
+  SK.aiFrontCount = aiFrontCount;
+  /* v6.37 — 휴전을 청하며 바칠 금·군량 (가장 넉넉한 성 창고에서) */
+  function aiTributeOf(s, fid) {
+    const cs = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid).map((c) => s.cities[c.id]);
+    if (!cs.length) return null;
+    const rich = cs.slice().sort((a, b) => (b.gold || 0) - (a.gold || 0))[0];
+    const gold = Math.min(1500, Math.round((rich.gold || 0) * 0.4));
+    const food = Math.min(2000, Math.round((rich.food || 0) * 0.35));
+    if (gold < 250 && food < 300) return null;
+    return { gold, food, cityId: cityIdOf(rich) || null };
+  }
+  SK.aiTributeOf = aiTributeOf;
   function offerAiPlayerPacts(s, news) {
     if (!s) return null;
     const now = s.turn || 0;
@@ -17602,8 +17640,11 @@
       let p = adjacent ? 0.10 : 0.05;                                  // AI끼리와 같은 기본 확률
       if (ratio < 0.7) p += 0.08;                                      // 약한 세력은 더 적극적으로 손을 잡는다
       if (ratio > 1.3) p += 0.04;                                      // 강한 쪽도 국경을 굳히려 사자를 보낸다
+      /* v6.37 — 양면전선에 몰린 세력은 더 자주 사자를 보낸다 */
+      const fronts = aiFrontCount(s, fid);
+      if (fronts >= 2) p += 0.05 * (fronts - 1);
       if (s.aiDiploDeclined && s.aiDiploDeclined[fid] && now - Number(s.aiDiploDeclined[fid] || 0) < 6) p *= 0.4;
-      cands.push({ fid, pw, ratio, adjacent, p });
+      cands.push({ fid, pw, ratio, adjacent, p, fronts, pressed: ratio < 0.65 || fronts >= 2 });
     });
     if (!cands.length) return null;
     /* v6.29 — 사자가 매달 오면 성가시다: 한 번 오면 최소 2달 쉬고, 그 달에 보낼지도 한 번 더 거른다 */
@@ -17613,13 +17654,24 @@
     const pick = cands.find((c) => Math.random() < c.p);               // 달마다 최대 1건
     if (!pick) return null;
     const hi = Math.max(pick.pw, myPow), lo = Math.min(pick.pw, myPow);
-    const type = (hi / lo) > 1.6 ? 'truce' : 'ally';                   // 격차가 크면 휴전, 비슷하면 동맹
+    let type = (hi / lo) > 1.6 ? 'truce' : 'ally';                     // 격차가 크면 휴전, 비슷하면 동맹
+    let tribute = null;
+    /* v6.37 — 우리에게 밀리거나 양면전선에 몰린 세력은 휴전을 청하면서 금·군량을 바친다 */
+    if (pick.pressed && type === 'truce' && Math.random() < 0.55) {
+      tribute = aiTributeOf(s, pick.fid);
+      if (tribute) type = 'tribute';
+    }
     const months = type === 'ally' ? 12 + Math.floor(Math.random() * 13) : 6 + Math.floor(Math.random() * 7);
-    const offer = { fid: pick.fid, type: type, months: months, turn: now, expire: now };
+    const offer = { fid: pick.fid, type: type, months: months, turn: now, expire: now, tribute: tribute };
     s.aiOfferTurn[pick.fid] = now;
     s.aiOfferLast = now;
     s.aiDiploOffers.push(offer);
-    if (news) news.push({ kind: 'pact', text: `${SK.josa(SK.factionName(pick.fid), 'i')} 사자를 보내 ${type === 'ally' ? '동맹' : '휴전'}을 청했습니다` });
+    if (news) {
+      const label = type === 'ally' ? '동맹' : '휴전';
+      news.push({ kind: 'pact', text: type === 'tribute'
+        ? `${SK.josa(SK.factionName(pick.fid), 'i')} 사자를 보내 휴전을 청하며 금 ${fmt(tribute.gold)}${tribute.food ? ` · 군량 ${fmt(tribute.food)}` : ''}을 바치겠다고 했습니다`
+        : `${SK.josa(SK.factionName(pick.fid), 'i')} 사자를 보내 ${label}을(를) 청했습니다` });
+    }
     return offer;
   }
   SK.offerAiPlayerPacts = offerAiPlayerPacts;
@@ -17644,6 +17696,9 @@
       const ally = o.type === 'ally';
       const months = Math.max(1, Math.round(o.months || (ally ? 12 : 6)));
       const label = ally ? '동맹' : '휴전';
+      /* v6.37 — 조공을 얹은 휴전 제안 */
+      const trib = (o.tribute && (o.tribute.gold || o.tribute.food)) ? o.tribute : null;
+      const tribTxt = trib ? `금 ${fmt(Math.round(trib.gold || 0))}${trib.food ? ` · 군량 ${fmt(Math.round(trib.food || 0))}` : ''}` : '';
       const power = aiFactionPower(s, fid) || 1;
       const myPow = aiFactionPower(s, PF()) || 1;
       const ratio = power / myPow;
@@ -17663,6 +17718,7 @@
           <p class="po-head"><b>${f.name}</b>의 사자가 <b>${label}</b>을 청합니다 — <b>${months}개월</b>.</p>
           <div class="invasion-nums"><span>상대 전력 <b>${fmt(Math.round(power))}</b></span><span>우리 전력 <b>${fmt(Math.round(myPow))}</b></span><span>전력비 <b>${ratio.toFixed(2)}배</b></span></div>
           <p class="po-note">사자를 보낸 까닭 — ${f.name}은 ${tone}. 수락하면 <b>${months}개월</b> 동안 상대는 우리 성을 먼저 치지 않습니다. 금은 들지 않습니다(상대가 사자를 보냈습니다). 거절해도 당장 보복은 없지만, 상대는 한동안 다시 사자를 보내지 않습니다.</p>
+          ${trib ? `<p class="po-note po-trib">조공 — 상대가 <b>${tribTxt}</b>을(를) 바칩니다. 수락하면 우리 금고로 바로 들어옵니다.</p>` : ''}
           <p class="po-note">수락은 <b>${monthLabelAfter(months)}</b>까지 이어집니다.</p>
         </div>`,
         actions: [
@@ -17677,10 +17733,25 @@
             s.pacts = s.pacts || {};
             s.truce[fid] = now + months;
             s.pacts[fid] = { kind: ally ? 'pact' : 'truce', until: now + months };
+            /* v6.37 — 조공 수령: 상대 성 창고에서 빠져 내 금고(지금 열린 성)로 들어온다 */
+            if (trib) {
+              const src = trib.cityId && s.cities[trib.cityId] && s.cities[trib.cityId].owner === fid ? s.cities[trib.cityId] : null;
+              const pid = (s.purseCity && s.cities[s.purseCity] && s.cities[s.purseCity].owner === PF()) ? s.purseCity
+                : ((SK.CITY_LIST.find((cc) => s.cities[cc.id] && s.cities[cc.id].owner === PF()) || {}).id || null);
+              const pcs = pid ? s.cities[pid] : null;
+              if (pcs) {
+                const g = Math.min(Math.round(trib.gold || 0), Math.round((src && src.gold) || 0));
+                const ff = Math.min(Math.round(trib.food || 0), Math.round((src && src.food) || 0));
+                pcs.gold = Math.round((pcs.gold || 0) + g);
+                pcs.food = Math.round((pcs.food || 0) + ff);
+                if (src) { src.gold = Math.max(0, Math.round((src.gold || 0) - g)); src.food = Math.max(0, (src.food || 0) - ff); }
+                SK.toast(`조공 수령 — 금 ${fmt(g)}${ff ? ` · 군량 ${fmt(ff)}` : ''}`);
+              }
+            }
             setAffinity(fid, Math.max(affinityOf(fid), ally ? 80 : 55));
             try { fameAdd('diplomacy', { fid: fid, kind: ally ? 'pact' : 'truce' }); } catch (e) { /* ignore */ }
             if (s.aiDiploDeclined) delete s.aiDiploDeclined[fid];
-            finish('ok', `${f.name}와 ${label} — ${months}개월 (${monthLabelAfter(months)}까지)`);
+            finish('ok', `${f.name}와 ${label} — ${months}개월 (${monthLabelAfter(months)}까지)${trib ? ` · 조공 ${tribTxt}` : ''}`);
           } },
         ],
         dismissible: false,
@@ -17739,9 +17810,13 @@
         /* v5.72 — 동맹·휴전 중인 AI 세력의 성은 후보에서 뺀다 */
         if (aiPactLive(s, fid, ts.owner)) return;
         const ratio = strength / cityPower(ts);
+        /* v6.37 — 빈집털이: 수비 병력이 성 상한의 45% 아래로 급감한 접경 성은
+           (적과 싸우느라 빠져나간 경우가 많다) 필요한 전력비를 15% 낮춰 먼저 노린다.
+           기존 안전장치(1.15배 최소 동원·봉인/국경 차단·동맹)는 그대로 지킨다. */
+        const soft = (ts.troops || 0) < cityCap(ts) * 0.45;
         /* v5.90 — 소국이 재야나 자기보다 확실히 약한 이웃을 칠 때는 1.20배까지만 요구한다
            (그래야 1~2성 소국이 초반부터 인접 성을 하나씩 넓힌다) */
-        const want = aiAttackNeedRatio(s, owned.length, smallFaction, ts.owner, ts.troops, strength);
+        const want = aiAttackNeedRatio(s, owned.length, smallFaction, ts.owner, ts.troops, strength) * (soft ? 0.85 : 1);
         if (ratio < want) return;
         /* v6.26 — 실제로 내보낼 병력(resolveAiRaid가 strength×0.8을 쓴다)이
            목표 성 전력의 1.15배도 안 되면 자살 침공이다 — 내정·징병으로 병력을 모으고
@@ -17752,7 +17827,7 @@
            (세력 수가 자연히 줄어 대국 중심으로 재편된다) */
         const finish = (ts.owner !== 'neutral' && countBy[ts.owner] === 1) ? (0.2 + 0.2 * late) * late : 0;
         const aiBonus = (0.12 + 0.3 * late) * late;
-        const score = ratio + (ts.owner === 'neutral' ? 0.18 * (1 - late) : aiBonus) + finish;
+        const score = ratio + (ts.owner === 'neutral' ? 0.18 * (1 - late) : aiBonus) + finish + (soft ? 0.3 : 0);
         if (!best || score > best.score) best = { from: a.id, target: tid, strength, send, ratio, score, needRatio: want };
       });
     });
@@ -17885,19 +17960,21 @@
         /* v5.75 — 내 평균 병력이 커지면 적도 그만큼 병력을 모아 온다 (침공 판단에 배율) */
         const pScale = aiPowerScale(s);
         const ratio = (sum * pScale) / cityPower(s.cities[pc.id]);
+        /* v6.37 — 빈집털이: 내 성의 수비가 급감해 있으면(상한의 45% 미만) 문턱을 낮춰 기습한다 */
+        const softT = (s.cities[pc.id].troops || 0) < cityCap(s.cities[pc.id]) * 0.45;
         /* v5.81 — 난이도 공세 + 가장 약한 성 기습 (문턱 15% 완화) */
-        const need = INVASION_RATIO / aggr * (pc.id === weakestId ? 0.85 : 1);
+        const need = INVASION_RATIO / aggr * (pc.id === weakestId ? 0.85 : 1) * (softT ? 0.85 : 1);
         if (ratio < need) return;
         /* v5.35 — 지킬 수 없는 규모가 매달 몰려오지 않게 대상 전력의 2.4배로 묶는다
            v5.75 — 내 평균 병력이 큰 중후반에는 상한도 조금 풀어 큰 군세가 실제로 온다 */
         const capTroops = Math.max(1200, Math.round(cityPower(s.cities[pc.id]) * INVASION_POWER_CAP * (1 + 0.3 * Math.max(0, pScale - 1))));
-        const commitTroops = Math.min(capTroops, Math.round(sum * 0.7 * (0.9 + 0.25 * (aggr - 1) + (pc.id === weakestId ? 0.06 : 0))));
+        const commitTroops = Math.min(capTroops, Math.round(sum * 0.7 * (0.9 + 0.25 * (aggr - 1) + (pc.id === weakestId ? 0.06 : 0) + (softT ? 0.05 : 0))));
         /* v6.26 — 실제로 보낼 병력이 성 전력의 1.15배 미만이면 무모한 침공이다.
            이번 성은 건너뛰고 병력을 모으거나 더 약한 성을 노린다. */
         if (commitTroops < cityPower(s.cities[pc.id]) * AI_MIN_ATTACK_MUL) return;
         found.push({
           from: lead.id, target: pc.id, faction: fid, ratio, need,
-          raid: pc.id === weakestId,
+          raid: pc.id === weakestId || softT,
           troops: commitTroops,
           cap: capTroops,
           helpers: crew.filter((c) => c.id !== lead.id).slice(0, 2).map((c) => c.id),
@@ -18013,6 +18090,19 @@
       for (let t = 0; t < tries && v590RaidAllowed(s, fid, raids, raidCap); t++) {
         const plan = aiAttackPlan(s, fid);
         if (!plan) return;
+        /* v6.37 — 관리자 [AI 전쟁 관전]이 켜져 있으면 AI끼리의 전쟁을 숫자로 끝내지 않고
+           전장으로 열어 본다. 목표가 우리(플레이어) 성이면 기존 침공·수성전 흐름이므로 건드리지 않는다.
+           큐가 4건을 넘으면(관전을 오래 미룬 경우) 그대로 숫자 결산해 달력이 밀리지 않게 한다. */
+        if (aiWatchOn() && plan.target && aiWatchQueueOf(s).length < 4 && !(s.cities[plan.target] && s.cities[plan.target].owner === PF())) {
+          aiWatchQueueOf(s).push({ from: plan.from, target: plan.target, faction: fid, strength: plan.strength, ratio: plan.ratio, needRatio: plan.needRatio, turn: s.turn });
+          if (isSmall) {
+            const used = v590RaidUsed(s);
+            used[fid] = (used[fid] || 0) + 1;
+          } else {
+            raids += 1;
+          }
+          continue;
+        }
         const r = resolveAiRaid(s, plan, fid);
         /* v6.26 — 병력이 모자라 거둔 침공은 출진 횟수도, 소식도 남기지 않는다 */
         if (r.aborted) return;
@@ -18049,6 +18139,161 @@
   SK.cityPower = cityPower;
 
   /* ══════════════════════════════════════════════════════════════
+     v6.37 — 관리자 모드 [AI 전쟁 관전]
+     · 평소에는 resolveAiRaid 가 숫자로 끝내는 AI끼리의 싸움을, 관리자 모드에서
+       켜 두면 진짜 격자 전장으로 열어 공격측 AI가 성문·기지·딸피 후퇴·책략을
+       쓰는 모습을 눈으로 보게 한다.
+     · 열린 전투는 `B.aiWatch` 표식을 달고, 승패가 나면 battle.js aiWatchFinish 가
+       플레이어 보상·점령 없이 이 세력의 전쟁 결과만 반영한다(SK.applyAiWatchBattleResult).
+     · 관전 큐는 달 정산이 끝난 뒤 지도 화면에서 한 건씩 열린다(월정산 중에 전장을 열지 않는다).
+     · 관리자 모드가 아니면 큐에 아무것도 들어가지 않는다(일반 플레이 영향 0).
+     ══════════════════════════════════════════════════════════════ */
+  let AI_WATCH_ON = false;
+  function aiWatchOn() { return !!AI_WATCH_ON && SK.adminMode === true; }
+  function aiWatchSet(on) {
+    AI_WATCH_ON = on == null ? !AI_WATCH_ON : !!on;
+    if (SK.adminMode !== true) AI_WATCH_ON = false;
+    try { localStorage.setItem('samgukji-ai-watch-v1', AI_WATCH_ON ? '1' : '0'); } catch (e) { /* ignore */ }
+    if (SK.toast) SK.toast(AI_WATCH_ON ? '👁 AI 전쟁 관전 켜짐 — AI끼리의 싸움이 전장으로 열립니다' : '👁 AI 전쟁 관전 꺼짐 — 다시 숫자로 결산합니다');
+    return AI_WATCH_ON;
+  }
+  function aiWatchQueueOf(s) {
+    if (!Array.isArray(s.aiWatchQueue)) s.aiWatchQueue = [];
+    return s.aiWatchQueue;
+  }
+  SK.aiWatchOn = aiWatchOn;
+  SK.aiWatchSet = aiWatchSet;
+  SK.aiWatchQueue = function () { return SK.state ? aiWatchQueueOf(SK.state) : []; };
+  try { AI_WATCH_ON = SK.adminMode === true && localStorage.getItem('samgukji-ai-watch-v1') === '1'; } catch (e) { /* ignore */ }
+
+  /* AI 세력 장수들로 임시 명부를 만들어 아군석(=공격측)에 세운다 */
+  function aiWatchUnitsOf(s, item, commit) {
+    const as = s.cities[item.from];
+    const gens = ((as && as.genIds) || []).slice(0, 6);
+    const units = [];
+    const temp = [];
+    const per = Math.max(1000, Math.floor(commit / Math.max(1, gens.length) / 100) * 100);
+    gens.forEach((gid) => {
+      const g = SK.GEN_BY_ID[gid];
+      if (!g) return;
+      const lv = clamp(Math.round(Number(as.genLv && as.genLv[gid]) || 1), 1, 30);
+      const h = makeHero(g.name, item.from, lv);
+      if (!h) return;
+      h.uid = 'ais_' + g.id;
+      h._aiWatch = true;
+      h.mp = SK.maxMpOf(h.cls, lv);
+      h.hp = SK.maxHpOf(h.cls, lv);
+      temp.push(h);
+      units.push({ kind: 'hero', uid: h.uid, troops: Math.min(5000, per) });
+    });
+    s.heroes = (s.heroes || []).concat(temp);
+    if (!units.length) units.push({ kind: 'regiment', cls: 'changbyung', name: '정예 창병대', troops: Math.min(4000, commit) });
+    return units;
+  }
+
+  function startAiWatchBattle(item) {
+    const s = SK.state;
+    if (!s || !item) return false;
+    const ts = s.cities[item.target], as = s.cities[item.from];
+    if (!ts || !as || as.owner !== item.faction) return false;
+    if (ts.owner === PF()) return false;                       /* 내 성은 기존 침공·수성전 몫 */
+    const commit = Math.max(AI_ATTACK_MIN, Math.round((item.strength || 0) * 0.8));
+    /* 지킬 수 없는 규모면 전장을 열지 않고 기존 결산(거둠)에 맡긴다 */
+    if (commit < cityPower(ts) * AI_MIN_ATTACK_MUL) {
+      try { resolveAiRaid(s, { from: item.from, target: item.target, strength: item.strength, ratio: item.ratio, needRatio: item.needRatio }, item.faction); } catch (e) { /* ignore */ }
+      return false;
+    }
+    as.troops = Math.max(AI_CITY_RESERVE, Math.round((as.troops || 0) - commit));
+    const units = aiWatchUnitsOf(s, item, commit);
+    const total = units.reduce((a, u) => a + (Number(u.troops) || 0), 0);
+    if (SK.mapGrid) { /* 지도 화면은 그대로 */ }
+    SK.startBattle({
+      targetId: item.target, origin: item.from,
+      type: SK.battleTypeFor ? SK.battleTypeFor(SK.CITY[item.target]) : 'siege',
+      units: units, spectate: true,
+      aiWatch: { faction: item.faction, from: item.from, commit: total, turn: item.turn },
+    });
+    return true;
+  }
+  SK.startAiWatchBattle = startAiWatchBattle;
+
+  /* 달 정산이 끝난 뒤(지도 화면, 창 없음, 전투 없음) 관전 큐를 한 건씩 연다 */
+  function promoteAiWatchBattle(s) {
+    s = s || SK.state;
+    if (!s || !aiWatchOn()) return false;
+    const q = aiWatchQueueOf(s);
+    if (!q.length) return false;
+    if (document.querySelector('#modal-root .modal-layer')) return false;
+    const B = (window.SKBattle && SKBattle.debug) ? SKBattle.debug.battle : null;
+    if (B && !B.over) return false;
+    const mapScr = document.getElementById('screen-map');
+    if (!mapScr || !mapScr.classList.contains('active')) return false;
+    let guard = 0;
+    while (q.length && guard++ < 8) {
+      const item = q.shift();
+      const ts = s.cities[item.target], as = s.cities[item.from];
+      if (!ts || !as || as.owner !== item.faction || ts.owner === PF()) continue;   /* 이미 판이 바뀐 건 건너뛴다 */
+      return startAiWatchBattle(item);
+    }
+    return false;
+  }
+  SK.promoteAiWatchBattle = promoteAiWatchBattle;
+
+  /* 관전한 AI 전쟁의 결과를 맵에 반영한다 — 플레이어 점령·보상·포로는 없다 */
+  SK.applyAiWatchBattleResult = function (B, win) {
+    const s = SK.state;
+    if (!s || !B || !B.aiWatch) return null;
+    const w = B.aiWatch;
+    /* 임시 명부 정리 (어떤 경우에도 남기지 않는다) */
+    s.heroes = (s.heroes || []).filter((h) => !(h && h._aiWatch));
+    const as = s.cities[w.from], ts = s.cities[B.targetId];
+    if (!as || !ts) return null;
+    const cityNm = SK.CITY[B.targetId] ? SK.CITY[B.targetId].name : '성';
+    const facNm = SK.factionName(w.faction);
+    let line = '';
+    if (win) {
+      const prev = ts.owner;
+      const prevGenIds = (ts.genIds || []).slice();
+      if (SK.noteCapture) SK.noteCapture(B.targetId, prev, w.faction);
+      ts.owner = w.faction;
+      const left = B.units.filter((u) => u.side === 'ally' && u.alive).reduce((a, u) => a + u.hp, 0);
+      ts.troops = Math.max(600, Math.round(left || (w.commit || 0) * 0.6));
+      ts.def = Math.max(28, Math.round((ts.def || 50) * 0.7));
+      ts.loyalty = 40;
+      ts.bandit = false;
+      ts.governor = null;
+      ts.advisor = null;
+      ts.auto = true;
+      const stayed = (as.genIds && as.genIds.length > 1) ? [as.genIds.pop()] : prevGenIds.slice(0, 1);
+      ts.genIds = stayed.slice();
+      try { if (SK.retreatEnemyGens) SK.retreatEnemyGens(s, prev, B.targetId, prevGenIds, stayed); } catch (e) { /* ignore */ }
+      syncFactionCities(s);
+      line = `${facNm}이(가) ${cityNm}을(를) 차지했습니다 — 성에 남은 병력 ${fmt(ts.troops)}.`;
+      s.aiNews = (s.aiNews || []).concat([{ kind: 'capture', text: `${SK.josa(facNm, 'i')} ${SK.josa(cityNm, 'eul')} 차지했습니다` }]).slice(-6);
+    } else {
+      as.troops = Math.min(cityCap(as), Math.round((as.troops || 0) + (w.commit || 0) * 0.45));
+      const floor = ts.owner === 'neutral' ? Math.round(neutralGarrisonOf(ts) * 0.4) : 300;
+      ts.troops = Math.max(floor, Math.round((ts.troops || 0) - (w.commit || 0) * 0.35));
+      line = `${facNm}의 공격을 ${cityNm}이(가) 막아냈습니다 — 공격군은 ${fmt(Math.round((w.commit || 0) * 0.55))}을 잃고 물러났습니다.`;
+      s.aiNews = (s.aiNews || []).concat([{ kind: 'repelled', text: `${facNm}의 공격을 ${SK.josa(cityNm, 'i')} 막아냈습니다` }]).slice(-6);
+    }
+    SK.save();
+    if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
+    if (window.SKMap) { try { SKMap.refresh(); } catch (e) { /* ignore */ } }
+    return { win: !!win, faction: facNm, city: cityNm, line: line };
+  };
+
+  /* AI 관전 로그 — 관리자 패널·관전 바가 지난 달 AI 행동을 모아 보여 준다 */
+  SK.aiWatchLog = function (n) {
+    const s = SK.state;
+    if (!s) return [];
+    const queue = (s.aiWatchQueue || []).length;
+    const rows = (s.aiNews || []).slice(-(n || 8)).map((x) => x && x.text).filter(Boolean);
+    if (queue) rows.push(`⏳ 관전 대기 중인 AI 전쟁 ${queue}건`);
+    return rows;
+  };
+
+  /* ══════════════════════════════════════════════════════════════
      v5.10 — 적 AI 세력도 달마다 내정·등용·장수 성장을 함께 굴린다
      · 병력·성벽뿐 아니라 농업·상업·치안이 오르고, 재야 인재를 등용한다
      · 소속 장수는 아군과 같은 눈금으로 경험치·공훈치를 쌓아 레벨이 오른다
@@ -18072,6 +18317,21 @@
     return clamp(Math.round(lv), 1, 30);
   }
   SK.enemyGenLevel = enemyGenLevel;
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.37 — AI 장수 정예 장비 보정
+     · 플레이어 장수는 보물로 무력·통솔을 올리는데 적 장수는 아무 장비도 없어
+       중반 이후 플레이어 정예와 격차가 벌어졌다. 등급·레벨에 맞춰 공·방만 소폭 보정한다.
+     · S +5% · A +3% · B/C +1.5% (레벨이 높을수록 60~100%까지 적용)
+       — 성 수비·침공 부대에만 붙고(연무장·열전은 다른 경로) 난이도 보정과는 별개다.
+     ══════════════════════════════════════════════════════════════ */
+  function aiGearOf(g, lv) {
+    if (!g) return 0;
+    const t = g.tier === 'S' ? 0.05 : (g.tier === 'A' ? 0.03 : 0.015);
+    const k = 0.6 + Math.min(0.4, (Number(lv) || 1) / 40);
+    return Math.round(t * k * 1000) / 1000;
+  }
+  SK.aiGearOf = aiGearOf;
 
   /* v5.66 — 중후반 AI 스케일링 (밸런스 분석: 41개월에 AI 성 병력이 5,000~8,000에서 멈춤)
      · 12개월까지 boost 0 — 초반 1~10개월 난이도는 예전 그대로
@@ -18237,86 +18497,260 @@
         .filter((x) => x.g && (x.g.tier === 'S' || x.g.tier === 'A'))
         .sort((a, b) => (SK.TIER_LV[b.g.tier] || 0) - (SK.TIER_LV[a.g.tier] || 0) || b.lv - a.lv);
       st.aceId = aces.length ? aces[0].gid : null;
-      /* 재야 인재 등용 — 가끔, 성 장수가 비좁지 않을 때 */
+      /* 재야 인재 등용 — v6.37: 상한(5명)을 풀고 S·A급을 먼저 데려온다.
+         (예전에는 장수가 5명만 넘어도 재야 인재를 그냥 묵혔다 — 플레이어는 계속 등용하는데
+          AI만 제자리라 중반 이후 인재 격차가 벌어졌다. 성 하나에 10명까지, S·A급은 더 적극적으로) */
       st.talents = st.talents || [];
-      if (st.talents.length && (st.genIds || []).length < 5 && Math.random() < 0.18) {
-        const gid = st.talents[0];
-        const g = SK.GEN_BY_ID[gid];
-        if (g && !SK.isDead(gid, g.name)) {
+      if (st.talents.length) {
+        /* 등급 높은 인재부터 (같은 등급이면 원래 순서) */
+        st.talents.sort((a, b) => (SK.TIER_LV[(SK.GEN_BY_ID[b] || {}).tier] || 0) - (SK.TIER_LV[(SK.GEN_BY_ID[a] || {}).tier] || 0));
+        const room = 10 - (st.genIds || []).length;
+        const topG = SK.GEN_BY_ID[st.talents[0]] || {};
+        const elite = topG.tier === 'S' || topG.tier === 'A';
+        const chance = room > 0 ? (elite ? 0.5 : 0.26 + 0.25 * boost) : 0;
+        while (room > 0 && st.talents.length && Math.random() < chance) {
+          const gid = st.talents[0];
+          const g = SK.GEN_BY_ID[gid];
+          if (!g || SK.isDead(gid, g.name)) { st.talents.shift(); continue; }
           st.talents.shift();
           st.genIds = (st.genIds || []).concat([gid]);
           aiGenBook(st);
-          st.genLv[gid] = 1;
+          st.genLv[gid] = Math.max(1, Math.round(aiLevelGoal(s) * 0.6));
           st.genExp[gid] = 0;
           st.genMerit[gid] = 0;
           if (g.tier === 'S' || g.tier === 'A') {
             news.push({ kind: 'recruit',
               text: `${c.name}에서 ${josa(SK.factionName(st.owner), 'i')} ${josa(g.name, 'eul')} 등용했습니다` });
+          } else if (Math.random() < 0.22) {
+            news.push({ kind: 'recruit', text: `${SK.josa(SK.factionName(st.owner), 'i')} ${c.name}에서 ${g.name}을(를) 얻었습니다` });
           }
+          break;   /* 한 성은 한 달에 한 명 (여러 성이 함께 움직이게) */
         }
       }
     });
     /* v6.12 — 적 AI도 장수를 성 사이에 재배치한다 (후방 → 전방, 새 성에 태수 배치).
        예전엔 장수가 처음 배치된 성에 영원히 머물러 전선 보강·후방 내정 균형이 없었다. */
     try { aiMoveGenerals(s, news); } catch (e) { /* ignore */ }
+    /* v6.37 — 후방 병력을 전선으로 올리고, 잡아 둔 포로를 회유한다 */
+    try { aiReinforceFronts(s, news); } catch (e) { /* ignore */ }
+    try { aiRecruitCaptives(s, news); } catch (e) { /* ignore */ }
     return news;
   }
   SK.runAiDomestic = runAiDomestic;
 
   /* ══════════════════════════════════════════════════════════════
-     v6.12 — 적 AI 세력의 장수 재배치
-     · 전방 성에 장수가 2명 미만이면 후방(3명 이상)에서 가장 강한 장수를 옮긴다
-     · 장수 없는 성에는 후방에서 한 명 보내 태수를 앉힌다 (그 성도 내정이 돌게)
-     · 세력당 한 달 최대 3명 — 지도가 순식간에 바뀌지 않게
+     v6.37 — 적 AI 세력의 장수 재배치 (후방 → 전선 · 전선 → 후방 개발)
+     · 접경(전선) 성에 장수가 2명 미만이면 후방에서 데려온다.
+     · 전투형(무력·통솔·S/A 등급)을 우선 보내고, 정치·매력이 높은 장수는 후방 개발에 남긴다.
+     · 후방에 장수 없는 성이 생기면 전선에 몰린 정치형 장수를 돌려보낸다.
+     · 세력당 한 달 최대 4명 — 지도가 순식간에 바뀌지 않게.
      ══════════════════════════════════════════════════════════════ */
+  /* 그 전선 성이 얼마나 급한가 — 가까운 적 병력 + 비어 있는 병력 */
+  function aiFrontPressure(s, fid, id) {
+    const cs = s.cities[id];
+    if (!cs) return 0;
+    let threat = 0;
+    SK.allNeighbors(id).forEach((n) => {
+      const ns = s.cities[n];
+      if (!ns || ns.owner === fid) return;
+      threat += (ns.troops || 0) * 0.35 + 400;
+    });
+    return threat + Math.max(0, cityCap(cs) - (cs.troops || 0));
+  }
+  SK.aiFrontPressure = aiFrontPressure;
   function aiMoveGenerals(s, news) {
     if (!s || !s.cities || !s.factions) return 0;
     /* v6.21 — 봉인 중인 보스 세력은 성 사이로 장수를 옮기지 않는다 (대기 배치 그대로) */
     const dormant = sealedBossDormant(s);
     const fids = Object.keys(s.factions).filter((k) => k !== 'neutral' && k !== PF() && k !== dormant);
+    const tierScore = (gid) => {
+      const g = SK.GEN_BY_ID[gid] || {};
+      const t = g.tier === 'S' ? 40 : (g.tier === 'A' ? 20 : 0);
+      return (Number(g.war) || 0) * 1.2 + (Number(g.leadership) || 0) + t;
+    };
+    const devScore = (gid) => {
+      const g = SK.GEN_BY_ID[gid] || {};
+      return (Number(g.politics) || 0) * 1.2 + (Number(g.charm) || 0) * 0.8 + (Number(g.intel) || 0) * 0.2;
+    };
     let total = 0;
     fids.forEach((fid) => {
       const ids = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid).map((c) => c.id);
       if (ids.length < 2) return;
       const isFront = (id) => SK.allNeighbors(id).some((n) => s.cities[n] && s.cities[n].owner !== fid);
+      const fronts = ids.filter(isFront)
+        .sort((a, b) => aiFrontPressure(s, fid, b) - aiFrontPressure(s, fid, a));
+      const rears = ids.filter((id) => !isFront(id));
       let moved = 0;
-      const moveOne = (toId) => {
-        if (moved >= 3) return false;
-        const donors = ids.filter((id) => !isFront(id) && (s.cities[id].genIds || []).length >= 3)
-          .sort((a, b) => (s.cities[b].genIds || []).length - (s.cities[a].genIds || []).length);
-        if (!donors.length) return false;
-        const from = s.cities[donors[0]];
-        const to = s.cities[toId];
-        if (!from || !to) return false;
-        const pool = (from.genIds || []).slice().sort((a, b) => {
-          const ga = SK.GEN_BY_ID[a] || {}, gb = SK.GEN_BY_ID[b] || {};
-          return ((gb.war || 0) + (gb.leadership || 0)) - ((ga.war || 0) + (ga.leadership || 0));
-        });
-        const gid = pool[0];
-        if (gid == null) return false;
+      const move = (gid, fromId, toId) => {
+        const from = s.cities[fromId], to = s.cities[toId];
+        if (!gid || !from || !to || fromId === toId) return false;
+        if ((from.genIds || []).indexOf(gid) < 0) return false;
         from.genIds = (from.genIds || []).filter((x) => x !== gid);
         to.genIds = (to.genIds || []).concat([gid]);
         aiGenBook(to);
         if (from.genLv && from.genLv[gid] != null) { to.genLv[gid] = from.genLv[gid]; delete from.genLv[gid]; }
         if (from.genExp && from.genExp[gid] != null) { to.genExp[gid] = from.genExp[gid]; delete from.genExp[gid]; }
         if (from.genMerit && from.genMerit[gid] != null) { to.genMerit[gid] = from.genMerit[gid]; delete from.genMerit[gid]; }
-        moved += 1; total += 1;
+        if (from.aceId === gid) from.aceId = null;
         return true;
       };
-      ids.filter((id) => isFront(id))
-        .sort((a, b) => ((s.cities[a].genIds || []).length) - ((s.cities[b].genIds || []).length))
-        .forEach((id) => {
-          while ((s.cities[id].genIds || []).length < 2 && moved < 3) { if (!moveOne(id)) break; }
-        });
+      /* 후방에서 한 명 데려와 전선 성에 앉힌다 */
+      const pullToFront = (toId, eliteOnly) => {
+        if (moved >= 3) return false;
+        const donors = rears.filter((id) => (s.cities[id].genIds || []).length >= 2)
+          .sort((a, b) => (s.cities[b].genIds || []).length - (s.cities[a].genIds || []).length);
+        for (const id of donors) {
+          const pool = (s.cities[id].genIds || []).slice()
+            .filter((gid) => !eliteOnly || ((SK.GEN_BY_ID[gid] || {}).tier === 'S' || (SK.GEN_BY_ID[gid] || {}).tier === 'A'));
+          if (!pool.length) continue;
+          /* 전투형부터 — 정치·매력이 높은 장수는 후방 개발에 남긴다 */
+          pool.sort((a, b) => (tierScore(b) - devScore(b) * 0.45) - (tierScore(a) - devScore(a) * 0.45));
+          if (move(pool[0], id, toId)) { moved += 1; total += 1; return true; }
+        }
+        return false;
+      };
+      fronts.forEach((id) => {
+        const gens = (s.cities[id].genIds || []).length;
+        if (gens >= 2) return;
+        /* v6.37 — 적이 가까운 전선은 정예(S·A)를 우선 올린다 */
+        const hot = aiFrontPressure(s, fid, id) > 2600;
+        while ((s.cities[id].genIds || []).length < 2 && moved < 3) {
+          if (!pullToFront(id, hot && (s.cities[id].genIds || []).length === 0)) break;
+        }
+      });
       ids.forEach((id) => {
         if (moved >= 3) return;
-        if ((s.cities[id].genIds || []).length === 0) moveOne(id);
+        if ((s.cities[id].genIds || []).length === 0) pullToFront(id, false);
+      });
+      /* 후방 개발 — 전선에 정치형이 몰려 있으면 후방 빈 성으로 돌려보낸다 */
+      rears.forEach((id) => {
+        if (moved >= 4) return;
+        if ((s.cities[id].genIds || []).length) return;
+        const donor = ids.filter((x) => x !== id && (s.cities[x].genIds || []).length >= 3)
+          .sort((a, b) => {
+            const devBest = (cid) => Math.max.apply(null, (s.cities[cid].genIds || []).map(devScore));
+            return devBest(b) - devBest(a);
+          })[0];
+        if (!donor) return;
+        const gid = (s.cities[donor].genIds || []).slice().sort((a, b) => devScore(b) - devScore(a))[0];
+        if (move(gid, donor, id)) { moved += 1; total += 1; }
       });
     });
     if (total) news.push({ kind: 'move', text: `적 세력 장수 ${total}명이 성 사이를 옮겼습니다 (전선 보강·후방 내정)` });
     return total;
   }
   SK.aiMoveGenerals = aiMoveGenerals;
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.37 — 적 AI의 후방 병력 → 전선 수송
+     · 접경하지 않은 후방 성의 예비군 초과분을, 적과 맞닿은 전선 성(병력이 얇고 적이 가까운 곳)으로 올린다.
+     · 후방 성은 상한의 35%(최소 900)를 남겨 빈집이 되지 않게 하고, 전선 성은 상한의 85%까지만 받는다.
+     · 세력당 한 달 최대 3회 — 한 번에 지도가 요동치지 않게.
+     ══════════════════════════════════════════════════════════════ */
+  function aiReinforceFronts(s, news) {
+    if (!s || !s.cities || !s.factions) return 0;
+    const dormant = sealedBossDormant(s);
+    const me = PF();
+    let moved = 0;
+    Object.keys(s.factions || {}).forEach((fid) => {
+      if (fid === 'neutral' || fid === me || fid === dormant) return;
+      const ids = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid).map((c) => c.id);
+      if (ids.length < 2) return;
+      const isFront = (id) => SK.allNeighbors(id).some((n) => s.cities[n] && s.cities[n].owner !== fid);
+      const fronts = ids.filter(isFront)
+        .sort((a, b) => aiFrontPressure(s, fid, b) - aiFrontPressure(s, fid, a));
+      const rears = ids.filter((id) => !isFront(id));
+      if (!fronts.length || !rears.length) return;
+      let budget = 3;
+      rears.forEach((rid) => {
+        if (budget <= 0) return;
+        const rs = s.cities[rid];
+        const keep = Math.max(AI_CITY_RESERVE, Math.round(cityCap(rs) * 0.35));
+        let excess = Math.round((rs.troops || 0) - keep);
+        if (excess < 700) return;
+        for (const tid of fronts) {
+          if (budget <= 0 || excess < 700) break;
+          const ts = s.cities[tid];
+          const room = Math.round(cityCap(ts) * 0.85) - Math.round(ts.troops || 0);
+          if (room < 700) continue;
+          const send = Math.min(excess, room);
+          rs.troops = Math.max(0, Math.round((rs.troops || 0) - send));
+          ts.troops = Math.round((ts.troops || 0) + send);
+          excess -= send;
+          budget -= 1;
+          moved += 1;
+        }
+      });
+    });
+    if (moved >= 2) news.push({ kind: 'move', text: `적 세력이 후방 병력을 전선으로 올렸습니다 (${moved}곳)` });
+    return moved;
+  }
+  SK.aiReinforceFronts = aiReinforceFronts;
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.37 — 적 AI의 포로 회유(등용)
+     · 적에게 잡힌 내 장수를 그냥 묵히지 않는다. 충성이 낮을수록 잘 넘어간다.
+     · 성공하면 그 장수는 적 세력 장수가 되고, 끼고 있던 보물은 내 창고로 돌아온다
+       (남만 반란 v6.22와 같은 처리 — 보물 증발 오해가 없게).
+     · 실패하면 다음 달에 다시 회유한다. 처음 시도할 때 한 번만 소식에 남긴다.
+     ══════════════════════════════════════════════════════════════ */
+  function aiRecruitCaptives(s, news) {
+    if (!s || !Array.isArray(s.captured) || !s.captured.length) return 0;
+    let got = 0;
+    s.captured = s.captured.filter((rec) => {
+      if (!rec || !rec.by || rec.by === PF()) return true;
+      const h = (s.heroes || []).find((x) => x.uid === rec.uid);
+      if (!h) return true;
+      if (!aiOwnsCity(s, rec.by)) return true;                 // 잡아 둔 세력이 사라졌으면 몸값·교환 몫
+      const held = Math.max(0, (s.turn || 0) - (Number(rec.at) || 0));
+      if (held < 2) return true;                               // 두 달은 회유하지 않는다
+      const loy = Number(h.loyal == null ? 100 : h.loyal) || 0;
+      if (loy > 65) return true;                               // 충성이 높으면 마음이 안 열린다
+      const p = clamp(0.06 + (65 - loy) * 0.006, 0.06, 0.28);
+      if (Math.random() >= p) {
+        if (!rec.tried) {
+          rec.tried = true;
+          news.push({ kind: 'recruit', text: `${SK.factionName(rec.by)}이(가) ${SK.josa(h.name, 'eul')} 회유하고 있습니다 — 몸값·교환으로 데려오지 않으면 넘어갈 수 있습니다` });
+        }
+        return true;
+      }
+      /* ① 보물은 창고로 회수 */
+      Object.keys(h.equip || {}).forEach((slot) => {
+        const tid = h.equip[slot];
+        if (!tid) return;
+        s.treasures = s.treasures || [];
+        if (s.treasures.indexOf(tid) < 0) s.treasures.push(tid);
+      });
+      h.equip = {};
+      /* ② 쓰던 자리(태수·군사·건물 담당·군단·연구)를 비운다 */
+      try { SK.releaseDuty(h.city, h.uid); } catch (e) { /* ignore */ }
+      const hc = s.cities[h.city];
+      if (hc) {
+        if (hc.advisor === h.uid) hc.advisor = null;
+        if (hc.governor === h.uid) hc.governor = null;
+      }
+      if (s.techResearch && s.techResearch.genUid === h.uid) s.techResearch = null;
+      (s.corps || []).forEach((cp) => { if (cp && cp.governorId === h.uid) cp.governorId = null; });
+      /* ③ 내 명부에서 빼고 적 성에 앉힌다 */
+      const gid = h.genId != null ? h.genId : (SK.GEN_BY_NAME && SK.GEN_BY_NAME[h.name] ? SK.GEN_BY_NAME[h.name].id : null);
+      const hostId = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === rec.by)
+        .map((c) => c.id).sort((a, b) => (s.cities[b].genIds || []).length - (s.cities[a].genIds || []).length)[0];
+      const host = hostId ? s.cities[hostId] : null;
+      if (host && gid != null) {
+        aiGenBook(host);
+        host.genIds = (host.genIds || []).concat([gid]);
+        host.genLv[gid] = clamp(Number(h.lv) || 1, 1, 30);
+        host.genExp[gid] = 0;
+        host.genMerit[gid] = 0;
+      }
+      s.heroes = (s.heroes || []).filter((x) => x.uid !== h.uid);
+      news.push({ kind: 'recruit', text: `${josa(h.name, 'i')} ${SK.factionName(rec.by)}의 회유에 넘어갔습니다 — 보물은 창고로 돌아왔습니다` });
+      got += 1;
+      return false;
+    });
+    return got;
+  }
+  SK.aiRecruitCaptives = aiRecruitCaptives;
 
   /* 수성전에 내보낼 부대 — 주둔 장수와 수비병을 나눠 편성 */
   function defenseUnits(cityId) {
@@ -21610,14 +22044,17 @@
 
   /* ── 지도 위 관전 바 ───────────────────────────────────────── */
   function devObsInit() {
-    if (OBS.bar || !DEV_OBS_ON) return;
+    if (OBS.bar) return;
+    /* v6.37 — 관리자 모드(?admin=1 또는 표지 버전 5연타)면 개발 주소가 아니어도 관전 바를 만든다 */
+    if (!DEV_OBS_ON && !(SK.adminMode === true)) return;
     const host = document.getElementById('screen-map');
     if (!host) return;
     const bar = document.createElement('div');
     bar.id = 'dev-observer-bar';
     bar.className = 'dev-obs';
     bar.innerHTML = `<div class="do-row">
-        <button id="obs-toggle" class="do-btn do-play" type="button">▶ 전 세력 AI 관전</button>
+        <button id="obs-toggle" class="do-btn do-play" type="button">🤖 올 자동</button>
+        <button id="obs-aiwatch" class="do-btn do-aiwatch" type="button">👁 AI 전쟁 관전</button>
         <div class="do-speeds">
           <button class="do-sp on" data-sp="1" type="button">×1</button>
           <button class="do-sp" data-sp="2" type="button">×2</button>
@@ -21632,14 +22069,20 @@
         <span id="obs-top">1위 —</span><i></i>
         <span id="obs-troops">병력 —</span>
       </div>
-      <div id="obs-log" class="do-log">▶ 를 누르면 AI가 대신 플레이합니다</div>`;
+      <div id="obs-log" class="do-log">🤖 을 누르면 AI가 내 세력까지 대신 플레이합니다</div>
+      <div id="obs-ailog" class="do-ailog"></div>`;
     const foot = host.querySelector('.map-bottom');
     if (foot && foot.parentNode) foot.parentNode.insertBefore(bar, foot);
     else host.appendChild(bar);
     OBS.bar = bar;
     bar.querySelector('#obs-toggle').onclick = () => {
-      if (OBS.on) devObsStop('정지 — 관전을 멈췄습니다');
+      if (OBS.on) devObsStop('정지 — 올 자동을 멈췄습니다');
       else devObsStart();
+    };
+    /* v6.37 — AI끼리의 전쟁을 진짜 전장으로 열어 보는 토글 */
+    bar.querySelector('#obs-aiwatch').onclick = () => {
+      if (SK.aiWatchSet) SK.aiWatchSet();
+      obsPaint();
     };
     bar.querySelectorAll('.do-sp').forEach((b) => {
       b.onclick = () => {
@@ -21663,8 +22106,22 @@
     const troopsEl = bar.querySelector('#obs-troops');
     const btn = bar.querySelector('#obs-toggle');
     if (btn) {
-      btn.textContent = OBS.on ? '⏸ 일시정지' : '▶ 전 세력 AI 관전';
+      btn.textContent = OBS.on ? '⏸ 일시정지' : '🤖 올 자동';
       btn.classList.toggle('on', OBS.on);
+    }
+    const wBtn = bar.querySelector('#obs-aiwatch');
+    if (wBtn) {
+      const won = !!(SK.aiWatchOn && SK.aiWatchOn());
+      wBtn.textContent = won ? '👁 AI 전쟁 관전 ON' : '👁 AI 전쟁 관전';
+      wBtn.classList.toggle('on', won);
+      wBtn.setAttribute('aria-pressed', won ? 'true' : 'false');
+    }
+    const aLog = bar.querySelector('#obs-ailog');
+    if (aLog) {
+      const rows = (SK.aiWatchLog ? SK.aiWatchLog(6) : []);
+      aLog.innerHTML = rows.length
+        ? rows.map((t) => `<div class="al-row">${t}</div>`).join('')
+        : '<div class="al-row al-dim">AI 행동 로그 — 달이 바뀌면 등용·동맹·수송·침공이 여기에 쌓입니다</div>';
     }
     Array.prototype.forEach.call(bar.querySelectorAll('.do-sp'), (b) => {
       b.classList.toggle('on', OBS.on && Number(b.dataset.sp) === OBS.speed);
@@ -21697,7 +22154,7 @@
       });
       troopsEl.textContent = '병력 ' + fmt(troops);
     }
-    if (logEl) logEl.textContent = OBS.log[OBS.log.length - 1] || (OBS.on ? '관전 중…' : '▶ 를 누르면 AI가 대신 플레이합니다');
+    if (logEl) logEl.textContent = OBS.log[OBS.log.length - 1] || (OBS.on ? '관전 중…' : '🤖 을 누르면 AI가 내 세력까지 대신 플레이합니다');
     bar.dataset.on = OBS.on ? '1' : '0';
     bar.dataset.date = date;
     bar.dataset.months = String(OBS.months);
@@ -21973,7 +22430,8 @@
       obsLog('⚔ ' + (B.name || '전투') + ' — ' + (B.def ? B.def.name : '전투') + ' 시작');
       /* v5.83 — 관리자 관전은 전투도 '결산'처럼 빠르게 지나가야 ×10 관전이 서지 않는다.
          전장이 열릴 때 양쪽 공격력을 한 번만 ×4 해서 턴 수를 줄인다(병력·판정 규칙은 그대로). */
-      if (ADMIN_MODE) {
+      /* v6.37 — AI 전쟁 관전(B.aiWatch)은 이 가속을 건너뛰고 사용자가 고른 배속(×1~×4)으로 보게 한다 */
+      if (ADMIN_MODE && !B.aiWatch) {
         try {
           B.units.forEach((u) => { if (u && u.atk) u.atk *= 4; });
           obsLog('⚡ 관전 가속 — 이 전투 공격력 ×4');
@@ -21982,10 +22440,11 @@
     }
     if (!dbg.auto) dbg.toggleAuto(true);
     if (dbg.speed < 4) dbg.toggleSpeed();
-    /* v5.83 — 관리자 관전은 전투 연출까지 2배 더 빨리 돌려 ×10 관전이 전투에서 멈춰 보이지 않게 한다 */
-    try { dbg.setTimeScale(ADMIN_MODE ? 8 : 4); } catch (e) { /* ignore */ }
+    /* v5.83 — 관리자 관전은 전투 연출까지 2배 더 빨리 돌려 ×10 관전이 전투에서 멈춰 보이지 않게 한다
+       v6.37 — AI 전쟁 관전은 사용자가 고른 배속으로 본다 */
+    try { dbg.setTimeScale(ADMIN_MODE && !B.aiWatch ? 8 : 4); } catch (e) { /* ignore */ }
     /* v5.83 — 관리자 관전은 전장 행동 간격도 6배 좁혀 전투 한 판을 몇 초로 단다 */
-    if (ADMIN_MODE) { try { dbg.setPaceBoost(6); } catch (e) { /* ignore */ } }
+    if (ADMIN_MODE && !B.aiWatch) { try { dbg.setPaceBoost(6); } catch (e) { /* ignore */ } }
     devObsStallWatch(B, dbg);
   }
 
@@ -22105,6 +22564,8 @@
     /* 관전을 켜기 전에도 연월·세력·1위가 낡지 않게 지도 화면에서만 가볍게 다시 칠한다 */
     setInterval(() => {
       const mapScr = document.getElementById('screen-map');
+      /* v6.37 — 동적 관리자 모드(표지 버전 5연타)에서도 관전 바가 생기게 */
+      if (!OBS.bar && SK.adminMode === true) { try { devObsInit(); } catch (e) { /* ignore */ } }
       if (!OBS.on && OBS.bar && mapScr && mapScr.classList.contains('active')) obsPaint();
     }, 1500);
   }

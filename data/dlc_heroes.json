@@ -34,10 +34,12 @@
       "skills": [
         { "key": "dlc1_s1", "name": "여의봉 회오리", "mp": 14, "unlockLv": 1, "kind": "power", "pattern": "range2", "power": 0.62, "maxTargets": 6, "morale": -5,
           "desc": "주변 2칸(마름모) 적 전원에게 62% 타격 · 피격 적 사기 -5" },
-        { "key": "dlc1_s2", "name": "근두운", "mp": 10, "unlockLv": 1, "kind": "buffSelf", "eva": 0.2, "move": 1, "turns": 2,
+        { "key": "dlc1_s2", "name": "근두운", "mp": 10, "unlockLv": 5, "kind": "buffSelf", "eva": 0.2, "move": 1, "turns": 2,
           "desc": "구름을 타고 회피 +20% · 이동력 +1 (2턴)" },
-        { "key": "dlc1_s3", "name": "천근추", "mp": 12, "unlockLv": 8, "kind": "power", "range": 2, "power": 1.7,
-          "desc": "여의봉을 천근 무게로 내리쳐 2칸 안 적 하나에게 170%" }
+        { "key": "dlc1_s3", "name": "천근추", "mp": 12, "unlockLv": 10, "kind": "power", "range": 2, "power": 1.7,
+          "desc": "여의봉을 천근 무게로 내리쳐 2칸 안 적 하나에게 170%" },
+        { "key": "dlc1_s4", "name": "제천대성 진노", "mp": 18, "unlockLv": 15, "kind": "power", "range": 3, "power": 1.9, "crit": 0.12,
+          "desc": "여의봉을 하늘까지 늘려 3칸 밖 적 하나를 190% 강타 · 치명 +12%" }
       ],
       "ultimate": {
         "n": "제천대성", "q": "하늘도 땅도, 이 여의봉 앞에서는 고작 평평한 판일 뿐이다!",
@@ -69,10 +71,12 @@
       "skills": [
         { "key": "dlc2_s1", "name": "방진 돌격", "mp": 13, "unlockLv": 1, "kind": "power", "pattern": "line2", "power": 1.05, "dash": "behind",
           "desc": "전방 2칸 일렬의 적을 105%로 밀어붙이고 적 뒤 칸으로 돌파" },
-        { "key": "dlc2_s2", "name": "마케도니아 방진", "mp": 16, "unlockLv": 1, "kind": "buffAllAllies", "atk": 0.12, "def": 0.12, "turns": 3, "morale": 6,
+        { "key": "dlc2_s2", "name": "마케도니아 방진", "mp": 16, "unlockLv": 5, "kind": "buffAllAllies", "atk": 0.12, "def": 0.12, "turns": 3, "morale": 6,
           "desc": "전장 아군 전원 공격·방어 +12% (3턴) · 사기 +6" },
-        { "key": "dlc2_s3", "name": "장창 찌르기", "mp": 9, "unlockLv": 8, "kind": "power", "range": 2, "power": 1.5, "vsMount": 0.3,
-          "desc": "2칸 밖 적을 150%로 찌른다 · 기병에게 +30%" }
+        { "key": "dlc2_s3", "name": "장창 찌르기", "mp": 9, "unlockLv": 10, "kind": "power", "range": 2, "power": 1.5, "vsMount": 0.3,
+          "desc": "2칸 밖 적을 150%로 찌른다 · 기병에게 +30%" },
+        { "key": "dlc2_s4", "name": "콤파니온 돌격", "mp": 18, "unlockLv": 15, "kind": "power", "pattern": "line2", "power": 1.3, "dash": "behind", "stun": 15,
+          "desc": "전방 2칸 일렬의 적을 130%로 밀어붙이고 적 뒤 칸으로 돌파 · 기절 15%" }
       ],
       "ultimate": {
         "n": "방진 돌격", "q": "방진은 멈추지 않는다 — 네 전열은 여기서 끝이다!",
@@ -104,10 +108,12 @@
       "skills": [
         { "key": "dlc3_s1", "name": "성녀의 축복", "mp": 18, "unlockLv": 1, "kind": "healArea", "radius": 2, "healPct": 0.13, "morale": 8,
           "desc": "주변 2칸 아군 전원 병력 13% 회복 · 사기 +8" },
-        { "key": "dlc3_s2", "name": "성전의 깃발", "mp": 14, "unlockLv": 1, "kind": "buffAreaAllies", "radius": 2, "atk": 0.2, "def": 0.1, "turns": 3, "morale": 8,
+        { "key": "dlc3_s2", "name": "성전의 깃발", "mp": 14, "unlockLv": 5, "kind": "buffAreaAllies", "radius": 2, "atk": 0.2, "def": 0.1, "turns": 3, "morale": 8,
           "desc": "주변 2칸 아군 공격 +20% · 방어 +10% (3턴) · 사기 +8" },
-        { "key": "dlc3_s3", "name": "치유의 기도", "mp": 10, "unlockLv": 8, "kind": "heal", "range": 2, "healPct": 0.18,
-          "desc": "2칸 안 아군 하나의 병력을 18% 회복" }
+        { "key": "dlc3_s3", "name": "치유의 기도", "mp": 10, "unlockLv": 10, "kind": "heal", "range": 2, "healPct": 0.18,
+          "desc": "2칸 안 아군 하나의 병력을 18% 회복" },
+        { "key": "dlc3_s4", "name": "최후의 성전", "mp": 20, "unlockLv": 15, "kind": "healAll", "healPct": 0.2, "morale": 10,
+          "desc": "전장 아군 전원 병력 20% 회복 · 사기 +10" }
       ],
       "ultimate": {
         "n": "오를레앙의 성휘", "q": "이 깃발 아래에 서 있는 한, 우리는 무너지지 않습니다!",
@@ -139,10 +145,12 @@
       "skills": [
         { "key": "dlc4_s1", "name": "성광참", "mp": 14, "unlockLv": 1, "kind": "power", "range": 1, "power": 1.85,
           "desc": "성광을 두른 일격 (185%)" },
-        { "key": "dlc4_s2", "name": "원탁의 맹세", "mp": 20, "unlockLv": 1, "kind": "buffAllAllies", "atk": 0.14, "def": 0.12, "turns": 3, "morale": 10,
+        { "key": "dlc4_s2", "name": "원탁의 맹세", "mp": 20, "unlockLv": 5, "kind": "buffAllAllies", "atk": 0.14, "def": 0.12, "turns": 3, "morale": 10,
           "desc": "전장 아군 전원 공격 +14% · 방어 +12% (3턴) · 사기 +10" },
-        { "key": "dlc4_s3", "name": "왕의 방패", "mp": 8, "unlockLv": 8, "kind": "buffSelf", "def": 0.4, "turns": 3,
-          "desc": "자신의 방어 +40% (3턴)" }
+        { "key": "dlc4_s3", "name": "왕의 방패", "mp": 8, "unlockLv": 10, "kind": "buffSelf", "def": 0.4, "turns": 3,
+          "desc": "자신의 방어 +40% (3턴)" },
+        { "key": "dlc4_s4", "name": "성검 해방", "mp": 17, "unlockLv": 15, "kind": "power", "range": 2, "power": 1.95, "crit": 0.2,
+          "desc": "봉인을 풀어 2칸 안 적 하나를 195%로 벤다 · 치명 +20%" }
       ],
       "ultimate": {
         "n": "엑스칼리버 성광참", "q": "빛이여, 길을 열어라 — 엑스칼리버!",
@@ -174,10 +182,12 @@
       "skills": [
         { "key": "dlc5_s1", "name": "이도류 연격", "mp": 12, "unlockLv": 1, "kind": "power", "range": 1, "power": 0.92, "hits": 2,
           "desc": "두 번 연속으로 벤다 (각 92% · 합 184%)" },
-        { "key": "dlc5_s2", "name": "간파", "mp": 9, "unlockLv": 1, "kind": "buffSelf", "eva": 0.25, "atk": 0.1, "turns": 2,
+        { "key": "dlc5_s2", "name": "간파", "mp": 9, "unlockLv": 5, "kind": "buffSelf", "eva": 0.25, "atk": 0.1, "turns": 2,
           "desc": "상대의 손끝을 읽는다 — 회피 +25% · 공격 +10% (2턴)" },
-        { "key": "dlc5_s3", "name": "오의 일도", "mp": 13, "unlockLv": 8, "kind": "power", "range": 1, "power": 1.8, "crit": 0.1,
-          "desc": "단번에 목을 노리는 일격 (180% · 치명 +10%)" }
+        { "key": "dlc5_s3", "name": "오의 일도", "mp": 13, "unlockLv": 10, "kind": "power", "range": 1, "power": 1.8, "crit": 0.1,
+          "desc": "단번에 목을 노리는 일격 (180% · 치명 +10%)" },
+        { "key": "dlc5_s4", "name": "삼단 오의", "mp": 16, "unlockLv": 15, "kind": "power", "range": 1, "power": 0.75, "hits": 3, "stun": 12,
+          "desc": "세 번 연속으로 벤다 (각 75% · 합 225%) · 기절 12%" }
       ],
       "ultimate": {
         "n": "이도류 오의 · 쌍성", "q": "한 자루로 부족하면, 두 자루면 된다.",
@@ -209,10 +219,12 @@
       "skills": [
         { "key": "dlc6_s1", "name": "기마사격", "mp": 9, "unlockLv": 1, "kind": "power", "range": 3, "power": 1.45,
           "desc": "달리면서 3칸 밖의 적을 쏜다 (145%)" },
-        { "key": "dlc6_s2", "name": "초원의 질주", "mp": 8, "unlockLv": 1, "kind": "buffSelf", "move": 1, "eva": 0.15, "turns": 2,
+        { "key": "dlc6_s2", "name": "초원의 질주", "mp": 8, "unlockLv": 5, "kind": "buffSelf", "move": 1, "eva": 0.15, "turns": 2,
           "desc": "이동력 +1 · 회피 +15% (2턴)" },
-        { "key": "dlc6_s3", "name": "화살비", "mp": 14, "unlockLv": 8, "kind": "powerArea", "range": 3, "radius": 1, "power": 0.8,
-          "desc": "3칸 앞 지점 반경 1칸에 화살을 퍼붓는다 (부대당 80%)" }
+        { "key": "dlc6_s3", "name": "화살비", "mp": 14, "unlockLv": 10, "kind": "powerArea", "range": 3, "radius": 1, "power": 0.8,
+          "desc": "3칸 앞 지점 반경 1칸에 화살을 퍼붓는다 (부대당 80%)" },
+        { "key": "dlc6_s4", "name": "대제국의 화살비", "mp": 18, "unlockLv": 15, "kind": "powerArea", "range": 4, "radius": 2, "power": 0.85, "slow": true,
+          "desc": "4칸 앞 지점 반경 2칸에 화살을 퍼붓는다 (부대당 85%) · 이동력 -1" }
       ],
       "ultimate": {
         "n": "초원의 화살비", "q": "말을 멈추지 마라. 활시위도 멈추지 않는다!",
@@ -244,10 +256,12 @@
       "skills": [
         { "key": "dlc7_s1", "name": "매혹의 눈빛", "mp": 13, "unlockLv": 1, "kind": "debuffAtk", "range": 3, "radius": 2, "amount": -0.3, "turns": 3, "confuse": true,
           "desc": "3칸 앞 지점 2칸 안 적 공격 -30% (3턴) · 혼란" },
-        { "key": "dlc7_s2", "name": "나일의 저주", "mp": 12, "unlockLv": 1, "kind": "debuffDef", "range": 3, "radius": 2, "amount": -0.28, "turns": 3, "morale": -6,
+        { "key": "dlc7_s2", "name": "나일의 저주", "mp": 12, "unlockLv": 5, "kind": "debuffDef", "range": 3, "radius": 2, "amount": -0.28, "turns": 3, "morale": -6,
           "desc": "주변 2칸 적 방어 -28% (3턴) · 사기 -6" },
-        { "key": "dlc7_s3", "name": "여왕의 치유", "mp": 12, "unlockLv": 8, "kind": "healArea", "radius": 2, "healPct": 0.14,
-          "desc": "주변 2칸 아군 병력 14% 회복" }
+        { "key": "dlc7_s3", "name": "여왕의 치유", "mp": 12, "unlockLv": 10, "kind": "healArea", "radius": 2, "healPct": 0.14,
+          "desc": "주변 2칸 아군 병력 14% 회복" },
+        { "key": "dlc7_s4", "name": "파라오의 향연", "mp": 15, "unlockLv": 15, "kind": "debuffDef", "range": 3, "radius": 2, "amount": -0.35, "turns": 3, "confuse": true, "morale": -8,
+          "desc": "3칸 앞 지점 2칸 안 적 방어 -35% (3턴) · 혼란 · 사기 -8" }
       ],
       "ultimate": {
         "n": "나일의 매혹", "q": "이 향기를 맡은 자는, 이미 내 사람이다.",
@@ -279,10 +293,12 @@
       "skills": [
         { "key": "dlc8_s1", "name": "방패 밀치기", "mp": 11, "unlockLv": 1, "kind": "power", "pattern": "rowFront", "power": 0.85, "morale": -6,
           "desc": "전방 가로 3칸의 적을 85%로 밀어낸다 · 사기 -6" },
-        { "key": "dlc8_s2", "name": "철벽 진형", "mp": 12, "unlockLv": 1, "kind": "buffAreaAllies", "radius": 2, "def": 0.25, "turns": 3, "morale": 8,
+        { "key": "dlc8_s2", "name": "철벽 진형", "mp": 12, "unlockLv": 5, "kind": "buffAreaAllies", "radius": 2, "def": 0.25, "turns": 3, "morale": 8,
           "desc": "주변 2칸 아군 방어 +25% (3턴) · 사기 +8" },
-        { "key": "dlc8_s3", "name": "결사의 창", "mp": 10, "unlockLv": 8, "kind": "power", "range": 2, "power": 1.6, "vsMount": 0.35,
-          "desc": "2칸 밖 적을 160%로 찌른다 · 기병에게 +35%" }
+        { "key": "dlc8_s3", "name": "결사의 창", "mp": 10, "unlockLv": 10, "kind": "power", "range": 2, "power": 1.6, "vsMount": 0.35,
+          "desc": "2칸 밖 적을 160%로 찌른다 · 기병에게 +35%" },
+        { "key": "dlc8_s4", "name": "300인의 결의", "mp": 14, "unlockLv": 15, "kind": "buffSelf", "def": 0.5, "atk": 0.15, "turns": 3,
+          "desc": "방어 +50% · 공격 +15% (3턴)" }
       ],
       "ultimate": {
         "n": "철벽과 반격", "q": "이 방패 뒤를 넘보는 자는, 창을 받아라!",
@@ -314,10 +330,12 @@
       "skills": [
         { "key": "dlc9_s1", "name": "의적의 기습", "mp": 10, "unlockLv": 1, "kind": "power", "range": 1, "power": 1.7, "crit": 0.15,
           "desc": "뒤에서 덮치는 일격 (170% · 치명 +15%)" },
-        { "key": "dlc9_s2", "name": "분신 습격", "mp": 13, "unlockLv": 1, "kind": "powerArea", "range": 2, "radius": 1, "power": 0.85,
+        { "key": "dlc9_s2", "name": "분신 습격", "mp": 13, "unlockLv": 5, "kind": "powerArea", "range": 2, "radius": 1, "power": 0.85,
           "desc": "2칸 앞 지점 반경 1칸에 분신이 몰려든다 (부대당 85%)" },
-        { "key": "dlc9_s3", "name": "율도국의 바람", "mp": 9, "unlockLv": 8, "kind": "buffSelf", "eva": 0.25, "move": 1, "turns": 2,
-          "desc": "회피 +25% · 이동력 +1 (2턴)" }
+        { "key": "dlc9_s3", "name": "율도국의 바람", "mp": 9, "unlockLv": 10, "kind": "buffSelf", "eva": 0.25, "move": 1, "turns": 2,
+          "desc": "회피 +25% · 이동력 +1 (2턴)" },
+        { "key": "dlc9_s4", "name": "활빈당 총습격", "mp": 15, "unlockLv": 15, "kind": "power", "pattern": "range2", "power": 0.8, "maxTargets": 7, "crit": 0.1,
+          "desc": "주변 2칸(마름모) 적 전원에게 80% 습격 · 치명 +10%" }
       ],
       "ultimate": {
         "n": "분신 기습", "q": "한 놈이 셋으로 늘어난다 — 어느 쪽을 막겠느냐!",
@@ -349,10 +367,12 @@
       "skills": [
         { "key": "dlc10_s1", "name": "환술", "mp": 12, "unlockLv": 1, "kind": "debuffAtk", "range": 3, "radius": 2, "amount": -0.32, "turns": 3, "confuse": true,
           "desc": "3칸 앞 지점 2칸 안 적 공격 -32% (3턴) · 혼란" },
-        { "key": "dlc10_s2", "name": "뇌우 부리기", "mp": 16, "unlockLv": 1, "kind": "magicArea", "range": 4, "radius": 2, "power": 300, "stun": 25,
+        { "key": "dlc10_s2", "name": "뇌우 부리기", "mp": 16, "unlockLv": 5, "kind": "magicArea", "range": 4, "radius": 2, "power": 300, "stun": 25,
           "desc": "4칸 앞 지점 반경 2칸에 벼락을 떨어뜨린다 · 기절 25%" },
-        { "key": "dlc10_s3", "name": "축지법", "mp": 10, "unlockLv": 8, "kind": "buffAreaAllies", "radius": 2, "move": 1, "eva": 0.12, "turns": 2,
-          "desc": "주변 2칸 아군 이동력 +1 · 회피 +12% (2턴)" }
+        { "key": "dlc10_s3", "name": "축지법", "mp": 10, "unlockLv": 10, "kind": "buffAreaAllies", "radius": 2, "move": 1, "eva": 0.12, "turns": 2,
+          "desc": "주변 2칸 아군 이동력 +1 · 회피 +12% (2턴)" },
+        { "key": "dlc10_s4", "name": "둔갑천지", "mp": 18, "unlockLv": 15, "kind": "magicArea", "range": 4, "radius": 2, "power": 300, "stun": 20,
+          "desc": "4칸 앞 지점 반경 2칸을 둔갑술로 뒤엎는다 · 기절 20%" }
       ],
       "ultimate": {
         "n": "환술 · 뇌우", "q": "구름아 내려라, 천둥아 울려라 — 네 눈은 이미 내 것이다.",
@@ -384,10 +404,12 @@
       "skills": [
         { "key": "dlc11_s1", "name": "불멸 돌진", "mp": 12, "unlockLv": 1, "kind": "power", "pattern": "line2", "power": 1.02, "dash": "behind",
           "desc": "전방 2칸 일렬의 적을 102%로 밀어붙이고 적 뒤 칸으로 돌파" },
-        { "key": "dlc11_s2", "name": "아킬레스의 창", "mp": 11, "unlockLv": 1, "kind": "power", "range": 2, "power": 1.62, "defPierce": 0.3,
+        { "key": "dlc11_s2", "name": "아킬레스의 창", "mp": 11, "unlockLv": 5, "kind": "power", "range": 2, "power": 1.62, "defPierce": 0.3,
           "desc": "2칸 밖 적 하나를 162%로 찌른다 · 방어 30% 무시" },
-        { "key": "dlc11_s3", "name": "불멸의 몸", "mp": 10, "unlockLv": 8, "kind": "buffSelf", "def": 0.18, "eva": 0.1, "turns": 2,
-          "desc": "방어 +18% · 회피 +10% (2턴)" }
+        { "key": "dlc11_s3", "name": "불멸의 몸", "mp": 10, "unlockLv": 10, "kind": "buffSelf", "def": 0.18, "eva": 0.1, "turns": 2,
+          "desc": "방어 +18% · 회피 +10% (2턴)" },
+        { "key": "dlc11_s4", "name": "분노의 창", "mp": 17, "unlockLv": 15, "kind": "power", "range": 2, "power": 1.95, "crit": 0.15,
+          "desc": "2칸 밖 적 하나를 195%로 찌른다 · 치명 +15%" }
       ],
       "ultimate": {
         "n": "불멸 돌진", "q": "창끝이 닿는 곳까지, 나는 멈추지 않는다!",
@@ -419,10 +441,12 @@
       "skills": [
         { "key": "dlc12_s1", "name": "사자 가죽", "mp": 9, "unlockLv": 1, "kind": "buffSelf", "def": 0.22, "turns": 3,
           "desc": "네메아 사자 가죽 — 방어 +22% (3턴)" },
-        { "key": "dlc12_s2", "name": "대곤봉 강타", "mp": 12, "unlockLv": 1, "kind": "power", "range": 1, "power": 1.82, "stun": 22,
+        { "key": "dlc12_s2", "name": "대곤봉 강타", "mp": 12, "unlockLv": 5, "kind": "power", "range": 1, "power": 1.82, "stun": 22,
           "desc": "1칸 적 하나를 182%로 내리친다 · 기절 22%" },
-        { "key": "dlc12_s3", "name": "대지분쇄", "mp": 15, "unlockLv": 8, "kind": "power", "pattern": "range2", "power": 0.66, "maxTargets": 7, "morale": -6,
-          "desc": "주변 2칸(마름모) 적 전원에게 66% 강타 · 피격 적 사기 -6" }
+        { "key": "dlc12_s3", "name": "대지분쇄", "mp": 15, "unlockLv": 10, "kind": "power", "pattern": "range2", "power": 0.66, "maxTargets": 7, "morale": -6,
+          "desc": "주변 2칸(마름모) 적 전원에게 66% 강타 · 피격 적 사기 -6" },
+        { "key": "dlc12_s4", "name": "십이과업", "mp": 17, "unlockLv": 15, "kind": "power", "range": 1, "power": 2.0, "stun": 25, "morale": -6,
+          "desc": "1칸 적 하나를 200%로 내리친다 · 기절 25% · 사기 -6" }
       ],
       "ultimate": {
         "n": "대지분쇄", "q": "땅이여, 갈라져라!",
@@ -454,10 +478,12 @@
       "skills": [
         { "key": "dlc13_s1", "name": "묠니르 던지기", "mp": 10, "unlockLv": 1, "kind": "power", "range": 2, "power": 1.58, "stun": 18,
           "desc": "2칸 밖 적에게 망치를 던져 158% · 기절 18%" },
-        { "key": "dlc13_s2", "name": "번개 부르기", "mp": 16, "unlockLv": 1, "kind": "magicArea", "range": 3, "radius": 1, "power": 1.05, "stun": 15,
+        { "key": "dlc13_s2", "name": "번개 부르기", "mp": 16, "unlockLv": 5, "kind": "magicArea", "range": 3, "radius": 1, "power": 1.05, "stun": 15,
           "desc": "3칸 앞 지점 반경 1칸에 번개를 내린다 (계략 105%) · 기절 15%" },
-        { "key": "dlc13_s3", "name": "천둥의 맹세", "mp": 11, "unlockLv": 8, "kind": "buffSelf", "atk": 0.2, "turns": 2,
-          "desc": "묠니르에 천둥을 담는다 — 공격 +20% (2턴)" }
+        { "key": "dlc13_s3", "name": "천둥의 맹세", "mp": 11, "unlockLv": 10, "kind": "buffSelf", "atk": 0.2, "turns": 2,
+          "desc": "묠니르에 천둥을 담는다 — 공격 +20% (2턴)" },
+        { "key": "dlc13_s4", "name": "묠니르 폭풍", "mp": 18, "unlockLv": 15, "kind": "powerArea", "range": 3, "radius": 2, "power": 0.9, "stun": 20,
+          "desc": "3칸 앞 지점 반경 2칸에 천둥을 내린다 (부대당 90%) · 기절 20%" }
       ],
       "ultimate": {
         "n": "묠니르 연쇄 번개", "q": "묠니르가 천둥을 부른다 — 하나를 맞으면 셋이 탄다!",
@@ -489,10 +515,12 @@
       "skills": [
         { "key": "dlc14_s1", "name": "궁니르 투창", "mp": 12, "unlockLv": 1, "kind": "power", "range": 3, "power": 1.5, "ignoreEvade": true,
           "desc": "3칸 밖 적에게 궁니르를 던져 150% · 회피 무시" },
-        { "key": "dlc14_s2", "name": "까마귀의 눈", "mp": 18, "unlockLv": 1, "kind": "buffAllAllies", "atk": 0.1, "def": 0.08, "turns": 3, "morale": 8,
+        { "key": "dlc14_s2", "name": "까마귀의 눈", "mp": 18, "unlockLv": 5, "kind": "buffAllAllies", "atk": 0.1, "def": 0.08, "turns": 3, "morale": 8,
           "desc": "전장 아군 전원 공격 +10% · 방어 +8% (3턴) · 사기 +8" },
-        { "key": "dlc14_s3", "name": "룬의 노래", "mp": 14, "unlockLv": 8, "kind": "healArea", "radius": 2, "healPct": 0.12, "cleanse": true,
-          "desc": "반경 2칸 아군 병력 12% 회복 · 상태이상 해제" }
+        { "key": "dlc14_s3", "name": "룬의 노래", "mp": 14, "unlockLv": 10, "kind": "healArea", "radius": 2, "healPct": 0.12, "cleanse": true,
+          "desc": "반경 2칸 아군 병력 12% 회복 · 상태이상 해제" },
+        { "key": "dlc14_s4", "name": "발할라의 부름", "mp": 20, "unlockLv": 15, "kind": "buffAllAllies", "atk": 0.16, "def": 0.14, "turns": 3, "morale": 10,
+          "desc": "전장 아군 전원 공격 +16% · 방어 +14% (3턴) · 사기 +10" }
       ],
       "ultimate": {
         "n": "궁니르", "q": "궁니르는 거두지 않는다 — 어디로 달아나도 꽂힌다!",
@@ -524,10 +552,12 @@
       "skills": [
         { "key": "dlc15_s1", "name": "정조준", "mp": 9, "unlockLv": 1, "kind": "power", "range": 4, "power": 1.68, "crit": 14,
           "desc": "4칸 밖 적 하나를 168%로 쏜다 · 치명 +14%" },
-        { "key": "dlc15_s2", "name": "덫", "mp": 12, "unlockLv": 1, "kind": "powerArea", "range": 4, "radius": 1, "power": 0.8, "slow": true,
+        { "key": "dlc15_s2", "name": "덫", "mp": 12, "unlockLv": 5, "kind": "powerArea", "range": 4, "radius": 1, "power": 0.8, "slow": true,
           "desc": "4칸 앞 지점 반경 1칸에 덫과 화살을 뿌린다 (부대당 80%) · 이동력 -1" },
-        { "key": "dlc15_s3", "name": "셔우드의 바람", "mp": 8, "unlockLv": 8, "kind": "buffSelf", "eva": 0.25, "move": 1, "turns": 2,
-          "desc": "숲을 타고 흐른다 — 회피 +25% · 이동력 +1 (2턴)" }
+        { "key": "dlc15_s3", "name": "셔우드의 바람", "mp": 8, "unlockLv": 10, "kind": "buffSelf", "eva": 0.25, "move": 1, "turns": 2,
+          "desc": "숲을 타고 흐른다 — 회피 +25% · 이동력 +1 (2턴)" },
+        { "key": "dlc15_s4", "name": "백발백중", "mp": 16, "unlockLv": 15, "kind": "power", "range": 5, "power": 1.85, "crit": 0.2, "ignoreEvade": true,
+          "desc": "5칸 밖 적 하나를 185%로 쏜다 · 회피 무시 · 치명 +20%" }
       ],
       "ultimate": {
         "n": "화살비", "q": "하늘이 화살로 덮인다 — 고개를 들어 봐라!",
@@ -559,10 +589,12 @@
       "skills": [
         { "key": "dlc16_s1", "name": "연속 창격", "mp": 13, "unlockLv": 1, "kind": "power", "range": 2, "power": 1.0, "hits": 2, "stun": 18,
           "desc": "2칸 밖 적을 두 번 연속 찌른다 (합계 200%) · 기절 18%" },
-        { "key": "dlc16_s2", "name": "은빛 방패", "mp": 10, "unlockLv": 1, "kind": "buffSelf", "def": 0.22, "eva": 0.08, "turns": 3,
+        { "key": "dlc16_s2", "name": "은빛 방패", "mp": 10, "unlockLv": 5, "kind": "buffSelf", "def": 0.22, "eva": 0.08, "turns": 3,
           "desc": "은빛 방패를 세운다 — 방어 +22% · 회피 +8% (3턴)" },
-        { "key": "dlc16_s3", "name": "기사도의 맹세", "mp": 16, "unlockLv": 8, "kind": "buffAllAllies", "atk": 0.1, "turns": 3, "morale": 8,
-          "desc": "전장 아군 전원 공격 +10% (3턴) · 사기 +8" }
+        { "key": "dlc16_s3", "name": "기사도의 맹세", "mp": 16, "unlockLv": 10, "kind": "buffAllAllies", "atk": 0.1, "turns": 3, "morale": 8,
+          "desc": "전장 아군 전원 공격 +10% (3턴) · 사기 +8" },
+        { "key": "dlc16_s4", "name": "광속 연격", "mp": 17, "unlockLv": 15, "kind": "power", "range": 1, "power": 2.05, "crit": 0.15,
+          "desc": "빛처럼 파고들어 205% 창격 · 치명 +15%" }
       ],
       "ultimate": {
         "n": "은빛 연격", "q": "세 번의 창끝 — 원탁의 이름으로 받아라!",
@@ -594,10 +626,12 @@
       "skills": [
         { "key": "dlc17_s1", "name": "화염구", "mp": 16, "unlockLv": 1, "kind": "magicArea", "range": 3, "radius": 1, "power": 1.1,
           "desc": "3칸 앞 지점 반경 1칸에 화염 폭발 (계략 110%)" },
-        { "key": "dlc17_s2", "name": "빙결", "mp": 15, "unlockLv": 1, "kind": "magicArea", "range": 3, "radius": 1, "power": 0.95, "slow": true,
+        { "key": "dlc17_s2", "name": "빙결", "mp": 15, "unlockLv": 5, "kind": "magicArea", "range": 3, "radius": 1, "power": 0.95, "slow": true,
           "desc": "반경 1칸에 얼음 파편 (계략 95%) · 이동력 -1" },
-        { "key": "dlc17_s3", "name": "마력의 샘", "mp": 12, "unlockLv": 8, "kind": "buffSelf", "atk": 0.16, "def": 0.1, "turns": 3,
-          "desc": "마력을 끌어올린다 — 계략 위력 +16% · 방어 +10% (3턴)" }
+        { "key": "dlc17_s3", "name": "마력의 샘", "mp": 12, "unlockLv": 10, "kind": "buffSelf", "atk": 0.16, "def": 0.1, "turns": 3,
+          "desc": "마력을 끌어올린다 — 계략 위력 +16% · 방어 +10% (3턴)" },
+        { "key": "dlc17_s4", "name": "대현자의 봉인", "mp": 19, "unlockLv": 15, "kind": "magicArea", "range": 4, "radius": 2, "power": 320, "stun": 15,
+          "desc": "4칸 앞 지점 반경 2칸을 봉인한다 · 기절 15%" }
       ],
       "ultimate": {
         "n": "화염과 빙결", "q": "불과 얼음이 한자리에서 만난다 — 숨 쉴 틈은 없다!",
@@ -629,10 +663,12 @@
       "skills": [
         { "key": "dlc18_s1", "name": "일제사격", "mp": 15, "unlockLv": 1, "kind": "powerArea", "range": 4, "radius": 1, "power": 0.95, "morale": -4,
           "desc": "4칸 앞 지점 반경 1칸에 일제사격 (부대당 95%) · 사기 -4" },
-        { "key": "dlc18_s2", "name": "진형 사격", "mp": 12, "unlockLv": 1, "kind": "power", "range": 4, "power": 1.5, "siegeBonus": 0.3,
+        { "key": "dlc18_s2", "name": "진형 사격", "mp": 12, "unlockLv": 5, "kind": "power", "range": 4, "power": 1.5, "siegeBonus": 0.3,
           "desc": "4칸 밖 적 하나를 150%로 포격 · 성문·성벽에 +30%" },
-        { "key": "dlc18_s3", "name": "황제의 독려", "mp": 16, "unlockLv": 8, "kind": "buffAllAllies", "atk": 0.14, "turns": 3, "morale": 8,
-          "desc": "전장 아군 전원 공격 +14% (3턴) · 사기 +8" }
+        { "key": "dlc18_s3", "name": "황제의 독려", "mp": 16, "unlockLv": 10, "kind": "buffAllAllies", "atk": 0.14, "turns": 3, "morale": 8,
+          "desc": "전장 아군 전원 공격 +14% (3턴) · 사기 +8" },
+        { "key": "dlc18_s4", "name": "황제의 포격전", "mp": 18, "unlockLv": 15, "kind": "powerArea", "range": 5, "radius": 2, "power": 0.85, "morale": -6, "siegeBonus": 0.3,
+          "desc": "5칸 앞 지점 반경 2칸 포격 (부대당 85%) · 사기 -6 · 성문·성벽에 +30%" }
       ],
       "ultimate": {
         "n": "포격 일제사격", "q": "포병이 먼저 말한다 — 진형을 다시 짜 볼 시간은 없다!",
@@ -664,10 +700,12 @@
       "skills": [
         { "key": "dlc19_s1", "name": "방패진", "mp": 16, "unlockLv": 1, "kind": "buffAllAllies", "def": 0.18, "atk": 0.06, "turns": 3, "morale": 8,
           "desc": "전장 아군 전원 방어 +18% · 공격 +6% (3턴) · 사기 +8" },
-        { "key": "dlc19_s2", "name": "로마의 검", "mp": 10, "unlockLv": 1, "kind": "power", "range": 1, "power": 1.62,
+        { "key": "dlc19_s2", "name": "로마의 검", "mp": 10, "unlockLv": 5, "kind": "power", "range": 1, "power": 1.62,
           "desc": "1칸 적 하나를 162%로 벤다" },
-        { "key": "dlc19_s3", "name": "삼단 전법", "mp": 13, "unlockLv": 8, "kind": "power", "pattern": "rowFront", "power": 0.9, "maxTargets": 3,
-          "desc": "전방 가로 3칸의 적을 90%로 밀어낸다" }
+        { "key": "dlc19_s3", "name": "삼단 전법", "mp": 13, "unlockLv": 10, "kind": "power", "pattern": "rowFront", "power": 0.9, "maxTargets": 3,
+          "desc": "전방 가로 3칸의 적을 90%로 밀어낸다" },
+        { "key": "dlc19_s4", "name": "로마의 독수리", "mp": 16, "unlockLv": 15, "kind": "power", "pattern": "rowFront", "power": 1.05, "maxTargets": 3,
+          "desc": "전방 가로 3칸의 적을 105%로 밀어낸다" }
       ],
       "ultimate": {
         "n": "방패진", "q": "방패를 맞대라 — 이 전열은 네가 뚫지 못한다!",
@@ -699,10 +737,12 @@
       "skills": [
         { "key": "dlc20_s1", "name": "코끼리 돌진", "mp": 13, "unlockLv": 1, "kind": "power", "pattern": "line2", "power": 1.12, "fear": true,
           "desc": "전방 2칸 일렬의 적을 112%로 밀어붙인다 · 공포 유발" },
-        { "key": "dlc20_s2", "name": "포위 섬멸", "mp": 14, "unlockLv": 1, "kind": "power", "pattern": "range2", "power": 0.6, "maxTargets": 7, "morale": -5,
+        { "key": "dlc20_s2", "name": "포위 섬멸", "mp": 14, "unlockLv": 5, "kind": "power", "pattern": "range2", "power": 0.6, "maxTargets": 7, "morale": -5,
           "desc": "주변 2칸 적 전원에게 60% · 사기 -5" },
-        { "key": "dlc20_s3", "name": "카르타고의 맹세", "mp": 10, "unlockLv": 8, "kind": "buffSelf", "atk": 0.16, "def": 0.12, "turns": 3,
-          "desc": "공격 +16% · 방어 +12% (3턴)" }
+        { "key": "dlc20_s3", "name": "카르타고의 맹세", "mp": 10, "unlockLv": 10, "kind": "buffSelf", "atk": 0.16, "def": 0.12, "turns": 3,
+          "desc": "공격 +16% · 방어 +12% (3턴)" },
+        { "key": "dlc20_s4", "name": "알프스 돌파", "mp": 16, "unlockLv": 15, "kind": "power", "pattern": "line2", "power": 1.2, "fear": true, "morale": -8,
+          "desc": "전방 2칸 일렬의 적을 120%로 밀어붙인다 · 공포 유발 · 사기 -8" }
       ],
       "ultimate": {
         "n": "코끼리 공포 돌진", "q": "코끼리가 오면 진형은 스스로 무너진다!",
@@ -734,10 +774,12 @@
       "skills": [
         { "key": "dlc21_s1", "name": "금고아 진언", "mp": 12, "unlockLv": 1, "kind": "power", "pattern": "range2", "power": 0.5, "maxTargets": 6, "morale": -8,
           "desc": "주변 2칸의 적 전원에게 50% 진언 타격 · 사기 -8" },
-        { "key": "dlc21_s2", "name": "해탈의 광명", "mp": 16, "unlockLv": 1, "kind": "healArea", "radius": 3, "healPct": 0.2, "cleanse": true, "morale": 6,
+        { "key": "dlc21_s2", "name": "해탈의 광명", "mp": 16, "unlockLv": 5, "kind": "healArea", "radius": 3, "healPct": 0.2, "cleanse": true, "morale": 6,
           "desc": "반경 3칸 아군 병력 20% 회복 · 상태이상 해제 · 사기 +6" },
-        { "key": "dlc21_s3", "name": "천수천안", "mp": 18, "unlockLv": 8, "kind": "buffAllAllies", "atk": 0.12, "def": 0.12, "morale": 12, "turns": 3,
-          "desc": "전장 아군 전원 공격 +12% · 방어 +12% (3턴) · 사기 +12" }
+        { "key": "dlc21_s3", "name": "천수천안", "mp": 18, "unlockLv": 10, "kind": "buffAllAllies", "atk": 0.12, "def": 0.12, "morale": 12, "turns": 3,
+          "desc": "전장 아군 전원 공격 +12% · 방어 +12% (3턴) · 사기 +12" },
+        { "key": "dlc21_s4", "name": "육자대명왕진", "mp": 16, "unlockLv": 15, "kind": "debuffAtk", "range": 3, "radius": 2, "amount": -0.3, "turns": 3, "confuse": true,
+          "desc": "3칸 앞 지점 2칸 안 적 공격 -30% (3턴) · 혼란" }
       ],
       "ultimate": {
         "n": "금고아 대해탈", "q": "제가 외우는 것은 경전이 아니라, 그대들의 죄업입니다.",
@@ -769,10 +811,12 @@
       "skills": [
         { "key": "dlc22_s1", "name": "구치정파", "mp": 13, "unlockLv": 1, "kind": "power", "pattern": "range2", "power": 0.62, "maxTargets": 7, "fear": true,
           "desc": "주변 2칸(마름모) 적 전원에게 62% 쇠스랑 휩쓸기 · 공포 유발" },
-        { "key": "dlc22_s2", "name": "천봉의 배", "mp": 10, "unlockLv": 1, "kind": "buffSelf", "atk": 0.14, "def": 0.18, "turns": 3,
+        { "key": "dlc22_s2", "name": "천봉의 배", "mp": 10, "unlockLv": 5, "kind": "buffSelf", "atk": 0.14, "def": 0.18, "turns": 3,
           "desc": "배를 내밀어 공격 +14% · 방어 +18% (3턴)" },
-        { "key": "dlc22_s3", "name": "쇠스랑 내리치기", "mp": 14, "unlockLv": 8, "kind": "power", "range": 1, "power": 1.8, "morale": -6,
-          "desc": "1칸 적 하나를 180%로 내리침 · 사기 -6" }
+        { "key": "dlc22_s3", "name": "쇠스랑 내리치기", "mp": 14, "unlockLv": 10, "kind": "power", "range": 1, "power": 1.8, "morale": -6,
+          "desc": "1칸 적 하나를 180%로 내리침 · 사기 -6" },
+        { "key": "dlc22_s4", "name": "구치정파 대회전", "mp": 17, "unlockLv": 15, "kind": "power", "pattern": "range2", "power": 0.8, "maxTargets": 7, "fear": true, "morale": -8,
+          "desc": "주변 2칸(마름모) 적 전원에게 80% 휩쓸기 · 공포 유발 · 사기 -8" }
       ],
       "ultimate": {
         "n": "구치정파 대회전", "q": "이 몸의 쇠스랑 맛을 아직 모르는 놈은 없겠지!",
@@ -805,10 +849,12 @@
       "skills": [
         { "key": "dlc23_s1", "name": "수중 기습", "mp": 12, "unlockLv": 1, "kind": "power", "range": 1, "power": 1.55, "waterBonus": true, "slow": true,
           "desc": "물 위에서 +15% · 155% 기습 · 둔화" },
-        { "key": "dlc23_s2", "name": "반월 참격", "mp": 13, "unlockLv": 1, "kind": "power", "pattern": "rowFront", "power": 0.9, "maxTargets": 3,
+        { "key": "dlc23_s2", "name": "반월 참격", "mp": 13, "unlockLv": 5, "kind": "power", "pattern": "rowFront", "power": 0.9, "maxTargets": 3,
           "desc": "전방 가로 3칸의 적에게 90% 반월 참격" },
-        { "key": "dlc23_s3", "name": "권렴진", "mp": 10, "unlockLv": 8, "kind": "buffSelf", "def": 0.18, "eva": 0.12, "turns": 3,
-          "desc": "대열을 갖춰 방어 +18% · 회피 +12% (3턴)" }
+        { "key": "dlc23_s3", "name": "권렴진", "mp": 10, "unlockLv": 10, "kind": "buffSelf", "def": 0.18, "eva": 0.12, "turns": 3,
+          "desc": "대열을 갖춰 방어 +18% · 회피 +12% (3턴)" },
+        { "key": "dlc23_s4", "name": "유사하천", "mp": 15, "unlockLv": 15, "kind": "power", "pattern": "rowFront", "power": 1.0, "maxTargets": 3, "slow": true,
+          "desc": "전방 가로 3칸의 적에게 100% 물길 참격 · 이동력 -1" }
       ],
       "ultimate": {
         "n": "요괴 소탕", "q": "이 강은 내가 지킨다. 물도, 요괴도.",
@@ -840,10 +886,12 @@
       "skills": [
         { "key": "dlc24_s1", "name": "화첨창", "mp": 11, "unlockLv": 1, "kind": "power", "range": 2, "power": 1.6,
           "desc": "2칸(마름모) 적 하나를 160%로 찌름" },
-        { "key": "dlc24_s2", "name": "풍화륜", "mp": 10, "unlockLv": 1, "kind": "buffSelf", "move": 2, "eva": 0.18, "turns": 2,
+        { "key": "dlc24_s2", "name": "풍화륜", "mp": 10, "unlockLv": 5, "kind": "buffSelf", "move": 2, "eva": 0.18, "turns": 2,
           "desc": "불바퀴를 돌려 이동력 +2 · 회피 +18% (2턴)" },
-        { "key": "dlc24_s3", "name": "연화 돌파", "mp": 14, "unlockLv": 8, "kind": "power", "pattern": "line2", "power": 1.0, "maxTargets": 2, "dash": "behind",
-          "desc": "전방 2칸 일렬 100% · 뚫고 적 뒤칸으로 돌파" }
+        { "key": "dlc24_s3", "name": "연화 돌파", "mp": 14, "unlockLv": 10, "kind": "power", "pattern": "line2", "power": 1.0, "maxTargets": 2, "dash": "behind",
+          "desc": "전방 2칸 일렬 100% · 뚫고 적 뒤칸으로 돌파" },
+        { "key": "dlc24_s4", "name": "삼매진화", "mp": 16, "unlockLv": 15, "kind": "powerArea", "range": 3, "radius": 1, "power": 1.0,
+          "desc": "3칸 앞 지점 반경 1칸에 삼매진화를 터뜨린다 (부대당 100%)" }
       ],
       "ultimate": {
         "n": "풍화륜 연화 돌격", "q": "불바퀴 위에 서면, 이 거리는 한 걸음도 아니야!",
@@ -875,10 +923,12 @@
       "skills": [
         { "key": "dlc25_s1", "name": "패왕천격", "mp": 12, "unlockLv": 1, "kind": "power", "range": 1, "power": 1.9,
           "desc": "1칸 적 하나를 190%로 내리침" },
-        { "key": "dlc25_s2", "name": "패왕색", "mp": 14, "unlockLv": 1, "kind": "power", "pattern": "range2", "power": 0.5, "maxTargets": 6, "fear": true, "morale": -10,
+        { "key": "dlc25_s2", "name": "패왕색", "mp": 14, "unlockLv": 5, "kind": "power", "pattern": "range2", "power": 0.5, "maxTargets": 6, "fear": true, "morale": -10,
           "desc": "주변 2칸 적 전원 50% · 공포 유발 · 사기 -10" },
-        { "key": "dlc25_s3", "name": "결사필사", "mp": 11, "unlockLv": 8, "kind": "buffSelf", "atk": 0.22, "def": 0.1, "turns": 3,
-          "desc": "죽을 각오로 공격 +22% · 방어 +10% (3턴)" }
+        { "key": "dlc25_s3", "name": "결사필사", "mp": 11, "unlockLv": 10, "kind": "buffSelf", "atk": 0.22, "def": 0.1, "turns": 3,
+          "desc": "죽을 각오로 공격 +22% · 방어 +10% (3턴)" },
+        { "key": "dlc25_s4", "name": "패왕의 분노", "mp": 17, "unlockLv": 15, "kind": "power", "range": 1, "power": 2.05, "fear": true, "morale": -8,
+          "desc": "1칸 적 하나를 205%로 내리침 · 공포 유발 · 사기 -8" }
       ],
       "ultimate": {
         "n": "패왕의 일격", "q": "하늘이 나를 버려도, 이 창은 나를 버리지 않는다!",
@@ -910,10 +960,12 @@
       "skills": [
         { "key": "dlc26_s1", "name": "조총 일제사격", "mp": 12, "unlockLv": 1, "kind": "powerArea", "range": 3, "minRange": 1, "radius": 1, "power": 0.9, "morale": -5,
           "desc": "3칸 앞 지점 반경 1칸 일제사격 90% · 사기 -5" },
-        { "key": "dlc26_s2", "name": "철포대 재장전", "mp": 9, "unlockLv": 1, "kind": "buffSelf", "atk": 0.16, "turns": 2,
+        { "key": "dlc26_s2", "name": "철포대 재장전", "mp": 9, "unlockLv": 5, "kind": "buffSelf", "atk": 0.16, "turns": 2,
           "desc": "다시 장전해 공격 +16% (2턴)" },
-        { "key": "dlc26_s3", "name": "천하포악", "mp": 14, "unlockLv": 8, "kind": "debuffDef", "range": 3, "radius": 2, "amount": -0.28, "turns": 3,
-          "desc": "3칸 앞 반경 2칸 적 방어 -28% (3턴)" }
+        { "key": "dlc26_s3", "name": "천하포악", "mp": 14, "unlockLv": 10, "kind": "debuffDef", "range": 3, "radius": 2, "amount": -0.28, "turns": 3,
+          "desc": "3칸 앞 반경 2칸 적 방어 -28% (3턴)" },
+        { "key": "dlc26_s4", "name": "철포 삼단사격", "mp": 17, "unlockLv": 15, "kind": "powerArea", "range": 4, "radius": 1, "power": 1.0, "morale": -6,
+          "desc": "4칸 앞 지점 반경 1칸에 삼단 사격 (부대당 100%) · 사기 -6" }
       ],
       "ultimate": {
         "n": "철포 일제사격", "q": "창은 시대를 끝냈다. 다음은 무엇이 끝날 차례인가.",
@@ -945,10 +997,12 @@
       "skills": [
         { "key": "dlc27_s1", "name": "십문자창", "mp": 11, "unlockLv": 1, "kind": "power", "range": 2, "power": 1.5,
           "desc": "2칸(마름모) 적 하나를 150%로 찌름" },
-        { "key": "dlc27_s2", "name": "결사 돌격", "mp": 13, "unlockLv": 1, "kind": "power", "pattern": "line2", "power": 1.05, "maxTargets": 2, "dash": "behind",
+        { "key": "dlc27_s2", "name": "결사 돌격", "mp": 13, "unlockLv": 5, "kind": "power", "pattern": "line2", "power": 1.05, "maxTargets": 2, "dash": "behind",
           "desc": "전방 2칸 일렬 105% · 뚫고 적 뒤칸으로" },
-        { "key": "dlc27_s3", "name": "붉은 갑옷의 맹세", "mp": 10, "unlockLv": 8, "kind": "buffSelf", "atk": 0.2, "def": 0.12, "turns": 3,
-          "desc": "붉은 갑옷에 맹세해 공격 +20% · 방어 +12% (3턴)" }
+        { "key": "dlc27_s3", "name": "붉은 갑옷의 맹세", "mp": 10, "unlockLv": 10, "kind": "buffSelf", "atk": 0.2, "def": 0.12, "turns": 3,
+          "desc": "붉은 갑옷에 맹세해 공격 +20% · 방어 +12% (3턴)" },
+        { "key": "dlc27_s4", "name": "적본진 돌격", "mp": 17, "unlockLv": 15, "kind": "power", "pattern": "line2", "power": 1.25, "dash": "behind", "fear": true,
+          "desc": "전방 2칸 일렬 125% 돌격 · 뚫고 적 뒤칸으로 · 공포 유발" }
       ],
       "ultimate": {
         "n": "십문자창 결사 돌격", "q": "적 본진까지, 이 창 하나면 충분하다!",
@@ -981,10 +1035,12 @@
       "skills": [
         { "key": "dlc28_s1", "name": "가시 관통", "mp": 11, "unlockLv": 1, "kind": "power", "range": 1, "power": 1.7, "lifesteal": 0.35,
           "desc": "1칸 적을 170%로 꿰뚫고 피해의 35%를 흡혈" },
-        { "key": "dlc28_s2", "name": "흡혈의 송곳니", "mp": 13, "unlockLv": 1, "kind": "power", "range": 1, "power": 1.4, "lifesteal": 0.6, "fear": true,
+        { "key": "dlc28_s2", "name": "흡혈의 송곳니", "mp": 13, "unlockLv": 5, "kind": "power", "range": 1, "power": 1.4, "lifesteal": 0.6, "fear": true,
           "desc": "140% 물어뜯어 피해의 60% 흡혈 · 공포 유발" },
-        { "key": "dlc28_s3", "name": "공포의 성", "mp": 14, "unlockLv": 8, "kind": "power", "pattern": "range2", "power": 0.55, "maxTargets": 6, "fear": true, "morale": -8,
-          "desc": "주변 2칸 적 전원 55% · 공포 · 사기 -8" }
+        { "key": "dlc28_s3", "name": "공포의 성", "mp": 14, "unlockLv": 10, "kind": "power", "pattern": "range2", "power": 0.55, "maxTargets": 6, "fear": true, "morale": -8,
+          "desc": "주변 2칸 적 전원 55% · 공포 · 사기 -8" },
+        { "key": "dlc28_s4", "name": "가시나무 성벽", "mp": 17, "unlockLv": 15, "kind": "power", "pattern": "range2", "power": 0.75, "maxTargets": 6, "lifesteal": 0.4, "fear": true,
+          "desc": "주변 2칸 적 전원 75% · 피해의 40% 흡혈 · 공포 유발" }
       ],
       "ultimate": {
         "n": "가시 공작의 만찬", "q": "피는 흐른다. 그리고 나에게로 돌아온다.",
@@ -1016,10 +1072,12 @@
       "skills": [
         { "key": "dlc29_s1", "name": "도끼 휩쓸기", "mp": 12, "unlockLv": 1, "kind": "power", "pattern": "range2", "power": 0.64, "maxTargets": 6,
           "desc": "주변 2칸(마름모) 적 전원에게 64% 도끼 휩쓸기" },
-        { "key": "dlc29_s2", "name": "청석골의 위세", "mp": 10, "unlockLv": 1, "kind": "buffSelf", "atk": 0.18, "def": 0.1, "turns": 3,
+        { "key": "dlc29_s2", "name": "청석골의 위세", "mp": 10, "unlockLv": 5, "kind": "buffSelf", "atk": 0.18, "def": 0.1, "turns": 3,
           "desc": "산적 두목의 위세로 공격 +18% · 방어 +10% (3턴)" },
-        { "key": "dlc29_s3", "name": "분쇄 일격", "mp": 14, "unlockLv": 8, "kind": "power", "range": 1, "power": 1.85, "morale": -8,
-          "desc": "1칸 적 하나를 185%로 분쇄 · 사기 -8" }
+        { "key": "dlc29_s3", "name": "분쇄 일격", "mp": 14, "unlockLv": 10, "kind": "power", "range": 1, "power": 1.85, "morale": -8,
+          "desc": "1칸 적 하나를 185%로 분쇄 · 사기 -8" },
+        { "key": "dlc29_s4", "name": "청석골 대분쇄", "mp": 16, "unlockLv": 15, "kind": "power", "pattern": "range2", "power": 0.78, "maxTargets": 7, "morale": -8,
+          "desc": "주변 2칸(마름모) 적 전원에게 78% 대분쇄 · 사기 -8" }
       ],
       "ultimate": {
         "n": "거대 도끼 분쇄", "q": "이 도끼 앞에서는 갑옷도 나무토막이야!",
@@ -1052,10 +1110,12 @@
       "skills": [
         { "key": "dlc30_s1", "name": "여우불", "mp": 12, "unlockLv": 1, "kind": "magicArea", "range": 3, "radius": 1, "power": 300, "confuse": true,
           "desc": "3칸 앞 지점 반경 1칸에 여우불 · 혼란(매혹) 유발" },
-        { "key": "dlc30_s2", "name": "매혹의 눈빛", "mp": 13, "unlockLv": 1, "kind": "debuffAtk", "range": 2, "radius": 2, "amount": -0.35, "turns": 3, "confuse": true,
+        { "key": "dlc30_s2", "name": "매혹의 눈빛", "mp": 13, "unlockLv": 5, "kind": "debuffAtk", "range": 2, "radius": 2, "amount": -0.35, "turns": 3, "confuse": true,
           "desc": "2칸 앞 반경 2칸 적 공격 -35% (3턴) · 혼란" },
-        { "key": "dlc30_s3", "name": "구미의 환영", "mp": 11, "unlockLv": 8, "kind": "buffSelf", "eva": 0.25, "move": 1, "turns": 2,
-          "desc": "아홉 꼬리로 환영을 만들어 회피 +25% · 이동 +1 (2턴)" }
+        { "key": "dlc30_s3", "name": "구미의 환영", "mp": 11, "unlockLv": 10, "kind": "buffSelf", "eva": 0.25, "move": 1, "turns": 2,
+          "desc": "아홉 꼬리로 환영을 만들어 회피 +25% · 이동 +1 (2턴)" },
+        { "key": "dlc30_s4", "name": "천년 매혹", "mp": 16, "unlockLv": 15, "kind": "debuffAtk", "range": 3, "radius": 2, "amount": -0.38, "turns": 3, "confuse": true, "morale": -8,
+          "desc": "3칸 앞 지점 2칸 안 적 공격 -38% (3턴) · 혼란 · 사기 -8" }
       ],
       "ultimate": {
         "n": "천년 여우불", "q": "천 년을 기다렸어. 그대의 넋은 얼마나 맛있을까.",

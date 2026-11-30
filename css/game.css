@@ -4437,7 +4437,7 @@ input[type="range"].rp-range { width: 100%; height: 22px; }
   box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.45);
   font-family: var(--sans);
 }
-.dev-obs .do-row { display: flex; align-items: center; gap: 6px; }
+.dev-obs .do-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 5px; }
 .dev-obs .do-btn {
   flex: 0 0 auto; border: 1px solid #e3bd63; border-radius: 8px; padding: 6px 11px;
   font-size: 12.5px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.1;
@@ -4449,7 +4449,7 @@ input[type="range"].rp-range { width: 100%; height: 22px; }
   color: #ffe2c8; border-color: #e08a6a;
   background: linear-gradient(180deg, #7a2f24, #4d1a13);
 }
-.dev-obs .do-speeds { display: flex; gap: 3px; flex: 0 0 auto; }
+.dev-obs .do-speeds { display: flex; gap: 3px; flex: 0 0 auto; flex-wrap: wrap; }
 .dev-obs .do-sp {
   border: 1px solid #6b5a2c; border-radius: 6px; padding: 5px 8px;
   font-size: 11px; font-weight: 900; color: #d8c496; background: #241d10;
@@ -4475,6 +4475,12 @@ input[type="range"].rp-range { width: 100%; height: 22px; }
   font-size: 10.5px; line-height: 1.35; color: #c8b483;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* v6.37 — AI 전쟁 관전 토글 · AI 행동 로그 패널 */
+.dev-obs .do-aiwatch { border-color: #8fb0e0; color: #dbe8ff; background: linear-gradient(180deg, #23334d, #16202f); }
+.dev-obs .do-aiwatch.on { color: #10202f; border-color: #bfe0ff; background: linear-gradient(180deg, #bfe0ff, #7fb0e0); }
+.dev-obs .do-ailog { display: flex; flex-direction: column; gap: 1px; max-height: 62px; overflow: hidden; }
+.dev-obs .do-ailog .al-row { font-size: 10px; line-height: 1.35; color: #b9c9dd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dev-obs .do-ailog .al-dim { color: #7d8a9c; }
 
 /* ═══════════════ v5.46 — 📖 입문 가이드 · 계략 방어 표기 ═══════════════ */
 /* 지도 상단 날짜 띠의 입문서 칩 */
@@ -9462,6 +9468,8 @@ body.tut-on #screen-city .city-commands { position: relative; z-index: 41; }
 .dd-skills b { font-size: 11.5px; color: #2c2412; }
 .dd-skills i { float: right; font-size: 9.5px; font-weight: 800; color: #8a7448; font-style: normal; }
 .dd-skills span { font-size: 10px; line-height: 1.4; color: #5a4a2c; word-break: keep-all; }
+.dd-skills em.dd-lock { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 6px; font-size: 9px; font-style: normal; font-weight: 900; color: #fff; background: #a8443a; }
+.dd-skills em.dd-open { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 6px; font-size: 9px; font-style: normal; font-weight: 900; color: #6b5a34; background: #efe3c6; }
 .dd-ult { padding: 7px 9px; border-radius: 9px; border: 1px solid #b8862f; background: linear-gradient(180deg, #fff4d2, #f2e0b2); }
 .dd-ult b { display: block; font-size: 12px; color: #7c4d0c; }
 .dd-ult span { display: block; margin-top: 2px; font-size: 10.5px; line-height: 1.45; color: #4a3d20; }
@@ -10232,6 +10240,15 @@ body.tut-on #screen-city .city-commands { position: relative; z-index: 41; }
 .spec-exit { pointer-events: auto; padding: 2px 8px; border-radius: 999px;
   border: 1px solid rgba(255, 170, 130, 0.75); background: rgba(52, 12, 8, 0.85); color: #ffd6c2;
   font-size: 11px; font-weight: 900; letter-spacing: -0.01em; }
+.spec-hand, .spec-skip, .spec-watch-off { pointer-events: auto; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255,215,106,.6); background: rgba(24,18,10,.8); color: #ffe9b8; font-size: 11px; font-weight: 900; letter-spacing: -.01em; }
+.spec-hand { border-color: #ffb066; background: rgba(70,30,10,.88); color: #ffd9b0; }
+.spec-watch-off { border-color: rgba(255,170,130,.6); color: #ffd6c2; }
+/* v6.37 — AI 전쟁 관전 바: 버튼 5개가 390px 한 줄에 못 들어가 글자가 세로로 서던 문제 */
+#spectate-bar.spec-aiwatch { top: 86px; border-radius: 14px; padding: 6px 9px; width: 302px; }
+#spectate-bar .spec-btns { flex-wrap: wrap; justify-content: center; gap: 5px; max-width: 100%; }
+#spectate-bar .spec-btns > button { flex: 0 0 auto; white-space: nowrap; }
+/* v6.37 — 직접 조작 중 [AI 지휘 복귀] 버튼 (전장 오른쪽 위) */
+.spec-handback { position: absolute; right: 8px; top: 8px; z-index: 40; padding: 5px 10px; border-radius: 999px; border: 1px solid #ffd76a; background: rgba(24,18,10,.9); color: #ffe9b8; font-size: 11px; font-weight: 900; }
 /* 자동 결산으로 넘어간 뒤에는 배속을 엔진이 잡으므로 감춘다 */
 #screen-battle.spectating.spec-skip #btn-speed { display: none !important; }
 
