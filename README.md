@@ -6,6 +6,20 @@
 
 > 이어서 개발할 사람·AI는 **[`HANDOFF.md`](HANDOFF.md)**(인수인계서)와 **[`HANDOFF_PROMPT.md`](HANDOFF_PROMPT.md)**(복붙용 지시서)부터 보세요.
 
+## v6.29 ⚔️ 출진 부대 제한 해제·부대당 최소 2,000명 · 총도독 공격 = 적 AI · 첩보소 Lv별 운영 · 적 AI 외교 사자 (?v=182)
+
+배포는 **`?v=182`** 입니다. 사용자가 승인한 4건을 한 번에 넣었습니다.
+
+| # | 바뀐 것 | 코드 |
+| --- | --- | --- |
+| 1 | **출진 부대 수 제한 없음 · 부대당 최소 2,000명** — 10부대 상한을 없애 성의 장수 수만큼 출진·배치. 300~1,000명씩 쪼개는 꼼수를 막는 하한 2,000(성 병력이 2,000 미만이면 그 병력으로 한 부대만). 수성전·자동 수성·요격 출진도 같은 규칙 | `js/app.js` `openDeploy`·`buildDefensePlan`·`defenseUnits`·`openInterceptSortie`, `js/data.js` `SK.MIN_UNIT_TROOPS` |
+| 2 | **총도독도 적 AI와 같은 기준으로만 공격** — 성 병력 − 900 ≥ 2,000 · 훈련도 45 이상 · 전력비 want(소세력 1.20) · 보내는 병력 `max(2,000, strength×0.8)` ≥ 성 전력 1.15배. 못 넘으면 내정·징병·수송만 | `js/app.js` `aiAttackVerdict`·`aiAttackNeedRatio`·`runCorpsTurn`·`aiAttackPlan`·`startCorpsBattle` |
+| 3 | **첩보소 운영 최대화** — Lv.1~2 월 1건 · Lv.3~4 월 2건 · Lv.5 월 3건(정찰 우선, 없으면 이간계·유언비어). 자동 내정·군단 성의 빈 첩보소에 지력 높은 대기 장수 자동 배속(전방 장수 1명이면 제외) | `js/app.js` `runSpyOffices`·`autoStaffSpyOffices` |
+| 4 | **적 AI가 먼저 동맹·휴전 사자를 보낸다** — 국경을 맞댔거나 전력이 비슷한 세력이 AI끼리와 같은 확률·전력비로 제안(한 번 오면 2달은 쉼 — 4달에 1건 꼴). 월정산 뒤 창에서 [수락]/[거절], 수락하면 그 기간 상대가 먼저 치지 않는다 | `js/app.js` `offerAiPlayerPacts`·`openAiDiploOffer` |
+
+- 검수(390×844): `tools/v629_verify.py` **53항목 0 FAIL** · 콘솔 오류·HTTP 4xx 0 · 가로 넘침 0 · 15부대 관전·자동결산 승리 · 수성전 20부대 겹침 0 · 월정산 [계속] 뒤 사자 창 자동 표시 · 스크린샷 `preview/v629/`
+- 새 세이브 필드: `s.aiDiploOffers`·`s.aiOfferTurn`·`s.aiDiploDeclined`(없으면 빈 값으로 시작, `version: 5` 그대로) · 캐시버스터 `?v=182`
+
 ## v6.28 🎯 출진 창 관작 최대 병력 자동 채움 · 수성전 성 밖 이탈 잠금 · 적 부대 병력 상한 (?v=181)
 
 배포는 **`?v=181`** 입니다. 사용자 제보 세 가지를 한 번에 고쳤습니다.

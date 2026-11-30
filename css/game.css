@@ -4343,7 +4343,7 @@ input[type="range"].rp-range { width: 100%; height: 22px; }
 .battle-objective { top: 50px; }
 
 /* ══════════════════════════════════════════════════════════════
-   v5.21 — 수성전 배치 (출진 장수 최대 10명 · 외성/망루/내성)
+   v5.21 — 수성전 배치 (출진 장수 제한 없음 · 외성/망루/내성)
    ══════════════════════════════════════════════════════════════ */
 .def-prep { display: flex; flex-direction: column; gap: 6px; }
 .def-list { display: flex; flex-direction: column; gap: 5px; max-height: 44vh; overflow-y: auto; padding-right: 2px; }
@@ -11321,3 +11321,14 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
 /* 잠긴 슬롯도 같은 두 줄 — 해금 버튼은 아래 줄 오른쪽 */
 .save-slot.locked .ss-btns { justify-content: flex-end; }
 /* 자동 저장 줄도 같은 두 줄 — 한 줄에 몰면 정보 칸이 100px로 줄어 말줄임이 생긴다 */
+
+/* ══════════════════════════════════════════════════════════════
+   v6.29 — 적 AI 동맹·휴전 사자 창
+   · 월정산 뒤에 뜬다. 전력비와 기간을 한눈에 보고 [수락]/[거절]
+   ══════════════════════════════════════════════════════════════ */
+.pact-offer { padding: 2px 0 4px; }
+.pact-offer .po-head { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: #4a3a1a; }
+.pact-offer .po-head b { color: #8a2a1a; font-size: 14px; }
+.pact-offer .invasion-nums { margin: 6px 0; }
+.pact-offer .po-note { margin: 8px 0 0; font-size: 10px; line-height: 1.55; color: #6a5836; }
+.pact-offer .po-note b { color: #8a2a1a; }

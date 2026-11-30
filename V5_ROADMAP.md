@@ -1,6 +1,17 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-11-29 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=170`
+기준: 2026-11-30 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=182`
+
+## ✅ v6.29 — 출진 부대 제한 해제·부대당 최소 2,000 · 총도독 공격 = 적 AI · 첩보소 Lv별 운영 · 적 AI 외교 사자 (2026-11-30 · `?v=182`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 출진 편성 | 10부대 상한 삭제(장수 수만큼) · 부대당 최소 2,000 · 성 병력 <2,000이면 한 부대 예외 · 수성전·자동 수성·요격 동일 | `js/app.js` `openDeploy`·`buildDefensePlan`·`defenseUnits`·`openInterceptSortie`, `js/data.js` `SK.MIN_UNIT_TROOPS` |
+| 총도독 공격 | 적 AI와 같은 판정(최소 2,000 · 훈련 45 · 전력비 want · send=max(2,000, strength×0.8) ≥ 성 전력 1.15배) — 못 넘으면 내정·징병·수송만 | `js/app.js` `aiAttackVerdict`·`aiAttackNeedRatio`·`runCorpsTurn` |
+| 첩보소 | Lv.1~2 월 1건 · Lv.3~4 월 2건 · Lv.5 월 3건 + 지력 높은 대기 장수 자동 배속(전방 장수 1명이면 제외) | `js/app.js` `runSpyOffices`·`autoStaffSpyOffices` |
+| 외교 | 적 AI가 플레이어에게 동맹·휴전 사자(AI끼리와 같은 확률·전력비) — 월정산 뒤 [수락]/[거절] | `js/app.js` `offerAiPlayerPacts`·`openAiDiploOffer` |
+
+검수: `tools/v629_verify.py` **53항목 0 FAIL** · 스크린샷 `preview/v629/`.
 
 ## ✅ v6.22 — 열전 6~10화 완결 · 본편 연계 특전 · 상점 밸런스 (2026-11-29 · `?v=170`)
 

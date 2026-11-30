@@ -2462,6 +2462,8 @@
       /* v5.29 — 같은 달에 여러 성이 침공받으면 침공 대기열도 이어서 연다 */
       if (SK.promoteInvasionQueue && SK.promoteInvasionQueue(s)) { if (left-- > 0) pendingWatch = setTimeout(tick, 220); return; }
       if (s.pendingInvasion) { if (SK.openPendingInvasion) SK.openPendingInvasion(); return; }
+      /* v6.29 — 적 AI의 동맹·휴전 사자 */
+      if (SK.openAiDiploOffer && SK.openAiDiploOffer()) return;
       if (left-- > 0) pendingWatch = setTimeout(tick, 700);
     };
     pendingWatch = setTimeout(tick, 900);
@@ -4785,7 +4787,7 @@
           ${ultBoxHTML(g.name, g.tier)}
           <div class="hi-exp"><i style="width:${Math.min(100, Math.round((g.exp || 0) / SK.expNeed(g.lv) * 100))}%"></i><em>EXP ${g.exp || 0} / ${SK.expNeed(g.lv)}</em></div>
           <p class="hi-next">${SK.nextPromo(g.lv) ? `다음 승급 Lv.${SK.nextPromo(g.lv)} · ${SK.PROMO[g.cls] ? SK.PROMO[g.cls].names[Math.min(4, SK.PROMO[g.cls].names.length - 1)] : ''}` : '최고 승급 단계'}</p>
-          <div class="hi-bars"><span class="hi-hp">출진 최소 ${fmt(SK.DEPLOY_MIN)} · 기본 ${fmt(SK.DEPLOY_BASE)} / 상한 <b>${SK.troopCapOf(g).toLocaleString('ko-KR')}</b></span><span class="hi-mp">MP ${g.mp}/${mpM}</span></div>
+          <div class="hi-bars"><span class="hi-hp">출진 최소 ${fmt(SK.MIN_UNIT_TROOPS || 2000)} · 기본 ${fmt(SK.DEPLOY_BASE)} / 상한 <b>${SK.troopCapOf(g).toLocaleString('ko-KR')}</b></span><span class="hi-mp">MP ${g.mp}/${mpM}</span></div>
           <p class="hi-cap-note">지휘 상한 내역 — 기본 ${fmt(SK.troopCapParts(g).base)} + 레벨 +${fmt(SK.troopCapParts(g).lvBonus)} + 관직 +${fmt(SK.troopCapParts(g).officeBonus)}${SK.troopCapParts(g).isLord ? ` + 명성 +${fmt(SK.troopCapParts(g).fameBonus)}` : ''} (최대 ${fmt(SK.troopCapParts(g).capMax)})</p>
           <div class="hi-attrs five">${attrs}</div>
           ${equipLines(g)}
@@ -6634,35 +6636,48 @@
       }
       off.sl.spyIdleNoted = 0;
       const row = { city: c.name, hero: off.g.name, acts: [], fail: 0 };
-      /* 1) 자동 정찰 — 아직 안 본 성, 또는 두 달 안에 만료되는 성 */
-      const need = targets.filter((id) => {
-        const st = s.cities[id];
-        return !isScouted(st) || Number(st.scoutedUntil) - s.turn <= 1;
-      });
-      if (need.length) {
-        /* v5.58 — 가까운 성부터 (같은 칸 수 안에서만 무작위) */
-        const hd = {};
-        citiesWithinHops(c.id, { maxHop: SCHEME_HOPS }).forEach((x) => { hd[x.id] = x.hop; });
-        const hmin = Math.min.apply(null, need.map((id) => hd[id] || 9));
-        const pool = need.filter((id) => (hd[id] || 9) === hmin);
-        const id = pool[Math.floor(Math.random() * pool.length)];
-        const st = s.cities[id];
-        const fresh = !isScouted(st);
-        st.scoutedUntil = s.turn + SPY_SCOUT_MONTHS;
-        st.scoutedFrom = c.id;
-        st.scoutedBy = off.g.uid;
-        row.acts.push({ kind: 'scout', text: `${CITY[id].name} ${fresh ? '정찰' : '재정찰'} (${SPY_SCOUT_MONTHS}개월)` });
-        SK.gainExp(off.g, 6);
-      }
-      /* 2) 이간계 · 유언비어 — 이미 정찰한 3칸 안 적성 하나 (같은 성은 2달 쉬어 간다: 한 성만 파고들지 않게) */
-      const seen = targets.filter((id) => isScouted(s.cities[id]) && Number(s.cities[id].spyHitTurn || -9) <= s.turn - 2);
-      if (seen.length) {
-        /* v5.58 — 계략도 가까운 성부터 */
-        const hd2 = {};
-        citiesWithinHops(c.id, { maxHop: SCHEME_HOPS }).forEach((x) => { hd2[x.id] = x.hop; });
-        const hmin2 = Math.min.apply(null, seen.map((id) => hd2[id] || 9));
-        const pool2 = seen.filter((id) => (hd2[id] || 9) === hmin2);
-        const id = pool2[Math.floor(Math.random() * pool2.length)];
+      /* v6.29 — 첩보소 운영 최대화: 시설 Lv에 따라 한 달에 하는 일이 늘어난다.
+         Lv.1~2 = 1건 · Lv.3~4 = 2건 · Lv.5 = 3건.
+         한 건마다 ① 아직 안 본 3칸 안 성(적성·공백지)을 먼저 정찰하고,
+         ② 볼 성을 다 봤으면 이미 정찰한 성에 이간계·유언비어를 펼친다.
+         그래서 Lv.5 첩보소는 한 달에 여러 성을 동시에 정찰하거나 계략을 함께 건다. */
+      const maxActs = lv >= 5 ? 3 : lv >= 3 ? 2 : 1;
+      const hd = {};
+      citiesWithinHops(c.id, { maxHop: SCHEME_HOPS }).forEach((x) => { hd[x.id] = x.hop; });
+      /* v5.58 — 가까운 성부터 (같은 칸 수 안에서만 무작위) */
+      const nearestOf = (list) => {
+        const hmin = Math.min.apply(null, list.map((id) => hd[id] || 9));
+        const pool = list.filter((id) => (hd[id] || 9) === hmin);
+        return pool[Math.floor(Math.random() * pool.length)];
+      };
+      const didScout = {};
+      const didScheme = {};
+      for (let a = 0; a < maxActs; a++) {
+        /* 1) 자동 정찰 — 아직 안 본 성, 또는 두 달 안에 만료되는 성 */
+        const need = targets.filter((id) => {
+          if (didScout[id]) return false;
+          const st = s.cities[id];
+          return !isScouted(st) || Number(st.scoutedUntil) - s.turn <= 1;
+        });
+        if (need.length) {
+          const id = nearestOf(need);
+          const st = s.cities[id];
+          const fresh = !isScouted(st);
+          st.scoutedUntil = s.turn + SPY_SCOUT_MONTHS;
+          st.scoutedFrom = c.id;
+          st.scoutedBy = off.g.uid;
+          didScout[id] = 1;
+          row.acts.push({ kind: 'scout', text: `${CITY[id].name} ${fresh ? '정찰' : '재정찰'} (${SPY_SCOUT_MONTHS}개월)` });
+          SK.gainExp(off.g, 6);
+          continue;
+        }
+        /* 2) 이간계 · 유언비어 — 이미 정찰한 3칸 안 성 하나
+              (같은 성은 2달 쉬어 간다: 한 성만 파고들지 않게. 한 달에 여러 성 가능) */
+        const seen = targets.filter((id) => isScouted(s.cities[id]) && !didScheme[id]
+          && Number(s.cities[id].spyHitTurn || -9) <= s.turn - 2);
+        if (!seen.length) break;
+        const id = nearestOf(seen);
+        didScheme[id] = 1;
         const st = s.cities[id];
         const gens = (st.genIds || []).map((gid) => SK.GEN_BY_ID[gid]).filter(Boolean);
         const estrange = gens.length > 0 && Math.random() < 0.55;
@@ -6717,6 +6732,52 @@
     return { log, news, wall };
   }
   SK.runSpyOffices = runSpyOffices;
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.29 — 첩보소 자동 배속
+     · 자동 내정(또는 총도독 위임) 성에 첩보소가 비어 있고, 3칸 안에 적성·공백지가 있으면
+       지력이 가장 높은 대기 장수를 앉힌다. (첩보소는 지력이 성과·계략 성공률을 좌우한다)
+     · 전방 성에 장수가 1명뿐이면 전쟁·태수 균형을 해치지 않게 앉히지 않는다(2명 이상일 때만).
+     · 지력 60 미만뿐이면 억지로 앉히지 않는다 — fillEmptyDuty·[자동 배속]에 맡긴다.
+     · 배속은 행동을 쓰지 않는다(기존 규칙 그대로).
+     ══════════════════════════════════════════════════════════════ */
+  function spyHasTargets(cityId) {
+    const s = SK.state;
+    if (!s) return false;
+    return citiesWithinHops(cityId, { maxHop: SCHEME_HOPS }).some((x) => {
+      const st = s.cities[x.id];
+      return !!(st && st.owner !== PF());
+    });
+  }
+  SK.spyHasTargets = spyHasTargets;
+  function autoStaffSpyOffices(s) {
+    s = s || SK.state;
+    const out = [];
+    if (!s || !s.cities) return out;
+    SK.CITY_LIST.forEach((c) => {
+      const cs = s.cities[c.id];
+      if (!cs || cs.owner !== PF()) return;
+      /* 자동 내정 성 + 총도독 위임 성만 (손으로 관리하는 성은 사용자가 정한다) */
+      const inCorps = !!(SK.corpsOfCity && SK.corpsOfCity(c.id));
+      if (cs.auto === false && !inCorps) return;
+      const sl = (cs.slots || []).find((x) => x.key === 'lab');
+      if (!sl || sl.uid) return;
+      if (!spyHasTargets(c.id)) return;
+      const gs = cityGens(c.id);
+      const front = enemyNeighborsOf(c.id).length > 0;
+      if (front && gs.length < 2) return;          // 전방 성 장수 1명 → 내정·전쟁에 남긴다
+      const pool = gs.filter((g) => g && !SK.researchOf(g)
+        && !(cs.slots || []).some((x) => x && (x.uid === g.uid || x.deputy === g.uid)));
+      if (!pool.length) return;
+      pool.sort((a, b) => effStat(b, 'ji') - effStat(a, 'ji'));
+      const g = pool[0];
+      if (effStat(g, 'ji') < 60) return;
+      sl.uid = g.uid;
+      out.push({ city: c.name, hero: g.name, ji: effStat(g, 'ji') });
+    });
+    return out;
+  }
+  SK.autoStaffSpyOffices = autoStaffSpyOffices;
 
   /* ══════════════════════════════════════════════════════════════
      v5.46 — 치안이 무너진 성은 달마다 도적이 든다 (치안 40 미만)
@@ -13137,13 +13198,20 @@
     }
     const avail = Math.floor(s.cities[origin].troops);
     /* v5.3 — 명장 최소 출진 1,000 · 기본 출진 2,000 (v5.41 — 상수로 묶어 장수 상세 안내와 같은 값을 쓴다) */
-    const MIN_T = SK.DEPLOY_MIN;
+    /* v6.29 — 부대 수 제한 해제 + 부대당 최소 2,000명
+       · 성에 있는 출진 가능 장수 수만큼 부대를 세울 수 있다 (10부대 상한 없앰)
+       · 대신 한 부대는 2,000명 이상을 태운다 — 300~1,000명씩 쪼개
+         장수만 잔뜩 세우는 꼼수를 막는다.
+       · 성 병력이 2,000명 미만이면 그 병력으로 한 부대만 내보내는 예외를 둔다. */
+    const UNIT_MIN = SK.MIN_UNIT_TROOPS || 2000;      // 2,000
+    const solo = avail < UNIT_MIN;                    // 성 병력이 2,000 미만 → 단독 출진 예외
+    const MIN_T = solo ? Math.max(1, avail) : UNIT_MIN;
     const capOf = (h) => SK.troopCapOf(h);   // v5.2 — 군주 10,000 / 일반 5,000
     /* v6.28 — 출진 창은 관작 상한(cap)까지 자동으로 채운다.
        예전에는 늘 2,000(DEPLOY_BASE)에서 시작해 관작이 올라도 +를 계속 눌러야 했다.
        (사용자 제보: 웅진 공략 명장 출진이 장수마다 2,000으로 열림)
        · 성 병력이 넉넉하면 장수마다 상한까지
-       · 모자라면 남은 병력을 나눠 준다 (최소 1,000) */
+       · 모자라면 남은 병력을 나눠 준다 (최소 2,000 · 성 병력이 그보다 적으면 그만큼만) */
     const baseTroops = (h) => Math.max(MIN_T, capOf(h));
     const pick = {};          // uid → 병력
     (function autoPick() {
@@ -13164,7 +13232,8 @@
     })();
     const regs = {};
     SK.REGIMENTS.forEach((r) => { regs[r.cls] = 0; });
-    const MAX_UNITS = 10;
+    /* v6.29 — 부대 수 상한 없음 (성 장수 수만큼) */
+    const MAX_UNITS = Infinity;
 
     const heroOf = (uid) => s.heroes.find((x) => x.uid === uid);
     const heroCost = () => Object.keys(pick).reduce((sum, uid) => sum + (pick[uid] || 0), 0);
@@ -13189,11 +13258,11 @@
         <div><span>출진 병력</span><b id="dp-cost" class="hot">0</b></div>
         <div><span>남는 병력</span><b id="dp-left">0</b></div>
         <div><span>출진 보급</span><b id="dp-supply">군량 0</b></div>
-        <div><span>부대</span><b id="dp-units">0 / ${MAX_UNITS}</b></div>
+        <div><span>부대</span><b id="dp-units">0부대</b></div>
       </div>
       <div class="deploy-risk" id="dp-risk" hidden></div>
       <p class="deploy-tip">${SK.BATTLE_TYPES[bt].skill} 병력이 곧 부대의 HP입니다. 장수 줄을 눌러 출진을 켜고 끄고, −／＋로 병력을 1명씩 조절하세요(길게 누르면 빠르게 오릅니다).</p>
-      <div class="deploy-section"><span>명장 출진</span><em>장수별 병력 조절 (최소 1,000)</em></div>
+      <div class="deploy-section"><span>명장 출진</span><em>부대 수 제한 없음 · 장수별 최소 ${fmt(MIN_T)}</em></div>
       <div class="deploy-list" id="deploy-list">${pool.map((h) => heroPickRow(h, pick[h.uid] != null, pick[h.uid] != null ? pick[h.uid] : baseTroops(h))).join('') || '<p class="empty-gens">주둔 장수가 없습니다. 병종 부대만으로 출진할 수 있습니다.</p>'}</div>
       <div class="deploy-section"><span>병종 부대 편성</span><em>병력이 남으면 일반 부대를 더 편성할 수 있습니다</em></div>
       <div class="regiment-list" id="regiment-list">
@@ -13282,7 +13351,7 @@
                 <ul class="tut-sl">
                   <li><span class="tlx">이대로 가면 <b>전멸</b>하거나 큰 손실을 보고 물러날 수 있습니다.</span></li>
                   <li><span class="tlx">성 밖으로 나온 적을 <b>요격</b>하거나 계략·이웃 성 전출로 수비병을 먼저 줄이세요.</span></li>
-                  <li><span class="tlx">부대는 <b>최대 ${MAX_UNITS}개</b>까지 — 지금 ${unitCount()}부대입니다.</span></li>
+                  <li><span class="tlx">부대 수는 제한이 없지만 <b>부대당 최소 ${fmt(SK.MIN_UNIT_TROOPS || 2000)}명</b> — 지금 ${unitCount()}부대입니다.</span></li>
                 </ul>
                 <p class="modal-sub">쓸 수 있는 병력 ${fmt(avail)} · 지금 편성 ${fmt(totalCost())}</p>
               </div>`,
@@ -13307,7 +13376,7 @@
       const sup = Math.ceil(totalCost() / 1000 * 5);
       const supEl = m.el.querySelector('#dp-supply');
       if (supEl) { supEl.textContent = `군량 ${sup > 0 ? '−' : ''}${fmt(sup)}`; supEl.classList.toggle('bad', (s.cities[origin].food || 0) < sup); }
-      m.el.querySelector('#dp-units').textContent = `${unitCount()} / ${MAX_UNITS}`;
+      m.el.querySelector('#dp-units').textContent = `${unitCount()}부대`;
       m.el.querySelector('#deploy-count').textContent = unitCount();
       /* v6.8a — 출진 전력 비교: 우리가 데려가는 병력 vs 적 성 수비병(+전장 증원).
          1.5배 이상 열세면 붉은 '전멸 위험' 배지로 명확히 경고한다. */
@@ -13374,9 +13443,15 @@
         SK.toast(`${h.name} — 이번 달 행동을 이미 마쳤습니다. 다음 달에 출진할 수 있습니다.`);
         return;
       }
-      if (unitCount() >= MAX_UNITS) { SK.toast(`부대는 최대 ${MAX_UNITS}개입니다.`); return; }
-      const want = Math.min(baseTroops(h), Math.max(MIN_T, left()));
-      if (want < MIN_T) { SK.toast('병력이 부족합니다. 다른 부대를 줄이세요.'); return; }
+      /* v6.29 — 부대 수 제한 없음. 대신 부대 하나에 최소 2,000명이 들어가야 한다
+         (성 병력이 2,000 미만일 때만 그 병력으로 한 부대만 내보낸다). */
+      if (solo && unitCount() >= 1) {
+        SK.sfx.play('deny');
+        SK.toast(`성 병력이 ${fmt(SK.MIN_UNIT_TROOPS || 2000)}명 미만이라 한 부대만 내보낼 수 있습니다.`);
+        return;
+      }
+      const want = Math.min(baseTroops(h), left());
+      if (want < MIN_T) { SK.toast(`부대 하나에는 최소 ${fmt(MIN_T)}명이 필요합니다. 다른 부대를 줄이거나 성에 병력을 더 모으세요.`); return; }
       pick[uid] = want;
       refresh();
     };
@@ -13412,8 +13487,8 @@
         body: `<div class="troop-input">
           <label>병력 <em>${fmt(MIN_T)} ~ ${fmt(maxNow)}</em></label>
           <input id="ti-num" type="number" inputmode="numeric" pattern="[0-9]*" min="${MIN_T}" max="${maxNow}" step="100" value="${cur}">
-          <div class="ti-quick">${[1000, 2000, 3000, 4000, 5000, 8000, 10000].filter((v) => v <= maxNow).map((v) => `<button data-v="${v}">${fmt(v)}</button>`).join('')}</div>
-          <p class="ti-note">장수 상한 ${fmt(capOf(h))} · 남은 병력 ${fmt(left() + own)} 안에서 자동으로 맞줍니다.</p>
+          <div class="ti-quick">${[2000, 3000, 4000, 5000, 8000, 10000].filter((v) => v >= MIN_T && v <= maxNow).map((v) => `<button data-v="${v}">${fmt(v)}</button>`).join('')}</div>
+          <p class="ti-note">장수 상한 ${fmt(capOf(h))} · 부대 최소 ${fmt(MIN_T)} · 남은 병력 ${fmt(left() + own)} 안에서 자동으로 맞줍니다.</p>
         </div>`,
         actions: [
           { label: '취소' },
@@ -13465,7 +13540,6 @@
       const cls = row.dataset.cls;
       const reg = SK.REGIMENTS.find((r) => r.cls === cls);
       row.querySelector('.stepplus').onclick = () => {
-        if (unitCount() >= MAX_UNITS) { SK.toast(`부대는 최대 ${MAX_UNITS}개입니다.`); return; }
         if (totalCost() + reg.cost > avail) { SK.toast('병력이 부족합니다.'); return; }
         regs[cls] += 1; refresh();
       };
@@ -15982,6 +16056,8 @@
       setTimeout(() => { if (SK.openCorpsBattle) SK.openCorpsBattle(); }, 380);
       return;
     }
+    /* v6.29 — 적 AI의 동맹·휴전 사자 (월정산이 닫힌 뒤 차례) */
+    if (SK.openAiDiploOffer && SK.openAiDiploOffer()) return;
     /* v5.66 — 월말 사건이 모두 끝난 뒤 형세를 살핀다 (60성 이상 일괄 항복) */
     if (SK.maybeSurrenderOffer) setTimeout(() => SK.maybeSurrenderOffer(), 700);
   }
@@ -16474,6 +16550,42 @@
      강한 성을 치며 병력을 갈아버리는 문제). 이보다 약한 세력은 내정·징병·훈련으로
      병력을 모으거나 더 약한 이웃 성을 노린다. */
   const AI_MIN_ATTACK_MUL = 1.15;
+  /* v6.29 — 적 AI와 총도독이 **같은 기준**으로 공격을 판단한다.
+     ① 성 주둔 병렬(troops − AI_CITY_RESERVE) ≥ 2,000 — 최소 공격 병렬
+     ② 성 훈련도 ≥ 45 — 바닥 훈련도로는 나가지 않는다
+     ③ strength / cityPower(적성) ≥ want (AI의 needRatio · 소세력·약한 적 1.20)
+     ④ 보내는 병렬 = max(2,000, strength × 0.8) — 성 전력의 1.15배도 넘어야 한다
+     예전에는 AI 1,600 / 총도독 3,200으로 서로 달랐고, 총도독은 적 전력을 보지 않았다. */
+  const AI_ATTACK_MIN = 2000;     // 성에 둔 몫(900)을 빼고 나갔 수 있는 최소 병렬
+  const AI_MIN_TRAIN = 45;        // 출진 최소 훈련도
+  function aiAttackNeedRatio(s, cityCount, smallFaction, targetOwner, targetTroops, strength) {
+    const late = aiAggroPhase(s);
+    const fsize = clamp(((cityCount || 1) - 2) / 10, 0, 1);
+    const needRatio = 1.45 - 0.30 * late - 0.15 * fsize * late;
+    /* v5.90 — 소국이 재야나 자기보다 확실히 악한 이움을 칠 때는 1.20배까지만 요구한다 */
+    return (smallFaction && (targetOwner === 'neutral' || (targetTroops || 0) < strength * 0.8))
+      ? Math.min(needRatio, 1.20) : needRatio;
+  }
+  /* 한 성이 지금 어떤 적성을 질 수 있는지 — 적 AI·총도독 공통 판단 */
+  function aiAttackVerdict(s, o) {
+    const o2 = o || {};
+    const strength = Math.round((o2.troops || 0) - AI_CITY_RESERVE);
+    if (strength < AI_ATTACK_MIN) return { ok: false, why: 'min', strength };
+    const train = (o2.train == null ? 50 : o2.train);
+    if (train < AI_MIN_TRAIN) return { ok: false, why: 'train', strength, train };
+    const tcs = s && s.cities ? s.cities[o2.targetId] : null;
+    if (!tcs) return { ok: false, why: 'none', strength };
+    const want = aiAttackNeedRatio(s, o2.cityCount || 1, !!o2.smallFaction, tcs.owner, tcs.troops, strength);
+    const ratio = strength / cityPower(tcs);
+    if (ratio < want) return { ok: false, why: 'ratio', strength, want, ratio };
+    const send = Math.max(AI_ATTACK_MIN, Math.round(strength * 0.8));
+    if (send < cityPower(tcs) * AI_MIN_ATTACK_MUL) return { ok: false, why: 'send', strength, want, ratio, send };
+    return { ok: true, strength, want, ratio, send };
+  }
+  SK.aiAttackVerdict = aiAttackVerdict;
+  SK.aiAttackNeedRatio = aiAttackNeedRatio;
+  SK.AI_ATTACK_MIN = AI_ATTACK_MIN;
+  SK.AI_CITY_RESERVE = AI_CITY_RESERVE;
 
   /* v5.93 — 요새 거점은 성벽이 두 배로 버틴다 (cs.wallMul = 2 · 일반 성 1) */
   function cityPower(cs) { return (cs.troops || 0) + (cs.def || 0) * 6 * (cs.wallMul || 1) + 300; }
@@ -16866,7 +16978,11 @@
     /* v6.21 — 봉인 중인 보스 세력은 외교를 걸지 않는다 (봉인 해제 뒤에는 평소대로) */
     const dormantFid = sealedBossDormant(s);
     const ai = Object.keys(s.factions || {}).filter((fid) => fid !== 'neutral' && fid !== me && fid !== dormantFid && aiOwnsCity(s, fid));
-    if (ai.length < 2) return;
+    /* v6.29 — 플레이어에게 사자를 보내는 판단은 AI가 하나뿐이어도 돌아야 한다 */
+    if (ai.length < 2) {
+      try { offerAiPlayerPacts(s, news); } catch (e) { /* ignore */ }
+      return;
+    }
     const pw = {};
     ai.forEach((fid) => { pw[fid] = aiFactionPower(s, fid) || 1; });
     const sorted = ai.map((fid) => pw[fid]).sort((a, b) => a - b);
@@ -16899,8 +17015,141 @@
         push('pact', type === 'ally' ? `${SK.josa(A, 'gwa')} ${SK.josa(B, 'i')} 동맹을 맺었습니다` : `${SK.josa(A, 'gwa')} ${SK.josa(B, 'i')} 휴전했습니다`);
       });
     });
+    /* v6.29 — AI끼리의 조약을 정리한 뒤, 플레이어에게도 같은 로직으로 사자를 보낸다 */
+    try { offerAiPlayerPacts(s, news); } catch (e) { /* ignore */ }
   }
   SK.updateAiPacts = updateAiPacts;
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.29 — 적 AI → 플레이어 동맹·휴전 사자
+     · AI끼리 맺는 판단(위 updateAiPacts)과 **같은 확률·전력비 로직**으로 플레이어에게도 사자를 보낸다.
+       국경을 맞댄 세력, 또는 세력 균형이 맞물리는(0.55~1.8배) 세력만 후보.
+       약한 세력일수록 더 적극적이고, 격차가 크면 휴전 / 비슷하면 동맹 — AI끼리와 같은 식.
+     · 한 달에 최대 1건. 사자는 그 달 안에만 유효하고, 월정산 뒤 [수락]/[거절] 창이 뜬다.
+     · 수락하면 기존 s.truce·s.pacts에 그대로 등록된다 (적 침공 계산이 이 값을 본다).
+     · 거절하면 상대는 6개월 동안 다시 사자를 보내기 어려워진다 (친화도 −3).
+     ══════════════════════════════════════════════════════════════ */
+  function aiBordersPlayer(s, fid) {
+    return SK.CITY_LIST.some((c) => {
+      const cs = s.cities[c.id];
+      if (!cs || cs.owner !== fid) return false;
+      return SK.allNeighbors(c.id).some((n) => s.cities[n] && s.cities[n].owner === PF());
+    });
+  }
+  SK.aiBordersPlayer = aiBordersPlayer;
+  function offerAiPlayerPacts(s, news) {
+    if (!s) return null;
+    const now = s.turn || 0;
+    s.aiDiploOffers = (Array.isArray(s.aiDiploOffers) ? s.aiDiploOffers : []).filter((o) => o && Number(o.expire == null ? now : o.expire) >= now);
+    s.aiOfferTurn = s.aiOfferTurn || {};
+    /* 오래된 기록은 지운다 */
+    Object.keys(s.aiOfferTurn).forEach((fid) => { if (now - Number(s.aiOfferTurn[fid] || 0) > 24) delete s.aiOfferTurn[fid]; });
+    const me = PF();
+    const dormant = sealedBossDormant(s);
+    const myPow = aiFactionPower(s, me) || 1;
+    const cands = [];
+    Object.keys(s.factions || {}).forEach((fid) => {
+      if (fid === 'neutral' || fid === me || fid === dormant) return;
+      if (!aiOwnsCity(s, fid)) return;
+      if (Number(s.aiOfferTurn[fid]) === now) return;                 // 이번 달에 이미 사자를 보냈다
+      if (s.truce && Number(s.truce[fid] || 0) > now) return;         // 이미 휴전·동맹 중
+      if (aiPactCount(s, fid) >= AI_PACT_MAX) return;
+      const adjacent = aiBordersPlayer(s, fid);
+      const pw = aiFactionPower(s, fid) || 1;
+      const ratio = pw / myPow;                                        // 1 미만 = 우리보다 약한 세력
+      const balanced = ratio >= 0.55 && ratio <= 1.8;
+      if (!adjacent && !balanced) return;
+      let p = adjacent ? 0.10 : 0.05;                                  // AI끼리와 같은 기본 확률
+      if (ratio < 0.7) p += 0.08;                                      // 약한 세력은 더 적극적으로 손을 잡는다
+      if (ratio > 1.3) p += 0.04;                                      // 강한 쪽도 국경을 굳히려 사자를 보낸다
+      if (s.aiDiploDeclined && s.aiDiploDeclined[fid] && now - Number(s.aiDiploDeclined[fid] || 0) < 6) p *= 0.4;
+      cands.push({ fid, pw, ratio, adjacent, p });
+    });
+    if (!cands.length) return null;
+    /* v6.29 — 사자가 매달 오면 성가시다: 한 번 오면 최소 2달 쉬고, 그 달에 보낼지도 한 번 더 거른다 */
+    if (s.aiOfferLast != null && now - Number(s.aiOfferLast) < 2) return null;
+    if (Math.random() >= 0.45) return null;
+    cands.sort((a, b) => b.p - a.p);
+    const pick = cands.find((c) => Math.random() < c.p);               // 달마다 최대 1건
+    if (!pick) return null;
+    const hi = Math.max(pick.pw, myPow), lo = Math.min(pick.pw, myPow);
+    const type = (hi / lo) > 1.6 ? 'truce' : 'ally';                   // 격차가 크면 휴전, 비슷하면 동맹
+    const months = type === 'ally' ? 12 + Math.floor(Math.random() * 13) : 6 + Math.floor(Math.random() * 7);
+    const offer = { fid: pick.fid, type: type, months: months, turn: now, expire: now };
+    s.aiOfferTurn[pick.fid] = now;
+    s.aiOfferLast = now;
+    s.aiDiploOffers.push(offer);
+    if (news) news.push({ kind: 'pact', text: `${SK.josa(SK.factionName(pick.fid), 'i')} 사자를 보내 ${type === 'ally' ? '동맹' : '휴전'}을 청했습니다` });
+    return offer;
+  }
+  SK.offerAiPlayerPacts = offerAiPlayerPacts;
+
+  /* 월정산 뒤에 사자 창을 연다 — 다른 창이 열려 있으면 그 창이 닫힌 뒤로 미룬다 */
+  function openAiDiploOffer(next) {
+    const s = SK.state;
+    if (!s) return false;
+    const done = () => { if (typeof next === 'function') next(); };
+    let guard = 0;
+    while ((s.aiDiploOffers || []).length && guard++ < 4) {
+      const now = s.turn || 0;
+      const o = s.aiDiploOffers[0];
+      const fid = o && o.fid;
+      if (!o || !fid || !aiOwnsCity(s, fid) || (s.truce && Number(s.truce[fid] || 0) > now)) {
+        s.aiDiploOffers.shift();
+        continue;
+      }
+      if (document.querySelector('#modal-root .modal-layer')) return false;   // 뒤에 줄을 세운다
+      s.aiDiploOffers.shift();
+      const f = SK.factionInfo(fid);
+      const ally = o.type === 'ally';
+      const months = Math.max(1, Math.round(o.months || (ally ? 12 : 6)));
+      const label = ally ? '동맹' : '휴전';
+      const power = aiFactionPower(s, fid) || 1;
+      const myPow = aiFactionPower(s, PF()) || 1;
+      const ratio = power / myPow;
+      const tone = ratio < 0.7 ? '우리와 부딪히기를 꺼립니다'
+        : ratio > 1.3 ? '국경을 굳히고 우리를 다른 세력과 맞세우려 합니다'
+          : '맞수를 세우려 합니다';
+      const finish = (kind, msg) => {
+        SK.save();
+        if (kind === 'ok') { SK.refreshHud(); SK.sfx.play('ui'); } else SK.sfx.play('deny');
+        SK.toast(msg);
+        setTimeout(() => { if (!openAiDiploOffer(next)) done(); }, 360);
+      };
+      SK.modal({
+        kicker: `${f.name} · 외교 사자`,
+        title: `${SK.josa(f.name, 'i')} 사자를 보냈습니다`,
+        body: `<div class="pact-offer">
+          <p class="po-head"><b>${f.name}</b>의 사자가 <b>${label}</b>을 청합니다 — <b>${months}개월</b>.</p>
+          <div class="invasion-nums"><span>상대 전력 <b>${fmt(Math.round(power))}</b></span><span>우리 전력 <b>${fmt(Math.round(myPow))}</b></span><span>전력비 <b>${ratio.toFixed(2)}배</b></span></div>
+          <p class="po-note">사자를 보낸 까닭 — ${f.name}은 ${tone}. 수락하면 <b>${months}개월</b> 동안 상대는 우리 성을 먼저 치지 않습니다. 금은 들지 않습니다(상대가 사자를 보냈습니다). 거절해도 당장 보복은 없지만, 상대는 한동안 다시 사자를 보내지 않습니다.</p>
+          <p class="po-note">수락은 <b>${monthLabelAfter(months)}</b>까지 이어집니다.</p>
+        </div>`,
+        actions: [
+          { label: '거절', onClick: () => {
+            s.aiDiploDeclined = s.aiDiploDeclined || {};
+            s.aiDiploDeclined[fid] = now;
+            setAffinity(fid, Math.max(0, affinityOf(fid) - 3));
+            finish('no', `${f.name}의 ${label} 제안을 거절했습니다.`);
+          } },
+          { label: '수락', primary: true, onClick: () => {
+            s.truce = s.truce || {};
+            s.pacts = s.pacts || {};
+            s.truce[fid] = now + months;
+            s.pacts[fid] = { kind: ally ? 'pact' : 'truce', until: now + months };
+            setAffinity(fid, Math.max(affinityOf(fid), ally ? 80 : 55));
+            try { fameAdd('diplomacy', { fid: fid, kind: ally ? 'pact' : 'truce' }); } catch (e) { /* ignore */ }
+            if (s.aiDiploDeclined) delete s.aiDiploDeclined[fid];
+            finish('ok', `${f.name}와 ${label} — ${months}개월 (${monthLabelAfter(months)}까지)`);
+          } },
+        ],
+        dismissible: false,
+      });
+      return true;
+    }
+    return false;
+  }
+  SK.openAiDiploOffer = openAiDiploOffer;
   /* 세력일람·디버그에서 보는 지금 살아 있는 AI 조약 목록 */
   SK.listAiPacts = function (s) {
     s = s || SK.state;
@@ -16937,10 +17186,10 @@
       /* v6.14 — 봉인된 땅에서는 나가지 않는다 (보스 침공 뒤에 열린다) */
       if (SK.isSealed && SK.isSealed(a.id)) return;
       const strength = (as.troops || 0) - AI_CITY_RESERVE;
-      if (strength < 1600) return;
+      if (strength < AI_ATTACK_MIN) return;              // v6.29 — 1,600 → 2,000 (최소 공격 병력)
       /* v6.12 — 전쟁만 좇지 않는다: 훈련도가 바닥인 성은 이번 달은 내정·훈련에 쓰고
          다음 달에 나간다 (병력만 많고 훈련도 없는 군세가 계속 소모되던 문제) */
-      if ((as.train == null ? 50 : as.train) < 45) return;
+      if ((as.train == null ? 50 : as.train) < AI_MIN_TRAIN) return;
       SK.allNeighbors(a.id).forEach((tid) => {
         const ts = s.cities[tid];
         if (!ts || ts.owner === fid || ts.owner === PF()) return;
@@ -16952,19 +17201,19 @@
         const ratio = strength / cityPower(ts);
         /* v5.90 — 소국이 재야나 자기보다 확실히 약한 이웃을 칠 때는 1.20배까지만 요구한다
            (그래야 1~2성 소국이 초반부터 인접 성을 하나씩 넓힌다) */
-        const want = (smallFaction && (ts.owner === 'neutral' || (ts.troops || 0) < strength * 0.8))
-          ? Math.min(needRatio, 1.20) : needRatio;
+        const want = aiAttackNeedRatio(s, owned.length, smallFaction, ts.owner, ts.troops, strength);
         if (ratio < want) return;
         /* v6.26 — 실제로 내보낼 병력(resolveAiRaid가 strength×0.8을 쓴다)이
            목표 성 전력의 1.15배도 안 되면 자살 침공이다 — 내정·징병으로 병력을 모으고
            더 약한 이웃을 찾는다 (사용자 지시: 무리한 싸움으로 병력을 갈지 않게). */
-        if (strength * 0.8 < cityPower(ts) * AI_MIN_ATTACK_MUL) return;
+        const send = Math.max(AI_ATTACK_MIN, Math.round(strength * 0.8));
+        if (send < cityPower(ts) * AI_MIN_ATTACK_MUL) return;
         /* v5.66 — 중후반에는 마지막 한 성만 남은 약소 세력을 마무리하는 쪽에 가산점
            (세력 수가 자연히 줄어 대국 중심으로 재편된다) */
         const finish = (ts.owner !== 'neutral' && countBy[ts.owner] === 1) ? (0.2 + 0.2 * late) * late : 0;
         const aiBonus = (0.12 + 0.3 * late) * late;
         const score = ratio + (ts.owner === 'neutral' ? 0.18 * (1 - late) : aiBonus) + finish;
-        if (!best || score > best.score) best = { from: a.id, target: tid, strength, ratio, score, needRatio: want };
+        if (!best || score > best.score) best = { from: a.id, target: tid, strength, send, ratio, score, needRatio: want };
       });
     });
     return best;
@@ -16976,7 +17225,7 @@
     const ts = s.cities[plan.target];
     /* v6.26 — 한국 캠페인 국경 차단 (AI 판단 단계와 실제 출진 단계 둘 다 막는다) */
     if (koreaBorderBlocked(s, fid, plan.target)) return { aborted: true, from: plan.from, target: plan.target, faction: fid };
-    const commit = Math.round(plan.strength * 0.8);
+    const commit = Math.max(AI_ATTACK_MIN, Math.round(plan.strength * 0.8));
     /* v6.26 — 실제 동원 병력이 목표 성 전력의 1.15배 미만이면 병력을 버리지 않고 거둔다 */
     if (commit < cityPower(ts) * AI_MIN_ATTACK_MUL) return { aborted: true, from: plan.from, target: plan.target, faction: fid };
     as.troops = Math.max(AI_CITY_RESERVE, (as.troops || 0) - commit);
@@ -17533,28 +17782,23 @@
   function defenseUnits(cityId) {
     const s = SK.state;
     const st = s.cities[cityId];
+    /* v6.29 — 자동 수성도 손으로 고르는 배치와 같은 규칙: 장수 수 제한 없음 · 한 부대 최소 2,000명.
+       (성 병력이 모자라면 나눠 갖는다 — 예전에는 6명·8부대로 잘라 뒀다) */
+    const UNIT_MIN = SK.MIN_UNIT_TROOPS || 2000;
     const gens = cityGens(cityId).slice()
-      .sort((a, b) => (b.tong * 0.6 + b.wu * 0.4) - (a.tong * 0.6 + a.wu * 0.4))
-      .slice(0, 6);
-    const total = Math.floor(st.troops || 0);
-    const units = [];
-    const used = () => units.reduce((a, u) => a + u.troops, 0);
-    if (gens.length) {
-      const per = Math.max(400, Math.round(total / gens.length / 100) * 100);
-      gens.forEach((h) => {
-        const room = total - used();
-        if (room < 300) return;
-        units.push({ kind: 'hero', uid: h.uid, troops: Math.min(SK.troopCapOf(h), per, room) });
-      });
+      .sort((a, b) => (b.tong * 0.6 + b.wu * 0.4) - (a.tong * 0.6 + a.wu * 0.4));
+    const zones = {};
+    gens.forEach((h) => { zones[h.uid] = defZoneDefault(h); });
+    let pick = [];
+    let leftT = Math.floor(st.troops || 0);
+    for (const h of gens) {
+      const need = Math.min(UNIT_MIN, Math.max(1, leftT));
+      if (leftT < need) break;
+      pick.push(h.uid);
+      leftT -= need;
     }
-    let rest = total - used();
-    let guard = 0;
-    while (rest >= 500 && units.length < 8 && guard++ < 8) {
-      const t = Math.min(2000, rest);
-      units.push({ kind: 'regiment', cls: 'changbyung', name: `${CITY[cityId].name} 수비병`, troops: t });
-      rest -= t;
-    }
-    return units;
+    if (!pick.length && gens.length && (st.troops || 0) > 0) pick = [gens[0].uid];
+    return buildDefensePlan(cityId, pick, zones).units;
   }
   SK.defenseUnits = defenseUnits;
 
@@ -17757,8 +18001,23 @@
     const idef = SK.BATTLE_TYPES[itype] || SK.BATTLE_TYPES.plain;
     const keep = Math.max(600, Math.round(avail * 0.3));       // 성에 남길 병력
     const budget = Math.max(0, avail - keep);
-    const picked = new Set(gens.slice(0, Math.min(5, gens.length)).map((g) => g.uid));
-    const perOf = (n) => Math.max(300, Math.min(3000, Math.floor(budget / Math.max(1, n) / 100) * 100));
+    /* v6.29 — 요격 출진도 부대 수 제한 없음 · 한 부대 최소 2,000명 (예전에는 5명·300명 하한) */
+    const UNIT_MIN = SK.MIN_UNIT_TROOPS || 2000;
+    const picked = new Set();
+    (() => {
+      let room = budget;
+      for (const g of gens) {
+        const need = Math.min(UNIT_MIN, Math.max(1, room));
+        if (room < need) break;
+        picked.add(g.uid);
+        room -= need;
+      }
+      if (!picked.size && gens.length && budget > 0) picked.add(gens[0].uid);
+    })();
+    const perOf = (n) => {
+      const share = Math.floor(budget / Math.max(1, n) / 100) * 100;
+      return Math.max(Math.min(UNIT_MIN, share), Math.min(3000, share));
+    };
     const sumOf = () => { const n = picked.size; const per = perOf(n); return per * n; };
 
     const render = (m) => {
@@ -18063,7 +18322,7 @@
         ${rfg ? `<div class="rfg-ready"><b>${CITY[rfg.from].name} 원군 대기</b><span>병력 ${fmt(rfgTroops)}${rfgGens ? ` · 장수 ${rfgGens}명` : ''} — 수성전에 함께 들어갑니다</span></div>`
           : rfgAll ? `<div class="rfg-tip"><b>${CITY[rfgAll.from].name} 원군 이동 중 — ${rfgWait}개월 뒤 도착</b><span>거리를 건너는 중이라 <b>이번 [수성전]에는 합류하지 못합니다</b>. [성에서 기다리기]로 한 달 미루면 원군과 함께 싸웁니다.</span></div>`
           : (near.length ? `<div class="rfg-tip"><b>지원군을 보낼 수 있습니다</b><span>${near.map((o) => `${o.name}(${o.via}·${fmt(o.troops)})`).join(' · ')} — 보내도 1개월이 걸려 다음 달에 도착합니다</span></div>` : '')}
-        <p class="talent-note">[수성전] — 격자 전장에서 성을 지킵니다. 출진 장수(최대 10명)와 자리(외성·망루·내성)를 먼저 고릅니다. 이기면 적을 물리치고, 지면 성을 잃고 남은 병력·장수는 가까운 내 성으로 물러납니다.</p>
+        <p class="talent-note">[수성전] — 격자 전장에서 성을 지킵니다. 출진 장수(제한 없음 · 한 부대 최소 2,000명)와 자리(외성·망루·내성)를 먼저 고릅니다. 이기면 적을 물리치고, 지면 성을 잃고 남은 병력·장수는 가까운 내 성으로 물러납니다.</p>
         <p class="talent-note">[요격 출진] — 성 밖 길목으로 나가 적을 먼저 맞아 싸웁니다. 이기면 <b>성벽 피해 없이</b> 침공을 꺾고 적 잔여 병력은 출발 성으로 쫓겨납니다. 지면 살아남은 병력이 성으로 돌아오고, 줄어든 적과 수성전을 치릅니다. 병력 1,200 이상이 필요합니다.</p>
         <p class="talent-note">[성에서 기다리기] — 싸우지 않고 성문을 걸어 잠급니다. 적은 다음 달 성 아래에 닿고, 수성전도 다음 달로 미뤄집니다 — 그동안 징병·원군·내 정비를 할 수 있습니다.</p>
         <p class="talent-note">[철수] — 싸우지 않고 병력 85%와 장수를 가까운 내 성으로 빼고 성을 내줍니다.</p>
@@ -18112,9 +18371,9 @@
   SK.startDefense = startDefense;
 
   /* ══════════════════════════════════════════════════════════════
-     v5.21 — 수성전 배치: 최대 10명 출진 장수를 고르고 각자 설 자리를 정한다.
+     v5.21 — 수성전 배치: 출진 장수를 고르고 각자 설 자리를 정한다.
      · 외성(1중 성벽 안쪽 마당) · 망루(좌·우 망루) · 내성(2중 성벽·본진 앞)
-     · 고르지 않은 장수의 병력과 10부대를 넘는 병력은 성에 남아 예비대가 된다
+     · v6.29 — 출진 장수 수 제한 없음 · 한 부대 최소 2,000명, 남는 병력은 예비대
      ══════════════════════════════════════════════════════════════ */
   const DEF_ZONES = [
     { key: 'wall', name: '외성', mark: '성', desc: '1중 성벽 안쪽 마당 — 성문 앞을 막는다' },
@@ -18127,31 +18386,41 @@
     if (c === 'chaeksa' || c === 'pungsusa' || c === 'dosa' || c === 'gunakdae' || c === 'muhui') return 'keep';
     return 'wall';
   }
-  /* 고른 장수·자리로 부대를 짠다. 남는 부대 자리(최대 10부대)는 수비병 부대로 채운다 */
+  /* 고른 장수·자리로 부대를 짠다. v6.29 — 부대 수 제한 없음, 부대당 최소 2,000명 */
   function buildDefensePlan(cityId, pick, zones) {
     const s = SK.state;
     const st = s.cities[cityId];
     const avail = Math.floor(st.troops || 0);
-    const MAXU = 10;
+    const UNIT_MIN = SK.MIN_UNIT_TROOPS || 2000;
     const chosen = pick.map((uid) => s.heroes.find((h) => h.uid === uid)).filter(Boolean);
     const units = [];
     const used = () => units.reduce((a, u) => a + u.troops, 0);
     if (chosen.length) {
-      const reserveSlots = Math.max(0, Math.min(3, MAXU - chosen.length));   // 수비병 부대 몫
-      const per = Math.max(400, Math.round(avail / (chosen.length + reserveSlots) / 100) * 100);
+      /* v6.29 — 고른 장수 **전원**이 각자 한 부대. 성 병력이 넉넉하면 부대당 2,000명 이상,
+         병력이 모자라면(성 병력 < 장수 × 2,000) 그 병력을 나눠 갖는다. */
+      const n = chosen.length;
+      const floorPer = Math.floor(avail / Math.max(1, n));
+      const per0 = Math.max(Math.min(UNIT_MIN, floorPer), Math.floor(avail / n / 100) * 100);
       chosen.forEach((h) => {
         const room = avail - used();
-        if (room < 300) return;
-        const t = Math.min(SK.troopCapOf(h), per, room);
+        if (room < 100) return;
+        const t = Math.min(per0, SK.troopCapOf(h), room);
+        if (t < 100) return;
         units.push({ kind: 'hero', uid: h.uid, troops: t, zone: zones[h.uid] || defZoneDefault(h) });
       });
     }
     let rest = avail - used();
     let guard = 0;
-    while (rest >= 500 && units.length < (chosen.length ? MAXU - 1 : 8) && guard++ < 10) {
-      const t = Math.min(2000, rest);
-      units.push({ kind: 'regiment', cls: 'changbyung', name: `${CITY[cityId].name} 수비병`, troops: t, zone: 'wall' });
-      rest -= t;
+    /* 남는 병력은 수비병 부대로 성벽에 세운다 (한 부대 2,000명 · 최대 4부대, 나머지는 예비)
+       v6.29 — 무제한으로 세우면 아군 부대가 30개까지 늘어 전장이 답답해진다 */
+    while (rest >= UNIT_MIN && guard++ < 4) {
+      units.push({ kind: 'regiment', cls: 'changbyung', name: `${CITY[cityId].name} 수비병`, troops: UNIT_MIN, zone: 'wall' });
+      rest -= UNIT_MIN;
+    }
+    /* 성 병력이 2,000명 미만이라 부대를 못 세우면 그 병력으로 수비병 한 부대 */
+    if (!units.length && rest > 0) {
+      units.push({ kind: 'regiment', cls: 'changbyung', name: `${CITY[cityId].name} 수비병`, troops: rest, zone: 'wall' });
+      rest = 0;
     }
     return { units, reserve: Math.max(0, rest) };
   }
@@ -18171,10 +18440,23 @@
     const rfg = (s.reinforce && s.reinforce.target === cityId) ? s.reinforce : null;
     const rfgIds = rfg ? (rfg.units || []).map((u) => u.uid).filter(Boolean) : [];
     const pool = gens.filter((h) => rfgIds.indexOf(h.uid) < 0);
-    const MAXH = 10;
+    /* v6.29 — 출진 장수 수 제한 없음. 기본 선택은 성 병력으로 2,000명씩 태울 수 있는 만큼 */
+    const MAXH = Infinity;
+    const UNIT_MIN = SK.MIN_UNIT_TROOPS || 2000;
     const zones = {};
     pool.forEach((h) => { zones[h.uid] = defZoneDefault(h); });
-    let pick = pool.slice(0, MAXH).map((h) => h.uid);
+    let pick = [];
+    (() => {
+      let leftT = Math.floor(st.troops || 0);
+      for (const h of pool) {
+        const need = Math.min(UNIT_MIN, Math.max(1, leftT));
+        if (leftT < need) break;
+        pick.push(h.uid);
+        leftT -= need;
+        if (pick.length >= pool.length) break;
+      }
+      if (!pick.length && pool.length) pick = [pool[0].uid];
+    })();
     const rfgTroops = rfg ? rfg.units.reduce((a, u) => a + (u.troops || 0), 0) : 0;
     const rfgGens = rfg ? rfg.units.filter((u) => u.uid).length : 0;
 
@@ -18197,7 +18479,7 @@
       const byZone = { wall: 0, tower: 0, keep: 0 };
       plan.units.forEach((u) => { byZone[u.zone] = (byZone[u.zone] || 0) + 1; });
       return `<div class="def-sum">
-        <div><span>출진 장수</span><b>${heroN} / ${MAXH}명</b></div>
+        <div><span>출진 장수</span><b>${heroN}명 <em>제한 없음</em></b></div>
         <div><span>수비병 부대</span><b>${regN}부대</b></div>
         <div><span>출진 병력</span><b>${fmt(total)}</b></div>
         <div><span>성에 남는 예비</span><b>${fmt(plan.reserve)}</b></div>
@@ -18252,8 +18534,7 @@
           else {
             if (pick.length >= MAXH) { SK.toast(`출진 장수는 ${MAXH}명까지입니다.`); return; }
             pick.push(uid);
-          }
-          paint();
+          }          paint();
         };
       });
     };
@@ -19121,15 +19402,19 @@
     const tcs = s.cities[item.target];
     const c = CITY[item.target];
     if (!as || !tcs || !c || as.owner !== PF() || tcs.owner === PF()) return false;
-    const gens = cityGens(item.from).slice(0, 6);
+    const gens = cityGens(item.from).slice(0, Math.max(1, Math.floor(Math.max(0, Math.round(item.troops || 0)) / (SK.MIN_UNIT_TROOPS || 2000))));
     if (!gens.length) return false;
-    const send = Math.max(600, Math.min(Math.round(item.troops || 0), Math.round((as.troops || 0) * 0.66)));
-    const per = Math.max(300, Math.floor(send / gens.length / 100) * 100);
-    const units = gens.map((h) => ({ kind: 'hero', uid: h.uid, troops: Math.max(300, Math.min(SK.troopCapOf(h), per)) }));
+    /* v6.29 — 보내는 병력 = max(2,000, strength × 0.8) — 적 AI와 같은 식.
+       성에는 AI_CITY_RESERVE(900)를 남기고, 부대는 장수 1명당 2,000명 이상 */
+    const strengthNow = Math.max(0, Math.round((as.troops || 0)) - AI_CITY_RESERVE);
+    const send = Math.max(AI_ATTACK_MIN, Math.min(Math.round(item.troops || 0) || Math.round(strengthNow * 0.8), Math.round(strengthNow * 0.8)));
+    const UNIT_MIN = SK.MIN_UNIT_TROOPS || 2000;
+    const per = Math.max(UNIT_MIN, Math.floor(send / gens.length / 100) * 100);
+    const units = gens.map((h) => ({ kind: 'hero', uid: h.uid, troops: Math.max(UNIT_MIN, Math.min(SK.troopCapOf(h), per)) }));
     let rest = send - units.reduce((a, u) => a + u.troops, 0);
-    if (rest >= 400) units.push({ kind: 'regiment', cls: 'changbyung', name: `${CITY[item.from].name} 부대`, troops: rest });
+    if (rest >= UNIT_MIN) units.push({ kind: 'regiment', cls: 'changbyung', name: `${CITY[item.from].name} 부대`, troops: rest });
     const total = units.reduce((a, u) => a + u.troops, 0);
-    if (total < 600) return false;
+    if (total < UNIT_MIN) return false;
     as.troops = Math.max(0, Math.round((as.troops || 0) - total));
     SK.save();
     SK.startBattle({
@@ -19157,14 +19442,14 @@
     }
     const c = CITY[item.target];
     const fromName = CITY[item.from].name;
-    const gens = cityGens(item.from).slice(0, 6);
+    const gens = cityGens(item.from).slice(0, Math.max(1, Math.floor(Math.max(0, Math.round(item.troops || 0)) / (SK.MIN_UNIT_TROOPS || 2000))));
     const foe = SK.factionInfo(tcs.owner);
     SK.modal({
       kicker: `${cp.name} · 총도독 출진`, title: `${fromName} → ${c.name}`,
       body: `<div class="march-event">
         <div class="me-flag" style="background:${foe.color || '#8a6a2c'}">${SK.markOf(foe)}</div>
         <p><b>${cp.name}</b>${cp.governorId ? `(총도독 <b>${((s.heroes || []).find((h) => h.uid === cp.governorId) || {}).name || ''}</b>)` : ''}이 ${SK.josa(c.name, 'eul')} 치러 나섭니다. <b>${SK.factionName(tcs.owner)}</b>이 지키는 성입니다.</p>
-        <div class="me-nums"><span>출진 병력 <b>${fmt(Math.round((as.troops || 0) * 0.66))}</b></span><span>출진 장수 <b>${gens.length}명</b></span><span>적 수비병 <b>${fmt(tcs.troops)}</b></span><span>성벽 <b>${Math.round(tcs.def || 0)}</b></span></div>
+        <div class="me-nums"><span>출진 병력 <b>${fmt(item.troops || Math.round((as.troops || 0) * 0.8))}</b></span><span>출진 장수 <b>${gens.length}명</b></span><span>적 수비병 <b>${fmt(tcs.troops)}</b></span><span>성벽 <b>${Math.round(tcs.def || 0)}</b></span></div>
         <p class="me-note"><b>[관전하기]</b> — 격자 전장에서 AI끼리 벌이는 공성전을 지켜봅니다(직접 조작은 잠김).<br><b>[자동결산]</b> — 전장에 들어가지 않고 같은 전투 엔진으로 결과(승패·피해·포로·점령)만 바로 받습니다.</p>
       </div>`,
       actions: [
@@ -19336,8 +19621,26 @@
           const cs = s.cities[id];
           const troops = Math.round(cs.troops || 0);
           const food = Math.round(cs.food || 0);
-          if (troops < 3200 || food < 600) continue;
-          const send = Math.round(troops * 0.66);
+          if (food < 600) continue;
+          /* v6.29 — 적 AI(aiAttackPlan)와 **같은 기준**으로만 나간다.
+             ① 성 병력 − 900 ≥ 2,000  ② 훈련도 ≥ 45  ③ 전력비 ≥ want  ④ 보내는 병력 ≥ 성 전력 1.15배
+             예전에는 병력 3,200만 보면 적 전력을 따지지 않고 나가 약한 군단이 강한 성에 자살했다. */
+          const strength = troops - AI_CITY_RESERVE;
+          if (strength < AI_ATTACK_MIN) {
+            if (!holdNote) {
+              acts.push(`공세 보류 — 출진 최소 ${fmt(AI_ATTACK_MIN)}명에 못 미쳐 징병·내정에 집중 (${SK.CITY[id].name} ${fmt(strength)})`);
+              holdNote = true;
+            }
+            continue;
+          }
+          if ((cs.train == null ? 50 : cs.train) < AI_MIN_TRAIN) {
+            if (!holdNote) {
+              acts.push(`공세 보류 — ${SK.CITY[id].name} 훈련도 ${Math.round(cs.train == null ? 50 : cs.train)} < ${AI_MIN_TRAIN}. 훈련·병력을 먼저 쌓습니다`);
+              holdNote = true;
+            }
+            continue;
+          }
+          const send = Math.max(AI_ATTACK_MIN, Math.round(strength * 0.8));
           const cands = enemyNeighborsOf(id).filter((tid) => {
             const tcs = s.cities[tid];
             if (!tcs) return false;
@@ -19346,11 +19649,10 @@
               if (s.truce && s.truce[f] > (s.turn || 1)) return false;
               if (s.pacts && s.pacts[f] && s.pacts[f].kind === 'pact') return false;
             }
-            /* v6.24c — ① 보내는 병력이 상대 수비병의 1.1배(최소 2,400) 이상
-               ② 공격력(send × 총도독 × 보물)이 성 전력의 1.05배 이상 — 실제 결산의
-                  난수 하한(×0.92)으로도 이기도록 잡아 헛된 패배를 막는다 */
-            const needT = Math.max(2400, Math.round((tcs.troops || 0) * 1.1));
-            if (send < needT) return false;
+            /* v6.29 — 병력·훈련도·전력비는 적 AI와 같은 함수(aiAttackVerdict)로 판정한다.
+               여기서는 총도독·보물 보정까지 넣어 실제 결산의 난수 하한(×0.92)으로도 이기게 본다 */
+            const v = aiAttackVerdict(s, { troops, train: cs.train, targetId: tid, cityCount: ids.length, smallFaction: ids.length <= 2 });
+            if (!v.ok) return false;
             if (send * govMul * (1 + setB.atk) * 0.92 < cityPower(tcs) * 1.05) return false;
             return true;
           }).sort((a, b) => cityPower(s.cities[a]) - cityPower(s.cities[b]));
@@ -19363,7 +19665,7 @@
           /* v6.12 — 장수가 있는 군단 성은 '실제 전장'으로 출진한다.
              달 바꿈 중에는 창을 띄울 수 없어 큐에 넣고, 월정산 뒤에
              [관전하기] / [자동결산]을 고르게 한다 (예전에는 화면 없이 숫자로만 결산됐다). */
-          const squad = cityGens(id).slice(0, 6);
+          const squad = cityGens(id).slice(0, Math.max(1, Math.floor(send / (SK.MIN_UNIT_TROOPS || 2000))));
           if (squad.length) {
             corpsBattleQueuePush(s, { corpsId: cp.id, corpsName: cp.name, from: id, target: tid, troops: send });
             acts.push(`${SK.CITY[id].name} → ${SK.CITY[tid].name} 출진 (${fmt(send)})`);
@@ -20060,6 +20362,8 @@
       tavernLog.unshift({ city: w.city, kind: 'wander',
         text: `방랑 재야 — ${SK.josa(w.name, 'i')} ${w.city} 주점(${w.tier}급)에 새로 모습을 드러냈습니다` });
     });
+    /* v6.29 — 첩보소 자동 배속: 자동 내정·군단 성의 빈 첩보소에 지력 높은 대기 장수를 앉힌다 */
+    const spyStaff = autoStaffSpyOffices(s);
     /* v5.39 — 첩보소: 달마다 자동 첩보·이간·유언비어 (AI 첩보소 소식은 천하 소식에 합침) */
     const spyRun = runSpyOffices(s);
     const spyLog = spyRun.log;
@@ -20323,6 +20627,7 @@
           wallLog.slice(0, 6).map((l) => `<div class="mr-auto-row"><b>${l.city}</b><span>${l.text} (차단 ${Math.round(l.block * 100)}% = 성벽 ${Math.round((l.wallBlock || 0) * 100)}% + 치안 ${Math.round((l.orderBlock || 0) * 100)}%${l.officeBlock ? ` + 관아 ${Math.round(l.officeBlock * 100)}%` : ''}${l.capped ? ' · 80% 상한' : ''}${l.hero ? ` · ${l.hero}` : ''})</span></div>`).join('')) : ''}
         ${banditLog.length ? `<div class="mr-auto"><p class="mr-auto-title">도적 출몰 <em>치안 40 아래 — 순찰소로 올리세요</em></p>
           ${banditLog.slice(0, 4).map((l) => `<div class="mr-auto-row"><b>${l.city}</b><span>치안 ${l.order} — 도적이 들어 금 −${fmt(l.gold)} · 병력 −${fmt(l.troops)}</span></div>`).join('')}</div>` : ''}
+        ${spyStaff.length ? `<div class="mr-row"><span>첩보소 자동 배속 <em>지력 높은 대기 장수</em></span><b>${spyStaff.length}곳 — ${spyStaff.slice(0, 3).map((x) => `${x.city} ${x.hero}(지력 ${x.ji})`).join(' · ')}${spyStaff.length > 3 ? ' 외' : ''}</b></div>` : ''}
         ${spyLog.length ? mrFold('첩보소 첩보', '자동 첩보 · 이간 · 유언비어', `${spyLog.length}곳`,
           spyLog.slice(0, 6).map((l) => `<div class="mr-auto-row"><b>${l.city} 첩보소</b><span>${l.note ? l.note : `${l.hero} — ${l.acts.map((a) => a.text).join(' · ')}${l.fail ? `${l.acts.length ? ' · ' : ''}첩보 ${l.fail}건은 들통` : ''}`}</span></div>`).join('')
           + (spyLog.length > 6 ? `<p class="mr-note">${spyLog.length - 6}곳 더 있습니다.</p>` : '')) : ''}
@@ -20365,6 +20670,8 @@
     else showReport();
     /* v5.25 — 월정산이 어떤 이유로든 일찍 닫혀도 행군·침공 사건을 다시 띄운다 */
     if (s.pendingMarch || s.pendingInvasion) armPendingWatch();
+    /* v6.29 — 이번 달에 온 외교 사자도 월정산 뒤에 반드시 뜨게 다시 확인한다 */
+    if ((s.aiDiploOffers || []).length) armPendingWatch();
   }
 
   /* ───────────── 메뉴 ───────────── */
@@ -20552,10 +20859,12 @@
         <div class="help-item"><b>성벽 + 치안 — 적 첩보·계략 차단</b><p>성벽 시설 Lv과 담당 통솔이 높을수록 적의 첩보·이간·유언비어가 성문에서 막힙니다(성벽 <b>최대 55%</b>). 여기에 <b>치안</b>이 더해집니다 — 치안 50에서 100까지 <b>최대 +25%</b>. 둘을 합쳐도 <b>80%에서 막혀</b> 아무리 높여도 100% 차단은 없습니다. 막아 낸 달은 월정산 <b>[계략 방어]</b>에 성벽·치안 몫과 함께 한 줄로 보고됩니다. 성벽 카드·상세 창에 지금 차단률이 표시됩니다.</p></div>
         <div class="help-item"><b>치안 — 도적과 계략</b><p>치안은 순찰소 담당 배속으로 오릅니다(배속이 없으면 달마다 조금씩 풀립니다). <b>40 아래</b>면 계략 방어가 0%가 되고 도적이 들어 금·병력이 새어 나가며, 인구도 덜 늘어납니다. <b>50부터</b> 계략 방어가 붙기 시작해 100이면 +25%입니다.</p></div>
         <div class="help-item"><b>위임 방침의 실제 수치</b><p>관아의 방침은 내정 순서만 바꾸던 것을 실제 수치로 바꿨습니다 — <b>균형</b> 금·군량·징병·훈련·성벽 +5%, <b>상업 중시</b> 금 +25%·징병 -15%, <b>농업 중시</b> 수확 +30%·매달 민심 +2·금 -10%, <b>전시 체제</b> 징병·훈련 +30%·성벽 +10%·금 -15%·매달 민심 -1, <b>수송 중시</b> 지정 성 자동 수송·수송 상한 60→75%. 방침은 성마다 따로이며 <b>본성에도 그대로 적용</b>됩니다.</p></div>
-        <div class="help-item"><b>첩보소 — 매달 자동 첩보·계략</b><p>지력이 높은 장수를 담당으로 앉히면 달이 바뀔 때마다 <b>내 성에서 3칸 이내 성 하나(가까운 순·재야 성 포함)</b>를 <b>자동으로 정찰</b>합니다(${SK.SCOUT_SPAN} 지속, 금 없음). 이미 정찰한 3칸 안의 성에는 시설 Lv·담당 지력에 비례한 확률로 <b>이간계</b>(적 장수 충성 −) 또는 <b>유언비어</b>(민심 −)를 펼칩니다. 결과는 월정산 <b>[첩보소 첩보]</b>에 한 줄로 보고됩니다. 담당이 없으면 아무 일도 하지 않고, 부장을 앉히면 확률이 더 오릅니다.</p></div>
+        <div class="help-item"><b>첩보소 — 매달 자동 첩보·계략</b><p>지력이 높은 장수를 담당으로 앉히면 달이 바뀔 때마다 <b>내 성에서 3칸 이내 적성·공백지(가까운 순)</b>를 <b>자동으로 정찰</b>합니다(${SK.SCOUT_SPAN} 지속, 금 없음). 시설 Lv에 따라 한 달 활동이 늘어 <b>Lv.1~2 = 1건 · Lv.3~4 = 2건 · Lv.5 = 3건</b>이며, 볼 성을 다 봤으면 이미 정찰한 성에 시설 Lv·담당 지력에 비례한 확률로 <b>이간계</b>(적 장수 충성 −) 또는 <b>유언비어</b>(민심 −)를 펼칩니다. 그래서 Lv.5 첩보소는 한 달에 여러 성을 함께 정찰하거나 계략을 동시에 겁니다. 자동 내정(또는 총도독 위임) 성은 <b>지력 높은 대기 장수를 첩보소에 자동 배속</b>합니다(전방 성에 장수가 1명뿐이면 앉히지 않음). 결과는 월정산 <b>[첩보소 첩보]</b>에 보고됩니다. 담당이 없으면 아무 일도 하지 않고, 부장을 앉히면 확률이 더 오릅니다.</p></div>
+        <div class="help-item"><b>출진 편성 — 부대 수 제한 없음</b><p>성에 있는 출진 가능 장수 수만큼 부대를 세울 수 있습니다(10부대 상한 없앰). 대신 <b>부대 하나(장수 1명)는 최소 2,000명</b>을 태웁니다 — 수백 명씩 쪼개 장수만 늘리는 편성은 막힙니다. 성 병력이 2,000명 미만이면 그 병력으로 한 부대만 내보낼 수 있습니다. 병종 부대도 한 부대 2,000명입니다.</p></div>
         <div class="help-item"><b>장수는 한 달에 한 번</b><p>장수는 <b>건물 담당</b>, 아니면 직접 명령(탐색·등용·수송·계략·출진) 중 하나를 합니다. 담당을 맡은 장수는 매달 자동으로 건물 효과를 내므로, 급히 출진에 쓰고 싶으면 그 건물에서 담당을 해제하세요. 행동력 숫자는 없앴고 장수 카드에 <b>건물 담당 / 대기 / 이번 달 완료</b>로만 표시됩니다.</p></div>
         <div class="help-item"><b>인사·탐색</b><p>주점에서 재야 인재를 등용하고, [탐색]은 <b>금이 들지 않고</b> 장수의 그달 행동만 씁니다. 탐색에서는 보물·은거 인재·금·군량·의용병 합류·산적 퇴치·맹수 사냥·일기토가 고루 나옵니다. 태수·군사는 관아에서 언제든 바꿉니다.</p></div>
         <div class="help-item"><b>외교·계략</b><p>정찰(금 ${scoutCost()})로 ${SK.SCOUT_SPAN} 적성 내부를 보고, 이간계(금 ${ESTRANGE_COST})·유언비어(금 80)·계략(금 100)으로 적의 병력·성벽·민심을 깎고, 화친(금 200)으로 6개월 휴전을 청합니다.</p></div>
+        <div class="help-item"><b>적도 먼저 사자를 보냅니다</b><p>국경을 맞댔거나 전력이 비슷한 적 세력은 AI끼리와 같은 확률·전력비로 <b>동맹·휴전 사자</b>를 보내옵니다. 월정산 뒤에 뜨는 창에서 <b>[수락]</b>하면 그 기간 동안 상대가 우리 성을 먼저 치지 않고, <b>[거절]</b>해도 당장 보복은 없지만 상대는 한동안 다시 사자를 보내지 않습니다. 사자 값(금)은 들지 않습니다.</p></div>
         <div class="help-item"><b>기술 연구</b><p>군사·치안·경제·개발·정무·계략 6계열 24종입니다. 앞 단계를 먼저 연구하면 다음이 열리고, 공격·방어·세수·군량·징병·성벽 효과가 실제 전투와 내정에 반영됩니다. 연구는 <b>성 안 시설과 상관없이</b> 상단 [기술 연구]에서 금으로 언제든 할 수 있습니다(첩보소는 연구 시설이 아닙니다).</p></div>
         <div class="help-item"><b>명성과 관작</b><p>지도 위 관작 표식(현령·태수·자사…)을 누르면 승진 진행도가 열립니다. 명성은 달이 바뀔 때, 성을 함락할 때, 인물을 등용할 때 오르고, 관작이 오르면 매달 받는 군주 녹봉과 거느릴 수 있는 병력이 늘어납니다.</p></div>
         <div class="help-item"><b>미정찰 적성</b><p>첩자가 닿지 않은 성은 병력·성벽·민심·장수가 <b>? (미정찰)</b>로 보입니다. 도시 팝업의 [정찰 보내기]나 외교·계략의 [정찰]로 ${SK.SCOUT_SPAN} 동안 성안을 살필 수 있습니다.</p></div>
