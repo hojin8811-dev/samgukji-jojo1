@@ -11643,7 +11643,7 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
 .duel-arena.debate .duel-stage {
   background-image:
     linear-gradient(180deg, rgba(24, 10, 5, 0.10) 0%, rgba(24, 10, 5, 0.04) 46%, rgba(18, 7, 3, 0.34) 100%),
-    url('../assets/bg/debate_bg.webp?v=189'),
+    url('../assets/bg/debate_bg.webp?v=190'),
     radial-gradient(ellipse at 50% 112%, rgba(255, 198, 122, 0.26), rgba(0, 0, 0, 0) 62%),
     linear-gradient(180deg, #2a1710 0%, #3d2116 48%, #20100a 100%);
   background-position: center 40%, center 40%, center bottom, center;
