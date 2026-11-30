@@ -18133,20 +18133,31 @@
         const sum = crew.reduce((a, c) => a + c.strength, 0);
         /* v5.75 — 내 평균 병력이 커지면 적도 그만큼 병력을 모아 온다 (침공 판단에 배율) */
         const pScale = aiPowerScale(s);
-        const ratio = (sum * pScale) / cityPower(s.cities[pc.id]);
+        /* v6.42b — 대군 판정을 ratio·need 문턱 **앞으로** 옮겼다.
+           예전에는 적이 성 상한(5~6만)을 꽉 채워 52,599명을 모아도, 플레이어 23성 평균(26,657)이
+           적 평균(55,000)보다 작아 aiPowerScale 이 0.8(역차별)로 떨어져 ratio ≈ 0.90 으로 계산됐고,
+           바로 아래 v6.42 대군 완화 로직에 닿기도 전에 `ratio < need`(1.15~1.35)에서 조기 종료됐다
+           (사용자 실기: 10년차 8월, 플레이어 23성 61만 vs 고구려 성당 5~6만인데 침공 0회). */
+        const crewCapAvg = crew.reduce((a, c) => a + cityCap(s.cities[c.id]), 0) / Math.max(1, crew.length);
+        const bigHost = sum >= PLAYER_RAID_BIG_ARMY || (sum / Math.max(1, crew.length)) >= Math.max(4000, crewCapAvg * 0.7);
+        /* 대군은 0.8배 역차별을 받지 않는다 — 적이 실제로 모은 병력으로 견준다 (pScale>1이면 그대로) */
+        const effScale = bigHost ? Math.max(1, pScale) : pScale;
+        const ratio = (sum * effScale) / cityPower(s.cities[pc.id]);
         /* v6.37 — 빈집털이: 내 성의 수비가 급감해 있으면(상한의 45% 미만) 문턱을 낮춰 기습한다 */
         const softT = (s.cities[pc.id].troops || 0) < cityCap(s.cities[pc.id]) * 0.45;
         /* v5.81 — 난이도 공세 + 가장 약한 성 기습 (문턱 15% 완화) */
-        const need = INVASION_RATIO / aggr * (pc.id === weakestId ? 0.85 : 1) * (softT ? 0.85 : 1);
+        const needBase = INVASION_RATIO / aggr * (pc.id === weakestId ? 0.85 : 1) * (softT ? 0.85 : 1);
+        /* v6.42b — 대군 완화: 내 성이 4~5만 + 성벽 95로 튼튼해도(cityPower 4.5만+)
+           적 성이 5~6만 대군을 꽉 채워 왔으면 정면 대결로 침공한다 (문턱 × 0.72, 상한 0.85).
+           18,000 이하 소군은 bigHost 가 아니라 이 완화를 못 받으므로 무모한 소군 침공 금지(1.15~1.35)는 그대로다. */
+        const need = bigHost ? Math.min(needBase * 0.72, 0.85) : needBase;
         if (ratio < need) return;
         /* v5.35 — 지킬 수 없는 규모가 매달 몰려오지 않게 대상 전력의 2.4배로 묶는다
            v5.75 — 내 평균 병력이 큰 중후반에는 상한도 조금 풀어 큰 군세가 실제로 온다 */
         const capTroops = Math.max(1200, Math.round(cityPower(s.cities[pc.id]) * INVASION_POWER_CAP * (1 + 0.3 * Math.max(0, pScale - 1))));
         /* v6.42 — 인접 성에 병력이 꽉 차 있으면(합계 25,000+ 또는 성 평균이 상한의 70%+) 동원 비율을
            0.7 → 0.82로 넉넉히 잡는다. 성 상한(5~6만)을 다 채운 적이 3.5~4.2만밖에 못 보내
-           영원히 못 넘던 교착을 푼다. */
-        const crewCapAvg = crew.reduce((a, c) => a + cityCap(s.cities[c.id]), 0) / Math.max(1, crew.length);
-        const bigHost = sum >= PLAYER_RAID_BIG_ARMY || (sum / Math.max(1, crew.length)) >= Math.max(4000, crewCapAvg * 0.7);
+           영원히 못 넘던 교착을 푼다. (crewCapAvg·bigHost 판정은 v6.42b에서 위로 올렸다) */
         const commitTroops = Math.min(capTroops, Math.round(sum * (bigHost ? 0.82 : 0.7) * (0.9 + 0.25 * (aggr - 1) + (pc.id === weakestId ? 0.06 : 0) + (softT ? 0.05 : 0))));
         /* v6.26 — 실제로 보낼 병력이 성 전력의 1.15배 미만이면 무모한 침공이다.
            이번 성은 건너뛰고 병력을 모으거나 더 약한 성을 노린다.
