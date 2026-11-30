@@ -8796,6 +8796,24 @@
     const mul = Math.max(0.05, 1 + buffVal(u, 'def') * 0.6);
     return (u.ji * 0.62 + u.tong * 0.34 + u.lv * 2) * troopGuard(u) * (1 + terr(u).def * 0.6) * mul * magicDefMul(u);
   }
+  /* v6.30 — 책략 피해는 한 자리에서 계산한다 (단일 · 광역 · 필살기 책략 공통).
+     · 밸런스: 책략 한 방에 부대가 증발하지 않게 전체 피해를 0.8 → 0.65 로 내렸다(−18.75%).
+       (계수만 만지면 magicAtk·magicDef 항이 서로 상쇄돼 실제 하락이 2~7%에 그쳤다 —
+        제갈량 화계 기준 598→558. 스케일을 내리는 쪽이 예고한 18~20% 하향을 정직하게 낸다.)
+     · 계수(단일 power 0.60 · magicAtk 3.40 · magicDef 2.25 / 광역 0.70 · 2.25 · 2.20)는 그대로 두었다.
+     · 책략 피해 +%, 받는 책략 피해, 고유 특기 배율은 예전과 같은 자리(같은 항)에 그대로 둔다. */
+  const MAGIC_K = {
+    one: { pow: 0.60, atk: 3.40, def: 2.25 },
+    area: { pow: 0.70, atk: 2.25, def: 2.20 },
+  };
+  const MAGIC_DMG_SCALE = 0.65;
+  function magicDmgOf(u, t, power, area) {
+    const k = area ? MAGIC_K.area : MAGIC_K.one;
+    const raw = (Number(power) || 0) * k.pow + magicAtk(u) * k.atk - magicDef(t) * k.def;
+    return Math.max(10, Math.round(raw * sizeScale(t) * MAGIC_DMG_SCALE
+      * (1 + fxPct(u, 'magic'))
+      * (1 - Math.min(0.5, Math.max(-0.5, fxPct(t, 'magicTaken')))) * vpMagicMul(u, t)));
+  }
   /* v5.22 — 성을 지키는 원거리 병과는 성벽·망루·본성 위에서 밖을 쏠 수 있다.
      (예전에는 성문이 버티는 동안 성벽 너머로 어떤 공격도 닿지 않아,
       수성전 궁수·연노병이 문이 깨질 때까지 아무것도 못 했다) */
@@ -8843,8 +8861,12 @@
     return Math.pow(t, 0.4);
   }
   function calcDamage(a, d, opts) {
-    let atk = effAtk(a);
-    if (opts && opts.mult) atk *= opts.mult;
+    const atk = effAtk(a);
+    /* v6.30 — 기술·필살기 배율(opts.mult)은 **방어 감쇄 뒤** 곱한다.
+       예전에는 방어력을 빼기 전에 공격력에 곱해서, 1.45배 필살기가 실제로는 1.8~2.2배,
+       2.4배 연속포격이 2.5~3.5배로 터져 부대가 한 방에 증발했다.
+       이제 기술 피해는 평타 대비 딱 그 배율(1.28배면 1.28배)이다. */
+    const mult = (opts && opts.mult) ? opts.mult : 1;
     /* v5.30 — 신검지휘도: 연격의 두 번째 타격은 대상 방어력을 무시한다 */
     let defNow = (opts && opts.ignoreTerrain) ? d.def : effDef(d);
     /* v5.58 — '방어력 N% 관통' 책략(천마돌파·파천격·집중노사) */
@@ -8857,6 +8879,8 @@
     const tri = SK.triangleMul ? SK.triangleMul(a.cls, d.cls) : { mul: 1, label: '' };
     /* v5.15 — 등갑병 '4딜 벽' 완화: 방어 계수 0.62 → 0.52 */
     let base = (atk * 0.92 - def * 0.52) * 12;
+    /* v6.30 — 배율은 방어 감쇄 뒤에 곱한다 (위 calcDamage 머리말 참고) */
+    base *= mult;
     base *= tri.mul;
     /* v5.58 — 대상 병과를 콕 집는 보물(대부도끼·청강검): 검병·등갑병(방패 병과)·중갑에게 주는 피해 */
     const vg = fxPct(a, 'vsGeom');
@@ -8935,8 +8959,11 @@
     }
     const bond = SK.bondBetween ? SK.bondBetween(a.name, d.name) : null;
     if (bond && bond.relation === '숙적') base *= 1.2;
-    /* v5.15 — 최소 피해 하한: 방어 버프·지형이 겹쳐도 한 대는 들어간다 */
-    let floor = Math.max(4, Math.round(atk * 2.2 * sizeScale(d) * (kind === 'rock' ? 0.55 : 1)));
+    /* v5.15 — 최소 피해 하한: 방어 버프·지형이 겹쳐도 한 대는 들어간다.
+       v6.30 — 하한도 배율을 따라 오른다(평타 하한의 1.28·1.85배). 그래서 등갑병처럼
+       방어가 아주 높은 적에게 배율 기술이 0이나 평타보다 낮은 극소 피해로 떨어지지 않고,
+       평타 대비 배율이 하한에서도 그대로 유지된다. */
+    let floor = Math.max(4, Math.round(atk * 2.2 * mult * sizeScale(d) * (kind === 'rock' ? 0.55 : 1)));
     if (bond && bond.relation === '숙적') floor = Math.round(floor * 1.2);
     return { dmg: Math.max(floor, Math.round(base)), crit, bond, tri };
   }
@@ -10703,8 +10730,7 @@
         }
         B.units.forEach((t) => {
           if (t.alive && t.side !== u.side && manh(x, y, t.x, t.y) <= rad) {
-            const dmg = Math.max(10, Math.round((sk.power * 0.70 + magicAtk(u) * 2.25 - magicDef(t) * 2.20) * sizeScale(t) * 0.8
-              * (1 + fxPct(u, 'magic')) * (1 - Math.min(0.5, Math.max(-0.5, fxPct(t, 'magicTaken')))) * vpMagicMul(u, t)));
+            const dmg = magicDmgOf(u, t, sk.power, true);
             t.hp = Math.max(0, t.hp - dmg);
             addMagicDamage(u, t, dmg);
             t.flash = 1; t.shake = 240;
@@ -10734,8 +10760,7 @@
       SK.sfx.play('spell');
       wait(() => {
         if (!B || B.over) { finish(0); return; }
-        const dmg = Math.max(10, Math.round((sk.power * 0.60 + magicAtk(u) * 3.40 - magicDef(target) * 2.25) * sizeScale(target) * 0.8
-          * (1 + fxPct(u, 'magic')) * (1 - Math.min(0.5, Math.max(-0.5, fxPct(target, 'magicTaken')))) * vpMagicMul(u, target)));
+        const dmg = magicDmgOf(u, target, sk.power, false);
         target.hp = Math.max(0, target.hp - dmg);
         addMagicDamage(u, target, dmg);
         target.flash = 1; target.shake = 240;
@@ -11136,9 +11161,7 @@
   }
   function ultMagicHit(u, t, p) {
     if (!t || !t.alive) return 0;
-    const dmg = Math.max(10, Math.round((240 * (p || 1.2) * 0.70 + magicAtk(u) * 2.25 - magicDef(t) * 2.20)
-      * sizeScale(t) * 0.8 * (1 + fxPct(u, 'magic'))
-      * (1 - Math.min(0.5, Math.max(-0.5, fxPct(t, 'magicTaken')))) * vpMagicMul(u, t)));
+    const dmg = magicDmgOf(u, t, 240 * (p || 1.2), true);
     t.hp = Math.max(0, t.hp - dmg);
     addMagicDamage(u, t, dmg);
     t.flash = 1; t.shake = 240;
@@ -11583,7 +11606,7 @@
             const near = ultFoesAt(t.x, t.y, e.r || 1, u.side);
             hitN = near.length;
             near.forEach((o) => {
-              est += Math.max(10, Math.round((240 * (e.p || 1.2) * 0.70 + magicAtk(u) * 2.25 - magicDef(o) * 2.20) * sizeScale(o) * 0.8));
+              est += magicDmgOf(u, o, 240 * (e.p || 1.2), true);
               sumHp += o.hp;
             });
           } else if (e.k === 'aoe' || e.k === 'arrowAoe') {
@@ -12238,16 +12261,13 @@
       let mult = sk.power || 1.4;
       if (sk.ifHpBelow && f.hp / Math.max(1, f.maxHp) <= sk.ifHpBelow.thr / 100) mult *= 1 + sk.ifHpBelow.pct / 100;
       if (sk.vsMount && (f.cls === 'gibi' || (SK.CLASSES[f.cls] && SK.CLASSES[f.cls].mount))) mult += sk.vsMount;
-      let base = (effAtk(u) * mult * 0.92 - effDef(f) * 0.52) * 12 * sizeScale(f) * atkScale(u) * tri.mul;
+      /* v6.30 — 기술 배율은 방어 감쇄 뒤에 곱한다 (calcDamage와 같은 눈금) */
+      let base = (effAtk(u) * 0.92 - effDef(f) * 0.52) * 12 * mult * sizeScale(f) * atkScale(u) * tri.mul;
       if (attackKind(u) === 'rock') base *= 0.55;
       return Math.max(4, Math.round(base)) * (sk.hits || 1);
     }
-    if (sk.kind === 'magic') {
-      return Math.max(10, Math.round((sk.power * 0.60 + magicAtk(u) * 3.40 - magicDef(f) * 2.25) * sizeScale(f) * 0.8));
-    }
-    if (sk.kind === 'magicArea') {
-      return Math.max(10, Math.round((sk.power * 0.70 + magicAtk(u) * 2.25 - magicDef(f) * 2.20) * sizeScale(f) * 0.8));
-    }
+    if (sk.kind === 'magic') return magicDmgOf(u, f, sk.power, false);
+    if (sk.kind === 'magicArea') return magicDmgOf(u, f, sk.power, true);
     return 0;
   }
 
@@ -15674,6 +15694,22 @@
     if (duel) { duel.done = null; duel = null; }
     if (duelEls) { duelEls.root.hidden = true; duelEls.root.classList.remove('show', 'out'); }
     falls.length = 0;
+    /* v6.30 — 검수용: 끝난 전투의 턴 수·잔존·누적 피해를 남긴다 (전투 길이·밸런스 측정)
+       headless(자동결산) 측정에서 전장이 닫히기 전에 한 번 받아 두는 용도다. */
+    if (B && SKBattle && SKBattle.debug) {
+      const sum = (side, k) => Math.round(B.units.filter((u) => u.side === side)
+        .reduce((a, u) => a + (((u.stat || {})[k]) || 0), 0));
+      SKBattle.debug._last = {
+        type: B.type, mapKey: B.mapKey || null, turn: Math.max(1, Number(B.turn) || 1),
+        winReason: B.winReason || null, spectate: !!B.spectate, skip: !!B.skip,
+        allyTotal: B.units.filter((u) => u.side === 'ally').length,
+        allyAlive: B.units.filter((u) => u.side === 'ally' && u.alive).length,
+        enemyTotal: B.units.filter((u) => u.side === 'enemy').length,
+        enemyAlive: B.units.filter((u) => u.side === 'enemy' && u.alive).length,
+        allyDealt: sum('ally', 'dealt'), allyTaken: sum('ally', 'taken'),
+        enemyDealt: sum('enemy', 'dealt'), enemyTaken: sum('enemy', 'taken'),
+      };
+    }
     B = null;
     mode = 'idle';
     pendingSkill = null;
@@ -16636,6 +16672,39 @@
         return { a: a.name, d: d.name, aTile: tileAt(a.x, a.y), dTile: tileAt(d.x, d.y),
           effAtk: Math.round(effAtk(a) * 10) / 10, effDef: Math.round(effDef(d) * 10) / 10,
           rng: effRng(a), dmg: r.dmg };
+      },
+      /* v6.30 — 검수용: 기술·필살기 배율(opts.mult)까지 넣은 피해를 평타와 나란히 본다.
+         (밸런스 조정에서 "1.28배가 정말 1.28배인가"를 실제 계산식으로 확인한다) */
+      dmgProbe(aName, dName, mult, key) {
+        if (!B) return null;
+        const a = B.units.find((u) => u.name === aName && u.alive);
+        const d = B.units.find((u) => u.name === dName && u.alive);
+        if (!a || !d) return null;
+        /* ±8% 난수(rnd)가 있어 한 번 재면 배율이 흔들린다 — 24번 평균으로 정직한 값을 본다 */
+        const avg = (opts) => {
+          let s = 0;
+          for (let i = 0; i < 24; i++) s += calcDamage(a, d, Object.assign({ noCrit: true }, opts)).dmg;
+          return Math.round(s / 24);
+        };
+        const plain = avg({});
+        const out = { a: a.name, d: d.name, aCls: a.cls, dCls: d.cls, dMaxHp: Math.round(d.maxHp),
+          effAtk: Math.round(effAtk(a) * 10) / 10, effDef: Math.round(effDef(d) * 10) / 10,
+          magicAtk: Math.round(magicAtk(a) * 10) / 10, magicDef: Math.round(magicDef(d) * 10) / 10,
+          plain };
+        if (mult != null) {
+          const m = Number(mult) || 1;
+          out.mult = m;
+          out.dmg = avg({ mult: m });
+          out.ratio = plain ? Math.round((out.dmg / plain) * 1000) / 1000 : null;
+        }
+        if (key && SK.SKILLS[key]) {
+          const sk = Object.assign({ key }, SK.SKILLS[key]);
+          out.skill = key;
+          out.skillDmg = estSkillDmg(a, d, sk);
+          out.skillRatio = plain ? Math.round((out.skillDmg / plain) * 1000) / 1000 : null;
+          out.skillHpPct = Math.round((out.skillDmg / Math.max(1, d.maxHp)) * 1000) / 10;
+        }
+        return out;
       },
       place(name, x, y) {
         const u = B && B.units.find((o) => o.name === name && o.alive);
