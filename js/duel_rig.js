@@ -196,7 +196,7 @@
     b.bHip = 0.24; b.bKnee = 0.16;
     b.fSh = -0.46; b.fEl = -0.95;
     b.bSh = 0.36; b.bEl = 0.70;
-    b.wAng = -1.12;
+    b.wAng = f.side === -1 ? -1.32 : -1.10;
     b.expr = 'idle';
     b.capeK = 0.55;
     return b;
