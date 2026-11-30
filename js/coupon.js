@@ -240,7 +240,7 @@
     if (dup) { var l0 = dup.closest('.modal-layer'); if (l0) { l0.scrollTop = 0; return null; } }
     var m = SK.modal({
       kicker: '쿠폰 이벤트',
-      title: '🎟️ 쿠폰 입력',
+      title: '쿠폰 입력',
       body: bodyHTML(),
       scrollHint: true,
       actions: [{ label: '닫기', primary: true }],

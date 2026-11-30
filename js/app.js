@@ -2365,8 +2365,10 @@
     const root = $('#modal-root');
     const wrap = document.createElement('div');
     wrap.className = 'modal-layer';
+    /* v6.41 — 옻칠 목판 창: cls 로 개별 창의 여백·바탕을 바꾸고, 4모서리 금테 꺾쇠는 늘 붙인다. */
     wrap.innerHTML = `
-      <div class="modal ${opts.wide ? 'wide' : ''}">
+      <div class="modal ${opts.wide ? 'wide' : ''}${opts.cls ? ' ' + opts.cls : ''}">
+        <div class="modal-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         ${opts.kicker ? `<p class="modal-kicker">${opts.kicker}</p>` : ''}
         <h3>${opts.title || ''}</h3>
         <div class="modal-body">${opts.body || ''}</div>
@@ -2402,6 +2404,15 @@
       };
       actions.appendChild(b);
     });
+    /* v6.41 — 옻칠 목판 본문/비단 본문 자동 판별.
+       새로 테마를 입힌 부품(.lq 장수 상세·.month-report 월정산·.dlc-shop 상점·열전 브리핑)이
+       들어 있거나 dark:true 면 본문을 어두운 목판으로, 아니면 지금까지의 비단(종이) 본문을 그대로
+       유지한다 — 어두운 바탕에 먹빛 글자가 겹쳐 읽을 수 없게 되는 일을 막는다. */
+    const mBox = wrap.querySelector('.modal');
+    const bBox = wrap.querySelector('.modal-body');
+    if (mBox && (opts.dark || mBox.classList.contains('lq') || (bBox && bBox.querySelector('.month-report, .dlc-shop, .dlc-detail, .sy-plans, .sy-choice-wrap, .sy-bench')))) {
+      mBox.classList.add('lq-dark');
+    }
     let closed = false;
     function close() {
       if (closed) return;
@@ -2423,6 +2434,16 @@
     SK.modalStack.push(layer);
     wrap.addEventListener('click', (e) => { if (e.target === wrap && opts.dismissible !== false) close(); });
     root.appendChild(wrap);
+    /* v6.41 — 우상단 원형 X (옻칠 창). 본문 머리에 따로 넣지 않아도 닫을 수 있다. */
+    if (opts.closeX) {
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'modal-x';
+      x.setAttribute('aria-label', '닫기');
+      x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-lq-close"></use></svg>';
+      x.addEventListener('click', (e) => { e.stopPropagation(); close(); });
+      wrap.querySelector('.modal').appendChild(x);
+    }
     requestAnimationFrame(() => wrap.classList.add('in'));
     return { close, el: wrap };
   };
@@ -2448,7 +2469,7 @@
     if (!el) return;
     const n = (SK.GENERALS || []).length, c = (SK.CITY_LIST || []).length, k = Object.keys(SK.CLASSES || {}).length;
     if (!n || !c || !k) return;
-    el.textContent = `${c}개 거점 · ${k}개 병과 · ${n}명 장수 · 최대 32×32 대형 전장`;
+    el.textContent = `${c}개 거점 ◆ ${k}개 병과 ◆ ${n}명 장수 ◆ 32×32 전장`;
   }
   SK.refreshTitleFoot = refreshTitleFoot;
 
@@ -4805,6 +4826,29 @@
   }
   SK.ultBoxHTML = ultBoxHTML;
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.41 — 옻칠 목판 장수 상세
+     초상 + 등급 인장(S/A/B/C) · Lv/이동/사거리/MP 뱃지 · 능력치 10칸 분절 금색 게이지 ·
+     [능력치 / 고유책략 / 필살기] 3탭 (긴 스크롤 대신 탭으로 나눈다).
+     ══════════════════════════════════════════════════════════════ */
+  const LQ_ICON = {
+    sword: '<svg class="lq-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-lq-sword"></use></svg>',
+    star: '<svg class="lq-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-lq-star"></use></svg>',
+    lock: '<svg class="lq-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-lq-lock"></use></svg>',
+    bolt: '<svg class="lq-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-lq-bolt"></use></svg>',
+    flag: '<svg class="lq-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-lq-flag"></use></svg>',
+    book: '<svg class="lq-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-lq-book"></use></svg>',
+  };
+  SK.lqIcon = (k) => LQ_ICON[k] || '';
+
+  /* 10칸 분절 금색 게이지 한 줄 */
+  function lqGauge(label, val, add) {
+    const v = Math.max(0, Math.min(100, Math.round(val)));
+    return `<div class="lg-line"><span class="lg-k">${label}</span>
+        <i class="lg-gauge" aria-hidden="true"><s style="width:${v}%"></s></i>
+        <b class="lg-v">${v}${add ? `<em class="lg-plus">+${add}</em>` : ''}</b></div>`;
+  }
+
   function showHeroInfo(uid, opts) {
     const g = SK.state.heroes.find((h) => h.uid === uid);
     if (!g) return;
@@ -4812,52 +4856,114 @@
     const hpM = maxHpOf(g.cls, g.lv), mpM = maxMpOf(g.cls, g.lv);
     /* v5.10 — 보물 보정을 합친 실제 능력치 (+N 표시)와 공훈치 */
     const eq = SK.equipBonus(g);
-    const attrs = [
-      { k: '통솔', v: g.tong, add: eq.leadership },
-      { k: '무력', v: g.wu, add: eq.war },
-      { k: '지력', v: g.ji, add: eq.intel },
+    const stats = [
+      { k: '통솔', v: g.tong || 60, add: eq.leadership },
+      { k: '무력', v: g.wu || 60, add: eq.war },
+      { k: '지력', v: g.ji || 60, add: eq.intel },
       { k: '정치', v: g.pol || 60, add: eq.politics },
       { k: '매력', v: g.cha || 60, add: eq.charm },
-    ].map((a) => `<div><span>${a.k}</span><b>${a.v + a.add}${a.add ? `<em class="hi-plus">(+${a.add})</em>` : ''}</b></div>`).join('');
+    ];
+    const total = stats.reduce((a, s) => a + s.v + s.add, 0);
+    const gauges = stats.map((s) => lqGauge(s.k, s.v + s.add, s.add)).join('');
     const merit = SK.meritOf(g);
     const nxOffice = SK.nextOfficeOf ? SK.nextOfficeOf(g) : null;
-    const meritLine = `<p class="hi-merit">공훈치 <b>${fmt(merit)}</b>${nxOffice ? ` <em>· ${nxOffice.name}까지 ${fmt(Math.max(0, nxOffice.merit - merit))} 남음 (공훈 ${fmt(nxOffice.merit)})</em>` : ' <em>· 최고 관직</em>'}</p>`;
+    const meritLine = `<p class="lg-merit">공훈치 <b>${fmt(merit)}</b>${nxOffice ? ` <em>· ${nxOffice.name}까지 ${fmt(Math.max(0, nxOffice.merit - merit))} 남음 (공훈 ${fmt(nxOffice.merit)})</em>` : ' <em>· 최고 관직</em>'}</p>`;
     const gag = SK.gagOf ? SK.gagOf(g.name, g.cls, g.tier) : '';
-    /* v5.62 — 성 내정의 장수 상세에도 병종 책략 4종을 모두 보여 준다.
-       이 장수 레벨에 아직 안 열린 기술은 흐리게 + `🔒 Lv.N 해금` 배지로 남긴다. */
-    const skRows = (SK.allSkillsOf ? SK.allSkillsOf(g.cls) : []).map((k) => {
+    const tier = g.tier || (SK.PASSIVES && SK.PASSIVES[g.name] && SK.PASSIVES[g.name].tier) || '';
+    const mv = (C.mov || 0) + (eq.move || 0), rng = (C.rng || 0) + (eq.rng || 0);
+    const spec = SK.ULTIMATES && SK.ULTIMATES[g.name];
+    const ultDesc = spec ? (spec.desc || (SK.ultDescText ? SK.ultDescText(spec) : '고유 필살기')) : '';
+    const pass = SK.PASSIVES && SK.PASSIVES[g.name];
+    /* v5.62 — 병종 책략 4종(특전 영웅 포함). 아직 안 열린 기술은 흐리게 + 잠금 배지로 남긴다. */
+    const skillList = (SK.allSkillsOf ? SK.allSkillsOf(g.cls) : []);
+    const skRows = skillList.map((k) => {
       const sk = SK.SKILLS[k];
       const need = SK.skillLockLv ? SK.skillLockLv(k, g.lv) : 0;
-      const state = need > 0 ? ' lock' : ((g.mp || 0) < sk.mp ? ' off' : '');
-      const badge = need > 0 ? `<em class="sk-lock">🔒 Lv.${need} 해금</em>` : '';
-      const rng = sk.radius ? `반경 ${sk.radius}` : `사거리 ${sk.range || 1}`;
-      return `<div class="skill-row${state}"><span class="sk-mp">${sk.mp}</span>
-        <div><b>${sk.name}${badge}<em class="sk-rng">${rng}</em></b><span>${sk.desc || ''}</span></div></div>`;
+      const locked = need > 0;
+      const off = !locked && (g.mp || 0) < sk.mp;
+      const cat = /heal|buff|guard|morale|move|recover|supply/i.test(sk.kind || '') ? 'star' : 'sword';
+      const tags = [];
+      if (sk.radius) tags.push(`반경 ${sk.radius}칸`); else if (sk.range) tags.push(`사거리 ${sk.range}칸`);
+      if (sk.turns) tags.push(`${sk.turns}턴`);
+      return `<div class="lg-card${locked ? ' lock' : ''}${off ? ' off' : ''}">
+          <span class="lg-orbit">${SK.lqIcon(cat)}</span>
+          <div class="lg-card-main">
+            <div class="lg-card-h"><b>${sk.name}</b><em class="lg-mp">MP ${sk.mp}</em>
+              <span class="lg-lv">Lv ${sk.unlockLv || 1}</span></div>
+            <p class="lg-card-d">${sk.desc || ''}</p>
+            ${tags.length ? `<p class="lg-tags">${tags.join(' ◆ ')}</p>` : ''}
+            ${locked ? `<p class="lg-lock">${SK.lqIcon('lock')}<span>Lv.${need} 해금</span></p>` : ''}
+          </div>
+        </div>`;
     }).join('');
-    SK.modal({
-      title: `${g.name}<em class="hi-lv">Lv.${g.lv}</em>`,          body: `<div class="hi-gag">
-        <span class="gg-tag">꼬마영웅 개그 한마디</span>
-        <p class="gg-line">“${gag}”</p>
+    const expPct = Math.min(100, Math.round((g.exp || 0) / SK.expNeed(g.lv) * 100));
+    const capParts = SK.troopCapParts(g);
+    const statPane = `
+      <div class="lg-kv">
+        <div><span>출진 병력</span><b>최소 ${fmt(SK.MIN_UNIT_TROOPS || 2000)} · 기본 ${fmt(SK.DEPLOY_BASE)}</b></div>
+        <div><span>지휘 상한</span><b>${SK.troopCapOf(g).toLocaleString('ko-KR')}명</b></div>
+        <div><span>기력</span><b>MP ${g.mp}/${mpM}</b></div>
+        <div><span>체력</span><b>HP ${hpM}</b></div>
       </div>
-      <div class="hero-info">
-        <div class="hi-portrait tf ${SK.tcls(g)}"><img src="${SK.ptSrc(g.portrait)}" alt=""></div>
-        <div class="hi-body">
-          <p class="hi-cls">${SK.classTitle(g.cls, g.lv)} · ${C.role}${g.tier ? ` · ${g.tier}급` : ''}</p>
-          ${(SK.PASSIVES && SK.PASSIVES[g.name]) ? `<div class="hi-passive"><span>고유 특기 <i class="gp-tier t${(g.tier || SK.PASSIVES[g.name].tier || 'C')}">${g.tier || SK.PASSIVES[g.name].tier || 'C'}급</i></span><b>${SK.PASSIVES[g.name].title}</b><p>${SK.PASSIVES[g.name].effect}</p>${SK.PASSIVES[g.name].applied ? `<p class="hi-passive-applied">${SK.PASSIVES[g.name].applied}</p>` : ''}</div>` : ''}
-          ${ultBoxHTML(g.name, g.tier)}
-          <div class="hi-exp"><i style="width:${Math.min(100, Math.round((g.exp || 0) / SK.expNeed(g.lv) * 100))}%"></i><em>EXP ${g.exp || 0} / ${SK.expNeed(g.lv)}</em></div>
-          <p class="hi-next">${SK.nextPromo(g.lv) ? `다음 승급 Lv.${SK.nextPromo(g.lv)} · ${SK.PROMO[g.cls] ? SK.PROMO[g.cls].names[Math.min(4, SK.PROMO[g.cls].names.length - 1)] : ''}` : '최고 승급 단계'}</p>
-          <div class="hi-bars"><span class="hi-hp">출진 최소 ${fmt(SK.MIN_UNIT_TROOPS || 2000)} · 기본 ${fmt(SK.DEPLOY_BASE)} / 상한 <b>${SK.troopCapOf(g).toLocaleString('ko-KR')}</b></span><span class="hi-mp">MP ${g.mp}/${mpM}</span></div>
-          <p class="hi-cap-note">지휘 상한 내역 — 기본 ${fmt(SK.troopCapParts(g).base)} + 레벨 +${fmt(SK.troopCapParts(g).lvBonus)} + 관직 +${fmt(SK.troopCapParts(g).officeBonus)}${SK.troopCapParts(g).isLord ? ` + 명성 +${fmt(SK.troopCapParts(g).fameBonus)}` : ''} (최대 ${fmt(SK.troopCapParts(g).capMax)})</p>
-          <div class="hi-attrs five">${attrs}</div>
-          ${equipLines(g)}
-          ${meritLine}
-          <p class="hi-desc">${C.desc}</p>
-          ${skRows ? `<div class="hi-skills"><p class="hi-skills-head">보유 책략 <em>Lv.${g.lv}</em></p><div class="skill-list">${skRows}</div></div>` : ''}
-          ${bondLines(g.name)}
-          <p class="hi-quote">“${SK.quoteOf(g.name, 'deploy') || '필승을 기원한다.'}”</p>
+      <div class="lg-exp"><i style="width:${expPct}%"></i><em>EXP ${g.exp || 0} / ${SK.expNeed(g.lv)}</em></div>
+      <p class="lg-note">지휘 상한 내역 — 기본 ${fmt(capParts.base)} + 레벨 +${fmt(capParts.lvBonus)} + 관직 +${fmt(capParts.officeBonus)}${capParts.isLord ? ` + 명성 +${fmt(capParts.fameBonus)}` : ''} (최대 ${fmt(capParts.capMax)})</p>
+      <p class="lg-note">${SK.nextPromo(g.lv) ? `다음 승급 Lv.${SK.nextPromo(g.lv)} · ${SK.PROMO[g.cls] ? SK.PROMO[g.cls].names[Math.min(4, SK.PROMO[g.cls].names.length - 1)] : ''}` : '최고 승급 단계'}</p>
+      ${equipLines(g)}
+      ${pass && pass.applied ? `<p class="lg-note lg-applied">${pass.applied}</p>` : ''}
+      ${meritLine}
+      ${bondLines(g.name)}
+      <p class="lg-desc">${C.desc}</p>
+      ${gag ? `<div class="lg-gag"><span>꼬마영웅 개그 한마디</span><p>“${gag}”</p></div>` : ''}
+      <p class="lg-quote">“${SK.quoteOf(g.name, 'deploy') || '필승을 기원한다.'}”</p>`;
+    const skillPane = `
+      ${pass ? `<div class="lg-card lg-card-pass">
+          <span class="lg-orbit">${SK.lqIcon('flag')}</span>
+          <div class="lg-card-main">
+            <div class="lg-card-h"><b>고유 특기 ${pass.title}</b><em class="lg-tier-chip t${(tier || pass.tier || 'C')}">${tier || pass.tier || 'C'}급</em></div>
+            <p class="lg-card-d">${pass.effect || ''}</p>
+            ${pass.applied ? `<p class="lg-tags">${pass.applied}</p>` : ''}
+          </div>
+        </div>` : ''}
+      ${skRows || '<p class="lg-empty">아직 배운 책략이 없습니다.</p>'}`;
+    const ultPane = spec ? `<div class="lg-ult">
+        <div class="lg-ult-top"><span class="lg-ult-ic">${SK.lqIcon('bolt')}</span><b>필살기 ${spec.n}</b><em>${ultDesc}</em></div>
+        ${spec.q ? `<p class="lg-ult-q">“${spec.q}”</p>` : ''}
+        <p class="lg-ult-once">전투당 1회 · ${tier || 'S'}급 장수 전용</p>
+      </div>` : '<p class="lg-empty">아직 고유 필살기가 없습니다.</p>';
+
+    const m = SK.modal({
+      cls: 'lq',
+      closeX: true,
+      title: '장수 상세',
+      body: `<div class="lg-hero">
+          <div class="lg-portrait tf ${SK.tcls(g)}">
+            ${tier ? `<span class="lg-seal t${tier}">${tier}</span>` : ''}
+            <img src="${SK.ptSrc(g.portrait)}" alt="">
+          </div>
+          <div class="lg-id">
+            <p class="lg-kicker">${SK.classTitle(g.cls, g.lv) === C.name ? C.name : `${SK.classTitle(g.cls, g.lv)} · ${C.name}`}</p>
+            <h4 class="lg-name">${g.name}</h4>
+            <p class="lg-role">${C.role}${tier ? ` · ${tier}급` : ''}</p>
+            <div class="lg-badges">
+              <span class="lg-badge">Lv ${g.lv}</span>
+              <span class="lg-badge">이동 ${mv}</span>
+              <span class="lg-badge">사거리 ${rng}</span>
+              <span class="lg-badge">MP ${g.mp}</span>
+            </div>
+          </div>
         </div>
-      </div>`,
+        <div class="lg-panel">
+          <div class="lg-stat-head"><span>능력치</span><b>합계 ${total}</b></div>
+          ${gauges}
+        </div>
+        <div class="lg-tabs" role="tablist" aria-label="장수 상세 탭">
+          <button type="button" class="lg-tab on" role="tab" aria-selected="true" data-lg="stat">능력치</button>
+          <button type="button" class="lg-tab" role="tab" aria-selected="false" data-lg="skill">고유책략${skillList.length ? ` <em>${skillList.length}</em>` : ''}</button>
+          <button type="button" class="lg-tab" role="tab" aria-selected="false" data-lg="ult">필살기</button>
+        </div>
+        <div class="lg-pane on" data-pane="stat">${statPane}</div>
+        <div class="lg-pane" data-pane="skill" hidden>${skillPane}</div>
+        <div class="lg-pane" data-pane="ult" hidden>${ultPane}</div>`,
       actions: [
         ...(opts && opts.noBack ? [] : [{ label: '← 뒤로', onClick: () => setTimeout(() => openRoster('gen'), 40) }]),
         { label: '보물', onClick: () => openTreasures(g) },
@@ -4867,6 +4973,31 @@
         { label: '닫기', primary: true },
       ],
     });
+    /* 탭 전환 — 긴 스크롤 대신 한 번에 한 갈래만 */
+    if (m && m.el) {
+      const box = m.el.querySelector('.lq');
+      const body = m.el.querySelector('.modal-body');
+      if (box) {
+        box.querySelectorAll('.lg-tab').forEach((t) => {
+          t.onclick = () => {
+            if (t.classList.contains('on')) return;
+            box.querySelectorAll('.lg-tab').forEach((x) => {
+              const on = x === t;
+              x.classList.toggle('on', on);
+              x.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            box.querySelectorAll('.lg-pane').forEach((p) => {
+              const on = p.dataset.pane === t.dataset.lg;
+              p.classList.toggle('on', on);
+              p.hidden = !on;
+            });
+            if (body) body.scrollTop = 0;
+            if (SK.sfx) { try { SK.sfx.play('tap'); } catch (e) { /* ignore */ } }
+          };
+        });
+      }
+    }
+    return m;
   }
   SK.showHeroInfo = showHeroInfo;
 
@@ -16164,10 +16295,17 @@
   SK.hallClear = hallClear;
   function refreshHallBtn() {
     const b = document.getElementById('btn-hall');
-    if (!b) return;
-    const n = hallList().length;
-    b.hidden = !n;
-    b.textContent = n ? `🏆 명예의 전당 (${n})` : '🏆 명예의 전당';
+    const n = b ? hallList().length : 0;
+    if (b) {
+      b.hidden = !n;
+      /* v6.41 — 옻칠 표지 독: 🏆 이모지 대신 SVG 금테 아이콘을 마크업에 두고 라벨만 바꾼다 */
+      const lb = document.getElementById('btn-hall-label');
+      if (lb) { lb.textContent = '명예 전당'; b.title = n ? `명예의 전당 — 통일 기록 ${n}건` : '명예의 전당'; }
+      else b.textContent = n ? `🏆 명예의 전당 (${n})` : '🏆 명예의 전당';
+    }
+    /* 독 4번째 칸은 하나만: 기록이 있으면 명예의 전당, 없으면 도감 */
+    const cdx = document.getElementById('btn-title-codex');
+    if (cdx) cdx.hidden = !!n;
   }
   SK.refreshHallBtn = refreshHallBtn;
 
@@ -21812,7 +21950,7 @@
       ]
       : [{ label: '닫기', primary: true }];
     const m = SK.modal({
-      kicker: '처음이라면 1분만', title: '📖 입문 가이드',
+      kicker: '처음이라면 1분만', title: '입문 가이드',
       body: introBody(cid), wide: true, actions,
     });
     m.el.querySelectorAll('[data-bg]').forEach((b) => {
@@ -21912,10 +22050,17 @@
   function bind() {
     const has = SK.hasSave();
     $('#btn-continue').hidden = !has;
-    /* v6.13 — 표지 이어하기 버튼에 회차 표기 (2회차 이상이면) */
+    /* v6.13 — 표지 이어하기 버튼에 회차 표기 (2회차 이상이면)
+       v6.41 — 옻칠 표지의 이어하기는 라벨·최근 저장 한 줄이 따로 있다(textContent 로 마크업을 지우지 않는다) */
     try {
       const m = has && SK.autoSlotInfo ? SK.autoSlotInfo() : null;
-      if (m && Number(m.round) > 1) $('#btn-continue').textContent = `이어하기 · ${m.round}회차 천하 대란`;
+      const lbl = document.getElementById('tt-continue-label');
+      const note = document.getElementById('tt-continue-note');
+      if (m) {
+        if (lbl) lbl.textContent = Number(m.round) > 1 ? `이어하기 · ${m.round}회차` : '이어하기';
+        if (note) note.textContent = [m.faction, m.date, `거점 ${m.cities}성`].filter(Boolean).join(' · ');
+        else if (Number(m.round) > 1) $('#btn-continue').textContent = `이어하기 · ${m.round}회차 천하 대란`;
+      }
     } catch (e) { /* ignore */ }
     $('#btn-start').onclick = () => startGame(true);
     /* v5.98 — 표지 [🎓 튜토리얼 (3분 입문)] — 본편 세이브와 분리된 1:1 입문 모드 */
@@ -21924,6 +22069,9 @@
     $('#btn-continue').onclick = () => { if (SK.load()) startGame(false); else startGame(true); };
     const slotsBtn = $('#btn-slots');
     if (slotsBtn) slotsBtn.onclick = () => SK.openSaveSlots('load');
+    /* v6.41 — 표지 독 [도감]: 명예의 전당 기록이 없을 때 그 자리에 보인다 */
+    const tcdxBtn = $('#btn-title-codex');
+    if (tcdxBtn) tcdxBtn.onclick = () => SK.openCodex();
     /* v6.10 — 표지 [🏆 명예의 전당]: 천하통일 기록이 한 건이라도 있으면 보인다 */
     const hallBtn = $('#btn-hall');
     if (hallBtn) {

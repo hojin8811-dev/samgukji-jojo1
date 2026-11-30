@@ -834,7 +834,7 @@
     }
     var m = SK.modal({
       kicker: kickerText(),
-      title: '✨ 이세계 상점',
+      title: '이세계 상점',
       body: shopBody(),
       wide: true,
       scrollHint: true,

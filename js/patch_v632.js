@@ -186,7 +186,12 @@
     const b = document.getElementById('btn-hof');
     if (!b) return;
     const o = hofLoad();
-    b.textContent = o.clears ? `🏆 내 전적 · 통일 ${o.clears}` : '🏆 내 전적';
+    /* v6.41 — 옻칠 표지 독: 🏆 이모지를 걼어내고 글자만 바꿔 단다(SVG 아이콘은 마크업에 있다) */
+    const lb = b.querySelector('b');
+    if (lb) {
+      lb.textContent = o.clears ? `내 전적 ${o.clears}` : '내 전적';
+      b.title = o.clears ? `내 전적 — 천하통일 ${o.clears}회` : '내 전적';
+    } else b.textContent = o.clears ? `🏆 내 전적 · 통일 ${o.clears}` : '🏆 내 전적';
   }
   SK.refreshHofBtn = refreshHofBtn;
 
