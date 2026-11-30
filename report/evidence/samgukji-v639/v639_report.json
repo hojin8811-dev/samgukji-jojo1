@@ -1,0 +1,507 @@
+{
+ "checks": [
+  {
+   "name": "새 게임(본편) — 퀘스트 상태 1단계 생성",
+   "ok": true,
+   "detail": {
+    "step": 1,
+    "hidden": false,
+    "h0": 12,
+    "t0": 9100,
+    "c0": 1,
+    "at": 1
+   }
+  },
+  {
+   "name": "배너 노출(1단계)",
+   "ok": true,
+   "detail": {
+    "cls": "nq",
+    "box": {
+     "x": 8,
+     "y": 104,
+     "w": 374,
+     "h": 57,
+     "bottom": 161
+    }
+   }
+  },
+  {
+   "name": "1단계 문구 — 주점/인재 등용",
+   "ok": true,
+   "detail": "주점에서 인재 1명을 등용하세요\n주점이 없다면 [시설 관리]에서 공터에 주점(금 220)을 먼저 지으세요"
+  },
+  {
+   "name": "보상 전에는 [🎁 받기] 숨김",
+   "ok": true,
+   "detail": false
+  },
+  {
+   "name": "진행 점 3개 중 1단계 표시",
+   "ok": true,
+   "detail": [
+    "cur",
+    "",
+    ""
+   ]
+  },
+  {
+   "name": "주점이 없으면 건설 안내를 덧붙임",
+   "ok": true,
+   "detail": {
+    "hasTavern": false
+   }
+  },
+  {
+   "name": "기존 UI와 겹침 0건",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "지도 캔버스(world-viewport)를 가리지 않음",
+   "ok": true,
+   "detail": {
+    "bannerH": 57
+   }
+  },
+  {
+   "name": "경제 줄 바로 아래 흐름 배치",
+   "ok": true,
+   "detail": {
+    "bannerH": 57
+   }
+  },
+  {
+   "name": "가로 스크롤 없음(390px)",
+   "ok": true,
+   "detail": {
+    "docW": 390,
+    "winW": 390
+   }
+  },
+  {
+   "name": "배너 높이 70px 이하(작고 깔끔)",
+   "ok": true,
+   "detail": {
+    "h": 57
+   }
+  },
+  {
+   "name": "[접기] → 한 줄 칩으로 축소",
+   "ok": true,
+   "detail": {
+    "h": 31,
+    "fold": "펼치기"
+   }
+  },
+  {
+   "name": "[펼치기] → 원래 배너로 복귀",
+   "ok": true,
+   "detail": "nq"
+  },
+  {
+   "name": "본성에 공터가 있다(주점 지을 자리)",
+   "ok": true,
+   "detail": {
+    "idx": 3
+   }
+  },
+  {
+   "name": "공터에 주점 건설",
+   "ok": true,
+   "detail": {
+    "gold": 1278
+   }
+  },
+  {
+   "name": "주점 인재 목록이 뜬다",
+   "ok": true,
+   "detail": [
+    {
+     "gid": "86",
+     "off": false,
+     "tx": "B 진도 현재 성 등갑병 · 백이병 정예 공성파괴 “한 고을을 맡길 만하다는 평입니다” 통 80 무 85 지"
+    },
+    {
+     "gid": "258",
+     "off": false,
+     "tx": "C 여개 현재 성 야수병 · 영창군 수호 첩보관 “발이 빠르다 합니다” 통 74 무 58 지 79 정 77 "
+    },
+    {
+     "gid": "562",
+     "off": false,
+     "tx": "C 요립 현재 성 도사 · 정책 자문 모사 “젊은 데다 패기가 있습니다” 통 55 무 35 지 80 정 81"
+    }
+   ]
+  },
+  {
+   "name": "인재 등용 성공 — 내 장수 +1",
+   "ok": true,
+   "detail": {
+    "before": 12,
+    "after": 13
+   }
+  },
+  {
+   "name": "등용 즉시 배너가 \"보상 받기\" 상태로",
+   "ok": true,
+   "detail": {
+    "tx": "등용 성공! — 금 +1,000 받으세요",
+    "claim": true
+   }
+  },
+  {
+   "name": "지도로 돌아온 뒤에도 보상 상태 유지",
+   "ok": true,
+   "detail": "등용 성공! — 금 +1,000 받으세요"
+  },
+  {
+   "name": "1단계 보상 — 금 +1,000",
+   "ok": true,
+   "detail": {
+    "before": 768,
+    "after": 1768
+   }
+  },
+  {
+   "name": "1단계 완료 → 2단계로 진행",
+   "ok": true,
+   "detail": {
+    "step": 2,
+    "hidden": false,
+    "h0": 12,
+    "t0": 9100,
+    "c0": 1,
+    "at": 1,
+    "log": [
+     {
+      "step": 1,
+      "gold": 1000,
+      "turn": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "2단계 문구(병사 1,000명 징병)",
+   "ok": true,
+   "detail": "내 성에서 [징병]으로 병사 1,000명 이상을 모으세요"
+  },
+  {
+   "name": "징병 실행 — 병력 증가",
+   "ok": true,
+   "detail": {
+    "before": 9100,
+    "after": 11211,
+    "delta": 2111
+   }
+  },
+  {
+   "name": "1,000명 이상이면 2단계 보상 열림",
+   "ok": true,
+   "detail": "징병 완료! — 쌀 +2,000 받으세요"
+  },
+  {
+   "name": "2단계 보상 — 쌀(군량) +2,000",
+   "ok": true,
+   "detail": {
+    "before": 2166,
+    "after": 4166
+   }
+  },
+  {
+   "name": "2단계 완료 → 3단계로 진행",
+   "ok": true,
+   "detail": {
+    "step": 3,
+    "hidden": false,
+    "h0": 12,
+    "t0": 9100,
+    "c0": 1,
+    "at": 1,
+    "log": [
+     {
+      "step": 1,
+      "gold": 1000,
+      "turn": 1
+     },
+     {
+      "step": 2,
+      "food": 2000,
+      "turn": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "3단계 문구(이웃 성 점령)",
+   "ok": true,
+   "detail": "이웃한 빈 성·적 성 1곳을 점령하세요"
+  },
+  {
+   "name": "이웃에 빈 성(점령 대상)이 있다",
+   "ok": true,
+   "detail": {
+    "target": "jiangling"
+   }
+  },
+  {
+   "name": "내 성 수 +1 (점령 반영)",
+   "ok": true,
+   "detail": {
+    "before": 1,
+    "after": 2
+   }
+  },
+  {
+   "name": "점령 즉시 3단계 보상 열림",
+   "ok": true,
+   "detail": "성 점령! — 보물 1개 받으세요"
+  },
+  {
+   "name": "3단계 보상 — 보물 1개 (없으면 금·쌀 각 1,500)",
+   "ok": true,
+   "detail": {
+    "treasure": 1,
+    "gold": 0,
+    "food": 0
+   }
+  },
+  {
+   "name": "완료 축하 창 노출",
+   "ok": true,
+   "detail": "🌱 초보 퀘스트 완료\n\n초보 군주, 첫걸음을 뗐습니다\n1\n인재 등용 — 금 +1,000\n2\n병사 1,000명 징병 — 쌀 +2,000\n3\n이웃 성 점령 — 보물 「고려 문관의 행정첩」\n\n보물 고려 문관의 행정첩(일반"
+  },
+  {
+   "name": "완료 후 배너 사라짐",
+   "ok": true,
+   "detail": {
+    "hidden": true,
+    "cls": "nq ready",
+    "box": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "bottom": 0
+    },
+    "kicker": "🎁 초보 3/3 · 점령",
+    "tx": "성 점령! — 보물 1개 받으세요",
+    "txHtml": "성 점령! — <b>보물 1개</b> 받으세요",
+    "claimShown": true,
+    "claimVisible": false,
+    "foldLabel": "접기",
+    "txDisplay": "none",
+    "dots": [
+     "on",
+     "on",
+     "cur"
+    ]
+   }
+  },
+  {
+   "name": "세이브에 완료 기록(step 4)",
+   "ok": true,
+   "detail": {
+    "step": 4,
+    "hidden": false,
+    "h0": 12,
+    "t0": 9100,
+    "c0": 1,
+    "at": 1,
+    "log": [
+     {
+      "step": 1,
+      "gold": 1000,
+      "turn": 1
+     },
+     {
+      "step": 2,
+      "food": 2000,
+      "turn": 1
+     },
+     {
+      "step": 3,
+      "treasure": 175,
+      "turn": 1
+     }
+    ],
+    "done": 1
+   }
+  },
+  {
+   "name": "이어하기 진입",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "새로고침·이어하기 후에도 배너 없음(완료 유지)",
+   "ok": true,
+   "detail": {
+    "hidden": true,
+    "cls": "nq",
+    "box": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "bottom": 0
+    },
+    "kicker": "🌱 초보 1/3 · 인재",
+    "tx": "주점이나 성 안 [탐색]에서 인재 1명을 등용하세요",
+    "txHtml": "주점이나 성 안 <b>[탐색]</b>에서 <b>인재 1명</b>을 등용하세요",
+    "claimShown": false,
+    "claimVisible": false,
+    "foldLabel": "접기",
+    "txDisplay": "none",
+    "dots": [
+     "cur",
+     "",
+     ""
+    ]
+   }
+  },
+  {
+   "name": "옛 세이브 재진입",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "옛 세이브(7개월차) — 퀘스트 자동 접힘(legacy)",
+   "ok": true,
+   "detail": {
+    "step": 4,
+    "hidden": true,
+    "legacy": 1,
+    "done": 0
+   }
+  },
+  {
+   "name": "옛 세이브 — 배너 안 뜸",
+   "ok": true,
+   "detail": {
+    "hidden": true,
+    "cls": "nq",
+    "box": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "bottom": 0
+    },
+    "kicker": "🌱 초보 1/3 · 인재",
+    "tx": "주점이나 성 안 [탐색]에서 인재 1명을 등용하세요",
+    "txHtml": "주점이나 성 안 <b>[탐색]</b>에서 <b>인재 1명</b>을 등용하세요",
+    "claimShown": false,
+    "claimVisible": false,
+    "foldLabel": "접기",
+    "txDisplay": "none",
+    "dots": [
+     "cur",
+     "",
+     ""
+    ]
+   }
+  },
+  {
+   "name": "3개월차 이하 — 유예 안내 문구 노출",
+   "ok": true,
+   "detail": {
+    "report": true,
+    "graceTx": "초보 군주 보급 지원(3개월차까지): 군량이 부족하지만 탈영이 유예됩니다 영안 군량 바닥\n탈영 0명",
+    "famineTx": null
+   }
+  },
+  {
+   "name": "3개월차 이하 — 병력 탈영 0명",
+   "ok": true,
+   "detail": {
+    "before": 9100,
+    "after": 9405
+   }
+  },
+  {
+   "name": "3개월차 이하 — 군량 바닥 패널티 없음",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "5개월차 — 기존 탈영 규칙 정상 동작(탈영 N명 발생)",
+   "ok": true,
+   "detail": {
+    "before": 9405,
+    "after": 9419,
+    "deserted": 291
+   }
+  },
+  {
+   "name": "5개월차 — 유예 문구 사라지고 군량 바닥 패널티",
+   "ok": true,
+   "detail": {
+    "report": true,
+    "graceTx": null,
+    "famineTx": "영안 군량 바닥!\n민심 −3 · 병력 −291 이탈"
+   }
+  },
+  {
+   "name": "관리자 올 자동 시작",
+   "ok": true,
+   "detail": {
+    "auto": true
+   }
+  },
+  {
+   "name": "올 자동 중 — 배너 숨김(방해 없음)",
+   "ok": true,
+   "detail": {
+    "before": false,
+    "auto": true
+   }
+  },
+  {
+   "name": "올 자동 정지 후 — 배너 복귀",
+   "ok": true,
+   "detail": false
+  },
+  {
+   "name": "입문·열전 판(SK.isTutorial) — 배너 숨김",
+   "ok": true,
+   "detail": {
+    "tutHidden": true,
+    "backHidden": false
+   }
+  },
+  {
+   "name": "가로 844×390 — 배너 정상 노출·화면 안",
+   "ok": true,
+   "detail": {
+    "hidden": false,
+    "w": 828,
+    "h": 57,
+    "docW": 844,
+    "winW": 844,
+    "belowTop": true,
+    "inScreen": true
+   }
+  },
+  {
+   "name": "콘솔 error / pageerror 0건",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "window.__errs 0건",
+   "ok": true,
+   "detail": []
+  },
+  {
+   "name": "HTTP 4xx/5xx 0건",
+   "ok": true,
+   "detail": []
+  }
+ ],
+ "errors": {
+  "console": [],
+  "http": []
+ }
+}
