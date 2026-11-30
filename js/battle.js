@@ -7689,6 +7689,8 @@
       if (!duel || duel.over) return;
       duelStrikeFx(atkSide, defSide, moveK, heavy);
       duelHitReaction(defSide, dmg, heavy);
+      /* v6.32 — 일기토 일격 3박 (내 장수가 때릴 때) */
+      if (atkSide === 'a' && SK.vibrate) SK.vibrate('duel');
       if (onImpact) onImpact();
     }, 330);
   }
@@ -7912,6 +7914,10 @@
     duel.busy = false;
     duel.ended = winner;
     duel.endedAt = performance.now();
+    /* v6.32 — 내 전적: 일기토 1판 (이김 true · 짐 false · 무승부 null) */
+    if (SK.hofDuel && duel.a && duel.a.side === 'ally') {
+      try { SK.hofDuel(winner === 'a' ? true : winner === 'd' ? false : null); } catch (e) { /* ignore */ }
+    }
     paintDuelNamed();
     if (duelEls) {
       duelEls.cmds.classList.add('done', 'busy');
@@ -8878,7 +8884,11 @@
     /* v5.15 — 병과 삼각 상성 (보병↔궁병↔기병↔창병) */
     const tri = SK.triangleMul ? SK.triangleMul(a.cls, d.cls) : { mul: 1, label: '' };
     /* v5.15 — 등갑병 '4딜 벽' 완화: 방어 계수 0.62 → 0.52 */
-    let base = (atk * 0.92 - def * 0.52) * 12;
+    /* v6.32 — 평타(기본 피해)를 한 톤 내린다: 기본 스케일 12 → 10(−16.7%).
+       v6.30에서 배율을 방어 감쇄 뒤로 옮겨 '기술'은 정직해졌지만, 평타 자체가 세서
+       부대가 1~2방에 지워지는 체감은 그대로였다(사용자: "평타도 약간 내리는 게 좋을 것 같아요").
+       성문·시설 피해는 calcGateDamage(별도 식)라 그대로 빠른 속도를 유지한다. */
+    let base = (atk * 0.92 - def * 0.52) * 10;
     /* v6.30 — 배율은 방어 감쇄 뒤에 곱한다 (위 calcDamage 머리말 참고) */
     base *= mult;
     base *= tri.mul;
@@ -8963,7 +8973,7 @@
        v6.30 — 하한도 배율을 따라 오른다(평타 하한의 1.28·1.85배). 그래서 등갑병처럼
        방어가 아주 높은 적에게 배율 기술이 0이나 평타보다 낮은 극소 피해로 떨어지지 않고,
        평타 대비 배율이 하한에서도 그대로 유지된다. */
-    let floor = Math.max(4, Math.round(atk * 2.2 * mult * sizeScale(d) * (kind === 'rock' ? 0.55 : 1)));
+    let floor = Math.max(4, Math.round(atk * 1.83 * mult * sizeScale(d) * (kind === 'rock' ? 0.55 : 1)));
     if (bond && bond.relation === '숙적') floor = Math.round(floor * 1.2);
     return { dmg: Math.max(floor, Math.round(base)), crit, bond, tri };
   }
@@ -9226,6 +9236,8 @@
       critFlash();
       addFx({ kind: 'burst', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.45) * TILE, life: 520, color: '255,226,120' });
       shakeScreen(7);
+      /* v6.32 — 폰 손맛: 내 부대가 회심을 터뜨릴 때 짧게 한 번 (미지원 기기는 SK.vibrate가 걸러 낸다) */
+      if (a && a.side === 'ally' && SK.vibrate) SK.vibrate('crit');
     }
     /* v5.33 — 타격 경험치를 그 자리에서 장수에게 넣는다 (적 처치 42 · 명중 9) */
     if (a && a.side === 'ally' && a.uid) battleExp(a, wasAlive && d.hp <= 0 ? 42 : 9);
@@ -11533,6 +11545,8 @@
     SKBattle.refreshUI();
     showUltCutin(u, spec);
     const isA = (spec.tier === 'A');
+    /* v6.32 — 필살기 3박 진동 (내 장수만) */
+    if (u.side === 'ally' && SK.vibrate) SK.vibrate('ult');
     feed(`${u.name}의 필살기 — 「${spec.n}」${isA ? ' (A급)' : ''}`, u.side === 'ally' ? 'good' : 'bad');
     addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.1) * TILE, `「${spec.n}」`, '#ffe6a8', { back: true });
     shakeScreen(isA ? 3 : 7);
@@ -12250,7 +12264,7 @@
   function estBasicDmg(u, f) {
     const def = effDef(f);
     const tri = SK.triangleMul ? SK.triangleMul(u.cls, f.cls) : { mul: 1 };
-    let base = (effAtk(u) * 0.92 - def * 0.52) * 12 * sizeScale(f) * atkScale(u) * tri.mul;
+    let base = (effAtk(u) * 0.92 - def * 0.52) * 10 * sizeScale(f) * atkScale(u) * tri.mul;   // v6.32 — 실제 피해식과 같은 눈금
     if (attackKind(u) === 'rock') base *= 0.55;
     return Math.max(4, Math.round(base));
   }
@@ -12262,7 +12276,7 @@
       if (sk.ifHpBelow && f.hp / Math.max(1, f.maxHp) <= sk.ifHpBelow.thr / 100) mult *= 1 + sk.ifHpBelow.pct / 100;
       if (sk.vsMount && (f.cls === 'gibi' || (SK.CLASSES[f.cls] && SK.CLASSES[f.cls].mount))) mult += sk.vsMount;
       /* v6.30 — 기술 배율은 방어 감쇄 뒤에 곱한다 (calcDamage와 같은 눈금) */
-      let base = (effAtk(u) * 0.92 - effDef(f) * 0.52) * 12 * mult * sizeScale(f) * atkScale(u) * tri.mul;
+      let base = (effAtk(u) * 0.92 - effDef(f) * 0.52) * 10 * mult * sizeScale(f) * atkScale(u) * tri.mul;   // v6.32 — 실제 피해식과 같은 눈금
       if (attackKind(u) === 'rock') base *= 0.55;
       return Math.max(4, Math.round(base)) * (sk.hits || 1);
     }
@@ -15157,6 +15171,8 @@
     B.over = true;
     clearBattleProgress();
     SK.sfx.play('victory');
+    /* v6.32 — 성 함락 3박 진동 */
+    if (SK.vibrate) SK.vibrate('siege');
     if (window.JojoBGM) { try { JojoBGM.play('victory'); } catch (e) { /* ignore */ } }
     const s = SK.state;
     const st = s.cities[B.targetId];

@@ -11403,3 +11403,88 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
 .cp-copy { display: block; width: 100%; padding: 8px; border: 1.5px solid #b08a3f; border-radius: 8px; cursor: pointer;
   background: #fff8e4; color: #5c1a14; font-family: var(--sans); font-size: 12px; font-weight: 800; }
 .cp-copy:active { transform: translateY(1px); }
+/* ══════════════════════════════════════════════════════════════════════
+   v6.32 — ⚙ 설정 모달 · ⛔ 내정 상한 1줄 안내 · 🏆 내 전적(명예의 전당)
+   · 전부 390×844 세로 한 화면 안에서 넘침 없이 끝나게 잡았다.
+   · 기존 클래스는 건드리지 않고 새 클래스만 더한다.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── ⚙ 설정 버튼 (지도·성 상단) ── */
+.js-settings .set-glyph { display: block; line-height: 1; font-size: 15px; }
+.city-top .js-settings { background: #f3e4c2; color: #5b4a27; border-color: #c3a568; }
+
+/* ── ⚙ 설정 ── */
+.set-wrap { display: flex; flex-direction: column; gap: 8px; }
+.set-row {
+  display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+  padding: 11px 12px; border-radius: 12px; cursor: pointer;
+  background: rgba(255, 251, 240, 0.75); border: 1px solid #d5be8e;
+  font-family: inherit;
+}
+.set-row:active { transform: translateY(1px); }
+.set-ico { font-size: 19px; line-height: 1; flex: 0 0 auto; }
+.set-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.set-main b { font-family: var(--serif); font-size: 14px; color: #33280f; }
+.set-main em { font-style: normal; font-size: 10px; color: #806a3c; line-height: 1.35; }
+.set-sw {
+  flex: 0 0 auto; min-width: 52px; text-align: center; padding: 5px 10px; border-radius: 999px;
+  font-size: 11px; font-weight: 900; color: #8a7346; background: #e8dcc2; border: 1px solid #cbb183;
+}
+.set-sw.on { color: #fff8e2; background: #47673c; border-color: #38532f; }
+.set-note { margin: 2px 0 0; font-size: 10px; line-height: 1.5; color: #6a5836; }
+
+/* ── ⛔ 내정 탭 상한 1줄 안내 ── */
+.dev-capnote {
+  display: flex; align-items: center; gap: 7px; width: 100%; margin: 6px 0 0;
+  padding: 8px 9px; border-radius: 10px; text-align: left; cursor: pointer;
+  background: rgba(168, 68, 58, 0.08); border: 1px solid rgba(168, 68, 58, 0.42);
+  font-family: inherit;
+}
+.dev-capnote .dcn-ic { flex: 0 0 auto; font-size: 13px; line-height: 1; }
+.dev-capnote .dcn-tx { flex: 1 1 auto; min-width: 0; font-size: 10.5px; line-height: 1.45; color: #7d2f26; font-weight: 700; }
+.dev-capnote .dcn-go { flex: 0 0 auto; font-size: 9.5px; font-weight: 900; color: #8a2f24; white-space: nowrap; }
+.dev-capnote:active { background: rgba(168, 68, 58, 0.16); }
+
+/* ── ⚔ 출진 창 2,000명 규칙 1줄 ── */
+.deploy-why {
+  margin: 0 0 6px; padding: 6px 8px; border-radius: 8px;
+  font-size: 10px; line-height: 1.45; color: #6b4a1c;
+  background: rgba(184, 134, 47, 0.10); border: 1px dashed rgba(184, 134, 47, 0.5);
+}
+.deploy-why b { color: #8a2a1a; }
+
+/* ── ⚔ 성 정보 시트 '여기선 못 침' 1줄 ── */
+.sheet-far {
+  display: flex; gap: 6px; align-items: flex-start; margin: 2px 0 8px;
+  padding: 7px 9px; border-radius: 9px;
+  font-size: 10.5px; line-height: 1.45; color: #7d3a26;
+  background: rgba(168, 90, 58, 0.09); border: 1px solid rgba(168, 90, 58, 0.38);
+}
+.sheet-far span[aria-hidden] { flex: 0 0 auto; font-size: 11px; }
+
+/* ── 🏆 내 전적 ── */
+.hof-wrap { display: flex; flex-direction: column; gap: 8px; }
+.hof-hero {
+  display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 14px;
+  background: linear-gradient(135deg, #3a2315, #24150c); border: 1px solid #c5954b;
+  box-shadow: inset 0 0 0 1px rgba(240, 210, 150, 0.18);
+}
+.hof-cup { flex: 0 0 auto; font-size: 30px; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); }
+.hof-hero-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.hof-hero-main b { font-family: var(--serif); font-size: 17px; color: #ffe9b8; letter-spacing: 0.02em; }
+.hof-hero-main b em { font-style: normal; font-size: 21px; color: #ffd166; margin: 0 2px; }
+.hof-hero-main span { font-size: 10px; line-height: 1.4; color: #e0c99a; }
+.hof-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.hof-card {
+  display: flex; flex-direction: column; gap: 1px; min-width: 0;
+  padding: 8px 9px; border-radius: 11px;
+  background: rgba(255, 251, 240, 0.8); border: 1px solid #d5be8e;
+}
+.hof-card.wide { grid-column: 1 / -1; }
+.hof-card > span { font-size: 9.5px; font-weight: 800; color: #8a7346; letter-spacing: 0.02em; }
+.hof-card > b { font-family: var(--serif); font-size: 17px; line-height: 1.2; color: #2c2412; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hof-card > b em { font-style: normal; font-size: 10px; color: #8a7346; margin-left: 2px; }
+.hof-card > i { font-style: normal; font-size: 9.5px; line-height: 1.35; color: #806a3c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hof-card .hof-none { color: #b3a480; }
+.hof-note { margin: 0; font-size: 9.5px; line-height: 1.45; color: #7a6338; text-align: center; }
+.hof-note.first { color: #8a2f24; font-weight: 700; }

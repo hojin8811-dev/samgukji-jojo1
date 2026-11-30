@@ -3850,6 +3850,35 @@
     return true;
   };
 
+  /* v6.32 — 이웃 육로·해로에 내 성이 없어 칠 수 없을 때의 1줄 이유 (가장 가까운 내 성까지 몇 칸) */
+  function farAttackLine(id) {
+    const s = SK.state;
+    if (!s) return '';
+    const land = ((SK.neighbors && SK.neighbors(id)) || []).filter(Boolean);
+    const sea = ((SK.seaNeighbors && SK.seaNeighbors(id)) || []).filter(Boolean);
+    const seen = {};
+    seen[id] = 0;
+    let frontier = [id], found = null;
+    for (let d = 1; d <= 6 && !found; d++) {
+      const next = [];
+      frontier.forEach((cur) => {
+        (SK.allNeighbors(cur) || []).forEach((n) => {
+          if (seen[n] != null) return;
+          seen[n] = d;
+          const st = s.cities[n];
+          if (st && st.owner === PF() && CITY[n] && !found) found = { name: CITY[n].name, hop: d };
+          next.push(n);
+        });
+      });
+      frontier = next;
+    }
+    const name = josa((SK.CITY[id] || {}).name || '이 성', 'eul');
+    const counts = `육로 ${land.length} · 해로 ${sea.length}`;
+    if (found) {
+      return `지금은 ${name} 침 수 없습니다 — 이웃 ${counts}에 내 성이 없고, 가장 가까운 내 성 ${found.name}까지 ${found.hop}칸입니다.`;
+    }
+    return `지금은 ${name} 침 수 없습니다 — 이웃 ${counts}에 내 성이 없고, 이어진 내 성도 아직 없습니다.`;
+  }
   SK.openCitySheet = function (id) {
     const c = CITY[id];
     const st = SK.state.cities[id];
@@ -3880,6 +3909,7 @@
         <div><span>장수</span><b>${scouted ? generals.length : hidden}</b></div>
       </div>
       ${cityTraitHtml(c, { facilities: scouted, tax: mine })}
+      ${!mine && !canAttack ? `<p class="sheet-far"><span aria-hidden="true">⚔</span>${farAttackLine(id)}</p>` : ''}
       ${generals.length ? `<div class="sheet-gens">${generals.slice(0, 6).map((g) => {
         const cls = SK.genClass(g);
         const cdef = SK.CLASSES[cls] || { name: '무장' };
@@ -3921,7 +3951,7 @@
           SK.openSortiePrep(id, null);
         }
         else if (a === 'scout') { SK.openScoutSheet(id); }
-        else if (a === 'far') { SK.toast('인접한 아군 거점에서만 출진할 수 있습니다.'); }
+        else if (a === 'far') { SK.sfx.play('deny'); SK.toast(farAttackLine(id)); }
         else sheet.hidden = true;
       };
     });
@@ -5283,25 +5313,28 @@
       ? `[시설]에서 ${josa(fac, 'eul')} Lv.${lv + 1}(상한 ${domCapStep(stat, lv + 1)})로 증축하십시오.`
       : `${fac}은 이미 최고 상한(100)입니다.`;
   }
-  /* 막힌 이유 — 명령 가드·조언 안내·상세창이 같은 문장을 쓴다 */
+  /* v6.32 — 막힌 순간 바로 읽히는 1줄: "성벽 Lv.2 증축 시 상한 88까지 열립니다"
+     (조언 창·토스트·시설 상세가 모두 이 문장 하나를 쓴다) */
+  function domCapOpenLine(cs, stat) {
+    const fac = domCapFacName(stat);
+    /* v6.14d — 시설이 없는 성은 '증축'이 아니라 '건설'부터 (지어도 Lv.1 상한) */
+    if (!domCapHasSlot(cs, stat)) {
+      return `${fac} 건설 시 상한 ${domCapStep(stat, 1)} · Lv.2까지 올리면 ${domCapStep(stat, 2)}까지 열립니다`;
+    }
+    const lv = domCapLv(cs, stat);
+    if (lv >= 5) return `${fac}은 최고 상한(100)입니다`;
+    return `${fac} Lv.${lv + 1} 증축 시 상한 ${domCapStep(stat, lv + 1)}까지 열립니다`;
+  }
+  /* 막힌 이유 — 명령 가드·조언 안내·상세창이 같은 문장을 쓴다 (v6.31: 한 문장으로) */
   function domCapWhy(cs, stat) {
     const cap = domCapOf(cs, stat);
     const cur = Math.round(Number(cs[stat]) || 0);
     const fac = domCapFacName(stat);
     const name = DOM_CAP_NAME[stat];
-    /* v6.14d — 시설이 없는 성은 '건설'로 분기 (지어도 Lv.1이라 상한 위 값은 Lv.2까지 안내) */
-    if (!domCapHasSlot(cs, stat)) {
-      const head = `${fac} 미건설(Lv.1) 상한(${cap})`;
-      return cur > cap
-        ? `${head} — 지금 ${name} ${cur}, 상한 위입니다. [시설 관리]에서 ${josa(fac, 'eul')} 건설하고 Lv.2 상한(${domCapStep(stat, 2)})까지 올려야 더 오릅니다.`
-        : `${head} 도달 — 지금 ${name} ${cur}. [시설 관리]에서 ${josa(fac, 'eul')} 건설해야 더 올릴 수 있습니다.`;
-    }
-    const lv = domCapLv(cs, stat);
-    const head = `${fac} Lv.${lv} 상한(${cap})`;
-    const next = lv < 5 ? `${fac} Lv.${lv + 1} 상한(${domCapStep(stat, lv + 1)})` : `${fac} 최고 상한(100)`;
-    return cur > cap
-      ? `${head} — 지금 ${name} ${cur}, 상한 위입니다. ${next}으로 증축해야 더 오릅니다.`
-      : `${head} 도달 — 지금 ${name} ${cur}. ${next}으로 증축해야 더 올릴 수 있습니다.`;
+    const head = cur > cap
+      ? `지금 ${name} ${cur}로 상한 ${cap} 위`
+      : `${fac} ${domCapHasSlot(cs, stat) ? 'Lv.' + domCapLv(cs, stat) : '없음(Lv.1)'} 상한 ${cap}에 닿음`;
+    return `${head} — ${domCapOpenLine(cs, stat)}.`;
   }
   /* 상한에 막혀 내정을 못 할 때 월정산·자동 내정이 쓰는 한 줄 (없으면 빈 문자열) */
   function domCapIdleNote(cs) {
@@ -5338,6 +5371,7 @@
   SK.domGrow = domGrow;
   SK.domCapLabel = domCapLabel;
   SK.domCapWhy = domCapWhy;
+  SK.domCapOpenLine = domCapOpenLine;
   SK.domActBlocked = domActBlocked;
   SK.domCapIdleNote = domCapIdleNote;
   const SLOT_DEFAULT = {
@@ -6116,7 +6150,7 @@
             <div class="scb-head"><b>내정 상한 — ${DOM_CAP_NAME[stat]}</b><span>${cur} / ${cap}</span></div>
             <i class="scb-bar"><s style="width:${Math.max(2, Math.min(100, Math.round(cur / cap * 100)))}%"></s></i>
             <p>${on
-              ? `${def.name} Lv.${sl.lv} 상한은 <b>${cap}</b>입니다 — 지금 ${DOM_CAP_NAME[stat]} <b>${cur}</b>${cur > cap ? ', 상한 위' : ', 상한에 닿음'}. ${def.name}을 <b>${nextTxt}</b>로 올리면 더 오릅니다.`
+              ? `지금 ${DOM_CAP_NAME[stat]} <b>${cur}</b> / 상한 <b>${cap}</b> — <b>${domCapOpenLine(cs, stat)}</b>.`
               : `${def.name} Lv.${sl.lv}까지 <b>${DOM_CAP_NAME[stat]} ${cap}</b>입니다 — ${nextTxt}로 올리면 상한이 오릅니다.`}</p>
           </div>`;
         })()}
@@ -9008,6 +9042,14 @@
       </div>
     </div>`;
   }
+  /* v6.32 — 내정 탭 한 줄 막힘 안내: 성벽·치안이 시설 상한에 걸렸을 때 누르면 바로 [시설] 탭으로
+     (버튼이 안 눌리는 이유를 찾아 헤매지 않게 — "성벽 Lv.2 증축 시 상한 88까지 열립니다") */
+  function domCapNoteHtml(cs) {
+    const rows = ['def', 'order', 'agri', 'comm'].filter((st) => domCapped(cs, st));
+    if (!rows.length) return '';
+    const txt = rows.slice(0, 2).map((st) => `${DOM_CAP_NAME[st]} — ${domCapOpenLine(cs, st)}`).join(' · ');
+    return `<button type="button" class="dev-capnote" id="dev-capnote"><span class="dcn-ic">⛔</span><span class="dcn-tx">${txt}</span><span class="dcn-go">시설 ▸</span></button>`;
+  }
   function renderCityDev(cityId) {
     const s = SK.state;
     const cs = s.cities[cityId];
@@ -9034,7 +9076,9 @@
         ${devCard({ label: '상업', icon: 'comm', val: Math.round(cs.comm), pct: cs.comm, color: 'linear-gradient(90deg,#b8862f,#e8c268)', help: 'comm', cap: domCapOf(cs, 'comm'), capped: domCapped(cs, 'comm') })}
         ${devCard({ label: (isFortLike(c) ? '성벽 ×2' : '성벽'), icon: 'wall', val: Math.round(cs.def), pct: cs.def, color: 'linear-gradient(90deg,#5b7387,#8fa8bd)', help: 'wall', cap: domCapOf(cs, 'def'), capped: domCapped(cs, 'def') })}
         ${devCard({ label: '치안', icon: 'order', val: Math.round(order), pct: order, color: 'linear-gradient(90deg,#3f6b8a,#7fb0cf)', help: 'order', warn: order < 40, cap: domCapOf(cs, 'order'), capped: domCapped(cs, 'order') })}
-      </div>${transitStripHtml(cityId)}`;
+      </div>${domCapNoteHtml(cs)}${transitStripHtml(cityId)}`;
+    const capNote = dev.querySelector('#dev-capnote');
+    if (capNote) capNote.onclick = (e) => { e.stopPropagation(); SK.sfx.play('ui'); SK.setCityTab('facility'); };
     const info = $('#city-info');
     if (info) {
       const cap = cityCap(cs);
@@ -13261,8 +13305,11 @@
         <div><span>부대</span><b id="dp-units">0부대</b></div>
       </div>
       <div class="deploy-risk" id="dp-risk" hidden></div>
+      <p class="deploy-why" id="dp-why">${solo
+        ? `성 병력 <b>${fmt(avail)}</b>명 — ${fmt(UNIT_MIN)}명이 안 되니 이번엔 <b>한 부대</b>로 전부 나갑니다`
+        : `부대 하나는 <b>최소 ${fmt(UNIT_MIN)}명</b> — 쪼개서 장수만 늘리는 꼼수를 막고, 부대가 한 방에 무너지지 않게 한 규칙입니다`}</p>
       <p class="deploy-tip">${SK.BATTLE_TYPES[bt].skill} 병력이 곧 부대의 HP입니다. 장수 줄을 눌러 출진을 켜고 끄고, −／＋로 병력을 1명씩 조절하세요(길게 누르면 빠르게 오릅니다).</p>
-      <div class="deploy-section"><span>명장 출진</span><em>부대 수 제한 없음 · 장수별 최소 ${fmt(MIN_T)}</em></div>
+      <div class="deploy-section"><span>명장 출진</span><em>부대 수 제한 없음 · 한 부대 최소 ${fmt(MIN_T)}</em></div>
       <div class="deploy-list" id="deploy-list">${pool.map((h) => heroPickRow(h, pick[h.uid] != null, pick[h.uid] != null ? pick[h.uid] : baseTroops(h))).join('') || '<p class="empty-gens">주둔 장수가 없습니다. 병종 부대만으로 출진할 수 있습니다.</p>'}</div>
       <div class="deploy-section"><span>병종 부대 편성</span><em>병력이 남으면 일반 부대를 더 편성할 수 있습니다</em></div>
       <div class="regiment-list" id="regiment-list">
@@ -13318,6 +13365,8 @@
           SK.REGIMENTS.forEach((r) => {
             for (let i = 0; i < (regs[r.cls] || 0); i++) units.push({ kind: 'regiment', cls: r.cls, name: r.name, troops: r.cost });
           });
+          /* v6.32 — 내 전적: 출진 1회 + 태운 장수마다 1회 (최애 장수 = 출진 1위) */
+          if (SK.hofSortie) SK.hofSortie(Object.keys(pick).map((uid) => (heroOf(uid) || {}).name).filter(Boolean));
           s.cities[origin].troops = Math.max(0, avail - totalCost());
           /* v5.98 — 튜토리얼은 행군 없이 그 자리에서 바로 공성전을 연다 (3분 입문) */
           if (window.SKTUT && window.SKTUT.active && SKTUT.step >= 3) {
@@ -13447,11 +13496,15 @@
          (성 병력이 2,000 미만일 때만 그 병력으로 한 부대만 내보낸다). */
       if (solo && unitCount() >= 1) {
         SK.sfx.play('deny');
-        SK.toast(`성 병력이 ${fmt(SK.MIN_UNIT_TROOPS || 2000)}명 미만이라 한 부대만 내보낼 수 있습니다.`);
+        SK.toast(`성 병력이 ${fmt(SK.MIN_UNIT_TROOPS || 2000)}명 미만이라 이번엔 한 부대만 나갑니다 — 병력을 더 모으면 여러 부대로 나눌 수 있습니다.`);
         return;
       }
       const want = Math.min(baseTroops(h), left());
-      if (want < MIN_T) { SK.toast(`부대 하나에는 최소 ${fmt(MIN_T)}명이 필요합니다. 다른 부대를 줄이거나 성에 병력을 더 모으세요.`); return; }
+      if (want < MIN_T) {
+        SK.sfx.play('deny');
+        SK.toast(`남은 병력 ${fmt(left())}명 — 부대 하나 최소 ${fmt(MIN_T)}명에 못 미쳐 ${h.name}을 더 태울 수 없습니다. 다른 부대를 줄이거나 징병으로 채우세요.`);
+        return;
+      }
       pick[uid] = want;
       refresh();
     };
@@ -13460,14 +13513,36 @@
       const cap = capOf(h);
       if (pick[uid] == null) {
         if (delta < 0) return;
-        if (left() < MIN_T) { SK.toast('보유 병력이 부족합니다.'); return; }
+        if (left() < MIN_T) {
+          SK.sfx.play('deny');
+          SK.toast(`남은 병력 ${fmt(left())}명 — 부대 하나 최소 ${fmt(MIN_T)}명이 안 돼 ${h.name}을 태울 수 없습니다.`);
+          return;
+        }
         pick[uid] = MIN_T;
         refresh();
         return;
       }
-      const next = clamp((pick[uid] || 0) + delta, MIN_T, cap);
-      const diff = next - (pick[uid] || 0);
-      if (diff > left()) { SK.toast('보유 병력이 부족합니다.'); return; }
+      /* v6.32 — −／＋가 그냥 안 먹는 것처럼 보이지 않게, 막힌 이유를 1줄로 알린다 */
+      const now = pick[uid] || 0;
+      if (delta < 0 && now <= MIN_T) {
+        SK.sfx.play('deny');
+        SK.toast(solo
+          ? `성 병력이 ${fmt(UNIT_MIN)}명 미만이라 이번엔 한 부대뿐 — ${h.name} 부대는 ${fmt(MIN_T)}명 전부입니다.`
+          : `부대 하나는 최소 ${fmt(MIN_T)}명 — 더 줄일 수 없습니다. 쪼개서 장수만 늘리면 전장에서 바로 무너집니다.`);
+        return;
+      }
+      if (delta > 0 && now >= cap) {
+        SK.sfx.play('deny');
+        SK.toast(`${h.name} 출진 상한 ${fmt(cap)}명 — 관직·레벨이 오르면 더 태울 수 있습니다.`);
+        return;
+      }
+      const next = clamp(now + delta, MIN_T, cap);
+      const diff = next - now;
+      if (diff > left()) {
+        SK.sfx.play('deny');
+        SK.toast(`성 병력이 ${fmt(diff - left())}명 모자랍니다 — 다른 부대를 줄이거나 징병으로 채우세요.`);
+        return;
+      }
       pick[uid] = next;
       refresh();
     };
@@ -13974,6 +14049,10 @@
     if (!s) return;
     const c = SK.CITY[id] || {};
     const name = c.name || '이 거점';
+    /* v6.32 — 창을 열기 전에 1줄로 이유를 먼저 알린다 */
+    if (SK.toast) {
+      SK.toast(`${name} — 봉인된 땅입니다. ${campaignModeOf(s) === MODE_KOREA ? '한국을 통일하고 업·평원을 차지하면' : '중원을 통일하면'} 열립니다.`);
+    }
     if (campaignModeOf(s) === MODE_KOREA) {
       SK.modal({
         kicker: '봉인된 중원', title: `${name} — 아직 길이 열리지 않았습니다`,
@@ -15150,6 +15229,8 @@
         if (window.skTrack) window.skTrack('unification', { faction: f.name || s.playerFaction, months: Math.max(1, s.turn || 1) });
       } catch (e) { /* ignore */ }
     }
+    /* v6.32 — 내 전적(영구 기록): 천하통일 횟수 · 최단 통일 갱신. 판마다 한 번만 센다 */
+    if (!wasUnified && SK.hofClear) { try { SK.hofClear(unifySnapshot()); } catch (e) { /* ignore */ } }
     setTimeout(() => showUnification(), 380);
     return true;
   };
@@ -20680,6 +20761,8 @@
       kicker: '군령',
       title: '메뉴',
       body: `<div class="menu-list">
+        <button data-m="hof">🏆 내 전적 — 천통·승률·최애 장수</button>
+        <button data-m="settings">⚙ 설정 — 소리 · 진동</button>
         <button data-m="guide">📖 입문 가이드 — 자원·건물·출진 1분</button>
         <button data-m="codex">도감 · 인물·보물 수집</button>
         <button data-m="roster">장수 명부 · 보물 · 배치</button>
@@ -20695,6 +20778,8 @@
       b.onclick = () => {
         const k = b.dataset.m;
         m.close();
+        if (k === 'hof') { if (SK.openHof) SK.openHof(); }
+        if (k === 'settings') { if (SK.openSettings) SK.openSettings(); }
         if (k === 'guide') SK.openIntroGuide({});
         if (k === 'codex') SK.openCodex();
         if (k === 'roster') SK.openRoster();
