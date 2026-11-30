@@ -1408,7 +1408,7 @@ HP 40% 이하: ① 아군 마을(+15%)·아군 본진(+20%)·망루·본성(+15%
 
 - `tools/v637_verify.py` **26항목 0 FAIL**(로컬·390×844) · `tools/v637_normal.py` **6항목 0 FAIL**(비관리자 회귀) · 콘솔 error/pageerror 0 · 스샷 `report/evidence/samgukji-v637/`(01 상점 4스킬·02/02b 장수 Lv.1 잠금·04 AI 전쟁 관전·06 직접 조작·07 결산·08 관전 바·09 일시정지·10 일반 전투) · `report.json`/`report_normal.json`.
 - **부수 수정**: `js/battle.js` `enemyActLoop` 의 `step()` 이 B null 검사 없이 `B.over` 를 읽어, 관전 건너뛰기로 전투가 닫힌 직후 남은 적군 콜백이 TypeError(null 의 over)로 터지던 것을 `if (!B || B.over) return;` 로 막았다(검수에서 잡음).
-- 라이브 검수: `?v=191` 재배포 뒤 같은 스크립트로 확인(아래 표 참조).
+- 라이브 검수(2026-11-30 15:55, `?v=191`): 같은 스크립트 `LIVE=1` **26항목 0 FAIL** · `window.__errs` 0 · HTTP 4xx/5xx 0 · 표지 `v6.37` 확인. 한 번 503(CDN 일시 오류, 재실행에서 0)이 있었고 코드 문제는 아니었다.
 
 ## 6-36. v6.36/v6.36a — 🐯 엄백호전 조조전식 개인 체력(HP/MP) · 2줄 게이지 · 피격 잔상 (2026-11-30 · `?v=190`)
 
