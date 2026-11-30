@@ -495,6 +495,8 @@
   function draw(ctx, f, o) {
     if (!f) return false;
     o = o || {};
+    /* v4 — 관우·화웅은 프레임 애니메이션 우선 (없으면 아래 리깅으로) */
+    if (root.DUEL_FRAMES && root.DUEL_FRAMES.draw(ctx, f, o)) return true;
     var key = f.lookKey || 'guanyu';
     var d = PARTS[key];
     if (!d || !ready(key)) return drawSprite(ctx, f, o);

@@ -156,7 +156,7 @@
 | `HANDOFF_PROMPT.md` · `V5_ROADMAP.md` · `DESIGN.md` | 복붙 지시서 · 완료/남은 일 상세 · 초기 설계 |
 | `HANDOFF_ARCHIVE_v575.md` | v5.75 시점의 옛 상세 인수인계서(내용 보존용) |
 | `game.js`(112KB) · `style.css`(34KB) | **현재 `index.html`이 로드하지 않는 구버전 잔여 파일.** 참조 확인 전에 지우거나 고치지 말 것 |
-| `duel.html` · `css/duel_action.css` · `js/duel_action.js` · `js/duel_rig.js` · `js/duel_parts.js` · `assets/duel_parts/**` · `assets/bg_duel.webp` | **실시간 액션 독립 프로토타입 《삼국지: 꼬마 일기토 대난투》** — 본편과 100% 분리(본편 파일을 읽지도 고치지도 않는다). 390×844 세로 고정 Canvas, 장수 5종 선택·도장깨기 5관문(화웅→안량→문추→하후돈→여포). 라이브 `/duel.html?debug=0`. **v3(11-30): 원본 도트 SD 일러스트에서 잘라낸 파츠(머리·몸통·손·무기·장화) 관절 리깅** — `tools/duel_parts_build.py` 가 파츠와 `js/duel_parts.js` 를 생성한다. `js/duel_rig.js` 가 월드 좌표를 모르는 순수 렌더러여야 한다(그리는 대상은 발밑 기준 '원본 스프라이트 픽셀' 좌표) |
+| `duel.html` · `css/duel_action.css` · `js/duel_action.js` · `js/duel_rig.js` · `js/duel_parts.js` · `assets/duel_parts/**` · `assets/bg_duel.webp` | **실시간 액션 독립 프로토타입 《삼국지: 꼬마 일기토 대난투》** — 본편과 100% 분리(본편 파일을 읽지도 고치지도 않는다). 390×844 세로 고정 Canvas, 장수 5종 선택·도장깨기 5관문(화웅→안량→문추→하후돈→여포). 라이브 `/duel.html?debug=0`. **v3(11-30): 원본 도트 SD 일러스트에서 잘라낸 파츠(머리·몸통·손·무기·장화) 관절 리깅** — `tools/duel_parts_build.py` 가 파츠와 `js/duel_parts.js` 를 생성한다. **v4(11-30): 관우·화웅만 동작별 프레임 스프라이트**(`assets/duel_frames/**` · `tools/duel_frames_build.py`)로 교체, 나머지 8명은 리깅 유지 — `js/duel_frames.js` 가 false 를 돌려주면 리깅이 그린다(§6-43). `js/duel_rig.js` 가 월드 좌표를 모르는 순수 렌더러여야 한다(그리는 대상은 발밑 기준 '원본 스프라이트 픽셀' 좌표) |
 
 ### `css/`
 
@@ -2004,6 +2004,48 @@ SK.isDebateUnlocked = function () { return DEBATE_PUBLIC || SK.isAdmin(); };
 - `python3 tools/duel_v3_live.py` — **라이브**(`https://hojin8811-dev.github.io/samgukji-jojo1/duel.html?v=3`) 확인: 10명 파츠 전부 로드·59fps·콘솔 오류 0·404 없음 (`90_live_stage1.png`)
 - `python3 tools/duel_rig_lineup.py` / `tools/duel_rig_poses.py guanyu lvbu …` — 10명 한 줄 세우기(`lineup.png`), 동작 12컷(`poses_*.png`). 검수 페이지는 `tools/duel_rig_preview.html` · `tools/duel_rig_poses.html`(둘 다 `window.DUEL_ASSET_BASE='../'` 로 파츠 경로를 잡는다).
 - 파츠 총 용량 740KB(webp 무손실, 70장). 본편 파일(`index.html`·`js/app.js`·`js/battle.js`·`data/*`·`sw.js`)은 **한 줄도 건드리지 않았다.**
+
+---
+
+## 6-43. 일기토(`duel.html`) 프레임 애니메이션 v4 — 관우·화웅 동작별 도트 프레임 (2026-11-30 · `duel.html` `?v=4`)
+
+v3 파츠 리깅을 본 사용자 판단: *"우리 원본 도트 SD(관우 `top100/21`, 화웅 `unified/61`)를 기준으로 동작별 프레임을 새로 뽑으면 어떨까?"* → **관우·화웅 두 명만** 프레임 스프라이트로 갈아 끼우고, 나머지 8명은 v3 리깅 그대로 두는 **비교 테스트**다. 본편 파일(`index.html`·`js/app.js`·`js/battle.js`·`data/*`·`sw.js`)은 한 줄도 건드리지 않았다.
+
+### 파일
+| 파일 | 내용 |
+| --- | --- |
+| `assets/duel_frames/_src/{key}_{anim}.webp` | `images` CLI 로 만든 **원본 시트**(무손실, 2·4컷 그리드, 순백 배경). 재빌드용 원료 |
+| `tools/duel_frames_build.py` | 시트 → 프레임 빌더. 셀 분리 · 배경 제거 · **얼굴~발 거리로 스케일 정규화** · 발밑 정렬 · `js/duel_frames_data.js` 생성 · 검수 시트 |
+| `assets/duel_frames/{21,61}/{anim}_{i}.webp` | 최종 프레임 28장(관우 14 · 화웅 14). 무손실 webp, 총 1.7MB |
+| `js/duel_frames_data.js` | 자동 생성물(직접 고치지 말 것). 프레임 크기·발밑 기준점(fx,fy)·얼굴~발 거리(D) |
+| `js/duel_frames.js` | 렌더러(약 250줄). `DUEL_FRAMES.draw(ctx,f,o)` 가 그렸으면 true, **아니면 false 를 돌려 duel_rig.js 가 리깅으로 그린다** |
+| `js/duel_rig.js` | `draw()` 맨 앞에 `if (root.DUEL_FRAMES && root.DUEL_FRAMES.draw(ctx,f,o)) return true;` 3줄만 추가 |
+| `duel.html` | `duel_frames_data.js?v=4` · `duel_frames.js?v=4` 로드 추가, `duel_rig/duel_action/css` 캐시버스터 `?v=4` |
+
+### 재빌드
+- `python3 tools/duel_frames_build.py` — 원본 시트 → 프레임 + 데이터 + `preview/duel_v4/frames_overview.png`
+- `python3 tools/duel_frames_build.py --dry` — 저장 없이 계측값만(셀 수·D·배율)
+
+### 좌표계 · 스케일 (중요)
+- 좌표계는 v3 리깅과 같다 — **발밑 원점, 위가 −y, `fighter.h` px = 키**. 다만 프레임 아트는 **+x(오른쪽)를 보고 그려져 있어 `ctx.scale(facing,1)`**(리깅은 파츠가 뒤집혀 있어 `-facing`). 둘을 섞으면 캐릭터가 뒤로 걷는다.
+- **스케일은 바운딩 박스가 아니라 '얼굴(살색 덩어리) 중심 ~ 발바닥' 거리(D)** 로 맞춘다. 무기를 머리 위로 치켜들면 박스 높이는 40% 넘게 출렁이지만 D 는 시트 안에서 1~2% 안이다. 원화의 D0(관우 157.8px · 화웅 162.6px)와 시트의 D 중앙값 비율이 그 시트의 배율.
+- **발바닥**은 얼굴 중심 ±(프레임 폭 ×0.16) 중앙 밴드에서만 찾는다 — 앞으로 떨어진 무기 끝(칼끝)에 발을 맞추면 캐릭터가 뜬다.
+- **배경 제거**는 ①가장자리에서 이어진 밝은 영역 + ②어디에 있든 순백(min≥245·sat≤10) 구멍. ②가 없으면 무기와 몸 사이에 갇힌 종이 흰색이 흰 사각형으로 남는다(화웅 치켜들기 컷에서 실제로 났음).
+
+### 동작 매핑 (`js/duel_frames.js`)
+- `idle`(2컷, 2fps) · `walk`(4컷, `walkT×9.5` 위상) · `attack`(4컷) · `parry`(2컷) · `hit`(2컷) · `stun`(피격 2컷 + 어지러운 별 오버레이)
+- **공격은 때리는 순간에 임팩트 컷이 오도록** `weapon.act[i-1] / weapon.dur[i-1]` 로 프레임 경계를 잡는다. 적은 `cfg.windup`(치켜들기=0컷) → `cfg.recover`(1·2·3컷).
+- `dodge` · `dead` · `special`(필살기 컷인)은 **리깅 폴백** — 구르기·쓰러지기·컷인 실루엣은 프레임으로 대체하지 않았다. 이 3동작에서만 v3 리깅 그림으로 바뀐다(0.3~0.9초, 아래 평가 참고).
+
+### 검증 (2026-11-30 · 390×844 · Playwright)
+- `python3 tools/duel_v4_verify.py` — 1관문(관우 vs 화웅) idle·walk 4컷·1타 4단계·3타·패링·피격·기절·적 치켜들기/내려치기/피격 + 실제 입력 전투 → `preview/duel_v4/*.png`(36장) + `contact_sheet.png` + `31_attack_strip.png`. **프레임 28장 전부 로드 · 콘솔 오류 0 · 60~61fps**
+- `frames_overview.png` — 원화와 같은 키로 나란히 놓은 검수 시트(동작 10줄 × 프레임)
+- 실행 환경 메모: 이 작업 환경의 Playwright 는 `LD_LIBRARY_PATH=/workspace/.cache/syslibs/usr/lib/x86_64-linux-gnu`, `PLAYWRIGHT_BROWSERS_PATH=/workspace/.cache/pw-browsers` 를 줘야 브라우저가 뜬다.
+
+### 퀄리티 평가 (사용자 판단용 · 솔직하게)
+- **좋은 것** — ① 원화와 화풍·비율이 거의 같다(2등신·굵은 외곽선·색). 프레임이 곧 그림이라 리깅에서 보이던 '관절이 꺾인 파츠' 느낌이 없다. ② 패링 자세(무기를 세워 막는 컷)와 적 치켜들기 컷이 특히 잘 읽힌다. ③ 시트 안 프레임 간 크기 편차는 1~2%, 발밑 정렬도 맞아 **걷기·피격에서 떨림이 거의 없다**.
+- **아쉬운 것** — ① 같은 동작 안에서는 일관적인데 **동작 사이 이질감**이 남는다(대기 그립과 걷기 그립은 맞췄지만, 공격 컷은 팔·몸 각도가 생성마다 달라 idle→attack 진입에서 한 번 튄다). ② 2컷짜리 idle 은 숨쉬기가 거의 안 보인다. ③ `dodge`·`dead`·`special` 은 리깅이라 그 순간만 그림체가 바뀐다. ④ 프레임을 늘리려면 동작마다 `images` 재생성 + 눈으로 고르는 작업이 필요하다(1컷당 생성 1회, 사람 손 30분~1시간).
+- **결론(권장)** — 유지·확장할 값은 있다. 다만 다음 단계로 간다면 ① idle 3~4컷 ② dodge·dead 컷 추가 ③ 관우·화웅의 공격 컷을 **같은 시트에서 뽑아** 동작 간 이질감을 줄이는 순서가 효율적이다.
 
 ---
 
