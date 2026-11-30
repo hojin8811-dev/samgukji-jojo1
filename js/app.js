@@ -14900,7 +14900,6 @@
      · 입문(?입문)·열전 판은 보스 침공 자체가 없으므로 배너도 띄우지 않는다.
      ══════════════════════════════════════════════════════════════ */
   const BQ_NANMAN_FID = 'nanman';      // js/app.js NANMAN_FID 와 같은 값(선언 순서와 무관하게 쓰려고 따로 둔다)
-  let bossQuestLast = null;            // 마지막으로 그린 목표(탭 이동용)
   let bossQuestTurn = 0;               // 양면전에서 탭할 때마다 북방 ↔ 남만
 
   /* 보스 세력 이름 — '고구려' → '고구려군', '조조군'·'한국 명장 연합'은 그대로 */
@@ -14966,7 +14965,6 @@
   function paintBossQuestBanner() {
     const el = document.getElementById('boss-quest-banner');
     const q = bossQuestInfo(SK.state);
-    bossQuestLast = q;
     if (!el) return;
     if (!q) {
       if (!el.hidden) {
