@@ -155,7 +155,7 @@
 | `HANDOFF_PROMPT.md` · `V5_ROADMAP.md` · `DESIGN.md` | 복붙 지시서 · 완료/남은 일 상세 · 초기 설계 |
 | `HANDOFF_ARCHIVE_v575.md` | v5.75 시점의 옛 상세 인수인계서(내용 보존용) |
 | `game.js`(112KB) · `style.css`(34KB) | **현재 `index.html`이 로드하지 않는 구버전 잔여 파일.** 참조 확인 전에 지우거나 고치지 말 것 |
-| `duel.html` · `css/duel_action.css` · `js/duel_action.js` · `js/duel_rig.js` · `assets/bg_duel.webp` | **실시간 액션 독립 프로토타입 《삼국지: 꼬마 일기토 대난투》** — 본편과 100% 분리(본편 파일을 읽지도 고치지도 않는다). 390×844 세로 고정 Canvas, 장수 5종 선택·도장깨기 5관문(화웅→안량→문추→하후돈→여포). 라이브 `/duel.html?debug=0`. **v2(11-30): 정지 SD 스프라이트 1장 기울이기 → 관절 파츠(2D 리깅) 실시간 모션.** `js/duel_rig.js` 가 월드 좌표를 모르는 순수 렌더러여야 한다(그리는 대상은 발밑 기준 로컬 단위, 100단위=키) |
+| `duel.html` · `css/duel_action.css` · `js/duel_action.js` · `js/duel_rig.js` · `js/duel_parts.js` · `assets/duel_parts/**` · `assets/bg_duel.webp` | **실시간 액션 독립 프로토타입 《삼국지: 꼬마 일기토 대난투》** — 본편과 100% 분리(본편 파일을 읽지도 고치지도 않는다). 390×844 세로 고정 Canvas, 장수 5종 선택·도장깨기 5관문(화웅→안량→문추→하후돈→여포). 라이브 `/duel.html?debug=0`. **v3(11-30): 원본 도트 SD 일러스트에서 잘라낸 파츠(머리·몸통·손·무기·장화) 관절 리깅** — `tools/duel_parts_build.py` 가 파츠와 `js/duel_parts.js` 를 생성한다. `js/duel_rig.js` 가 월드 좌표를 모르는 순수 렌더러여야 한다(그리는 대상은 발밑 기준 '원본 스프라이트 픽셀' 좌표) |
 
 ### `css/`
 
@@ -1959,3 +1959,44 @@ SK.isDebateUnlocked = function () { return DEBATE_PUBLIC || SK.isAdmin(); };
 - **캐릭터별 외형**: `LOOKS` 10종(관우·조운·유비·제갈량·황충 / 화웅·안량·문추·하후돈·여포) — 갑옷·도포·망토 색, 수염(`long|thin|white|bushy|short`), 관모(`phoenix|plume|gold|silver|general|horned|bandit|crown|scholar|chimi`), 여포 꿩깃 2가닥은 `drawFeathers`. 새 장수를 넣으려면 `LOOKS` 항목 + `STAGES[].look/wepKind` 만 추가하면 된다.
 - **검수 훅**(`?debug=1`): `__DUEL.pose(fighter,state,st,extra)` 로 그 자세를 그 순간에 고정, `__DUEL.resume()`, `window.__FPS`.
 - 검수 스샷 `preview/duel_v2/`(22장 + `contact_sheet.png`), 보간 스트립은 `handoffs/🕺-…` 작업 폴더의 `duel_test/strip_motion.png`.
+
+---
+
+## 6-41. 일기토(`duel.html`) 리깅 v3 — 원본 도트 SD 파츠 하이브리드 리깅 (2026-11-30 · `duel.html` `?v=3`)
+
+사용자가 v2를 보고 *"ㅡㅡㅋㅋㅋ 저게 케릭이야? 우리 스타일로 최대한 바꿔줘"* 라고 짚었다. v2의 절차형 벡터 도형(4등신 얇은 팔 + 동그란 눈)이 본편의 **2등신 도트 픽셀아트 SD 꼬마영웅**(`assets/units/top100/*.webp`, `assets/units/unified/*.webp`)과 화풍·비율이 완전히 달라서 이질적이었다.
+→ **원본 도트 일러스트를 그대로 잘라 파츠로 쓰고, 그 파츠를 관절로 움직이는 방식**으로 전면 교체했다. 리깅 0값 = 원화 그대로의 자세라서, 가만히 있을 때는 본편 아트와 100% 같다.
+
+### 파일
+| 파일 | 내용 |
+| --- | --- |
+| `tools/duel_parts_build.py` | **파츠 분리기(핵심)**. 원본 256×256 스프라이트에서 머리·몸통·손(무기 든 손/반대손)·무기·장화를 폴리곤 마스크로 잘라 `assets/duel_parts/{key}/*.webp` + `meta.json` 을 만들고, 리거가 읽는 `js/duel_parts.js` 를 생성한다 |
+| `js/duel_parts.js` | 자동 생성물(직접 고치지 말 것). 장수별 파츠 bbox, 관절(neck/hip/elbowF/elbowB/grip/tip/pivot), 팔레트, 얼굴 중심 |
+| `js/duel_rig.js` | 파츠 리거(약 640줄). `DUEL_RIG.draw(ctx, fighter, opt)` 하나로 캐릭터 1명을 그린다. 파츠 로드 전에는 원본 스프라이트 1장으로 폴백 |
+| `js/duel_action.js` | 필살기 컷인 실루엣 크기·위치만 조정(`scale 1.62→2.05`, `y H*0.5+214`) |
+| `duel.html` | `js/duel_parts.js?v=3` 로드 추가, 캐시버스터 `?v=3` |
+
+### 파츠 생성 (이어서 손볼 때)
+- `python3 tools/duel_parts_build.py` — 전체 재생성(10명) + `js/duel_parts.js` 갱신
+- `python3 tools/duel_parts_build.py --masks guanyu` — 마스크 겹쳐보기(`preview/duel_v3/mask_*.png`)
+- `python3 tools/duel_parts_preview.py guanyu` — 파츠 낱개 검수(`preview/duel_v3/parts_*.png`)
+- **좌표계**: 좌표는 전부 **원본 스프라이트 픽셀**. 10명 모두 발밑 y=241, 머리끝 y=22 로 같은 틀. `load()` 가 **아트를 좌우반전**해서 읽으므로(원본이 전부 3/4 왼쪽을 봄) 리깅 좌표계는 **+x = 정면**이다. 설정에 적는 폴리곤은 **원본(반전 전) 좌표**로 쓰고 `x → 256-x` 변환은 `load()` 가 한다.
+- **잘라내기 규칙**: 몸통 폴리곤의 아래쪽 끝은 **옷자락 선**에 맞추고, 장화 파츠의 윗변을 같은 y로 맞춘다(안 맞으면 그 사이가 메워져 얼룩이 보인다). 손·무기가 지나간 자리는 `inpaint()` 가 ①세로 확장 ②테두리 대표색으로 메운다(도트 아트라 단색 패치가 가장 덜 튄다).
+- **마상 장수**(안량·문추)는 말을 떼고 기수만 세운다. 장화 파츠가 없으므로 `drawBoot()` 이 팔레트(`meta.boot`)로 도트 장화를 그린다.
+- 장수를 추가하려면 `CHARS` 항목(소스 경로·폴리곤·관절)만 추가하고 빌드 → `LOOKS` 대신 `DUEL_PARTS` 키를 `lookKey` 로 쓰면 된다.
+
+### 리거 구조
+- **키 220단위 = `fighter.h` px**, `ctx.scale(-facing,1)` 로 좌우 반전(플레이어는 오른쪽을 봄). `ctx.imageSmoothingEnabled=false` 로 도트 유지.
+- **자세 = 채널 묶음**(`basePose()`): `bob·air·rot·lean·hipY·headA/headX/headY·armF/armFX/armFY·armB/armBX/armBY·wA/wX/wY·legB·legF·sq`. **모두 0 = 원화 자세.**
+- 계층: 골반 → (뒷다리·앞다리) → 허리회전 → 몸통 → 반대손 → 무기(앞손 회전에 매달림) → 머리 → 앞손. 무기는 `grip` 을 축으로 `wA` 만큼 더 돌아간다.
+- **동작**: `idle`(숨쉬기) · `walk(위상)`(다리 교차+상하 보빙) · `attack`(무기별 키프레임 `ATK.dao/spear/sword/fan/bow/halberd` × 1~3타, u=정규화 시간) · 적 `telegraph`(치켜들기)→`enemyStrike`(내려치기) · `parry`·`dodge`·`hit`·`stun`(별·X눈 오버레이)·`dead`(쓰러지기)·`special`(필살기 컷인).
+- **표정 오버레이**: 원화 얼굴은 그대로 두고 `comic/dizzy` 는 X자 눈 + 땀방울 + 빙글별, `hurt` 는 분노 표식만 위에 얹는다(`drawFaceFX`).
+- **초상**: 선택 카드 `.wc-img` 는 머리 파츠(`drawPortrait`). 파츠 로드 전에 호출되면 대기열에 넣었다가 로드 후 다시 그린다.
+- **폴백**: 파츠가 하나라도 안 왔으면 `drawSprite()` 로 원본 스프라이트 1장을 그린다(캐릭터가 사라지지 않게).
+
+### 검증 (2026-11-30 · 390×844 · Playwright)
+- `python3 tools/duel_v3_verify.py` — 출진 화면 + 1관문 idle/walk/atk1~3/parry/dodge/hit + 적 텔레그래프 + 필살기 컷인 + 여포 보스 → `preview/duel_v3/*.png` (16장 + `contact_sheet.png`)
+- `python3 tools/duel_v3_play.py` — 실제 입력(이동·연타·패링·회피) 2초 FPS 측정: **idle 60fps / 전투 60~61fps, 콘솔 오류 0**
+- `python3 tools/duel_v3_stages.py` — 5관문 전원 확인(`preview/duel_v3/31~35_stage*.png`)
+- `python3 tools/duel_rig_lineup.py` / `tools/duel_rig_poses.py guanyu lvbu …` — 10명 한 줄 세우기(`lineup.png`), 동작 12컷(`poses_*.png`). 검수 페이지는 `tools/duel_rig_preview.html` · `tools/duel_rig_poses.html`(둘 다 `window.DUEL_ASSET_BASE='../'` 로 파츠 경로를 잡는다).
+- 파츠 총 용량 740KB(webp 무손실, 70장). 본편 파일(`index.html`·`js/app.js`·`js/battle.js`·`data/*`·`sw.js`)은 **한 줄도 건드리지 않았다.**

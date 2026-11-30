@@ -1705,8 +1705,8 @@
       if (p && window.DUEL_RIG) {
         ctx.globalAlpha = r * 0.96;
         window.DUEL_RIG.draw(ctx, p, {
-          x: W / 2, y: H * 0.5 + 205, t: G.t, sil: '#14100b',
-          poseState: 'special', spT: G.sp.t, scale: 1.62, alpha: r * 0.96
+          x: W / 2, y: H * 0.5 + 214, t: G.t, sil: '#14100b',
+          poseState: 'special', spT: G.sp.t, scale: 2.05, alpha: r * 0.96
         });
       } else if (p && p.img) {
         var sil = silhouette(p.img, '#14100b');
