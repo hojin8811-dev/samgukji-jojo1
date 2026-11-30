@@ -153,6 +153,7 @@
 | `HANDOFF_PROMPT.md` · `V5_ROADMAP.md` · `DESIGN.md` | 복붙 지시서 · 완료/남은 일 상세 · 초기 설계 |
 | `HANDOFF_ARCHIVE_v575.md` | v5.75 시점의 옛 상세 인수인계서(내용 보존용) |
 | `game.js`(112KB) · `style.css`(34KB) | **현재 `index.html`이 로드하지 않는 구버전 잔여 파일.** 참조 확인 전에 지우거나 고치지 말 것 |
+| `duel.html` · `css/duel_action.css` · `js/duel_action.js` · `assets/bg_duel.webp` | **실시간 액션 독립 프로토타입 《삼국지: 꼬마 일기토 대난투》** — 본편과 100% 분리(본편 파일을 읽지도 고치지도 않는다). 390×844 세로 고정 Canvas, 장수 5종 선택·도장깨기 5관문(화웅→안량→문추→하후돈→여포). 라이브 `/duel.html` |
 
 ### `css/`
 
