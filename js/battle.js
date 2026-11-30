@@ -5599,15 +5599,16 @@
     ctx.lineWidth = 1.3;
     ctx.strokeRect(x0 - 1.2, barY - 1.2, bw + 2.4, bh + 2.4);
     /* ② 아래 줄 — MP (사기 바 자리) */
-    const mh = Math.max(1.9, bh * 0.4);
-    const mby = barY + bh + 1.6;
+    const mh = Math.max(2.4, bh * 0.5);
+    const mby = barY + bh + 1.5;
     const mpP = clamp((u.mp || 0) / Math.max(1, u.maxMp || 1), 0, 1);
     ctx.fillStyle = 'rgba(8,13,20,0.85)';
     ctx.fillRect(x0, mby, bw, mh);
     ctx.fillStyle = '#40a8ff';
     ctx.fillRect(x0, mby, bw * mpP, mh);
-    ctx.fillStyle = 'rgba(200,236,255,0.62)';
-    ctx.fillRect(x0, mby, bw * mpP, Math.max(0.9, mh * 0.32));
+    /* 상단을 살짝만 밝혀 — 두껍게 덮으면 파랑이 회끌게 보인다 (v6.36 검수) */
+    ctx.fillStyle = 'rgba(176,224,255,0.42)';
+    ctx.fillRect(x0, mby, bw * mpP, Math.max(0.7, mh * 0.2));
     ctx.strokeStyle = 'rgba(6,9,14,0.82)';
     ctx.lineWidth = 0.9;
     ctx.strokeRect(x0 - 0.4, mby - 0.4, bw + 0.8, mh + 0.8);
