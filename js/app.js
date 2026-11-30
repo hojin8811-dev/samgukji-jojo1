@@ -20685,6 +20685,7 @@
         <button data-m="roster">장수 명부 · 보물 · 배치</button>
         <button data-m="arena">⚔️ 천하 연무장 (내 덱 코드로 1:1 대전)</button>
         <button data-m="slots">세이브 슬롯 (5칸 + 자동)</button>
+        <button data-m="coupon">🎟️ 쿠폰 입력 — 손오공 이벤트</button>
         <button data-m="help">조작법 보기</button>
         <button data-m="reset">처음부터 시작</button>
       </div>`,
@@ -20700,6 +20701,7 @@
         if (k === 'arena') { if (SK.Arena) SK.Arena.open(); else SK.toast('연무장을 아직 불러오지 못했습니다.'); }
         if (k === 'help') SK.showHelp();
         if (k === 'slots') SK.openSaveSlots('save');
+        if (k === 'coupon') { if (SK.Coupon) SK.Coupon.open(); else SK.toast('쿠폰을 아직 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); }
         if (k === 'reset') {
           SK.modal({ title: '처음부터 시작할까요?', body: '<p class="modal-p">저장된 진행이 모두 사라집니다.</p>', actions: [
             { label: '취소' }, { label: '새로 시작', primary: true, onClick: () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} startGame(true); } },

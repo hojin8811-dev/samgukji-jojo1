@@ -1,0 +1,333 @@
+{
+ "checks": [
+  {
+   "name": "A1 쿠폰 코드 20개 발급(결정적)",
+   "ok": true,
+   "detail": [
+    "WUKONG-DE4Q-Q8",
+    "WUKONG-ENNF-Q7",
+    "WUKONG-FV76-XB"
+   ]
+  },
+  {
+   "name": "A2 표지 버전 v6.31",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "A3 표지 [🎟️ 쿠폰 입력] 노출·390 폭 안",
+   "ok": true,
+   "detail": {
+    "top": 652,
+    "bottom": 695,
+    "left": 199,
+    "right": 339,
+    "w": 140,
+    "h": 43,
+    "overflowX": false
+   }
+  },
+  {
+   "name": "A4 표지 머리·발치 겹침 없음(버튼 한 줄 추가)",
+   "ok": true,
+   "detail": {
+    "head_bottom": 183,
+    "foot_top": 759
+   }
+  },
+  {
+   "name": "A5 표지 가로 스크롤 없음",
+   "ok": true,
+   "detail": {
+    "sw": 390,
+    "iw": 390,
+    "sh": 844,
+    "ih": 844
+   }
+  },
+  {
+   "name": "A6 표지에서 쿠폰 창 열림",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "A7 쿠폰 창 가로 넘침 없음",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "A8 입력칸·확인 버튼 높이 44px",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "A9 빈 입력 → 안내",
+   "ok": true,
+   "detail": "❌ 쿠폰 코드를 입력해 주세요."
+  },
+  {
+   "name": "A10 없는 코드 → 오류 안내",
+   "ok": true,
+   "detail": "❌ 쿠폰 코드가 올바르지 않습니다. 받은 코드를 다시 확인해 주세요."
+  },
+  {
+   "name": "A11 체크섬 위조 코드 → 오류 안내",
+   "ok": true,
+   "detail": "❌ 쿠폰 코드가 올바르지 않습니다. 받은 코드를 다시 확인해 주세요."
+  },
+  {
+   "name": "A12 오류 입력은 해금·기록을 남기지 않음",
+   "ok": true,
+   "detail": {
+    "unlocked": [],
+    "used": [],
+    "publicFlag": false,
+    "total": 30,
+    "lockedCount": 30,
+    "heroOwned": false,
+    "heroInRoster": false,
+    "heroName": null,
+    "state": false
+   }
+  },
+  {
+   "name": "A13 공통 코드 MANGO2026(소문자·공백) 성공 카드",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "A14 손오공만 해금(dlc_hero_01) · 나머지 잠금",
+   "ok": true,
+   "detail": {
+    "unlocked": [
+     "dlc_hero_01"
+    ],
+    "used": [
+     "MANGO2026"
+    ],
+    "publicFlag": false,
+    "total": 30,
+    "lockedCount": 29,
+    "heroOwned": true,
+    "heroInRoster": false,
+    "heroName": null,
+    "state": false
+   }
+  },
+  {
+   "name": "A15 상점 전체 공개 플래그 꺼짐 유지",
+   "ok": true,
+   "detail": false
+  },
+  {
+   "name": "A16 성공 카드 문구 — 새 게임 때 합류 예고",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "A17 같은 코드 재입력 → 중복 안내",
+   "ok": true,
+   "detail": "⚠️ 이미 사용한 쿠폰입니다. 다른 코드를 넣어 주세요."
+  },
+  {
+   "name": "A18 새 게임 진입 시 손오공 본성 합류",
+   "ok": true,
+   "detail": {
+    "unlocked": [
+     "dlc_hero_01"
+    ],
+    "used": [
+     "MANGO2026"
+    ],
+    "publicFlag": false,
+    "total": 30,
+    "lockedCount": 29,
+    "heroOwned": true,
+    "heroInRoster": true,
+    "heroName": "손오공",
+    "state": true
+   }
+  },
+  {
+   "name": "A19 장수 명부에 손오공 카드",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "A20 군령 메뉴 [🎟️ 쿠폰 입력] 노출·390 폭 안",
+   "ok": true,
+   "detail": {
+    "top": 474,
+    "bottom": 517,
+    "left": 33,
+    "right": 357,
+    "w": 324,
+    "h": 43,
+    "overflowX": false
+   }
+  },
+  {
+   "name": "A21 메뉴 목록 잘림 없음(모달 본문 안)",
+   "ok": true,
+   "detail": {
+    "listH": 386,
+    "bodyH": 386,
+    "bodyScroll": 386
+   }
+  },
+  {
+   "name": "A22 군령 → 쿠폰 창 열림",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "A23 본편 중 같은 공통 코드 → 중복 안내",
+   "ok": true,
+   "detail": "⚠️ 이미 사용한 쿠폰입니다. 다른 코드를 넣어 주세요."
+  },
+  {
+   "name": "A24 A 콘솔 error 0 · pageerror 0 · 4xx 0",
+   "ok": true,
+   "detail": {
+    "bad": [],
+    "console": [],
+    "pageerror": []
+   }
+  },
+  {
+   "name": "B1 개별 코드 형식 WUKONG-XXXX-CC",
+   "ok": true,
+   "detail": "WUKONG-ENNF-Q7"
+  },
+  {
+   "name": "B2 일회용 코드(소문자·하이픈 생략) 성공",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "B3 사용 코드 기록·손오공 해금",
+   "ok": true,
+   "detail": {
+    "unlocked": [
+     "dlc_hero_01"
+    ],
+    "used": [
+     "WUKONG-ENNF-Q7"
+    ],
+    "publicFlag": false,
+    "total": 30,
+    "lockedCount": 29,
+    "heroOwned": true,
+    "heroInRoster": false,
+    "heroName": null,
+    "state": false
+   }
+  },
+  {
+   "name": "B4 한 글자 변조 코드 → 오류",
+   "ok": true,
+   "detail": "❌ 쿠폰 코드가 올바르지 않습니다. 받은 코드를 다시 확인해 주세요."
+  },
+  {
+   "name": "B5 보유 중 다른 개별 코드 → 중복 안내",
+   "ok": true,
+   "detail": "⚠️ 이미 손오공을 보유하고 있습니다 — 중복 지급되지 않습니다."
+  },
+  {
+   "name": "B6 중복 시 사용 기록 늘지 않음",
+   "ok": true,
+   "detail": [
+    "WUKONG-ENNF-Q7"
+   ]
+  },
+  {
+   "name": "B7 해금을 지워도 사용한 코드는 재사용 불가",
+   "ok": true,
+   "detail": "⚠️ 이미 사용한 쿠폰입니다. 다른 코드를 넣어 주세요."
+  },
+  {
+   "name": "B8 (전제) 새 게임에는 손오공 없음",
+   "ok": true,
+   "detail": {
+    "unlocked": [],
+    "used": [
+     "WUKONG-ENNF-Q7"
+    ],
+    "publicFlag": false,
+    "total": 30,
+    "lockedCount": 30,
+    "heroOwned": false,
+    "heroInRoster": false,
+    "heroName": null,
+    "state": true
+   }
+  },
+  {
+   "name": "B9 본편 중 코드 → 즉시 본성 합류",
+   "ok": true,
+   "detail": {
+    "unlocked": [
+     "dlc_hero_01"
+    ],
+    "used": [
+     "WUKONG-ENNF-Q7",
+     "WUKONG-LUE2-7N"
+    ],
+    "publicFlag": false,
+    "total": 30,
+    "lockedCount": 29,
+    "heroOwned": true,
+    "heroInRoster": true,
+    "heroName": "손오공",
+    "state": true
+   }
+  },
+  {
+   "name": "B10 성공 카드가 합류 성을 알린다",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "B11 B 콘솔 error 0 · pageerror 0 · 4xx 0",
+   "ok": true,
+   "detail": {
+    "bad": [],
+    "console": [],
+    "pageerror": []
+   }
+  },
+  {
+   "name": "C1 관리자 모드",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "C2 관리자 창에 코드 1~20 표시",
+   "ok": true,
+   "detail": [
+    "WUKONG-DE4Q-Q8",
+    "WUKONG-ENNF-Q7",
+    "WUKONG-FV76-XB"
+   ]
+  },
+  {
+   "name": "C3 화면 코드 = SK.Coupon.codes(1,20)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "C4 C 콘솔 error 0 · pageerror 0 · 4xx 0",
+   "ok": true,
+   "detail": {
+    "bad": [],
+    "console": [],
+    "pageerror": []
+   }
+  }
+ ],
+ "summary": {
+  "total": 39,
+  "pass": 39,
+  "fail": 0
+ }
+}
