@@ -11818,3 +11818,32 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
 .enc-mv-ico { color: #8a5a12; }
 .enc.duel .enc-mv-ico { color: #a3352e; }
 .enc-say svg { width: 13px; height: 13px; vertical-align: -2px; color: #8a5a12; }
+
+/* ══════════════════════════════════════════════════════════════
+   v6.37 — 열전 제2부: 시대 연표 칩 7개 + 합류 17인 대기실
+   · 연표 칩이 4개에서 7개로 늘어 390px 한 줄에선 연도가 잘렸다("184…").
+     두 줄로 접히게 하고, 칩마다 연도·막 이름이 읽히는 폭을 준다.
+   · 산적 소굴/대청 장수 줄은 10인까지 한 줄이었는데 17인이 되면 넘친다.
+     가로 스크롤 없이 두 줄로 접히게 한다.
+   ══════════════════════════════════════════════════════════════ */
+.sy-era-chips { flex-wrap: wrap; }
+.sy-era-chip { flex: 1 1 calc(25% - 5px); min-width: 84px; padding: 4px 6px; }
+.sy-era-chip em { font-size: 7.5px; }
+.sy-era-chip span { font-size: 8.5px; }
+.sy-era-chip.lock { border-style: dashed; opacity: 0.82; }
+/* 무대에 다 서지 못한 합류 장수 — 오른쪽 위 칩 */
+.sy-sd-more {
+  position: absolute; right: 8px; top: 8px; z-index: 46;
+  display: flex; flex-direction: column; align-items: center; gap: 0;
+  padding: 4px 8px; border-radius: 10px; border: 1px dashed rgba(220, 190, 140, 0.65);
+  background: rgba(18, 12, 6, 0.82); color: #ffeec6;
+}
+.sy-sd-more b { font-size: 9.5px; font-weight: 900; }
+.sy-sd-more i { font-style: normal; font-size: 7.5px; color: #c9b48c; }
+.sy-era-chip.lock span { color: #a9997a; }
+
+/* 대기실 장수 줄 — 17인도 두 줄로 접힌다 */
+.sy-den-rows { flex-wrap: wrap; row-gap: 6px; }
+.sy-den-row, .sy-den-heroes { row-gap: 4px; }
+/* v6.37 — 무대 아래 안내 한 줄이 장수 이름표를 덮지 않게 (한 줄 말줄임) */
+.sy-den-foot span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

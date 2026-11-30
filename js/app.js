@@ -3089,14 +3089,21 @@
     const prog = (SK.StoryYan && SK.StoryYan.progress) ? SK.StoryYan.progress() : null;
     const clear = prog ? prog.clear : 0;
     const partEnd = (prog && prog.partEnd) || 10;
+    /* v6.37 — 일반 유저: 제1부 1~10화 공개 / 관리자: 제2부 11~20화까지 해금 */
+    const admin = !!(prog && prog.part2Open);
+    const end = admin ? ((prog && prog.part2End) || 20) : partEnd;
+    const sub = admin ? `스토리 모드 · 제1~2부 1~${end}화 해금` : `스토리 모드 · 제1부 1~${partEnd}화`;
+    const meta = admin
+      ? `클리어 ${clear}/${end} · 관리자 선행 (제2부 포함)`
+      : `클리어 ${clear}/${partEnd} · ${partEnd + 1}화(제2부)부터 준비 중`;
     return `<button class="scbn story" id="sc-story-yan" data-story="1" type="button" style="--ac:#2b3f6b">
         <span class="scbn-art"><img src="assets/scenarios/scen_200.webp" alt="" /></span>
-        <span class="scbn-new" aria-hidden="true">NEW</span>
+        <span class="scbn-new" aria-hidden="true">${admin ? 'DEV' : 'NEW'}</span>
         <span class="scbn-body">
           <span class="scbn-year">2막</span>
           <span class="scbn-name">🐯 엄백호전</span>
-          <span class="scbn-sub">스토리 모드 · 제1부 1~${partEnd}화</span>
-          <span class="scbn-meta">클리어 ${clear}/${partEnd} · ${partEnd + 1}화부터 준비 중</span>
+          <span class="scbn-sub">${sub}</span>
+          <span class="scbn-meta">${meta}</span>
         </span>
         <span class="scbn-go" aria-hidden="true">›</span>
       </button>`;

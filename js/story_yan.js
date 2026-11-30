@@ -27,7 +27,11 @@
   /* { yan_01: { clear, at, turns, best, kills }, roster: { <castId>: { lv, exp, treasures:[id] } } }
      v6.15의 옛 기록(화 키만 있는 객체)도 그대로 읽는다. */
   var SAVE_KEY = 'samgukji-jojo-story-v1';
-  var SAVE_VER = 624;           // v6.24 — 6~10화 강동 패권전 재편 판 (옛 기록이면 새 캠페인을 권한다)
+  var SAVE_VER = 637;           // v6.37 — 제2부 11~20화 추가 판 (1부 기록은 그대로 이어 쓴다)
+  var SAVE_VER_REFORM = 624;    // v6.24 — 6~10화 강동 패권전 재편 판 (이보다 옛 기록이면 새 캠페인을 권한다)
+  /* v6.37 — 제2부(11~20화)는 출시 전 관리자 선행. 일반 유저에게는 1~10화만 공개한다.
+     출시 후 이 한 줄을 20으로 바꾸면 전 유저에게 11~20화가 열린다. */
+  var PUBLIC_PART_END = 10;
   var BTN_ID = 'btn-story-yan';
   var LV_CAP = 12;
 
@@ -48,7 +52,9 @@
   var dlgQ = [];              // v6.21 — 전투 중 대사 팝업 큐 (겹쳐 뜨지 않게 하나씩)
   var dlgBusy = false;
   var CAST_ORDER = ['yanbaihu', 'yanyu', 'wuban', 'zhangxin', 'zhoutai', 'lvfan', 'nengcao',
-    'taishici', 'huanggai', 'xusheng'];   /* v6.24 — 강동 패권전: 태사자(6화)·황개(8화)·서성(9화) 손씨 정예가 합류 (총 10인) */
+    'taishici', 'huanggai', 'xusheng',
+    /* v6.37 — 제2부 11~17화 합류: 한당·진무·장소·감녕·주연·능통·반장 (총 17인) */
+    'handang', 'zhenwu', 'zhangzhao', 'ganning', 'zhuran', 'lingtong', 'panzhang'];
   var MAX_TREASURE = 4;       // 장수 한 명이 낄 수 있는 보물·장비 수
 
   /* ───────────────────────────── 데이터 ───────────────────────────── */
@@ -330,7 +336,7 @@
       btn.innerHTML = '🐯 엄백호전 <em>' + (publicNow ? '스토리 모드' : '열전 · DEV') + '</em>';
       var ser = seriesInfo();
       btn.title = publicNow
-        ? (ser.total ? '열전 《엄백호전》 — ' + ser.part + ' 1~' + ser.partEnd + '화 스토리 모드 · 총 ' + ser.total + '관문'
+        ? (ser.total ? '열전 《엄백호전》 — ' + ser.part + ' 1~' + ser.released + '화 스토리 모드 · 총 ' + ser.total + '관문'
           : '열전 《엄백호전》 — 스토리 모드')
         : '열전 (개발 중)';
     }
@@ -348,9 +354,13 @@
     var ser = data ? seriesInfo() : null;
     return {
       clear: clear,
-      playable: list.length || 10,
+      playable: (ser ? ser.released : (list.length || 10)),
+      implemented: (ser ? ser.implemented : (list.length || 10)),
       partEnd: (ser && ser.partEnd) || 10,
+      part2End: (ser && ser.part2End) || 20,
       total: (ser && ser.total) || 50,
+      /* 데이터를 아직 안 불렀어도(시나리오 카드) 관리자 여부만으로 제2부 공개를 알린다 */
+      part2Open: adminOn(),
     };
   }
   /* 표지 제목 5연타 — 관리자 모드와 열전 입구를 함께 연다 (expedition.js 가 부른다) */
@@ -425,8 +435,11 @@
     var s = readSave();
     if (s.ver === SAVE_VER) return false;
     var had = Object.keys(s).some(function (k) { return k !== 'ver'; });
+    /* v6.37 — 1부를 이미 진행한 기록(624 이상)은 제2부가 더해져도 새 캠페인을 권하지 않는다.
+       6~10화가 재편되기 전(624 미만) 기록만 '새 캠페인' 안내를 띄운다. */
+    var oldVer = Number(s.ver) || 0;
     s.ver = SAVE_VER;
-    if (had) s.freshAdvice = true;
+    if (had && oldVer < SAVE_VER_REFORM) s.freshAdvice = true;
     writeSave(s);
     return had;
   }
@@ -474,31 +487,61 @@
     var s = readSave();
     return !!(s[chId] && s[chId].clear);
   }
-  function playableChapters() {
+  /* v6.37 — 제2부 공개 판정. 관리자 모드(?admin=1·?story=1·5연타)에서는 11~20화도 열린다. */
+  function chapterOpenToUser(ch) {
+    if (!ch) return false;
+    var end = Number(PUBLIC_PART_END) || 10;
+    if (!(Number(ch.no) > end)) return true;
+    return adminOn();
+  }
+  function allPlayableChapters() {
     return ((data && data.chapters) || []).filter(function (c) { return !!c.stage; });
+  }
+  /* 지금 유저가 실제로 출진할 수 있는 화 — 일반은 1~10화, 관리자는 1~20화 */
+  function playableChapters() {
+    return allPlayableChapters().filter(chapterOpenToUser);
+  }
+  /* 아직 구현·공개되지 않은 다음 화 번호 (제21화) */
+  function nextUnbuiltNo() {
+    var max = 0;
+    allPlayableChapters().forEach(function (c) { max = Math.max(max, Number(c.no) || 0); });
+    return max + 1;
   }
   function clearCount() {
     var n = 0;
     ((data && data.chapters) || []).forEach(function (c) { if (c.stage && clearedOf(c.id)) n += 1; });
     return n;
   }
+  /* v6.37 — 그 시대의 화가 모두 미공개(제2부 등)면 연표 칩에 자물쇠를 붙인다 */
+  function isLockedEra(eraId) {
+    var list = ((data && data.chapters) || []).filter(function (c) { return c.era === eraId && c.stage; });
+    if (!list.length) return false;
+    return list.every(function (c) { return !chapterOpenToUser(c); });
+  }
   /* v6.24 — 1부(1~10화)만 공개된 전체 50관문 대장정을 화면에 드러낸다.
      숫자 정본은 data/story_yan.json 의 series.total 하나이고, 없으면 공개 화 수로 줄여서 동작한다. */
   function seriesInfo() {
     var s = (data && data.series) || {};
-    var n = playableChapters().length;
-    var total = Math.max(n, Number(s.total) || n);
+    var n = playableChapters().length;          // 유저가 지금 출진할 수 있는 화 수
+    var all = allPlayableChapters().length;     // 구현된 화 수 (관리자 선행 포함)
+    var total = Math.max(all, Number(s.total) || all);
+    var nextNo = nextUnbuiltNo();
     return {
       total: total,
       part: s.part || '제1부',
       partEnd: Number(s.partEnd) || n,
+      part2: s.part2 || '제2부',
+      part2End: Number(s.part2End) || all,
+      implemented: all,
+      released: n,
+      nextNo: nextNo,
       parts: Array.isArray(s.parts) ? s.parts : [],
       nextTitle: s.nextTitle || '다음 이야기',
       nextWhen: s.nextWhen || '업데이트 예정',
       nextDesc: s.nextDesc || '',
       finaleKicker: s.finaleKicker || ('제1부 완료 · ' + (n ? '제' + n + '화' : '') + ' / 총 ' + total + '관문'),
       finaleThanks: s.finaleThanks || '',
-      remain: Math.max(0, total - n),
+      remain: Math.max(0, total - all),
     };
   }
   /* v6.24 — 1부 다음 구간(예: 제11~18화 강동 패권 완결)을 줄로 보여 준다 */
@@ -516,6 +559,8 @@
   /* 순차 해금 — 앞선 화(무대가 있는 화)를 모두 클리어해야 다음 화가 열린다 */
   function unlockedOf(ch) {
     if (!ch || !ch.stage) return false;
+    /* v6.37 — 관리자 모드에서는 제2부(11~20화)의 출판 잠금이 자동으로 풀린다 */
+    if (adminOn() && Number(ch.no) > (Number(PUBLIC_PART_END) || 10)) return true;
     var list = playableChapters();
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === ch.id) return i === 0 ? true : clearedOf(list[i - 1].id);
@@ -591,8 +636,10 @@
     if (badge) {
       /* v6.24 — '10화로 끝'이 아니라 '1부 5 / 10 · 총 50화' 로 보이게 */
       var ser = seriesInfo();
-      badge.textContent = ser.part + ' ' + clearCount() + '/' + playableChapters().length + ' · 총 ' + ser.total + '화';
-      badge.title = '열전 클리어 기록 — ' + ser.part + ' ' + clearCount() + ' / ' + playableChapters().length
+      var partTxt = ser.implemented > ser.partEnd ? '제1~2부' : ser.part;
+      badge.textContent = partTxt + ' ' + clearCount() + '/' + ser.released + ' · 총 ' + ser.total + '화';
+      badge.title = '열전 클리어 기록 — ' + ser.part + ' ' + clearCount() + ' / ' + ser.released
+        + (ser.released < ser.implemented ? ' (관리자 선행 ' + ser.implemented + '화)' : '')
         + ' · 전체 ' + ser.total + '관문 중 ' + ser.remain + '관문 남음';
     }
     renderCoin();
@@ -681,22 +728,28 @@
     if (!box) return;
     var listHtml = (data.chapters || []).map(function (c) {
       var playable = !!c.stage;
+      /* v6.37 — 제2부(11~20화)는 출시 전 일반 유저에게 잠금. 관리자 모드에서는 열린다 */
+      var soon = playable && !chapterOpenToUser(c);
       var cleared = playable && clearedOf(c.id);
       var rec = cleared ? (readSave()[c.id] || {}) : null;
-      var open = playable && (unlockedOf(c) || devOpen);
-      var cls = 'sy-ch' + (playable ? '' : ' locked') + (cleared ? ' cleared' : '') + (playable && !open ? ' seq-lock' : '');
+      var open = playable && !soon && (unlockedOf(c) || devOpen);
+      var cls = 'sy-ch' + (playable ? '' : ' locked') + (cleared ? ' cleared' : '')
+        + (playable && !open ? ' seq-lock' : '');
       var tag = cleared ? '<em class="sy-ch-clear">✔ 클리어' + (rec && rec.best ? ' · 최고 ' + rec.best + '턴' : '') + '</em>'
-        : (!playable ? '<em class="sy-ch-lock">준비 중</em>'
-          : (open ? '<em class="sy-ch-ready">출진 가능</em>' : '<em class="sy-ch-lock">🔒 앞 화 클리어</em>'));
+        : (soon ? '<em class="sy-ch-lock">🔒 업데이트 예정</em>'
+          : (!playable ? '<em class="sy-ch-lock">준비 중</em>'
+            : (open ? '<em class="sy-ch-ready">출진 가능</em>' : '<em class="sy-ch-lock">🔒 앞 화 클리어</em>')));
       var btn = '';
       if (playable && open) {
         btn = '<button type="button" class="sy-ch-go" data-ch="' + c.id + '">' + (cleared ? '🔁 다시 출진' : '⚔️ ' + c.label + ' 출진') + '</button>';
+      } else if (soon) {
+        btn = '<p class="sy-ch-note">' + esc(seriesInfo().part2) + '(11~20화)는 다음 업데이트에서 열립니다. 제1부의 기록·레벨·보물은 그대로 이어집니다.</p>';
       } else if (playable && !open && adminOn()) {
         btn = '<button type="button" class="sy-ch-go dev" data-ch="' + c.id + '">🔓 DEV 출진 (앞 화 미클리어)</button>';
       } else if (playable && !open) {
         btn = '<p class="sy-ch-note">앞 화를 먼저 클리어하면 열립니다.</p>';
       } else {
-        btn = '<p class="sy-ch-note">제' + ((c.no || 0) + 1) + '화 이후는 다음 업데이트에서 이어집니다.</p>';
+        btn = '<p class="sy-ch-note">제' + (nextUnbuiltNo()) + '화 이후는 다음 업데이트에서 이어집니다.</p>';
       }
       var rw = c.reward || {};
       var rwTxt = (rw.treasure && treasureOf(rw.treasure))
@@ -722,14 +775,14 @@
     }).join('');
     /* v6.24 — 10화 아래 잠긴 예고 카드: 전체 50관문 중 1부만 공개됐다는 것을 화 목록에서 바로 보여 준다 */
     var ser = seriesInfo();
-    var nextHtml = !ser.remain ? '' : '<article class="sy-ch next-part" data-part="next" aria-label="제2부 예고">'
-      + '<div class="sy-ch-top"><span class="sy-ch-label soon">제' + (playableChapters().length + 1) + '~' + ser.total + '화</span>'
+    var nextHtml = !ser.remain ? '' : '<article class="sy-ch next-part" data-part="next" aria-label="다음 부 예고">'
+      + '<div class="sy-ch-top"><span class="sy-ch-label soon">제' + ser.nextNo + '~' + ser.total + '화</span>'
       + '<b class="sy-ch-title">' + esc(ser.nextTitle) + '</b>'
       + '<em class="sy-ch-lock">🔒 ' + esc(ser.nextWhen) + '</em></div>'
-      + '<p class="sy-ch-act">총 ' + ser.total + '관문 중 ' + esc(ser.part) + '(1~' + ser.partEnd + '화) 공개 · 남은 ' + ser.remain + '관문</p>'
+      + '<p class="sy-ch-act">총 ' + ser.total + '관문 중 ' + esc(ser.part) + '·' + esc(ser.part2) + '(1~' + ser.implemented + '화) 구현 · 남은 ' + ser.remain + '관문</p>'
       + (ser.nextDesc ? '<p class="sy-ch-teaser">' + esc(ser.nextDesc) + '</p>' : '')
       + partsRows(ser, 'sy-ch-nextlist')
-      + '<p class="sy-ch-note">제' + (playableChapters().length + 1) + '화는 다음 업데이트에서 열립니다. 1부의 기록·레벨·보물은 그대로 이어집니다.</p>'
+      + '<p class="sy-ch-note">제' + ser.nextNo + '화는 다음 업데이트에서 열립니다. 여기까지의 기록·레벨·보물은 그대로 이어집니다.</p>'
       + '</article>';
     box.innerHTML = listHtml + nextHtml;
     box.querySelectorAll('.sy-ch-go').forEach(function (b) {
@@ -770,8 +823,9 @@
     var era = eraOf(curEra) || list[0];
     if (!era) { box.innerHTML = ''; return; }
     var chips = list.map(function (e) {
-      return '<button type="button" class="sy-era-chip' + (e.id === era.id ? ' on' : '') + '" data-era="' + e.id + '">'
-        + '<em>' + esc(e.act) + '</em><span>' + esc(e.year.replace('서기 ', '')) + ' · ' + esc(e.title) + '</span></button>';
+      var locked = !adminOn() && isLockedEra(e.id);
+      return '<button type="button" class="sy-era-chip' + (e.id === era.id ? ' on' : '') + (locked ? ' lock' : '') + '" data-era="' + e.id + '">'
+        + '<em>' + esc(e.act) + (locked ? ' 🔒' : '') + '</em><span>' + esc(e.year.replace('서기 ', '')) + ' · ' + esc(e.title) + '</span></button>';
     }).join('');
     box.innerHTML = '<div class="sy-era-card" data-era="' + era.id + '">'
       + '<span class="sy-era-seal" aria-hidden="true">' + esc(era.seal) + '</span>'
@@ -817,14 +871,18 @@
     var box = document.getElementById('sy-pins');
     var svg = document.getElementById('sy-map-route');
     if (!box || !data || !data.map) return;
-    var pins = data.map.pins || [];
+    var allPins = data.map.pins || [];
     var next = nextChapter();
-    var lastCleared = -1;
-    pins.forEach(function (p, i) { if (clearedOf(p.ch)) lastCleared = Math.max(lastCleared, i); });
+    /* v6.37 — 20개 핀을 한 지도에 다 얹으면 겹치므로 지금 시대(막)의 핀만 그린다.
+       시대 칩을 누르면 그 막의 거점·행군 경로로 바뀐다. */
+    var pins = allPins.filter(function (p) { var ch = chapterOf(p.ch); return ch && ch.era === curEra; });
+    if (!pins.length) pins = allPins;
+    var lastClearedIdx = -1;
+    pins.forEach(function (p, i) { if (clearedOf(p.ch)) lastClearedIdx = Math.max(lastClearedIdx, i); });
     /* 지도 위 행군 경로 — 지나온 구간은 금빛, 남은 구간은 흐린 점선 */
     if (svg) {
-      var pts = (data.map.route || []).map(function (q) { return q[0] + ',' + q[1]; }).join(' ');
-      var donePts = (data.map.route || []).slice(0, Math.max(1, lastCleared + 1)).map(function (q) { return q[0] + ',' + q[1]; }).join(' ');
+      var pts = pins.map(function (q) { return q.x + ',' + q.y; }).join(' ');
+      var donePts = pins.slice(0, Math.max(1, lastClearedIdx + 1)).map(function (q) { return q.x + ',' + q.y; }).join(' ');
       svg.innerHTML = '<polyline class="sy-rt-base" points="' + pts + '" vector-effect="non-scaling-stroke"></polyline>'
         + '<polyline class="sy-rt-done" points="' + donePts + '" vector-effect="non-scaling-stroke"></polyline>';
     }
@@ -832,11 +890,11 @@
       var ch = chapterOf(p.ch);
       var cleared = clearedOf(p.ch);
       var isNow = !!(next && next.id === p.ch) && !cleared;
-      var open = unlockedOf(ch) || devOpen;
+      var open = (unlockedOf(ch) || devOpen) && chapterOpenToUser(ch);
       var cls = 'sy-pin' + (cleared ? ' cleared' : '') + (open ? '' : ' lock') + (isNow ? ' now' : '');
       return '<button type="button" class="' + cls + '" data-ch="' + p.ch + '" style="left:' + p.x + '%;top:' + p.y + '%" '
         + 'aria-label="' + esc((ch ? ch.label + ' ' : '') + p.name) + '">'
-        + '<span class="sy-pin-dot">' + (cleared ? '✔' : (i + 1)) + '</span>'
+        + '<span class="sy-pin-dot">' + (cleared ? '✔' : (ch ? ch.no : i + 1)) + '</span>'
         + '<span class="sy-pin-lab"><b>' + esc(p.name) + '</b><i>' + esc(p.sub) + '</i></span>'
         + '</button>';
     }).join('');
@@ -895,18 +953,32 @@
     if (lab) lab.textContent = sc.label;
     var note = document.getElementById('sy-den-note');
     if (note) note.textContent = sc.note;
-    var ids = members();
-    var n = ids.length;
+    var all = members();
+    var n = all.length;
+    /* v6.37 — 제2부까지 다 합류하면 17인. 390px 무대에 17기를 세우면 이름표가 겹치므로
+       무대에는 9기 + '＋N명 더' 자리만 세우고, 나머지는 장수 탭에서 본다. */
+    var MAX_SCENE = 10;
+    var ids = n > MAX_SCENE ? all.slice(0, MAX_SCENE - 1) : all;
+    var moreN = n - ids.length;
     var cn = document.getElementById('sy-den-n');
     if (cn) cn.textContent = n + '인';
     var castN = document.getElementById('sy-cast-n');
     if (castN) castN.textContent = String(n);
-    /* 도열: 합류 순서대로. 4인 이상이면 두 줄(앞줄·뒷줄)로 서서 영채 같은 대형이 된다 */
-    var front = [], back = [];
+    /* 도열: 합류 순서대로. 4인 이상이면 두 줄, v6.37 12인 이상(제2부)이면 세 줄로
+       단체사진처럼 겹쳐 선다 — 가로로 넘치지 않게 줄 수를 하나 더 쓴다. */
+    var front = [], mid = [], back = [];
     ids.forEach(function (id, i) { (i % 2 === 0 ? front : back).push(id); });
-    var twoRow = n >= 4;
-    /* v6.21 — 10인까지 두 줄로 넘치지 않게 (8인 이상은 한 칸 더 작게) */
-    var size = n <= 3 ? 98 : (n <= 5 ? 84 : (n <= 7 ? 74 : 60));
+    var twoRow = ids.length >= 4;
+    var threeRow = ids.length >= 12;
+    if (threeRow) {
+      front = []; mid = []; back = [];
+      ids.forEach(function (id, i) { (i % 3 === 0 ? front : (i % 3 === 1 ? mid : back)).push(id); });
+    }
+    /* v6.21 — 10인까지 두 줄로 넘치지 않게 (8인 이상은 한 칸 더 작게)
+       v6.37 — 무대에 서는 인원(ids)을 기준으로 크기를 정한다 */
+    var m = ids.length;
+    var size = m <= 3 ? 98 : (m <= 5 ? 84 : (m <= 7 ? 74 : 60));
+    if (threeRow) size = 46;
     /* 한 줄에 사람이 적으면 가운데로 모으고(간격 최대 24%), 뒷줄은 반 칸 비켜 세운다 */
     function spread(j, k, lo, hi, shift) {
       var c0 = (lo + hi) / 2 + (shift || 0);
@@ -929,14 +1001,22 @@
     var sdHtml = '';
     if (!twoRow) {
       sdHtml += ids.map(function (id, j) { return sdBtn(id, j, ids.length, 26, 56, 30, size, 30 + j, false); }).join('');
+    } else if (threeRow) {
+      sdHtml += back.map(function (id, j) { return sdBtn(id, j, back.length, 10, 78, 98, Math.round(size * 0.88), 8 + j, true); }).join('');
+      sdHtml += mid.map(function (id, j) { return sdBtn(id, j, mid.length, 9, 79, 57, Math.round(size * 0.94), 20 + j, true); }).join('');
+      sdHtml += front.map(function (id, j) { return sdBtn(id, j, front.length, 8, 80, 18, size, 40 + j, false); }).join('');
     } else {
-      sdHtml += back.map(function (id, j) { return sdBtn(id, j, back.length, 17, 62, 62, Math.round(size * 0.84), 10 + j, true); }).join('');
-      sdHtml += front.map(function (id, j) { return sdBtn(id, j, front.length, 12, 66, 22, size, 30 + j, false); }).join('');
+      sdHtml += back.map(function (id, j) { return sdBtn(id, j, back.length, 10, 70, 96, Math.round(size * 0.82), 10 + j, true); }).join('');
+      sdHtml += front.map(function (id, j) { return sdBtn(id, j, front.length, 8, 74, 52, size, 30 + j, false); }).join('');
     }
     /* 아직 등용하지 않은 동료 자리 — 앞으로 늘어날 자리를 점선으로 보여 준다 */
     var waiting = CAST_ORDER.filter(function (id) { return data.cast[id] && !joinedOf(id); });
     var slotHtml = waiting.length
       ? '<span class="sy-sd-empty" style="left:9%;bottom:40px" aria-hidden="true"><b>＋</b><i>' + waiting.length + '명<br>등용 대기</i></span>'
+      : '';
+    /* 합류 인원이 무대에 다 서지 못할 때 — 오른쪽 위 작은 칩 (누르면 장수 탭) */
+    var moreHtml = moreN
+      ? '<button type="button" class="sy-sd-more" id="sy-more-cast" aria-label="합류한 장수 ' + moreN + '명 더 보기"><b>＋' + moreN + '명</b><i>장수 탭</i></button>'
       : '';
     var mch = data.den.merchant || {};
     var mchHtml = '<button type="button" class="sy-mch" id="sy-merchant" aria-label="' + esc(mch.title || '산채 상인') + ' 상점 열기">'
@@ -944,10 +1024,12 @@
       + '<img src="' + (mch.art || 'assets/story/yan/merchant.webp') + '" alt="">'
       + '<span class="sy-mch-tag"><b>' + esc(mch.name || '행상') + '</b><i>상점</i></span>'
       + '</button>';
-    stage.innerHTML = slotHtml + sdHtml + mchHtml;
+    stage.innerHTML = slotHtml + sdHtml + moreHtml + mchHtml;
     stage.querySelectorAll('.sy-sd').forEach(function (b) {
       b.onclick = function () { openHero(b.dataset.cast); };
     });
+    var more = document.getElementById('sy-more-cast');
+    if (more) more.onclick = function () { setTab('cast'); };
     var mb = document.getElementById('sy-merchant');
     if (mb) mb.onclick = function () { openShop(); };
   }
@@ -1042,6 +1124,10 @@
     renderEra();
     flashPin(chId);
     if (!ch.stage) { if (SK.toast) SK.toast('제' + ((ch.no || 0) + 1) + '화는 다음 업데이트에서 이어집니다.'); return; }
+    if (!chapterOpenToUser(ch)) {
+      if (SK.toast) SK.toast('🔒 제2부(11~20화)는 다음 업데이트에서 열립니다 — 제1부의 기록은 그대로 이어집니다.');
+      return;
+    }
     if (!unlockedOf(ch) && !devOpen) { if (SK.toast) SK.toast('앞 화를 먼저 클리어하면 열립니다.'); return; }
     startChapter(chId, { fromMap: true, silent: opt && opt.silent });
   }
@@ -1461,6 +1547,7 @@
       if (!ok) { if (SK.toast) SK.toast('열전 데이터를 불러오지 못했습니다.'); return; }
       var ch = chapterOf(chId);
       if (!ch || !ch.stage) { if (SK.toast) SK.toast('아직 준비 중인 화입니다.'); return; }
+      if (!chapterOpenToUser(ch)) { if (SK.toast) SK.toast('🔒 제2부(11~20화)는 다음 업데이트에서 열립니다.'); return; }
       if (!unlockedOf(ch) && !devOpen) { if (SK.toast) SK.toast('앞 화를 먼저 클리어하면 열립니다.'); return; }
       refreshHeroes();
       chapterNow = ch;
@@ -2059,19 +2146,26 @@
       wide: true,
       body: '<div class="sy-win">'
         + '<p class="sy-win-line">' + (report.bossDown ? '적 두목이 쓰러졌습니다 — 남은 잔당은 스스로 물러납니다. ' : '')
-        + (ch.id === 'yan_10' ? '레벨과 보물은 다음 부(제11화)로 그대로 이어집니다.' : '다음 화에서도 레벨과 보물이 그대로 이어집니다.') + '</p>'
+        + (ch.id === 'yan_10' ? '레벨과 보물은 다음 부(제11화)로 그대로 이어집니다.'
+          : (ch.id === 'yan_20' ? '제2부의 마지막 성문이 열렸습니다. 레벨과 보물은 다음 부로 이어집니다.'
+            : '다음 화에서도 레벨과 보물이 그대로 이어집니다.')) + '</p>'
         + '<div class="sy-win-row"><span>' + report.turns + '턴</span><span>격파 ' + (report.kills || 0) + '부대</span><span>최고 기록 ' + (rec && rec.best ? rec.best + '턴' : report.turns + '턴') + '</span></div>'
         + tactHtml
         + '<div class="sy-win-hp">' + hpLine + '</div>'
         + gainLine
-        + (next.title ? '<div class="sy-next"><em>' + (ch.id === 'yan_10' ? '1부 완결 · 제2부 예고' : '다음 화 예고') + '</em><b>' + esc(next.title) + '</b><p>' + esc(next.text || '') + '</p></div>' : '')
+        + (next.title ? '<div class="sy-next"><em>' + (ch.id === 'yan_10' ? '1부 완결 · 제2부 예고' : (ch.id === 'yan_20' ? '2부 완결 · 다음 부 예고' : '다음 화 예고')) + '</em><b>' + esc(next.title) + '</b><p>' + esc(next.text || '') + '</p></div>' : '')
         + '</div>',
       actions: (ch.id === 'yan_10')
         ? [
           { label: '🏁 1부 완결 엔딩', primary: true, onClick: function () { showFinale(ch); } },
           { label: '📖 열전으로', ghost: true, onClick: function () { open(); } },
         ]
-        : [
+        : (ch.id === 'yan_20')
+          ? [
+            { label: '🏁 제2부 완결 엔딩', primary: true, onClick: function () { showFinale2(ch); } },
+            { label: '📖 열전으로', ghost: true, onClick: function () { open(); } },
+          ]
+          : [
           { label: '📖 열전으로', primary: true, onClick: function () { open(); } },
           { label: '🔁 다시 출진', ghost: true, onClick: function () { startChapter(ch.id || 'yan_01'); } },
         ],
@@ -2093,6 +2187,15 @@
     var cleared = clearCount();
     var pct = Math.round(cleared / Math.max(1, ser.total) * 100);
     var pickTxt = pick === 'red' ? '야심의 길(패왕)' : '덕의 길(덕왕)';
+    /* v6.37 — 1부를 끝낸 시점에서 다음 부는 11~20화(제2부). 관리자(선행 공개)면 21화부터. */
+    var nextNo = ser.released + 1;
+    var nextEnd = nextNo <= ser.part2End ? ser.part2End : ser.total;
+    var plist = (ser.parts || []).slice();
+    if (nextNo <= ser.part2End) {
+      plist.unshift({ range: '제' + nextNo + '~' + ser.part2End + '화', title: '강동 너머 — 여강·회남·형주·서주',
+        cast: '유훈 · 기령 · 원술 · 황조 · 유표 · 여포',
+        note: '강동을 제패한 엄백호가 북상해 하비성 여포까지 겨루는 제2부' + (ser.released < ser.implemented ? ' (관리자 선행 공개)' : ' (다음 업데이트)') });
+    }
     var giftRows = [
       '<li class="' + (g.five ? 'on' : '') + '">🎁 5화 완주 — 본편 보물 「호피망토」' + (g.five ? ' ✔' : '') + '</li>',
       '<li class="' + (g.ten ? 'on' : '') + '">🏆 1부(1~10화) 완료 특전 — 「옥새」 + 엄백호 특전(금 +3,000 · 군량 +3,000)' + (g.ten ? ' ✔' : '') + '</li>'
@@ -2110,11 +2213,49 @@
         + '<div class="sy-fin-row"><span>결의 · ' + esc(pickTxt) + '</span><span>군자금 ' + coinOf() + '</span><span>산채 식구 ' + members().length + '인</span></div>'
         + '<div class="sy-fin-gift"><b>본편 연계 특전</b><ul>' + giftRows + '</ul>'
         + '<small>본편 지도로 들어가면 자동으로 지급됩니다.</small></div>'
-        + '<div class="sy-fin-next"><b>제2부 예고 · 제' + (playableChapters().length + 1) + '~' + ser.total + '화</b>'
+        + '<div class="sy-fin-next"><b>다음 이야기 · 제' + nextNo + '~' + nextEnd + '화</b>'
         + '<p>' + esc(ser.nextDesc || ser.nextTitle) + '</p>'
-        + partsRows(ser, 'sy-fin-next-parts')
+        + partsRows({ parts: plist }, 'sy-fin-next-parts')
         + '</div>'
         + '<p class="sy-fin-thanks">' + esc(ser.finaleThanks || '1화의 산채에서 10화의 강동까지 — 1부를 끝까지 함께해 주셔서 감사합니다.') + '</p>'
+        + '</div>',
+      actions: [
+        { label: '📖 열전으로', primary: true, onClick: function () { open(); } },
+        { label: '🐯 표지로', ghost: true, onClick: function () { close(); } },
+      ],
+      dismissible: false,
+    });
+  }
+
+  /* ═════════════ v6.37 — 제2부 완결 엔딩 (20화 하비성) ═════════════
+     제2부의 결의(빨강 = 중원으로 / 파랑 = 서주 밥상)에 따라 문구가 갈린다. */
+  function showFinale2(ch) {
+    var pick = savedChoice('yan_20') || (choicePickOf(ch) || {}).id || 'blue';
+    var c = (ch && ch.choice) || {};
+    var def = c[pick] || c.blue || {};
+    var ending = def.ending || '하비성의 문이 열렸다. 서주 너머로 중원이 보인다 — 제2부는 여기서 막을 내린다.';
+    var ser = seriesInfo();
+    var nm = (data.cast || {}).yanbaihu || {};
+    var cleared = clearCount();
+    var pct = Math.round(cleared / Math.max(1, ser.total) * 100);
+    var pickTxt = pick === 'red' ? '천하의 길(중원으로)' : '서주의 길(밥상부터)';
+    var list = (ser.parts || []).slice();
+    SK.modal({
+      kicker: ser.part2 + ' 완료 · 제20화 / 총 ' + ser.total + '관문 · ' + pickTxt,
+      title: '🏁 엄백호전 제2부 완결 — 서주 너머, 천하의 문',
+      wide: true,
+      body: '<div class="sy-fin">'
+        + '<div class="sy-fin-hero tf"><img src="' + SK.ptSrc(nm.portrait || 'gen_sanjeong') + '" alt="엄백호"></div>'
+        + '<p class="sy-fin-end">' + esc(ending) + '</p>'
+        + '<div class="sy-fin-part"><div class="sy-fin-part-top"><b>' + esc(ser.part) + '·' + esc(ser.part2) + ' ' + cleared + '/' + ser.implemented + '</b>'
+        + '<em>총 ' + ser.total + '관문 중 ' + ser.remain + '개 남음</em></div>'
+        + '<span class="sy-fin-bar"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></span></div>'
+        + '<div class="sy-fin-row"><span>결의 · ' + esc(pickTxt) + '</span><span>군자금 ' + coinOf() + '</span><span>산채 식구 ' + members().length + '인</span></div>'
+        + '<div class="sy-fin-next"><b>다음 이야기 · 제' + ser.nextNo + '~' + ser.total + '화</b>'
+        + '<p>' + esc(ser.nextDesc || ser.nextTitle) + '</p>'
+        + partsRows({ parts: list }, 'sy-fin-next-parts')
+        + '</div>'
+        + '<p class="sy-fin-thanks">여강 물목에서 하비성까지 — 제2부를 끝까지 함께해 주셔서 감사합니다. 제1부의 특전과 마찬가지로, 여기까지의 레벨·보물·등용은 다음 부로 그대로 이어집니다.</p>'
         + '</div>',
       actions: [
         { label: '📖 열전으로', primary: true, onClick: function () { open(); } },
@@ -2194,7 +2335,8 @@
       entryLabel: (document.getElementById(BTN_ID) || {}).textContent || null,
       entryHidden: (document.getElementById(BTN_ID) || {}).hidden,
       chapters: ((data && data.chapters) || []).map(function (c) {
-        return { id: c.id, title: c.title, playable: !!c.stage, clear: !!c.stage && clearedOf(c.id),
+        return { id: c.id, no: c.no, title: c.title, era: c.era, playable: !!c.stage, clear: !!c.stage && clearedOf(c.id),
+          open: chapterOpenToUser(c), soon: !!c.stage && !chapterOpenToUser(c),
           unlocked: unlockedOf(c) || devOpen, gimmick: c.gimmick || null,
           plans: (c.plans || []).map(function (p) { return p.id; }), plan: (planPick[c.id] || ((c.plans || [])[0] || {}).id) || null,
           choice: c.choice ? (choicePickOf(c) || {}).id : null,
@@ -2226,7 +2368,11 @@
         reinforced: !!stageState.reinforced, blocked: !!stageState.reinforceBlocked } : null,
       clearCount: data ? clearCount() : 0,
       playableCount: data ? playableChapters().length : 0,
+      allPlayableCount: data ? allPlayableChapters().length : 0,
+      admin: adminOn(),
+      publicPartEnd: Number(PUBLIC_PART_END) || 10,
       series: data ? seriesInfo() : null,
+      progress: data ? progress() : null,
       lastReport: lastReport,
       lastGain: lastGain,
     };
