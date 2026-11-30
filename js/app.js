@@ -207,6 +207,12 @@
   SK.CAP_RATE = CAP_RATE;
   function cityCap(cs) { return Math.max(1500, Math.floor((cs.pop || 10000) * CAP_RATE)); }
   SK.cityCap = cityCap;
+  /* v6.42 — 일반 부대(regiment) 1기 병력 상한. 적 일반 부대와 **같은 값**(`SK.ENEMY_CAP_UNIT` 3,600)을
+     쓴다. 예전에는 군단 출진에서 장수들이 관작 상한(5,000)만 가져가고 남은 병력을 일반 부대 1기에
+     통째로 넣어 아군 창병 부대 1기가 18,228명까지 불어났다(사용자 제보). */
+  SK.REGIMENT_CAP = SK.ENEMY_CAP_UNIT || 3600;
+  /* 한 전장에 세우는 부대 수 상한 (장수 부대 + 일반 부대 합계) */
+  SK.MAX_FIELD_UNITS = 8;
   /* v6.24a — 밸런스 3번: 공백지(중립·산적) 수호병은 성 크기에 맞춘다.
      예전엔 도시 등급과 무관하게 1,500~2,500명뿐이라 평양(상한 5.6만) 같은 대도시도
      한 번에 휘어 잡혀 스노우볼이 심했다. 이제 **인구 상한의 10%**(최소 1,500)로 두고,
@@ -17243,6 +17249,21 @@
      강한 성을 치며 병력을 갈아버리는 문제). 이보다 약한 세력은 내정·징병·훈련으로
      병력을 모으거나 더 약한 이웃 성을 노린다. */
   const AI_MIN_ATTACK_MUL = 1.15;
+  /* v6.42 — 대군 예외 문턱. 적이 플레이어 성으로 오는 침공(planPlayerInvasion · 예고 → 실제 출진)에서만
+     동원 병력이 25,000명 이상이면 성 전력의 1.15배 가드에서 예외로 둔다.
+     플레이어가 성 하나에 4~5만 병력 + 성벽 95를 쌓으면 cityPower 가 4.5~6만이 되어 1.15배는
+     5.2~6.9만 — 성 상한(5~6만)을 꽉 채운 적도 영원히 못 넘던 교착이 있었다(사용자 제보:
+     고구려 옥저 52,599 · 길주 61,320인데도 우리 성을 안 쳐들어옴).
+     ⚠ 우리 군단(총도독)·AI끼리의 1.15배 자살 방지 규칙은 **그대로** 둔다 —
+       아군도 무리하게 들이받아 병력을 가는 것을 막는 규칙이므로 건드리지 않는다(사용자 지시). */
+  const PLAYER_RAID_BIG_ARMY = 25000;
+  function playerRaidEnough(commit, targetCs) {
+    const c = Math.round(commit || 0);
+    if (c >= PLAYER_RAID_BIG_ARMY) return true;
+    return c >= cityPower(targetCs) * AI_MIN_ATTACK_MUL;
+  }
+  SK.PLAYER_RAID_BIG_ARMY = PLAYER_RAID_BIG_ARMY;
+  SK.playerRaidEnough = playerRaidEnough;
   /* v6.29 — 적 AI와 총도독이 **같은 기준**으로 공격을 판단한다.
      ① 성 주둔 병렬(troops − AI_CITY_RESERVE) ≥ 2,000 — 최소 공격 병렬
      ② 성 훈련도 ≥ 45 — 바닥 훈련도로는 나가지 않는다
@@ -18121,10 +18142,17 @@
         /* v5.35 — 지킬 수 없는 규모가 매달 몰려오지 않게 대상 전력의 2.4배로 묶는다
            v5.75 — 내 평균 병력이 큰 중후반에는 상한도 조금 풀어 큰 군세가 실제로 온다 */
         const capTroops = Math.max(1200, Math.round(cityPower(s.cities[pc.id]) * INVASION_POWER_CAP * (1 + 0.3 * Math.max(0, pScale - 1))));
-        const commitTroops = Math.min(capTroops, Math.round(sum * 0.7 * (0.9 + 0.25 * (aggr - 1) + (pc.id === weakestId ? 0.06 : 0) + (softT ? 0.05 : 0))));
+        /* v6.42 — 인접 성에 병력이 꽉 차 있으면(합계 25,000+ 또는 성 평균이 상한의 70%+) 동원 비율을
+           0.7 → 0.82로 넉넉히 잡는다. 성 상한(5~6만)을 다 채운 적이 3.5~4.2만밖에 못 보내
+           영원히 못 넘던 교착을 푼다. */
+        const crewCapAvg = crew.reduce((a, c) => a + cityCap(s.cities[c.id]), 0) / Math.max(1, crew.length);
+        const bigHost = sum >= PLAYER_RAID_BIG_ARMY || (sum / Math.max(1, crew.length)) >= Math.max(4000, crewCapAvg * 0.7);
+        const commitTroops = Math.min(capTroops, Math.round(sum * (bigHost ? 0.82 : 0.7) * (0.9 + 0.25 * (aggr - 1) + (pc.id === weakestId ? 0.06 : 0) + (softT ? 0.05 : 0))));
         /* v6.26 — 실제로 보낼 병력이 성 전력의 1.15배 미만이면 무모한 침공이다.
-           이번 성은 건너뛰고 병력을 모으거나 더 약한 성을 노린다. */
-        if (commitTroops < cityPower(s.cities[pc.id]) * AI_MIN_ATTACK_MUL) return;
+           이번 성은 건너뛰고 병력을 모으거나 더 약한 성을 노린다.
+           v6.42 — 단 적이 25,000명 이상 대군을 모았으면 예외 — 대군이 못 넘는 성은 아예 없으므로 나간다.
+           (우리 군단·AI끼리의 1.15배 규칙은 그대로다. 적 → 플레이어 성 침공만 완화) */
+        if (!playerRaidEnough(commitTroops, s.cities[pc.id])) return;
         found.push({
           from: lead.id, target: pc.id, faction: fid, ratio, need,
           raid: pc.id === weakestId || softT,
@@ -18206,8 +18234,10 @@
           srcs.forEach((x) => { x.part = Math.round(Math.max(0, x.part) * k); });
           commit = srcs.reduce((a, x) => a + x.part, 0);
         }
-        /* v6.26 — 예고한 뒤라도 실제 동원 병력이 성 전력의 1.15배 미만이면 거둔다 */
-        if (commit < cityPower(ts) * AI_MIN_ATTACK_MUL) {
+        /* v6.26 — 예고한 뒤라도 실제 동원 병력이 성 전력의 1.15배 미만이면 거둔다
+           v6.42 — 단 적이 25,000명 이상 대군이면 예외 (예고했는데 또 거두면 영원히 오지 않는다)
+           이 줄도 적 → 플레이어 성 침공 경로 전용이다 (우리 군단·AI끼리와 무관) */
+        if (!playerRaidEnough(commit, ts)) {
           news.push({ kind: 'warn', text: `${SK.josa(SK.factionName(w.faction), 'i')} 병력이 모자라 ${SK.josa(CITY[w.target].name, 'eul')} 침공을 거두었습니다` });
           return;
         }
@@ -18340,7 +18370,7 @@
       units.push({ kind: 'hero', uid: h.uid, troops: Math.min(5000, per) });
     });
     s.heroes = (s.heroes || []).concat(temp);
-    if (!units.length) units.push({ kind: 'regiment', cls: 'changbyung', name: '정예 창병대', troops: Math.min(4000, commit) });
+    if (!units.length) units.push({ kind: 'regiment', cls: 'changbyung', name: '정예 창병대', troops: Math.min(SK.REGIMENT_CAP || 3600, commit) });
     return units;
   }
 
@@ -20539,7 +20569,19 @@
     const per = Math.max(UNIT_MIN, Math.floor(send / gens.length / 100) * 100);
     const units = gens.map((h) => ({ kind: 'hero', uid: h.uid, troops: Math.max(UNIT_MIN, Math.min(SK.troopCapOf(h), per)) }));
     let rest = send - units.reduce((a, u) => a + u.troops, 0);
-    if (rest >= UNIT_MIN) units.push({ kind: 'regiment', cls: 'changbyung', name: `${CITY[item.from].name} 부대`, troops: rest });
+    /* v6.42 — 남는 병력을 일반 부대 **1기에 통째로** 넣던 것을 3,600명씩 나눠 세운다.
+       예전: 장수 3명이 각자 5,000명을 가져가고 남은 18,228명이 창병 부대 1기가 되어
+       HP 18k짜리 부대가 전장에 섰다(사용자 제보).
+       · 한 부대 = SK.REGIMENT_CAP(3,600)명, 총 SK.MAX_FIELD_UNITS(8)부대까지
+       · 그래도 남는 병력은 부대로 억지 편성하지 않고 **성에 그대로 남긴다**(출진 병력에서 뺀다) */
+    const REGIMENT_CAP = SK.REGIMENT_CAP || 3600;
+    const MAX_UNITS = SK.MAX_FIELD_UNITS || 8;
+    let guard = 0;
+    while (rest >= UNIT_MIN && units.length < MAX_UNITS && guard++ < MAX_UNITS) {
+      const t = Math.min(REGIMENT_CAP, rest);
+      units.push({ kind: 'regiment', cls: 'changbyung', name: `${CITY[item.from].name} 부대`, troops: t });
+      rest -= t;
+    }
     const total = units.reduce((a, u) => a + u.troops, 0);
     if (total < UNIT_MIN) return false;
     as.troops = Math.max(0, Math.round((as.troops || 0) - total));
