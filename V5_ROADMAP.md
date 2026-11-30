@@ -1,6 +1,17 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-11-30 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=187`
+기준: 2026-11-30 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=188`
+
+## ✅ v6.35 — 🔥 지도 상단 긴급 목표 배너(보스 침공 · 남만 반란) (2026-11-30 · `?v=188`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 긴급 목표 배너 | 상단 경제 줄 아래 흐름 배치 — `🔥 긴급 목표: 북방 [보스세력] 격퇴 (N성) · 남만 반란 진압 (N성)`. 거점 수는 지도 소유권 실측이라 남만을 먼저 진압하면 자동 축소, 다 잡으면 사라짐. 한국 시작은 `중원 [보스세력] 격퇴` | `index.html` `#boss-quest-banner` · `css/game.css` · `js/app.js` `SK.bossQuestInfo`·`SK.paintBossQuestBanner` |
+| 탭 이동 | 배너를 누르면 적 본거지로 카메라 이동 + 토스트, 양면전은 북방↔남만 번갈아 | `js/app.js` `bossQuestGo` · `SKMap.focusCity` |
+| 하단 힌트 | 보스전·남만 반란 중 `mapHintText` 를 같은 목표 요약으로 | `js/app.js` `mapHintText` |
+| 표시 갱신 | `SK.refreshHud()` + `js/map.js` `refresh()` 두 경로에서 다시 그림(점령·함락 즉시 반영) | `js/app.js`·`js/map.js` |
+
+검수: `tools/v635_banner.py` **46항목 0 FAIL** + `tools/v635_smoke.py` **12항목 0 FAIL**(390×844 로컬 — 양면전 25/9성·자동 축소·한국 시작·천하통일 숨김·탭 이동·캔버스 미가림·결산 배너 미겹침·넘침 0·404 0) · 스크린샷 `preview/v635/`.
 
 ## ✅ v6.34 — 관리자 모드 설전(v6.9+v6.9b) 해금 (2026-11-30 · `?v=187`)
 

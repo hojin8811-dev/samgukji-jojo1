@@ -3788,6 +3788,8 @@
     }
     const hintEl = $('#map-hint');
     if (hintEl) hintEl.textContent = mapHintText(s, fname, owned);
+    /* v6.35 — 🔥 긴급 목표 배너도 같은 순간에 맞춘다 */
+    paintBossQuestBanner();
   };
   /* v5.95 — 금·군량이 바뀌는 '그 순간' 상단(지도·성 화면) 숫자를 다시 칠한다.
      금고 setter가 부르므로 포상·성 승격·등용·건설·사건 등 어느 경로로 소비하든 빠짐없이 갱신된다.
@@ -14888,10 +14890,129 @@
   }
   SK.migrateKoreaSealLayout = migrateKoreaSealLayout;
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.35 — 🔥 긴급 목표 (보스 침공 · 남만 반란)
+     · 지도 상단에 붉은 금테 배너를 띄우고, 하단 안내 줄(mapHintText)도 같은 목표로 맞춘다.
+     · 문구는 깃발이 아니라 **지금 지도에 남은 적 거점 수**로 만든다 — 남만을 먼저 진압하면
+       같은 판에서 '양면전 → 북방 보스만'으로 스스로 줄어든다.
+     · 보스 표식(s.koreaBoss / s.chinaBoss)은 한 번 서면 지워지지 않으므로, 거점이 0이 되면
+       그쪽 문구는 자동으로 빠진다. 둘 다 0이면 배너가 사라진다(천하통일 완료 포함).
+     · 입문(?입문)·열전 판은 보스 침공 자체가 없으므로 배너도 띄우지 않는다.
+     ══════════════════════════════════════════════════════════════ */
+  const BQ_NANMAN_FID = 'nanman';      // js/app.js NANMAN_FID 와 같은 값(선언 순서와 무관하게 쓰려고 따로 둔다)
+  let bossQuestLast = null;            // 마지막으로 그린 목표(탭 이동용)
+  let bossQuestTurn = 0;               // 양면전에서 탭할 때마다 북방 ↔ 남만
+
+  /* 보스 세력 이름 — '고구려' → '고구려군', '조조군'·'한국 명장 연합'은 그대로 */
+  function bossForceName(s, fid, side) {
+    const f = (s.factions && s.factions[fid]) || {};
+    let nm = String(f.name || (SK.FACTIONS[fid] || {}).name || '').trim();
+    if (!nm) nm = side === 'china' ? '중원 보스군' : '한국 보스군';
+    if (!/(군|연합|세력|제국|왕조)$/.test(nm)) nm += '군';
+    return nm;
+  }
+
+  /* 지금 떠 있어야 할 긴급 목표 — 없으면 null */
+  function bossQuestInfo(s) {
+    s = s || SK.state;
+    if (!s || !s.cities || !SK.CITY_LIST.length) return null;
+    if (s.tutorial || s.story || (SK.isTutorial && SK.isTutorial())) return null;
+    if (!s.koreaBoss && !s.chinaBoss && !s.nanmanRebellion) return null;
+    const pf = s.playerFaction;
+    const mine = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === pf).length;
+    if (mine >= SK.CITY_LIST.length || s.unified) return null;   // 천하통일 완료 — 목표가 없다
+    const held = (fid) => (fid ? SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid) : []);
+    const isKorea = campaignModeOf(s) === MODE_KOREA;
+    const bossMark = isKorea ? s.chinaBoss : s.koreaBoss;
+    const bossFid = (bossMark && bossMark.fid) || '';
+    const bossCities = held(bossFid);
+    const nnCities = held(BQ_NANMAN_FID);
+    const bossSideName = isKorea ? '중원' : '북방';
+    const targets = [];
+    let bossN = 0, nnN = 0, bossName = '';
+    if (bossCities.length) {
+      bossN = bossCities.length;
+      bossName = bossForceName(s, bossFid, isKorea ? 'china' : 'korea');
+      const fcap = ((s.factions || {})[bossFid] || {}).capital;
+      const at = (fcap && s.cities[fcap] && s.cities[fcap].owner === bossFid) ? fcap : bossCities[0].id;
+      targets.push({ cityId: at, label: `${bossName} 본거지` });
+    }
+    if (nnCities.length) {
+      nnN = nnCities.length;
+      const fcap = ((s.factions || {})[BQ_NANMAN_FID] || {}).capital;
+      const at = (fcap && s.cities[fcap] && s.cities[fcap].owner === BQ_NANMAN_FID) ? fcap : nnCities[0].id;
+      targets.push({ cityId: at, label: '남만 연합 본거지' });
+    }
+    if (!targets.length) return null;      // 적 거점이 다 넘어왔다 — 배너를 내린다
+    let text, hint, mode;
+    if (bossN && nnN) {
+      mode = 'both';
+      text = `긴급 목표: ${bossSideName} ${bossName} 격퇴 (${bossN}성) · 남만 반란 진압 (${nnN}성)`;
+      hint = `🔥 긴급 목표 — ${bossSideName} ${bossName} 격퇴 ${bossN}성 · 남만 반란 진압 ${nnN}성`;
+    } else if (bossN) {
+      mode = 'boss';
+      text = `긴급 목표: ${bossSideName} ${bossName} 격퇴 (남은 ${bossN}성)`;
+      hint = `🔥 긴급 목표 — ${bossSideName} ${bossName} 격퇴 ${bossN}성 남음`;
+    } else {
+      mode = 'nanman';
+      text = `긴급 목표: 남만 반란 진압 (남은 ${nnN}성)`;
+      hint = `🔥 긴급 목표 — 남만 반란 진압 ${nnN}성 남음`;
+    }
+    return { mode, text, hint, targets, bossN, nnN, bossName };
+  }
+  SK.bossQuestInfo = bossQuestInfo;
+
+  /* 배너를 지금 상태에 맞춘다 — 문구·모드·표시 여부. 바뀐 게 없으면 손대지 않는다 */
+  function paintBossQuestBanner() {
+    const el = document.getElementById('boss-quest-banner');
+    const q = bossQuestInfo(SK.state);
+    bossQuestLast = q;
+    if (!el) return;
+    if (!q) {
+      if (!el.hidden) {
+        el.hidden = true;
+        el.dataset.mode = '';
+        if (window.SKMap && SKMap.relayout) requestAnimationFrame(() => { try { SKMap.relayout(); } catch (e) { /* ignore */ } });
+      }
+      return;
+    }
+    const tx = document.getElementById('boss-quest-text');
+    if (tx && tx.textContent !== q.text) tx.textContent = q.text;
+    if (el.dataset.mode !== q.mode) el.dataset.mode = q.mode;
+    const label = `${q.hint} — 누르면 해당 적 거점으로 이동`;
+    if (el.title !== label) { el.title = q.hint; el.setAttribute('aria-label', label); }
+    if (el.hidden) {
+      el.hidden = false;
+      if (window.SKMap && SKMap.relayout) requestAnimationFrame(() => { try { SKMap.relayout(); } catch (e) { /* ignore */ } });
+    }
+  }
+  SK.paintBossQuestBanner = paintBossQuestBanner;
+
+  /* 배너 탭 — 양면전이면 누를 때마다 북방 ↔ 남만으로 카메라가 번갈아 간다 */
+  function bossQuestGo() {
+    const q = bossQuestInfo(SK.state);
+    if (!q || !q.targets.length) return;
+    const t = q.targets[bossQuestTurn % q.targets.length];
+    bossQuestTurn += 1;
+    const c = SK.CITY[t.cityId];
+    if (!c) return;
+    if (window.SKMap && SKMap.focusCity) { try { SKMap.focusCity(t.cityId, true); } catch (e) { /* ignore */ } }
+    SK.toast(`${c.name} — ${t.label}`);
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('#boss-quest-banner') : null;
+    if (!b) return;
+    e.preventDefault();
+    bossQuestGo();
+  });
+
   /* 지도 안내 줄 — 봉인이 있으면 '내 대륙 몇 / 몇'과 다음 목표를 함께 적는다 */
   function mapHintText(s, fname, owned) {
     s = s || SK.state;
     if (!s || !SK.CITY_LIST.length) return '';
+    /* v6.35 — 보스전·남만 반란 중에는 결산 안내 대신 지금의 긴급 목표를 적는다 */
+    const bq = bossQuestInfo(s);
+    if (bq) return bq.hint;
     const total = SK.CITY_LIST.length;
     if (owned >= total) return `천하통일! 모든 거점이 ${fname}의 깃발 아래 있습니다.`;
     const sealed = sealedSet(s);

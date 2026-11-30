@@ -2734,6 +2734,40 @@ b { font-weight: 700; }
 .econ-strip .es-harvest.done { color: #2f7a3c; }
 .econ-strip:active { background: linear-gradient(180deg, #f6e9c8, #e9d5a8); }
 
+/* ═══════════════════════════════════════════════════════════════
+   v6.35 — 🔥 긴급 목표 배너 (보스 침공 · 남만 반란)
+   · 상단 HUD(자원 줄 · 날짜 띠 · 경제 줄) 바로 아래, 지도 캔버스를 가리지 않는 흐름 배치
+   · 붉은 옻칠 + 금테. 한 줄~두 줄까지만 쓰고 넘치면 말줄임
+   ═══════════════════════════════════════════════════════════════ */
+#boss-quest-banner {
+  align-self: stretch; display: flex; align-items: center; gap: 6px;
+  margin: 0 8px 4px; padding: 5px 9px; border-radius: 9px;
+  border: 1px solid #d9a54a;
+  background: linear-gradient(180deg, rgba(94, 22, 14, 0.97), rgba(46, 10, 8, 0.97));
+  box-shadow: inset 0 1px 0 rgba(255, 224, 170, 0.22), 0 2px 7px rgba(0, 0, 0, 0.34);
+  color: #ffe9c4; font-size: 10.5px; font-weight: 800; line-height: 1.35;
+  letter-spacing: -0.02em; text-align: left; font-family: inherit;
+}
+#boss-quest-banner[hidden] { display: none; }
+#boss-quest-banner .bq-ic { flex: 0 0 auto; font-size: 12px; line-height: 1; animation: bqPulse 1.7s ease-in-out infinite; }
+#boss-quest-banner .bq-tx {
+  flex: 1; min-width: 0; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+#boss-quest-banner .bq-go { flex: 0 0 auto; font-size: 9px; color: #ffd88a; opacity: 0.85; }
+#boss-quest-banner:active { filter: brightness(1.1); transform: translateY(1px); }
+#boss-quest-banner[data-mode="both"] {
+  border-color: #f0b64e;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 170, 0.26), 0 0 10px rgba(220, 80, 40, 0.36);
+}
+@keyframes bqPulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.14); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { #boss-quest-banner .bq-ic { animation: none; } }
+/* 거점 고르는 중에는 안내 바가 우선 — 배너를 접는다 */
+#screen-map.picking #boss-quest-banner { display: none; }
+
 /* 월정산 — 금/군량 구역 머리말 · 합계 · 부족 경고 */
 .month-report .mr-sec {
   display: flex; justify-content: space-between; align-items: baseline;
@@ -11593,7 +11627,7 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
 .duel-arena.debate .duel-stage {
   background-image:
     linear-gradient(180deg, rgba(24, 10, 5, 0.10) 0%, rgba(24, 10, 5, 0.04) 46%, rgba(18, 7, 3, 0.34) 100%),
-    url('../assets/bg/debate_bg.webp?v=187'),
+    url('../assets/bg/debate_bg.webp?v=188'),
     radial-gradient(ellipse at 50% 112%, rgba(255, 198, 122, 0.26), rgba(0, 0, 0, 0) 62%),
     linear-gradient(180deg, #2a1710 0%, #3d2116 48%, #20100a 100%);
   background-position: center 40%, center 40%, center bottom, center;

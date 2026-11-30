@@ -1580,6 +1580,8 @@
           ? '천하통일! 모든 거점이 내 깃발 아래 있습니다.'
           : `${f.name || ''}의 거점 ${owned} / ${SK.CITY_LIST.length} · 성을 눌러 내정 · 붉은 테두리 적성에서 출진`);
     }
+    /* v6.35 — 🔥 긴급 목표 배너(보스전·남만 반란)도 지도가 다시 그려질 때 함께 맞춘다 */
+    if (SK.paintBossQuestBanner) { try { SK.paintBossQuestBanner(); } catch (e) { /* ignore */ } }
     paintPick();
     labelAnchorDirty = true;
     placeMarks();
