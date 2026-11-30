@@ -154,7 +154,7 @@
 | `HANDOFF_PROMPT.md` · `V5_ROADMAP.md` · `DESIGN.md` | 복붙 지시서 · 완료/남은 일 상세 · 초기 설계 |
 | `HANDOFF_ARCHIVE_v575.md` | v5.75 시점의 옛 상세 인수인계서(내용 보존용) |
 | `game.js`(112KB) · `style.css`(34KB) | **현재 `index.html`이 로드하지 않는 구버전 잔여 파일.** 참조 확인 전에 지우거나 고치지 말 것 |
-| `duel.html` · `css/duel_action.css` · `js/duel_action.js` · `assets/bg_duel.webp` | **실시간 액션 독립 프로토타입 《삼국지: 꼬마 일기토 대난투》** — 본편과 100% 분리(본편 파일을 읽지도 고치지도 않는다). 390×844 세로 고정 Canvas, 장수 5종 선택·도장깨기 5관문(화웅→안량→문추→하후돈→여포). 라이브 `/duel.html` |
+| `duel.html` · `css/duel_action.css` · `js/duel_action.js` · `js/duel_rig.js` · `assets/bg_duel.webp` | **실시간 액션 독립 프로토타입 《삼국지: 꼬마 일기토 대난투》** — 본편과 100% 분리(본편 파일을 읽지도 고치지도 않는다). 390×844 세로 고정 Canvas, 장수 5종 선택·도장깨기 5관문(화웅→안량→문추→하후돈→여포). 라이브 `/duel.html?debug=0`. **v2(11-30): 정지 SD 스프라이트 1장 기울이기 → 관절 파츠(2D 리깅) 실시간 모션.** `js/duel_rig.js` 가 월드 좌표를 모르는 순수 렌더러여야 한다(그리는 대상은 발밑 기준 로컬 단위, 100단위=키) |
 
 ### `css/`
 
@@ -1894,3 +1894,28 @@ SK.isDebateUnlocked = function () { return DEBATE_PUBLIC || SK.isAdmin(); };
 - 바꾼 화면은 실제 플레이어 눈높이에서(버튼 잘림·글자 겹침·터치 크기) 확인한다.
 - 커밋 메시지는 `v6.x — 핵심 한 줄 (?v=NNN)` 형식(한국어).
 - 배포 후 라이브 URL(`?v=새 번호`)에서 한 번 더 열어 확인한다.
+
+---
+
+## 6-40. 일기토(`duel.html`) 리깅 v2 — 관절 파츠 실시간 모션 (2026-11-30 · `duel.html` `?v=2`)
+
+사용자가 실기 플레이 후 *"ㅜㅜ 이건 그냥 그림이 싸우는거잖아.. 직접 움직이고 모션이 없어"* 라고 짚어, **정지 SD 스프라이트 1장을 `rotate`/`translate` 하던 렌더링을 관절 분리(2D 리깅) 렌더러로 전면 교체**했다. 본편 파일(`index.html`·`js/app.js`·`js/battle.js`·`data/*`·`sw.js`)은 손대지 않았다.
+
+### 파일
+| 파일 | 내용 |
+| --- | --- |
+| `js/duel_rig.js` (신규, 약 1,400줄) | 관절 파츠 렌더러. `window.DUEL_RIG.draw(ctx, fighter, opt)` 하나가 캐릭터 1명을 그린다 |
+| `js/duel_action.js` | `drawFighter`·`drawGhost`·`drawTelegraph`·`drawSpecial` 의 스프라이트 경로를 리깅으로 교체(리깅이 없으면 옛 스프라이트로 폴백). 선택 카드 초상도 리깅 캔버스 |
+| `duel.html` | `js/duel_rig.js?v=2` 로드 추가, 캐시버스터 `?v=2` |
+
+### 구조 (이어서 고칠 때)
+- **좌표계**: 캐릭터는 발밑 원점·위가 −y 인 로컬 단위로 그린다. **키 100단위 = `fighter.h` px**(플레이어 168, 적 `STAGES[].h × 1.12`). 오른쪽(+x)을 바라보는 자세로만 정의하고 `ctx.scale(facing,1)` 로 뒤집는다.
+- **관절 `U`**: `thigh 18 · shin 17 · torso 26 · shoulderX 8.4 · upper 12.5 · fore 11.5 · headR 13.2 · neck 6.0`.
+- **자세 = 채널 묶음**(`basePose()`): `lean·hipH·head·fSh/fEl·bSh/bEl·fHip/fKnee·bHip/bKnee·wAng·grip·bowDraw·capeK·air·roll·expr`. 무기 각도 `wAng` 은 **손 기준 절대각**(0=정면, −1.57=위, +0.6=아래). 팔은 FK, 두 손 그립(`grip>0.5`)일 때만 뒷팔 2-bone IK.
+- **자세 정의**(`POSE.*`): `idle`·`walk(위상)`·`playerAttack`(무기별 키프레임 `ATK1~3`·`FAN1~3`·`BOW1~3`, 정규화 시간 u)·`enemyAttack`(예비동작 `windup` → 내려치기 `recover` 분할)·`parry`·`dodge`(구르기 360°+`air` 보정)·`hit`·`stun`·`dead`·특수기 `SP_POSES`. 키프레임은 `sampleKeys()` 가 `easeInOut` 으로 보간한다.
+- **자동 발붙임**: `buildJoints()` 가 두 발바닥 중 낮은 쪽을 0에 맞춰 `groundFix` 를 돌려준다 → 무릎을 굽히면 몸이 자연히 내려가고 걷기 상하 보빙이 공짜로 생긴다. 점프·구르기는 `air` 로 띄운다.
+- **먹선**: `ow = 1.0`(로컬 단위). 모든 파츠를 `fill → 굵은 테두리 → 윗면 하이라이트` 순서로 그린다. 스프라이트 시절 `ow` 를 `S` 에 곱했다가 전부 검게 뭉갠 적이 있으니 단위를 섞지 말 것.
+- **표정**: `expr` = `idle|guard|shout|rage|proud|hurt|comic|dizzy|dead`. 적 `comic` 은 `drawFighter` 가 `opt.expr='comic'` 으로 넘긴다(X자 눈 + 별은 `drawComic`).
+- **캐릭터별 외형**: `LOOKS` 10종(관우·조운·유비·제갈량·황충 / 화웅·안량·문추·하후돈·여포) — 갑옷·도포·망토 색, 수염(`long|thin|white|bushy|short`), 관모(`phoenix|plume|gold|silver|general|horned|bandit|crown|scholar|chimi`), 여포 꿩깃 2가닥은 `drawFeathers`. 새 장수를 넣으려면 `LOOKS` 항목 + `STAGES[].look/wepKind` 만 추가하면 된다.
+- **검수 훅**(`?debug=1`): `__DUEL.pose(fighter,state,st,extra)` 로 그 자세를 그 순간에 고정, `__DUEL.resume()`, `window.__FPS`.
+- 검수 스샷 `preview/duel_v2/`(22장 + `contact_sheet.png`), 보간 스트립은 `handoffs/🕺-…` 작업 폴더의 `duel_test/strip_motion.png`.

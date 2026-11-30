@@ -212,6 +212,7 @@
   var WEAPONS = [
     {
       key: 'dao', label: '대도류', char: '관우', wname: '청룡언월도',
+      look: 'guanyu',
       sprite: 'assets/units/top100/21.webp',
       reach: 1.40, dmg: [10, 12, 20],
       act: [0.17, 0.16, 0.24], dur: [0.44, 0.42, 0.60],
@@ -222,6 +223,7 @@
     },
     {
       key: 'spear', label: '창극류', char: '조운', wname: '용담창',
+      look: 'zhaoyun',
       sprite: 'assets/units/top100/23.webp',
       reach: 1.20, dmg: [7, 8, 15],
       act: [0.12, 0.12, 0.18], dur: [0.30, 0.30, 0.44],
@@ -232,6 +234,7 @@
     },
     {
       key: 'sword', label: '검류', char: '유비', wname: '자웅일대검',
+      look: 'liubei',
       sprite: 'assets/units/top100/2.webp',
       reach: 1.06, dmg: [8, 10, 17],
       act: [0.14, 0.14, 0.21], dur: [0.36, 0.34, 0.50],
@@ -242,6 +245,7 @@
     },
     {
       key: 'fan', label: '부채·책략류', char: '제갈량', wname: '백우선',
+      look: 'zhugeliang',
       sprite: 'assets/units/top100/26.webp',
       reach: 1.00, dmg: [6, 7, 13],
       act: [0.18, 0.18, 0.24], dur: [0.42, 0.42, 0.58],
@@ -252,6 +256,7 @@
     },
     {
       key: 'bow', label: '활류', char: '황충', wname: '낙일궁',
+      look: 'huangzhong',
       sprite: 'assets/units/top100/25.webp',
       reach: 1.00, dmg: [7, 9, 16],
       act: [0.20, 0.20, 0.28], dur: [0.48, 0.46, 0.62],
@@ -264,33 +269,33 @@
 
   var STAGES = [
     {
-      name: '화웅', kicker: '제1관문', wep: '대도', sprite: 'assets/units/unified/61.webp',
+      name: '화웅', kicker: '제1관문', wep: '대도', look: 'huaxiong', wepKind: 'dao', sprite: 'assets/units/unified/61.webp',
       hp: 120, h: 160, speed: 42, windup: 0.62, recover: 0.55,
       dmg: 11, reach: 104, knock: 150, gap: [0.95, 1.55], superArmor: false,
       tip: '느린 공격 — 패링 연습', tint: 'rgba(255,196,120,0.10)'
     },
     {
-      name: '안량', kicker: '제2관문', wep: '대도', sprite: 'assets/units/unified/55.webp',
+      name: '안량', kicker: '제2관문', wep: '대도', look: 'yanliang', wepKind: 'dao', sprite: 'assets/units/unified/55.webp',
       hp: 150, h: 180, speed: 46, windup: 0.74, recover: 0.72,
       dmg: 19, reach: 112, knock: 250, gap: [1.05, 1.65], superArmor: false,
       tip: '묵직한 파워 강타 — 한 방이 아프다', tint: 'rgba(255,150,90,0.11)'
     },
     {
-      name: '문추', kicker: '제3관문', wep: '장창', sprite: 'assets/units/unified/56.webp',
+      name: '문추', kicker: '제3관문', wep: '장창', look: 'wenchou', wepKind: 'spear', sprite: 'assets/units/unified/56.webp',
       hp: 168, h: 180, speed: 64, windup: 0.46, recover: 0.44,
       dmg: 10, reach: 106, knock: 130, gap: [0.70, 1.15],
       combo: 2, comboGap: 0.30, superArmor: false,
       tip: '빠른 2연타 — 두 번째도 막아라', tint: 'rgba(150,220,150,0.10)'
     },
     {
-      name: '하후돈', kicker: '제4관문', wep: '대도', sprite: 'assets/units/top100/4.webp',
+      name: '하후돈', kicker: '제4관문', wep: '대도', look: 'xiahoudun', wepKind: 'dao', sprite: 'assets/units/top100/4.webp',
       hp: 190, h: 164, speed: 58, windup: 0.50, recover: 0.62,
       dmg: 15, reach: 96, knock: 210, gap: [0.85, 1.30],
       charge: true, chargeSpeed: 430, superArmor: true,
       tip: '돌진 카운터 — 회피로 흘려라', tint: 'rgba(120,170,255,0.12)'
     },
     {
-      name: '여포', kicker: '제5관문 · 보스', wep: '방천화극', sprite: 'assets/units/top100/51.webp',
+      name: '여포', kicker: '제5관문 · 보스', wep: '방천화극', look: 'lvbu', wepKind: 'halberd', sprite: 'assets/units/top100/51.webp',
       hp: 260, h: 174, speed: 78, windup: 0.38, recover: 0.34,
       dmg: 12, reach: 118, knock: 170, gap: [0.50, 0.90],
       combo: 3, comboGap: 0.26, rage: true, superArmor: true,
@@ -337,7 +342,8 @@
     sp: { t: 0, dur: 2.35, hit: false, next: 0 },
     combo: 0, comboT: 0,
     toastT: 0,
-    bgOk: false
+    bgOk: false,
+    paused: false          // 검수용 정지(?debug=1에서만 사용)
   };
 
   var cam = { zoom: 1, tx: 1, sx: 0, sy: 0, shake: 0 };
@@ -509,13 +515,18 @@
       b.className = 'wcard';
       b.type = 'button';
       b.innerHTML =
-        '<img class="wc-img" alt="' + w.char + '" src="' + w.sprite + '">' +
+        (window.DUEL_RIG
+          ? '<canvas class="wc-img" width="68" height="68"></canvas>'
+          : '<img class="wc-img" alt="' + w.char + '" src="' + w.sprite + '">') +
         '<div class="wc-main">' +
         '<div class="wc-top"><b>' + w.char + '</b><span>' + w.label + '</span></div>' +
         '<div class="wc-w">' + w.wname + '</div>' +
         '<div class="wc-tag">' + w.tag + '</div>' +
         '</div>' +
         '<div class="wc-pick">선택</div>';
+      if (window.DUEL_RIG) {
+        try { window.DUEL_RIG.drawPortrait(b.querySelector('.wc-img'), w.look, w.key, 68); } catch (e) { }
+      }
       b.addEventListener('pointerdown', function (ev) {
         ev.preventDefault();
         SFX.unlock();
@@ -532,8 +543,9 @@
     var w = WEAPONS[wi];
     return {
       side: 1, name: w.char, weapon: w, src: w.sprite, img: IMG[w.sprite] || null,
+      lookKey: w.look, weaponKind: w.key,
       x: 96, facing: 1, hp: 100, maxHp: 100, sp: 0,
-      h: 150, state: 'idle', st: 0, atkIdx: 0, hitDone: false, comboQueued: false,
+      h: 168, state: 'idle', st: 0, atkIdx: 0, hitDone: false, comboQueued: false,
       invuln: 0, dodgeCd: 0, dodgeDir: 1, knock: 0, parryWin: w.parryWin,
       flash: 0, tilt: 0, walkT: 0, deadT: 0, swingFade: 0
     };
@@ -542,7 +554,8 @@
     var c = STAGES[idx];
     return {
       side: -1, name: c.name, cfg: c, src: c.sprite, img: IMG[c.sprite] || null,
-      x: 296, facing: -1, hp: c.hp, maxHp: c.hp, h: c.h,
+      lookKey: c.look, weaponKind: c.wepKind,
+      x: 296, facing: -1, hp: c.hp, maxHp: c.hp, h: Math.round(c.h * 1.12),
       state: 'idle', st: 0, hits: [], atkEnd: 0, aiTimer: 0.7,
       flash: 0, telegraph: 0, comic: 0, knock: 0, deadT: 0,
       enraged: false, wall: 0, tilt: 0, walkT: 0, attackCount: 0,
@@ -1094,7 +1107,15 @@
   }
 
   function addGhost(p) {
-    G.ghosts.push({ x: p.x, y: GY, h: p.h, facing: p.facing, tilt: p.tilt, life: 0.26, max: 0.26, img: p.img, c: p.weapon ? p.weapon.color : '#ffffff' });
+    G.ghosts.push({
+      x: p.x, y: GY, h: p.h, facing: p.facing, tilt: p.tilt, life: 0.26, max: 0.26,
+      img: p.img, c: p.weapon ? p.weapon.color : '#ffffff', t: G.t,
+      f: {
+        x: p.x, y: GY, h: p.h, facing: p.facing, tilt: p.tilt, lookKey: p.lookKey,
+        weaponKind: p.weaponKind, state: p.state, st: p.st, walkT: p.walkT,
+        atkIdx: p.atkIdx, deadT: p.deadT, side: p.side, weapon: p.weapon
+      }
+    });
     if (G.ghosts.length > 14) G.ghosts.shift();
   }
 
@@ -1227,6 +1248,11 @@
   }
 
   function drawGhost(g) {
+    if (window.DUEL_RIG && g.f) {
+      var a0 = (g.life / g.max) * 0.40;
+      window.DUEL_RIG.draw(ctx, g.f, { x: g.x, gy: g.y, t: g.t, sil: g.c, alpha: a0 });
+      return;
+    }
     if (!g.img) return;
     var a = (g.life / g.max) * 0.35;
     ctx.save();
@@ -1260,6 +1286,17 @@
   }
 
   function drawFighter(f) {
+    if (window.DUEL_RIG) {
+      var fade = 1;
+      if (f.state === 'dead') fade = clamp(1 - Math.max(0, f.deadT - 0.7) * 0.55, 0.35, 1);
+      var opt = { gy: GY, t: G.t, alpha: fade };
+      if (f.comic > 0.25 && f.state !== 'dead') opt.expr = 'comic';
+      window.DUEL_RIG.draw(ctx, f, opt);
+      if (f.flash > 0.02) {
+        window.DUEL_RIG.draw(ctx, f, { gy: GY, t: G.t, sil: '#ffffff', alpha: Math.min(0.5, f.flash * 4.0) });
+      }
+      return;
+    }
     var img = f.img;
     var bob = 0;
     if (f.state === 'idle') bob = Math.sin(G.t * 5.2 + (f.side > 0 ? 0 : 1.7)) * 2.4;
@@ -1318,8 +1355,12 @@
     var unblock = e.lastUnblock;
     var col = unblock ? '255,70,40' : '255,214,90';
     ctx.save();
-    // 적 몸테두리 금빛 예열
-    if (e.img) {
+    // 적 몸테두리 금빛 예열 — 리깅 실루엣 글로우
+    if (window.DUEL_RIG) {
+      ctx.globalCompositeOperation = 'lighter';
+      window.DUEL_RIG.draw(ctx, e, { gy: GY, t: G.t, sil: unblock ? '#ff5a30' : '#ffd45a', alpha: 0.16 * k });
+      ctx.globalCompositeOperation = 'source-over';
+    } else if (e.img) {
       var s = silhouette(e.img, unblock ? '#ff5a30' : '#ffd45a');
       if (s) {
         var bb = spriteBox(e.img) || { x: 0, y: 0, w: e.img.width, h: e.img.height };
@@ -1466,16 +1507,18 @@
     var k = clamp(e.comic / 1.0, 0, 1);
     var hx = e.x, hy = GY - e.h * 0.95;
     ctx.save();
-    // 눈알 튀어나옴
-    var pop = Math.sin(clamp(1 - k, 0, 1) * Math.PI);
-    for (var s = -1; s <= 1; s += 2) {
-      var ex = hx + s * (12 + pop * 11), ey = hy + 4 - pop * 8;
-      ctx.fillStyle = '#fffdf2';
-      ctx.strokeStyle = '#2b2416';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(ex, ey, 8.5, 10, s * 0.3, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#211a0e';
-      ctx.beginPath(); ctx.arc(ex + s * 1.6, ey + 1, 3.6, 0, TAU); ctx.fill();
+    // 눈알 튀어나옴 (리깅 미사용 시에만 — 리깅은 얼굴 표정으로 처리)
+    if (!window.DUEL_RIG) {
+      var pop = Math.sin(clamp(1 - k, 0, 1) * Math.PI);
+      for (var s = -1; s <= 1; s += 2) {
+        var ex = hx + s * (12 + pop * 11), ey = hy + 4 - pop * 8;
+        ctx.fillStyle = '#fffdf2';
+        ctx.strokeStyle = '#2b2416';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(ex, ey, 8.5, 10, s * 0.3, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#211a0e';
+        ctx.beginPath(); ctx.arc(ex + s * 1.6, ey + 1, 3.6, 0, TAU); ctx.fill();
+      }
     }
     // 빙글별
     ctx.translate(hx, hy - 34);
@@ -1659,7 +1702,13 @@
         ctx.fill();
       }
       // 실루엣
-      if (p && p.img) {
+      if (p && window.DUEL_RIG) {
+        ctx.globalAlpha = r * 0.96;
+        window.DUEL_RIG.draw(ctx, p, {
+          x: W / 2, y: H * 0.5 + 205, t: G.t, sil: '#14100b',
+          poseState: 'special', spT: G.sp.t, scale: 1.62, alpha: r * 0.96
+        });
+      } else if (p && p.img) {
         var sil = silhouette(p.img, '#14100b');
         if (sil) {
           ctx.globalAlpha = r * 0.96;
@@ -1814,6 +1863,7 @@
 
   /* ─────────────────────────── 메인 루프 ─────────────────────────── */
   var last = 0;
+  var fpsAcc = 0, fpsN = 0;
 
   function step(raw) {
     var dt = raw;
@@ -1861,6 +1911,8 @@
     last = now;
     if (!isFinite(dt) || dt < 0) dt = 0;
     dt = Math.min(dt, 0.05);
+    if (dt > 0) { fpsAcc += dt; fpsN++; if (fpsAcc >= 0.5) { window.__FPS = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; } }
+    if (G.paused) { render(); return; }
     G.t += dt;
     step(dt);
     render();
@@ -1906,7 +1958,7 @@
 
     // 카드 이미지 로드 실패 시 자리 표시
     setTimeout(function () {
-      var imgs = document.querySelectorAll('.wc-img');
+      var imgs = document.querySelectorAll('img.wc-img');
       for (var i = 0; i < imgs.length; i++) {
         if (imgs[i].naturalWidth === 0) imgs[i].classList.add('ph');
       }
@@ -1923,7 +1975,17 @@
       G: G, cam: cam, WEAPONS: WEAPONS, STAGES: STAGES,
       startStage: startStage, startSpecial: startSpecial, playerParry: playerParry,
       playerAttack: playerAttack, playerDodge: playerDodge,
-      setWeapon: function (i) { G.weaponIdx = i; }
+      setWeapon: function (i) { G.weaponIdx = i; },
+      pose: function (f, st, t, extra) {          // 원하는 자세를 그 순간에 고정
+        G.paused = true;
+        if (!G.player || !G.enemy) return false;
+        var w = extra || {};
+        for (var k in w) f[k] = w[k];
+        f.state = st; f.st = t || 0; f.deadT = (t || 0);
+        return true;
+      },
+      resume: function () { G.paused = false; },
+      fps: function () { return window.__FPS || 0; }
     };
   }
 })();
