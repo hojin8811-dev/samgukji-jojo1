@@ -682,7 +682,10 @@
   function playerStrike(i) {
     var p = G.player, e = G.enemy, w = p.weapon;
     if (w.ranged) { spawnProj(i); return; }
-    var reach = 78 * w.reach + (i === 3 ? 30 : 10);
+    /* v5 — resolveOverlap 이 두 장수를 104px 보다 가까이 못 붙게 막는다.
+       그런데 창(1.20)·검(1.06)은 사거리가 104px 미만이라 코앞에서 휘두르면 **항상 허공**을 쳤다.
+       최소 간격(104) + 2px 바닥을 깔아 모든 무기가 붙어서도 맞게 한다. */
+    var reach = Math.max(78 * w.reach + (i === 3 ? 30 : 10), 106);
     var d = Math.abs(e.x - p.x);
     var front = (e.x - p.x) * p.facing > -24;
     if (e.state !== 'dead' && front && d <= reach) applyEnemyHit(w.dmg[i - 1], i);
@@ -939,7 +942,9 @@
       if (!h.fired && e.st >= h.t) { h.fired = true; enemyStrike(h); }
     }
     if (c.charge && e.st > c.windup - 0.06 && e.st < c.windup + 0.22) {
-      e.x += e.facing * c.chargeSpeed * dt;
+      /* v5 — 돌진이 플레이어를 그냥 통과해 버리면 정작 타격은 '뒤통수'가 되어 허공을 친다.
+         사거리의 0.62배보다 멀 때만 달려들어, 붙으면 그 자리에서 친다. */
+      if (Math.abs(p.x - e.x) > c.reach * 0.62) e.x += e.facing * c.chargeSpeed * dt;
     }
     e.x = clamp(e.x, ARENA_L, ARENA_R);
     if (e.st >= e.atkEnd) {
@@ -962,7 +967,9 @@
     }
     var dist = Math.abs(p.x - e.x);
     var front = (p.x - e.x) * e.facing > -16;
-    var reach = c.reach * (h.big ? 1.14 : 1);
+    /* v5 — 하후돈(reach 96)처럼 최소 간격 104px 보다 사거리가 짧은 적은
+       붙어 있어도 타격 판정이 나지 않았다(돌진이 끝나도 허공). 같은 바닥을 깔아 준다. */
+    var reach = Math.max(c.reach, 106) * (h.big ? 1.14 : 1);
     if (!front || dist > reach) { return; }
 
     if (p.invuln > 0 || p.state === 'dodge') {

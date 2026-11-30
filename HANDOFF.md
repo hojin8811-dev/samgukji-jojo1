@@ -2022,6 +2022,7 @@ SK.isDebateUnlocked = function () { return DEBATE_PUBLIC || SK.isAdmin(); };
 | 수정 ① | **사거리 우선 판정** — `inReach = dist <= reach * 1.12` 이고 `aiTimer <= 0` 이면 거리와 무관하게(코앞이어도) `beginEnemyAttack()` 을 **맨 먼저** 실행. 뒷걸음은 '코앞(`reach*0.42`)인데 아직 쿨이 남았을 때'만 |
 | 수정 ② | 사거리 끝에서 시작한 공격이 허공을 치지 않게 **예비동작 동안 반 걸음 파고들기**(`st <= windup` · `dd > reach*0.86` · 돌진형 제외, 최대 96px/s) |
 | 수정 ③ | **히트 스턴 무한 루프 방지** — 2.2초 안에 **2연속 피격**하면 경직이 풀리는 순간 `aiTimer=0` + `revenge` 로 **바로 반격**한다. 이 반격은 **예비동작 중 밀리지 않는다**(`armorWindup`) — 예전에는 예비동작을 시작하자마자 다음 타에 끊겨 한 대도 못 때렸다. 예고 핑·섬광은 그대로라 **패링으로 받아칠 수 있고**, 시작할 때 '반격!' 팝업이 뜬다 |
+| 수정 ④ | **사거리 바닥 106px (플레이어·적 양쪽)** — `resolveOverlap` 의 최소 간격 104px 보다 사거리가 짧은 무기·적은 붙어서 휘둘러도 **항상 허공**을 쳤다. `playerStrike` 의 창(103.6px)·검(92.7px)과 `enemyStrike` 의 하후돈(96px)에 `Math.max(reach, 106)` 바닥을 깔았다(관우 119px 같은 긴 리치는 그대로) |
 | 화웅 튜닝 | `speed 42 → 68`, `gap [0.95,1.55] → [0.65,1.05]` (예비동작 0.62·피해 11 은 그대로 → 1관문은 여전히 패링 연습장) |
 
 ### 2. 프레임 시트 확장 (`assets/duel_frames/**` · 4명 76프레임)
@@ -2044,6 +2045,8 @@ SK.isDebateUnlocked = function () { return DEBATE_PUBLIC || SK.isAdmin(); };
 | **AI 공격 재현** — 화웅 코앞에서 8초간 3연타 스팸 | 적 공격 **3회**(사망 전) · **텔레그래프 핑 2회** · 플레이어 피해 11 (수정 전: 공격 0회) | `tools/duel_v5_ai_test.py` → `preview/duel_v5/ai_01_huaxiong_attack.png` |
 | 2연속 피격 반격 | `armorWindup: true` 확인, 상태 로그 `hit → idle → attack → idle → walk → attack` | 같은 스크립트 `B_revenge` |
 | 1~5관문 회귀(3.2초 방치) | 화웅1 · 안량1 · 문추1 · 하후돈1 · 여포2 — **전 관문 공격 발생** | `C_stages` |
+| **적 타격이 실제로 들어오는가** — 코앞에 서서 6초 무입력 | 화웅 33 · 안량 38 · 문추 44 · **하후돈 45** · 여포 64 피해 (수정 전 하후돈 0 = 돌진이 통과해 허공) | `tools/duel_v5_hitcheck.py` |
+| 아군 무기 5종 근접 3연타 | 대도 42 · 창 37 · 검 43 · 부채 32 · 활 32 피해(여포 260 기준) — **창·검이 0 → 정상**(수정 전 코앞 3연타가 전부 허공) | `tools/duel_v5_pattack.py` |
 | 프레임 로드 | **4명 76프레임 전부 ready** (`guanyu`·`huaxiong`·`lvbu`·`zhaoyun`) | `tools/duel_v5_verify.py` |
 | fps · 오류 | 대기 **60fps** · 전투 **60fps** · 콘솔 오류 **0** · 404 **0** | 같은 스크립트 |
 | 조운 vs 여포(5관문) 실전 | `02_zhaoyun_vs_lvbu_idle` · `03/04_lvbu` 예비→타격 · `05/06/07` 조운 공격·패링·피격 · `25_lvbu_dead_live`(실제 격파 후 쓰러짐) | `preview/duel_v5/`(37장) + `contact_sheet.png` |
