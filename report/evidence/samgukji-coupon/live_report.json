@@ -1,0 +1,112 @@
+{
+ "checks": [
+  {
+   "name": "L1 라이브 표지 v6.31",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "L2 coupon.js?v=184 로드",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "L3 20개 코드가 로컬과 동일",
+   "ok": true,
+   "detail": [
+    "WUKONG-DE4Q-Q8",
+    "WUKONG-ENNF-Q7",
+    "WUKONG-FV76-XB",
+    "WUKONG-G5RV-72",
+    "WUKONG-JDBL-VP"
+   ]
+  },
+  {
+   "name": "L4 표지 [🎟️ 쿠폰 입력] 노출",
+   "ok": true,
+   "detail": {
+    "w": 140,
+    "right": 339,
+    "top": 652
+   }
+  },
+  {
+   "name": "L5 라이브 쿠폰 창 열림",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "L6 잘못된 코드 오류 안내",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "L7 일회용 코드(소문자) 라이브 성공",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "L8 손오공만 해금·나머지 잠금·PUBLIC false",
+   "ok": true,
+   "detail": {
+    "unlocked": [
+     "dlc_hero_01"
+    ],
+    "used": [
+     "WUKONG-LUE2-7N"
+    ],
+    "publicFlag": false,
+    "heroInRoster": false,
+    "owned": [
+     "dlc_hero_01"
+    ]
+   }
+  },
+  {
+   "name": "L9 같은 코드 재입력 중복 안내",
+   "ok": true,
+   "detail": "⚠️ 이미 사용한 쿠폰입니다. 다른 코드를 넣어 주세요."
+  },
+  {
+   "name": "L10 새 게임에 손오공 합류",
+   "ok": true,
+   "detail": {
+    "unlocked": [
+     "dlc_hero_01"
+    ],
+    "used": [
+     "WUKONG-LUE2-7N"
+    ],
+    "publicFlag": false,
+    "heroInRoster": true,
+    "owned": [
+     "dlc_hero_01"
+    ]
+   }
+  },
+  {
+   "name": "L11 장수 명부에 손오공",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "L12 군령 메뉴 항목 노출",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "L13 라이브 콘솔 error·pageerror·4xx 0",
+   "ok": true,
+   "detail": {
+    "bad": [],
+    "console": [],
+    "pageerror": []
+   }
+  }
+ ],
+ "summary": {
+  "total": 13,
+  "pass": 13,
+  "fail": 0
+ }
+}
