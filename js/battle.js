@@ -13264,6 +13264,76 @@
     }));
     return best ? { tile: best, dist: bd } : null;
   }
+
+  /* ══════════ v6.43 — 실제 보행 거리(거리장) ══════════
+     예전에는 목표(적 부대·성문)까지의 거리를 직선 맨해튼 거리(manh)로 쟀다. 산성·성벽 지형에서는
+     '직선으로는 가까운데 걸어서는 못 가는' 칸(벽 아래 비탈·산자락)이 늘 1등이 되어, 부대가
+     성벽 앞에서 좌우로만 왔다 갔다 했다. 이제 지형 비용·다른 부대 점유·닫힌 성문을 반영한
+     다익스트라 거리장을 부대마다 한 번 계산해 쓴다(24~32칸 격자라 1ms 미만).
+     · opt.throughGate: 아직 살아 있는 성문도 '부수고 지나갈 길'로 보고 거리를 매긴다(문 앞 집결용).
+       문 너머의 적을 실제로 칠 수 있다는 뜻은 아니다 — 그 판단은 실제 통행(moveCost)으로만 한다. */
+  const WALK_INF = 9999;
+  function gateTilesOf(list) {
+    const out = [];
+    (list || []).forEach((g) => { if (g && g.hp > 0) (g.tiles || []).forEach((t) => out.push(t)); });
+    return out;
+  }
+  function walkField(u, goals, opt) {
+    const o = opt || {};
+    const W = COLS, H = ROWS;
+    const none = { dist: () => WALK_INF };
+    if (!u || !B || !B.tiles) return none;
+    const dist = new Float32Array(W * H);
+    dist.fill(WALK_INF);
+    const bucket = [];
+    const goal = new Set();
+    let maxC = 0;
+    const push = (c, k) => { (bucket[c] || (bucket[c] = [])).push(k); if (c > maxC) maxC = c; };
+    (goals || []).forEach((g) => {
+      if (!g || g.x < 0 || g.y < 0 || g.x >= W || g.y >= H) return;
+      const k = g.y * W + g.x;
+      goal.add(k);
+      if (dist[k] > 0) { dist[k] = 0; push(0, k); }
+    });
+    if (!goal.size) return none;
+    const occ = new Set();
+    B.units.forEach((v) => { if (v && v.alive && v !== u) occ.add(v.y * W + v.x); });
+    const selfKey = u.y * W + u.x;
+    for (let c = 0; c <= maxC; c++) {
+      const arr = bucket[c];
+      if (!arr) continue;
+      for (let i = 0; i < arr.length; i++) {
+        const k = arr[i];
+        if (dist[k] < c) continue;
+        const x = k % W, y = (k - x) / W;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+            const nk = ny * W + nx;
+            if (nk !== selfKey && occ.has(nk) && !goal.has(nk)) continue;
+            const ch = B.tiles[ny][nx];
+            let cost = moveCost(u.cls, ch, nx, ny, u.side, u);
+            if (cost >= 90) {
+              if (o.throughGate && ch === 'G' && gateTileAt(nx, ny)) cost = 3;
+              else continue;
+            }
+            const nc = c + cost;
+            if (nc >= dist[nk]) continue;
+            dist[nk] = nc;
+            push(nc, nk);
+          }
+        }
+      }
+    }
+    return { dist: (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? WALK_INF : dist[y * W + x] };
+  }
+  /* 열린 문이 하나라도 있는가 — 있으면 그 문 너머가 실제 목표가 된다 */
+  function anyGateOpen() {
+    const list = (B && B.gates && B.gates.length) ? B.gates : (B && B.gate ? [B.gate] : []);
+    return list.some((g) => g && g.hp <= 0);
+  }
   /* 우회 공성 — 부대마다 정문·동·서 샛문 중 하나를 맡는다(세 부대 중 하나가 측면).
      성문이 하나뿐이거나 측면 문이 없으면 정문으로 돌아간다. */
   function gatePlanFor(u) {
@@ -13568,7 +13638,17 @@
     const strikeGates = (stormGate && gateIntact()) ? gatePlanFor(u) : [];
     const stormGateRow = stormGateObj ? stormGateObj.row : null;
     const stormGateX = stormGateObj ? stormGateObj.tiles.reduce((a, g) => a + g.x, 0) / stormGateObj.tiles.length : null;
+    /* v6.43 — 목표 거리장. 열린 문이 있으면 그 문 너머의 적이 실제 목표가 되고,
+       아직 살아 있는 문은 '부수고 지나갈 길'(throughGate)로 재서 문 앞에 모인다. */
+    const gateOpenNow = anyGateOpen();
+    const strikeTilesNow = gateTilesOf(strikeGates);
+    const fldFoe = walkField(u, foes.map((e) => ({ x: e.x, y: e.y })));
+    const fldGate = strikeTilesNow.length ? walkField(u, strikeTilesNow, { throughGate: true }) : null;
+    const foeWalkAt = (x, y) => fldFoe.dist(x, y);
+    const gateWalkAt = (x, y) => (fldGate ? fldGate.dist(x, y) : WALK_INF);
     let best = null;
+    /* v6.43 — 제자리 왕복 판정용: 지금 칸의 점수와 목표 거리 */
+    let hereScore = null, hereObj = WALK_INF, hereAlt = 99;
     const kind = attackKind(u);
     /* v5.49 — 마을 값. 수성전 성벽·본진 역할은 제자리를 지키는 게 우선이라 조금만 반영한다 */
     const vMul = defRole === 'wall' ? 0.4 : defRole === 'keep' ? 0.6 : 1;
@@ -13592,9 +13672,12 @@
           const ret = calcDamage(e, u, {}).dmg;
           if (ret > u.maxHp * 0.1) score -= 24;
         }
-        /* v5.88 — 문이 살아 있으면 문 너머의 먼 적은 값이 없다 (문을 먼저 부순다) */
+        /* v5.88 — 문이 살아 있으면 문 너머의 먼 적은 값이 없다 (문을 먼저 부순다)
+           v6.43 — 단, 문이 하나 부서져 그 적에게 '걸어서' 닿을 수 있으면 값이 없는 적이 아니다.
+           (예전엔 문 하나가 뚫려 길이 열려도 문 너머는 전부 값이 없어, 부대가 벽 아래에서 헤맸다) */
         if (stormGateRow != null && !skipGate && e.y < stormGateRow) {
-          score -= (d > 2 ? 70 : 45);
+          if (foeWalkAt(t.x, t.y) >= WALK_INF) score -= (d > 2 ? 70 : 45);
+          else if (!gateOpenNow) score -= (d > 2 ? 70 : 45) * 0.5;
         }
         /* v5.49 — 같은 적을 칠 수 있는 칸이라면 마을을 밟고 치는 쪽을 고른다 */
         score += vv(t, true);
@@ -13658,12 +13741,22 @@
       /* v6.0 — 문까지의 거리는 '가장 가까운 살아 있는 성문'(정문이든 측면 샛문이든)으로 잰다 */
       const ng = (stormGate && gateIntact() && !skipGate) ? nearestGateTo(t.x, t.y, strikeGates) : null;
       const gy = ng ? ng.dist - 1 : 99;
+      /* v6.43 — 직선(manh) 대신 '걸어서 가는 거리'로 목표를 잰다.
+         열린 문 너머의 적이 닿으면 적이 목표, 아니면 아직 살아 있는 성문이 목표다. */
+      const foeW = foeWalkAt(t.x, t.y);
+      const gateW = (stormGateRow != null && !skipGate) ? gateWalkAt(t.x, t.y) : WALK_INF;
+      const pushGate = stormGateRow != null && !skipGate && (foeW >= WALK_INF || gateW < foeW);
       /* v5.88 — 공성 공격수는 적과의 거리보다 '가장 바깥 문까지의 거리'로 움직인다 (문 앞 집결) */
-      let score = (stormGateRow != null && !skipGate && gy < 99)
-        ? (-gy * 1.6 - Math.min(d, 8) * 0.25)
-        : -Math.min(d, gy);
+      let score;
+      if (pushGate && gateW < WALK_INF) score = -gateW * 1.6 - Math.min(foeW < WALK_INF ? foeW : 8, 8) * 0.25;
+      else if (foeW < WALK_INF) score = -foeW;
+      else if (gateW < WALK_INF) score = -gateW * 1.6;
+      else score = -Math.min(d, gy);          // 둘 다 걸어서 못 닿는 자리 — 예전 직선거리(후퇴·엄폐 판단)
+      /* 목표 거리(걸어서). 둘 다 못 닿으면 직선거리를 보조 잣대로 쓴다 */
+      const objW = pushGate ? gateW : ((foeW < WALK_INF) ? foeW : gateW);
+      const altW = Math.min(d, gy);
       const gateX = ng ? ng.tile.x : stormGateX;
-      if (stormGateRow != null && !skipGate && gateX != null) score -= Math.abs(t.x - gateX) * 0.35;
+      if (pushGate && gateX != null) score -= Math.abs(t.x - gateX) * 0.35;
       /* v5.33 — 보조 병과(풍수사·군악대·무희·도사·책사)는 공성·요격·들판에서도 전방으로 돌진하지 않는다.
          예전에는 home(수성전)이 없으면 점수가 '적과 가까울수록 높음'이라 풍수사가 1선으로 달려갔다.
          이제 아군 전투 부대에 지원이 닿는 자리 중 적과 4칸 이상 떨어진 칸을 고른다. */
@@ -13683,6 +13776,11 @@
           - (fd <= 2 ? (3 - fd) * 15 : 0)               // 적 바로 옆은 크게 깎는다
           - foeThreatAt(t.x, t.y, foes) * 0.5;
         if (fd >= 4) score += 4;                        // 4칸 이상 안전 거리 보너스
+        /* v6.43 — 직선으로는 가깝지만 걸어서는 못 가는 자리(벽·산 건너편)를 걸러낸다.
+           보조 부대가 성벽 아래에서 헛도는 것을 막는다. */
+        const fwSup = foeWalkAt(t.x, t.y);
+        if (fwSup >= WALK_INF) score -= 45;
+        else score -= Math.min(fwSup, 12) * 0.6;
       } else if (!home && !SUPPORT_CLS_SET[u.cls]) {
         /* v5.33 — 전투 병과는 적과 우리 문관 사이 길목을 막는 자리에 선다 */
         const sups = allies.filter((a) => a !== u && SUPPORT_CLS_SET[a.cls]);
@@ -13767,14 +13865,24 @@
           if (d <= 2) score -= 10;
         }
       }
-      if (!pick || score > pick.score) { pick = { x: t.x, y: t.y, score, kind: 'move', cap: capScore }; pickWhy = cap.why || tz.why || ''; }
+      if (t.x === u.x && t.y === u.y) { hereScore = score; hereObj = objW; hereAlt = altW; }
+      if (!pick || score > pick.score) { pick = { x: t.x, y: t.y, score, kind: 'move', cap: capScore, obj: objW, alt: altW }; pickWhy = cap.why || tz.why || ''; }
       /* v6.26 — 검수용: B._aiScoreDebug 를 켜 두면 칸별 점수를 남긴다 */
       if (B._aiScoreDebug) {
         const dbg = (B._aiScoreDebug[u.name] = B._aiScoreDebug[u.name] || []);
-        dbg.push({ x: t.x, y: t.y, score: Math.round(score), cap: capScore, tz: tz.sc, d: d });
+        dbg.push({ x: t.x, y: t.y, score: Math.round(score), cap: capScore, tz: tz.sc, d: d, o: objW });
       }
     });
     if (pick) pick.why = pickWhy;
+    /* v6.43 — 제자리 왕복 방지: 목표 쪽으로 나아지지 않는 한 칸 이동은 버리고 그 자리에서 버린다.
+       (벽 아래·비탈에서 좌우로 한 칸씩 오가며 턴을 태우던 것을 막는다) */
+    if (pick && pick.kind === 'move' && (pick.x !== u.x || pick.y !== u.y)
+      && hereScore != null
+      && pick.obj >= hereObj && (pick.alt == null || pick.alt >= hereAlt)
+      && (pick.score - hereScore) < 1.5) {
+      pick = { x: u.x, y: u.y, score: hereScore, kind: 'move', cap: 0, why: 'hold-line' };
+      pickWhy = 'hold-line';
+    }
     return aiNote(u, pick);
   }
 
@@ -13846,6 +13954,27 @@
       return;
     }
     if (plan && (plan.x !== u.x || plan.y !== u.y)) {
+      /* v6.43 — 계획한 다음에 다른 부대가 그 칸을 차지했거나 길이 막혔으면 이동을 포기하고 턴을 넘긴다.
+         (moveUnit 은 갈 수 없으면 콜백 없이 돌아와, 예전에는 이 부대가 260ms마다 영원히 재시도하며
+          자동·관전 진행이 그 자리에서 멈추었다 — '부대가 제자리에서 멈춘' 증상의 원인 중 하나) */
+      const taken = B.units.some((o) => o.alive && o !== u && o.x === plan.x && o.y === plan.y);
+      if (taken || !findPath(u, plan.x, plan.y).length) {
+        autoPending = null;
+        B.reachCache = null;                       // 점유가 바뀌었을 수 있으니 한 번만 다시 짠다
+        const p2 = planAuto(u);
+        if (p2 && (p2.x !== u.x || p2.y !== u.y)
+          && !B.units.some((o) => o.alive && o !== u && o.x === p2.x && o.y === p2.y)
+          && findPath(u, p2.x, p2.y).length) {
+          autoPending = { uid: u.uid, target: p2.kind === 'hit' ? p2.target : null, gate: p2.kind === 'gate' ? p2.gate : null,
+            tower: p2.kind === 'tower' ? p2.tower : null };
+          moveUnit(u, p2.x, p2.y);
+          autoTimer = wait(autoStep, 260);
+          return;
+        }
+        u.acted = true;
+        autoTimer = wait(autoStep, 140);
+        return;
+      }
       autoPending = { uid: u.uid, target: plan.kind === 'hit' ? plan.target : null, gate: plan.kind === 'gate' ? plan.gate : null,
         tower: plan.kind === 'tower' ? plan.tower : null };
       moveUnit(u, plan.x, plan.y);
@@ -14057,8 +14186,12 @@
        v5.81 — 일점사: 킬각(한 방에 잡히는 아군) > 피 적은 아군 > 힐러·원거리 > 가까운 순
        v6.26 — 아군 여럿이 동시에 때릴 수 있는 적(일점사 대상)에 가산 */
     const mates = B.units.filter((o) => o.alive && o.side === e.side);
+    /* v6.43 — 목표 고르기도 걸어서 가는 거리 기준(닫힌 문·성벽 너머 아군을 1순위로 오해하지 않게) */
+    const fldPick = walkField(e, targets.map((f) => ({ x: f.x, y: f.y })));
     let target = targets.reduce((best, t) => {
-      const d = manh(e.x, e.y, t.x, t.y);
+      const d0 = manh(e.x, e.y, t.x, t.y);
+      const dw0 = fldPick.dist(t.x, t.y);
+      const d = dw0 < WALK_INF ? dw0 : d0;
       let sc = d;
       /* v5.88 — 침공군은 문이 살아 있는 동안 문 너머 먼 아군을 쫓지 않는다 (문에 집중) */
       const gNow = (isGateAttacker(e) && gateIntact()) ? activeGate() : null;
@@ -14195,23 +14328,33 @@
       freeTiles.push({ x, y });
     });
     let best = null;
+    /* v6.43 — 적 AI도 직선(manh) 대신 '걸어서 가는 거리'로 목표를 잰다 (벽 아래·산자락 헛돌이 방지) */
+    const fldTFoe = walkField(e, targets.map((f) => ({ x: f.x, y: f.y })));
+    const strikeTilesE = (!already && isGateAttacker(e) && gateIntact()) ? gateTilesOf(gatePlanFor(e)) : [];
+    const fldTGate = strikeTilesE.length ? walkField(e, strikeTilesE, { throughGate: true }) : null;
+    const fldGoal = aiGoal ? walkField(e, [{ x: aiGoal.x, y: aiGoal.y }], { throughGate: true }) : null;
     freeTiles.forEach((t) => {
       const d = manh(t.x, t.y, target.x, target.y);
       const inRange = d >= minR && d <= rng;
-      let score = inRange ? -100 + d : (d < minR ? 150 - d : d);
+      const dWalk = fldTFoe.dist(t.x, t.y);
+      const dMove = dWalk < WALK_INF ? dWalk : d;
+      let score = inRange ? -100 + d : (d < minR ? 150 - d : dMove);
       /* v5.88 — 지금 문을 칠 수 없어도, 문이 살아 있으면 문 앞으로 집결한다 */
       if (!already && isGateAttacker(e) && gateIntact()) {
         /* v6.0 — 적도 가장 가까운 성문(정문·측면 샛문)으로 붙는다 */
-        const gnear = nearestGateTo(t.x, t.y, gatePlanFor(e));
-        const gd = gnear ? gnear.dist : 99;
-        score = gd * 1.6 + Math.min(d, 8) * 0.2;
+        /* v6.43 — 걸어서 닿는 문이 있으면 그 거리로. 못 닿으면 예전 직선거리로 */
+        const gnear = nearestGateTo(t.x, t.y, strikeTilesE);
+        const gdW = fldTGate ? fldTGate.dist(t.x, t.y) : WALK_INF;
+        const gd = gdW < WALK_INF ? gdW : (gnear ? gnear.dist : 99);
+        score = gd * 1.6 + Math.min(dMove, 8) * 0.2;
       }
       /* v5.81 — 원거리 부대 카이팅: 붙으면 한 대 더 맞으므로 한 칸 물러나 쏘는 자리를 고른다 */
       if (rng >= 2 && minR < 2 && d <= 1 && inRange) score += 28;
       if (rng >= 2 && minR < 2 && d >= 2 && inRange) score -= 6;
       /* v5.17 — 수비대는 본진 곁을, 돍격대는 마을·아군 본진 쪽으로 움직인다 */
       if (aiGoal) {
-        const gd = manh(t.x, t.y, aiGoal.x, aiGoal.y);
+        const gdW = fldGoal ? fldGoal.dist(t.x, t.y) : WALK_INF;
+        const gd = gdW < WALK_INF ? gdW : manh(t.x, t.y, aiGoal.x, aiGoal.y);
         if (e.role === 'guard') score += gd * (inRange ? 0.25 : 0.85);
         else score += gd * 0.5;
       }
@@ -17560,7 +17703,25 @@
       endTurn,
       checkFinish() { finishCheck(); },
       gateStrike(name) { const u = B && B.units.find((o) => o.name === name); const g = activeGate(); if (!u || !g) return null; const before = g.hp; doGateAttack(u, g.tiles[0]); return { before, after: g.hp, busy, acted: u.acted, attacker: isGateAttacker(u) }; },
-      plan(name) { const u = B && B.units.find((o) => o.name === name); if (!u) return null; const p = planAuto(u); return p ? { kind: p.kind, x: p.x, y: p.y, gate: p.gate || null, target: p.target ? p.target.name : null } : null; },
+      plan(name) { const u = B && B.units.find((o) => o.name === name); if (!u) return null; const p = planAuto(u); return p ? { kind: p.kind, x: p.x, y: p.y, gate: p.gate || null, target: p.target ? p.target.name : null, why: p.why || null } : null; },
+      /* v6.43 — 검수용: 이 부대가 그 칸까지 '걸어서' 몇 칸인가 (WALK_INF=9999면 못 감) */
+      walk(name, x, y) {
+        const u = B && B.units.find((o) => o.name === name);
+        if (!u) return null;
+        return walkField(u, [{ x, y }], { throughGate: true }).dist(x, y);
+      },
+      /* v6.43 — 검수용: 지금 자리에서 목표(적·살아 있는 성문)까지 걸어서 가는 거리 */
+      walkTargets(name) {
+        const u = B && B.units.find((o) => o.name === name);
+        if (!u) return null;
+        const foes = B.units.filter((o) => o.alive && o.side !== u.side).map((o) => ({ x: o.x, y: o.y }));
+        const gates = gateTilesOf(gateListIntact());
+        const fF = walkField(u, foes);
+        const fG = gates.length ? walkField(u, gates, { throughGate: true }) : null;
+        /* 지금 내 칸에서 목표까지 걸어서 몇 칸인가 (WALK_INF=9999면 걸어서 못 감) */
+        return { foe: fF.dist(u.x, u.y), gate: fG ? fG.dist(u.x, u.y) : WALK_INF,
+          openGate: anyGateOpen(), from: [u.x, u.y] };
+      },
       reach(name) { const u = B && B.units.find((o) => o.name === name); if (!u) return null; return { from: [u.x, u.y], tiles: [...reachSet(u)] }; },
       kill(name) {
         const u = B && B.units.find((o) => o.name === name && o.alive);
