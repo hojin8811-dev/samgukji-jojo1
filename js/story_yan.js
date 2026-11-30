@@ -34,6 +34,11 @@
   var PUBLIC_PART_END = 10;
   var BTN_ID = 'btn-story-yan';
   var LV_CAP = 12;
+  /* v6.40 — 출진 상한. 열전은 아무리 동료가 많아도 한 전장에 10팀까지만 나간다.
+     화(무대)마다 data 의 maxDeploy(6·8·10)가 그 화의 상한이고, 없으면 이 값이 상한이다.
+     군주 엄백호는 어떤 화에서도 반드시 출진한다(빈 편성으로 나가는 일이 없다). */
+  var MAX_DEPLOY = 10;
+  var MUST_DEPLOY = ['yanbaihu'];
 
   var data = null;
   var loading = null;
@@ -202,17 +207,43 @@
     writeSave(s);
     return ((data.cast || {})[castId] || {}).name || castId;
   }
-  /* 이 화에 함께 나설 장수 — 무대 고정 인원 + 등용 동료 중 편성에서 뺀 사람 제외 */
-  function partyOf(ch) {
+  /* v6.40 — 이 화의 출진 상한(팀). 데이터 maxDeploy(6·8·10)를 읽고 1~MAX_DEPLOY 로 자른다. */
+  function maxDeployOf(ch) {
     var stage = (data.stage || {})[(ch && ch.stage) || ''] || {};
-    var out = (stage.allies || []).map(function (a) { return a.cast; });
+    var n = Number(stage.maxDeploy) || MAX_DEPLOY;
+    return Math.max(1, Math.min(MAX_DEPLOY, Math.round(n)));
+  }
+  /* 출진 후보 순서 — 무대가 정한 기본 편성(데이터 순서) → 나머지 등용 동료(CAST_ORDER).
+     아직 합류하지 않은 장수는 후보에 넣지 않는다. */
+  function squadOrder(ch) {
+    var stage = (data.stage || {})[(ch && ch.stage) || ''] || {};
+    var joined = members();
+    var out = [];
+    (stage.allies || []).forEach(function (a) {
+      var id = a && a.cast;
+      if (!id || out.indexOf(id) >= 0 || joined.indexOf(id) < 0) return;
+      out.push(id);
+    });
+    joined.forEach(function (id) { if (out.indexOf(id) < 0) out.push(id); });
+    return out;
+  }
+  /* 이 화에 함께 나설 장수 — 군주 필수 + 편성에서 뺀 사람 제외 + 상한(maxDeploy)까지 */
+  function partyOf(ch) {
+    var max = maxDeployOf(ch);
     var bench = benchAll();
-    members().forEach(function (id) {
-      if (out.indexOf(id) >= 0) return;
+    var out = [];
+    MUST_DEPLOY.forEach(function (id) { if (out.length < max) out.push(id); });
+    squadOrder(ch).forEach(function (id) {
+      if (out.length >= max || out.indexOf(id) >= 0) return;
       if (bench.indexOf(id) >= 0) return;
       out.push(id);
     });
     return out;
+  }
+  /* 편성에서 군주를 뺄 수는 없다 — 벤치(대기) 목록에서도 지운다 */
+  function toggleBenchSafe(id) {
+    if (!id || MUST_DEPLOY.indexOf(id) >= 0) return benchAll();
+    return toggleBench(id);
   }
   function eraOf(id) {
     var list = (data && data.eras) || [];
@@ -1473,16 +1504,30 @@
     }).join('');
     var joinHero = (joinCast && !joinAlready) ? heroById(joinCast) : null;
     var foe = (stage.enemies || []).filter(function (e) { return e.boss; })[0];
-    var fixed = (stage.allies || []).map(function (a) { return a.cast; });
-    var bench = benchAll();
-    var optional = members().filter(function (id) { return fixed.indexOf(id) < 0 && id !== joinCast; });
-    var chips = optional.map(function (id) {
+    /* v6.40 — 출진 편성 칩: 군주(필수) + 참전 인원 + 대기 인원. 상한(maxDeploy)이 찰 때까지 고른다. */
+    var maxD = maxDeployOf(ch);
+    var order = squadOrder(ch);
+    var rest = order.filter(function (id) { return MUST_DEPLOY.indexOf(id) < 0 && id !== joinCast; });
+    var onList = rest.filter(function (id) { return party.indexOf(id) >= 0; });
+    var offList = rest.filter(function (id) { return party.indexOf(id) < 0; });
+    function benchChip(id, on) {
       var h = heroById(id) || {};
-      var on = bench.indexOf(id) < 0;
       return '<button type="button" class="sy-bench' + (on ? ' on' : '') + '" data-bench="' + id + '">'
         + '<img src="' + SK.ptSrc(h.portrait) + '" alt=""><b>' + esc(h.name) + '</b><i>Lv.' + (h.lv || 1) + '</i>'
         + '<em>' + (on ? '참전' : '대기') + '</em></button>';
+    }
+    var mustChip = MUST_DEPLOY.filter(function (id) { return order.indexOf(id) >= 0; }).map(function (id) {
+      var h = heroById(id) || {};
+      return '<span class="sy-bench on must"><img src="' + SK.ptSrc(h.portrait) + '" alt=""><b>' + esc(h.name) + '</b>'
+        + '<i>Lv.' + (h.lv || 1) + '</i><em>군주 필수</em></span>';
     }).join('');
+    var chips = mustChip
+      + onList.map(function (id) { return benchChip(id, true); }).join('')
+      + offList.map(function (id) { return benchChip(id, false); }).join('');
+    var benchHtml = '<div class="sy-bench-wrap"><em class="sy-bench-h">출진 편성 <b>'
+      + party.length + '/' + maxD + '팀</b>'
+      + (maxD < MAX_DEPLOY ? ' <small>이 전장 상한 ' + maxD + '팀</small>' : '')
+      + '<small>눌러서 참전·대기</small></em><div class="sy-bench-row">' + chips + '</div></div>';
     var era = eraOf(ch.era);
     var sup = supplyOf();
     var supTxt = (sup.rice || sup.wine)
@@ -1502,7 +1547,7 @@
       + (foe ? '<span class="sy-bp foe"><em>' + esc(foe.name) + '</em><i>Lv.' + (foe.lv || 3) + ' 두목</i></span>' : '')
       + '</div>'
       + choiceHtml(ch)
-      + (chips ? '<div class="sy-bench-wrap"><em class="sy-bench-h">출진 편성 <small>눌러서 참전·대기</small></em><div class="sy-bench-row">' + chips + '</div></div>' : '')
+      + (chips ? benchHtml : '')
       + '<ul class="sy-brief-list">' + (ch.brief || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>'
       + '<p class="sy-brief-goal">🎯 ' + esc(ch.objective) + '</p>'
       + supTxt + rcTxt
@@ -1530,13 +1575,38 @@
   function bindBench(root, ch) {
     root.querySelectorAll('[data-bench]').forEach(function (b) {
       b.onclick = function () {
-        toggleBench(b.dataset.bench);
+        var id = b.dataset.bench;
+        var maxD = maxDeployOf(ch);
+        var was = partyOf(ch);
+        if (was.indexOf(id) >= 0) {
+          /* 참전 → 대기 */
+          toggleBenchSafe(id);
+        } else {
+          var bench = benchAll();
+          var dropId = null;
+          if (was.length >= maxD) {
+            /* 상한이 다 찼다 — 편성 우선순위가 가장 낮은(뒤에 있는) 비필수 인원을 대기로 돌리고 자리를 내준다 */
+            for (var i = was.length - 1; i >= 0; i--) {
+              if (MUST_DEPLOY.indexOf(was[i]) < 0) { dropId = was[i]; break; }
+            }
+            if (dropId) toggleBenchSafe(dropId);
+          }
+          if (bench.indexOf(id) >= 0) toggleBenchSafe(id);
+          if (dropId && SK.toast) {
+            var dn = (heroById(dropId) || {}).name || dropId;
+            var hn = (heroById(id) || {}).name || id;
+            SK.toast('⚑ ' + hn + ' 참전 · ' + dn + ' 대기 (' + maxD + '팀 상한)');
+          }
+        }
         var body = root.querySelector('.modal-body');
         if (!body) return;
         var top = body.scrollTop;
         body.innerHTML = briefHtml(ch);
         body.scrollTop = top;
         bindBench(root, ch);
+        bindPlan(root, ch);
+        bindChoice(root, ch);
+        if (SK.sfx) SK.sfx.play('tap');
         renderDen(); renderCast();
       };
     });
@@ -1606,7 +1676,8 @@
     return { hp: troopsOf(castId), mp: mp };
   }
 
-  function beginBattle(ch) {
+  function beginBattle(ch, bopt) {
+    bopt = bopt || {};
     var stage = (data.stage || {})[ch.stage] || {};
     if (!SK.startBattle) { if (SK.toast) SK.toast('전장을 열 수 없습니다.'); return; }
     /* v6.19 — 출진 편성: 무대 고정 인원 + 등용 동료(편성에서 뺀 사람 제외) */
@@ -1660,6 +1731,7 @@
         plan: planArg,
       },
       units: units,
+      skip: !!bopt.skip,
     });
     isOpen = false;
     try { window.skTrack && window.skTrack('story_start', { chapter: ch.id }); } catch (e) { /* ignore */ }
@@ -2378,6 +2450,32 @@
     };
   };
   SK.StoryYan.heroInfo = heroInfo;
+  /* v6.40 — 출진 상한·편성 검수 훅. party=이 화에 나갈 장수, max=이 화의 상한(팀) */
+  SK.StoryYan.deploy = function (chId) {
+    var ch = chapterOf(chId);
+    if (!ch) return null;
+    var party = partyOf(ch);
+    return {
+      chapter: ch.id, max: maxDeployOf(ch), globalMax: MAX_DEPLOY,
+      party: party, size: party.length,
+      order: squadOrder(ch), bench: benchAll(), must: MUST_DEPLOY.slice(),
+      available: members().length,
+      dataAllies: ((data.stage || {})[ch.stage] || {}).allies ? ((data.stage || {})[ch.stage].allies).length : 0,
+      dataMaxDeploy: ((data.stage || {})[ch.stage] || {}).maxDeploy || null,
+    };
+  };
+  /* 검수·밸런스: 브리핑을 거치지 않고 자동결산(skip)으로 바로 한 판 돈다 */
+  SK.StoryYan.simulate = function (chId) {
+    return load().then(function (ok) {
+      if (!ok) return false;
+      refreshHeroes();
+      var ch = chapterOf(chId);
+      if (!ch) return false;
+      if (!unlockedOf(ch) && !devOpen) return false;
+      beginBattle(ch, { skip: true });
+      return true;
+    });
+  };
   SK.StoryYan.devOpen = function (on) {
     if (on == null) return devOpen;
     devOpen = !!on;

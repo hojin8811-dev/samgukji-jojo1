@@ -3682,8 +3682,8 @@
       "title": "회남의 창, 기령",
       "stage": "yan_12",
       "where": "회남 들판 · 수레길과 목책 진지",
-      "turns": 22,
-      "objective": "기령을 격파하라 — 곡식 수레를 되찾으면 회남 백성이 굶지 않는다 · 22턴 제한",
+      "turns": 20,
+      "objective": "기령을 격파하라 — 곡식 수레를 되찾으면 회남 백성이 굶지 않는다 · 20턴 제한",
       "teaser": "회남의 곡식 수레가 원술의 진지로 들어간다. 수레를 지키는 자는 대장군 기령이다.",
       "brief": [
         "회남 들판은 넓고 길은 사거리로 갈립니다. 수레길을 따라 북쪽 진지까지 올라가야 합니다.",
@@ -3917,8 +3917,8 @@
       "title": "수춘성, 황제의 빈 옥좌",
       "stage": "yan_13",
       "where": "수춘성 · 이중 성문과 관아",
-      "turns": 25,
-      "objective": "원술을 격파하라 — 옥좌가 비면 회남이 회남으로 돌아온다 · 25턴 제한",
+      "turns": 22,
+      "objective": "원술을 격파하라 — 옥좌가 비면 회남이 회남으로 돌아온다 · 22턴 제한",
       "teaser": "수춘성에는 황제가 있다. 옥좌에는 옥새가 있고, 성 밖에는 굶은 백성이 있다.",
       "brief": [
         "수춘성은 성문이 두 겹입니다. 바깥 성문을 열어도 안쪽 관아 앞에 친위대가 기다립니다.",
@@ -4161,8 +4161,8 @@
       "title": "강하의 늪, 황조의 수군",
       "stage": "yan_14",
       "where": "강하 늪지 · 세 갈래 물길과 섬",
-      "turns": 24,
-      "objective": "황조를 격파하라 — 강하 수군이 무너지면 형주 물길이 열린다 · 24턴 제한",
+      "turns": 28,
+      "objective": "황조를 격파하라 — 강하 수군이 무너지면 형주 물길이 열린다 · 28턴 제한",
       "teaser": "형주 강하의 늪은 섬이 셋, 물길이 셋이다. 황조의 수군이 그 위에 배를 대고 있다.",
       "brief": [
         "강하 늪은 남안·섬·북안 세 층으로 나뉩니다. 각 층에 여울과 부교가 하나씩 있습니다.",
@@ -4439,8 +4439,8 @@
       "title": "양양 수문, 채모의 물길",
       "stage": "yan_15",
       "where": "양양성 앞 · 해자와 수문",
-      "turns": 24,
-      "objective": "채모를 격파하라 — 수문을 쥔 자가 양양의 물을 쥔다 · 24턴 제한",
+      "turns": 22,
+      "objective": "채모를 격파하라 — 수문을 쥔 자가 양양의 물을 쥔다 · 22턴 제한",
       "teaser": "양양성 밖은 해자고, 해자 안은 성이다. 채모가 수문을 열면 성 밖이 먼저 잠긴다.",
       "brief": [
         "양양성 앞에는 넓은 해자가 있습니다. 여울 하나와 부교 하나로만 건널 수 있습니다.",
@@ -4684,8 +4684,8 @@
       "title": "형주목 유표, 팔준마의 뜰",
       "stage": "yan_16",
       "where": "양양성 · 삼중 성문과 뜰",
-      "turns": 26,
-      "objective": "유표를 격파하라 — 형주목의 깃발이 내리면 형주가 형주로 돌아온다 · 26턴 제한",
+      "turns": 30,
+      "objective": "유표를 격파하라 — 형주목의 깃발이 내리면 형주가 형주로 돌아온다 · 30턴 제한",
       "teaser": "양양성 안뜰에 팔준마가 서 있다. 유표는 칼을 들지 않고, 대신 성문 셋을 세워 두었다.",
       "brief": [
         "양양성은 성문이 세 겹입니다. 바깥 문을 열어도 안뜰에 형주 정예가 기다립니다.",
@@ -4863,7 +4863,7 @@
             "secret": true,
             "base": [
               2,
-              2
+              5
             ],
             "traps": "off",
             "ambush": "known"
@@ -4935,8 +4935,8 @@
       "title": "하비성 밖, 고순의 등갑",
       "stage": "yan_17",
       "where": "하비성 외곽 · 목책과 함진영",
-      "turns": 24,
-      "objective": "고순을 격파하라 — 함진영이 무너지면 하비성 문이 드러난다 · 24턴 제한",
+      "turns": 20,
+      "objective": "고순을 격파하라 — 함진영이 무너지면 하비성 문이 드러난다 · 20턴 제한",
       "teaser": "하비성 밖 목책마다 등갑이 서 있다. 함진영의 고순은 성문을 부수는 것으로 이름을 낸 사내다.",
       "brief": [
         "하비성 외곽은 목책이 겹겹입니다. 어귀가 좁아 두 부대씩만 통과할 수 있습니다.",
@@ -5181,8 +5181,8 @@
       "title": "진궁의 밤, 불 지르는 책사",
       "stage": "yan_18",
       "where": "하비성 앞 갈대 벌판 · 밤 안개",
-      "turns": 24,
-      "objective": "진궁을 격파하라 — 불을 놓는 자를 잡으면 하비의 밤이 끝난다 · 24턴 제한",
+      "turns": 20,
+      "objective": "진궁을 격파하라 — 불을 놓는 자를 잡으면 하비의 밤이 끝난다 · 20턴 제한",
       "teaser": "하비성 앞 갈대 벌판에 밤 안개가 내렸다. 진궁은 그 안개에 불을 놓을 자리를 세고 있다.",
       "brief": [
         "하비성 앞은 갈대 벌판입니다. 갈대는 불이 잘 붙으니, 우리 군의 발이 먼저 타지 않게 하십시오.",
@@ -5447,8 +5447,8 @@
       "title": "여포의 날개, 장료",
       "stage": "yan_19",
       "where": "하비성 앞 강 · 끊긴 다리",
-      "turns": 24,
-      "objective": "장료를 격파하라 — 날개가 꺾이면 하비성 문이 열린다 · 24턴 제한",
+      "turns": 30,
+      "objective": "장료를 격파하라 — 날개가 꺾이면 하비성 문이 열린다 · 30턴 제한",
       "teaser": "하비성으로 가는 다리가 끊겼다. 끊은 자는 여포의 날개 장료 — 강 건너에서 기다리고 있다.",
       "brief": [
         "강은 넓고 다리는 끊겼습니다. 남은 건 서쪽 여울과 동쪽 상류 여울 둘뿐입니다.",
@@ -5683,8 +5683,8 @@
       "title": "하비성, 천하의 무인 여포",
       "stage": "yan_20",
       "where": "하비성 · 이중 성문과 성벽",
-      "turns": 28,
-      "objective": "여포를 격파하라 — 천하의 무인이 쓰러지면 제2부가 끝난다 · 28턴 제한",
+      "turns": 30,
+      "objective": "여포를 격파하라 — 천하의 무인이 쓰러지면 제2부가 끝난다 · 30턴 제한",
       "teaser": "하비성 문이 열리고, 문 뒤에 천하의 무인이 서 있다. 창 하나로 천하를 겁준 사내 — 여포.",
       "brief": [
         "하비성은 성문이 두 겹이고 성벽이 두르고 있습니다. 바깥 문을 열어도 안쪽에 여포의 친위가 있습니다.",
@@ -8028,58 +8028,56 @@
           "cast": "zhoutai"
         },
         {
-          "cast": "taishici"
-        },
-        {
           "cast": "huanggai"
         },
         {
-          "cast": "xusheng"
+          "cast": "taishici"
         }
       ],
+      "maxDeploy": 6,
       "enemies": [
         {
           "name": "유훈",
           "cls": "changbyung",
           "lv": 12,
-          "troops": 400,
+          "troops": 470,
           "boss": true
         },
         {
           "name": "장훈",
           "cls": "changbyung",
           "lv": 11,
-          "troops": 170
+          "troops": 250
         },
         {
           "name": "교유",
           "cls": "geombyung",
           "lv": 11,
-          "troops": 160
+          "troops": 230
         },
         {
           "name": "여강 수군 · 창",
           "cls": "sujeok",
           "lv": 11,
-          "troops": 150
+          "troops": 215
         },
         {
           "name": "여강 수군 · 궁",
           "cls": "gungsu",
           "lv": 11,
-          "troops": 140
+          "troops": 200
         },
         {
           "name": "여강 강노",
           "cls": "yeonnobyung",
           "lv": 11,
-          "troops": 140
+          "troops": 200
         },
         {
           "name": "한당",
           "cls": "sujeok",
           "lv": 11,
-          "troops": 170
+          "troops": 235
         }
       ],
       "ambush": {
@@ -8206,55 +8204,62 @@
           "cast": "huanggai"
         },
         {
-          "cast": "xusheng"
+          "cast": "nengcao"
         },
         {
-          "cast": "handang"
+          "cast": "zhangxin"
         }
       ],
+      "maxDeploy": 8,
       "enemies": [
         {
           "name": "기령",
           "cls": "changbyung",
           "lv": 12,
-          "troops": 430,
+          "troops": 540,
           "boss": true
         },
         {
           "name": "원술군 선봉 · 기병",
           "cls": "gibi",
           "lv": 12,
-          "troops": 180
+          "troops": 310
         },
         {
           "name": "원술군 등갑",
           "cls": "deunggabyung",
           "lv": 12,
-          "troops": 190
+          "troops": 325
         },
         {
           "name": "원술군 창병",
           "cls": "changbyung",
           "lv": 11,
-          "troops": 170
+          "troops": 295
         },
         {
           "name": "원술군 궁수",
           "cls": "gungsu",
           "lv": 11,
-          "troops": 160
+          "troops": 280
         },
         {
           "name": "회남 징발병",
           "cls": "geombyung",
           "lv": 11,
-          "troops": 150
+          "troops": 255
         },
         {
           "name": "진무",
           "cls": "mudoga",
           "lv": 11,
-          "troops": 170
+          "troops": 295
+        },
+        {
+          "name": "회남 보병",
+          "cls": "changbyung",
+          "lv": 11,
+          "troops": 200
         }
       ],
       "ambush": {
@@ -8380,57 +8385,67 @@
         },
         {
           "cast": "zhenwu"
+        },
+        {
+          "cast": "nengcao"
         }
       ],
+      "maxDeploy": 10,
       "enemies": [
         {
           "name": "원술",
           "cls": "gunwoong",
           "lv": 13,
-          "troops": 460,
+          "troops": 560,
           "boss": true
         },
         {
           "name": "기령",
           "cls": "changbyung",
           "lv": 12,
-          "troops": 300
+          "troops": 520
         },
         {
           "name": "장훈",
           "cls": "changbyung",
           "lv": 12,
-          "troops": 280
+          "troops": 480
         },
         {
           "name": "원술 친위 · 검",
           "cls": "geombyung",
           "lv": 12,
-          "troops": 220
+          "troops": 385
         },
         {
           "name": "원술 친위 · 창",
           "cls": "changbyung",
           "lv": 12,
-          "troops": 230
+          "troops": 390
         },
         {
           "name": "수춘 성벽 연노",
           "cls": "yeonnobyung",
           "lv": 12,
-          "troops": 200
+          "troops": 345
         },
         {
           "name": "수춘 성벽 궁수",
           "cls": "gungsu",
           "lv": 12,
-          "troops": 190
+          "troops": 325
         },
         {
           "name": "회남 궁기",
           "cls": "gunggi",
           "lv": 12,
-          "troops": 200
+          "troops": 345
+        },
+        {
+          "name": "수춘 수비 · 창",
+          "cls": "changbyung",
+          "lv": 12,
+          "troops": 250
         }
       ],
       "ambush": [
@@ -8537,70 +8552,59 @@
           "cast": "wuban"
         },
         {
-          "cast": "zhoutai"
-        },
-        {
           "cast": "taishici"
         },
         {
           "cast": "huanggai"
         },
         {
-          "cast": "xusheng"
-        },
-        {
           "cast": "handang"
-        },
-        {
-          "cast": "zhenwu"
-        },
-        {
-          "cast": "zhangzhao"
         }
       ],
+      "maxDeploy": 6,
       "enemies": [
         {
           "name": "황조",
           "cls": "gungsu",
           "lv": 13,
-          "troops": 470,
+          "troops": 320,
           "boss": true
         },
         {
           "name": "감녕",
           "cls": "sujeok",
           "lv": 12,
-          "troops": 380
+          "troops": 350
         },
         {
           "name": "강하 수군 · 창",
           "cls": "sujeok",
           "lv": 12,
-          "troops": 230
+          "troops": 205
         },
         {
           "name": "강하 수군 · 궁",
           "cls": "gungsu",
           "lv": 12,
-          "troops": 210
+          "troops": 180
         },
         {
           "name": "강하 연노",
           "cls": "yeonnobyung",
           "lv": 12,
-          "troops": 220
+          "troops": 195
         },
         {
           "name": "형주 수병",
           "cls": "sujeok",
           "lv": 12,
-          "troops": 210
+          "troops": 180
         },
         {
           "name": "강하 늪지대",
           "cls": "sanjeok",
           "lv": 12,
-          "troops": 200
+          "troops": 170
         }
       ],
       "ambush": [
@@ -8773,73 +8777,71 @@
           "cast": "wuban"
         },
         {
-          "cast": "zhoutai"
-        },
-        {
-          "cast": "taishici"
-        },
-        {
-          "cast": "huanggai"
+          "cast": "ganning"
         },
         {
           "cast": "xusheng"
         },
         {
-          "cast": "handang"
-        },
-        {
-          "cast": "zhenwu"
-        },
-        {
           "cast": "zhangzhao"
         },
         {
-          "cast": "ganning"
+          "cast": "zhuran"
+        },
+        {
+          "cast": "huanggai"
         }
       ],
+      "maxDeploy": 8,
       "enemies": [
         {
           "name": "채모",
           "cls": "sujeok",
           "lv": 13,
-          "troops": 480,
+          "troops": 520,
           "boss": true
         },
         {
           "name": "장윤",
           "cls": "gungsu",
           "lv": 13,
-          "troops": 300
+          "troops": 375
         },
         {
           "name": "양양 수문지기",
           "cls": "sujeok",
           "lv": 12,
-          "troops": 240
+          "troops": 310
         },
         {
           "name": "형주 수군 · 연노",
           "cls": "yeonnobyung",
           "lv": 12,
-          "troops": 230
+          "troops": 300
         },
         {
           "name": "형주 창병",
           "cls": "changbyung",
           "lv": 12,
-          "troops": 240
+          "troops": 310
         },
         {
           "name": "채모의 수문대",
           "cls": "geombyung",
           "lv": 12,
-          "troops": 230
+          "troops": 300
         },
         {
           "name": "형주 궁수",
           "cls": "gungsu",
           "lv": 12,
-          "troops": 220
+          "troops": 285
+        },
+        {
+          "name": "양양 성문 수비",
+          "cls": "changbyung",
+          "lv": 12,
+          "troops": 250
         }
       ],
       "ambush": {
@@ -8940,7 +8942,7 @@
           "cast": "wuban"
         },
         {
-          "cast": "zhoutai"
+          "cast": "xusheng"
         },
         {
           "cast": "taishici"
@@ -8949,79 +8951,74 @@
           "cast": "huanggai"
         },
         {
-          "cast": "xusheng"
-        },
-        {
-          "cast": "handang"
-        },
-        {
-          "cast": "zhenwu"
+          "cast": "ganning"
         },
         {
           "cast": "zhangzhao"
         },
         {
-          "cast": "ganning"
+          "cast": "zhuran"
         },
         {
-          "cast": "zhuran"
+          "cast": "nengcao"
         }
       ],
+      "maxDeploy": 10,
       "enemies": [
         {
           "name": "유표",
           "cls": "gunwoong",
           "lv": 14,
-          "troops": 500,
+          "troops": 400,
           "boss": true
         },
         {
           "name": "문빙",
           "cls": "changbyung",
           "lv": 13,
-          "troops": 320
+          "troops": 375
         },
         {
           "name": "괴월",
           "cls": "pungsusa",
           "lv": 13,
-          "troops": 300
+          "troops": 355
         },
         {
           "name": "채모",
           "cls": "sujeok",
           "lv": 13,
-          "troops": 330
+          "troops": 390
         },
         {
           "name": "형주 정예 · 창",
           "cls": "changbyung",
           "lv": 13,
-          "troops": 260
+          "troops": 305
         },
         {
           "name": "형주 정예 · 기병",
           "cls": "gibi",
           "lv": 13,
-          "troops": 250
+          "troops": 295
         },
         {
           "name": "형주 연노",
           "cls": "yeonnobyung",
           "lv": 13,
-          "troops": 240
+          "troops": 280
         },
         {
           "name": "형주 궁기",
           "cls": "gunggi",
           "lv": 13,
-          "troops": 250
+          "troops": 295
         },
         {
           "name": "형주 등갑",
           "cls": "deunggabyung",
           "lv": 13,
-          "troops": 260
+          "troops": 305
         }
       ],
       "ambush": [
@@ -9192,76 +9189,74 @@
           "cast": "yanyu"
         },
         {
-          "cast": "wuban"
-        },
-        {
-          "cast": "zhoutai"
-        },
-        {
-          "cast": "taishici"
-        },
-        {
-          "cast": "huanggai"
+          "cast": "nengcao"
         },
         {
           "cast": "xusheng"
         },
         {
-          "cast": "handang"
-        },
-        {
-          "cast": "zhenwu"
-        },
-        {
-          "cast": "zhangzhao"
+          "cast": "zhoutai"
         },
         {
           "cast": "ganning"
         },
         {
-          "cast": "zhuran"
+          "cast": "handang"
         },
         {
           "cast": "lingtong"
         }
       ],
+      "maxDeploy": 8,
       "enemies": [
         {
           "name": "고순",
           "cls": "deunggabyung",
           "lv": 14,
-          "troops": 510,
+          "troops": 560,
           "boss": true
         },
         {
           "name": "함진영 · 등갑",
           "cls": "deunggabyung",
           "lv": 13,
-          "troops": 280
+          "troops": 320
         },
         {
           "name": "함진영 · 창",
           "cls": "changbyung",
           "lv": 13,
-          "troops": 270
+          "troops": 305
         },
         {
           "name": "여포군 기병",
           "cls": "gibi",
           "lv": 13,
-          "troops": 260
+          "troops": 295
         },
         {
           "name": "서주 궁수",
           "cls": "gungsu",
           "lv": 13,
-          "troops": 240
+          "troops": 275
         },
         {
           "name": "서주 산적",
           "cls": "sanjeok",
           "lv": 13,
-          "troops": 230
+          "troops": 265
+        },
+        {
+          "name": "함진영 창병",
+          "cls": "changbyung",
+          "lv": 13,
+          "troops": 300
+        },
+        {
+          "name": "하비 외곽 보병",
+          "cls": "geombyung",
+          "lv": 13,
+          "troops": 280
         }
       ],
       "ambush": {
@@ -9366,82 +9361,59 @@
           "cast": "wuban"
         },
         {
-          "cast": "zhoutai"
-        },
-        {
-          "cast": "taishici"
-        },
-        {
-          "cast": "huanggai"
-        },
-        {
-          "cast": "xusheng"
-        },
-        {
-          "cast": "handang"
-        },
-        {
-          "cast": "zhenwu"
+          "cast": "ganning"
         },
         {
           "cast": "zhangzhao"
         },
         {
-          "cast": "ganning"
-        },
-        {
-          "cast": "zhuran"
-        },
-        {
           "cast": "lingtong"
-        },
-        {
-          "cast": "panzhang"
         }
       ],
+      "maxDeploy": 6,
       "enemies": [
         {
           "name": "진궁",
           "cls": "chaeksa",
           "lv": 14,
-          "troops": 500,
+          "troops": 440,
           "boss": true
         },
         {
           "name": "고순",
           "cls": "deunggabyung",
           "lv": 14,
-          "troops": 420
+          "troops": 360
         },
         {
           "name": "서주 화공대",
           "cls": "chaeksa",
           "lv": 13,
-          "troops": 260
+          "troops": 220
         },
         {
           "name": "여포군 기병",
           "cls": "gibi",
           "lv": 13,
-          "troops": 270
+          "troops": 230
         },
         {
           "name": "서주 창병",
           "cls": "changbyung",
           "lv": 13,
-          "troops": 260
+          "troops": 220
         },
         {
           "name": "서주 연노",
           "cls": "yeonnobyung",
           "lv": 13,
-          "troops": 250
+          "troops": 215
         },
         {
           "name": "서주 매복대",
           "cls": "sanjeok",
           "lv": 13,
-          "troops": 250
+          "troops": 215
         }
       ],
       "ambush": [
@@ -9607,79 +9579,74 @@
           "cast": "yanyu"
         },
         {
-          "cast": "wuban"
-        },
-        {
-          "cast": "zhoutai"
+          "cast": "ganning"
         },
         {
           "cast": "taishici"
         },
         {
-          "cast": "huanggai"
-        },
-        {
           "cast": "xusheng"
         },
         {
-          "cast": "handang"
+          "cast": "zhoutai"
         },
         {
-          "cast": "zhenwu"
-        },
-        {
-          "cast": "zhangzhao"
-        },
-        {
-          "cast": "ganning"
+          "cast": "nengcao"
         },
         {
           "cast": "zhuran"
-        },
-        {
-          "cast": "lingtong"
-        },
-        {
-          "cast": "panzhang"
         }
       ],
+      "maxDeploy": 8,
       "enemies": [
         {
           "name": "장료",
           "cls": "gibi",
           "lv": 15,
-          "troops": 550,
+          "troops": 320,
           "boss": true
         },
         {
           "name": "여포군 철기",
           "cls": "gibi",
           "lv": 14,
-          "troops": 300
+          "troops": 185
         },
         {
           "name": "여포군 궁기",
           "cls": "gunggi",
           "lv": 14,
-          "troops": 280
+          "troops": 175
         },
         {
           "name": "서주 창병",
           "cls": "changbyung",
           "lv": 14,
-          "troops": 270
+          "troops": 170
         },
         {
           "name": "서주 정예",
           "cls": "deunggabyung",
           "lv": 14,
-          "troops": 280
+          "troops": 175
         },
         {
           "name": "서주 궁수",
           "cls": "gungsu",
           "lv": 14,
-          "troops": 260
+          "troops": 155
+        },
+        {
+          "name": "서주 창병대",
+          "cls": "changbyung",
+          "lv": 14,
+          "troops": 290
+        },
+        {
+          "name": "여포군 궁기대",
+          "cls": "gunggi",
+          "lv": 14,
+          "troops": 280
         }
       ],
       "ambush": [
@@ -9849,6 +9816,9 @@
           "cast": "yanyu"
         },
         {
+          "cast": "ganning"
+        },
+        {
           "cast": "wuban"
         },
         {
@@ -9864,94 +9834,80 @@
           "cast": "xusheng"
         },
         {
-          "cast": "handang"
-        },
-        {
-          "cast": "zhenwu"
-        },
-        {
           "cast": "zhangzhao"
         },
         {
-          "cast": "ganning"
-        },
-        {
-          "cast": "zhuran"
-        },
-        {
           "cast": "lingtong"
-        },
-        {
-          "cast": "panzhang"
         }
       ],
+      "maxDeploy": 10,
       "enemies": [
         {
           "name": "여포",
           "cls": "gibi",
           "lv": 16,
-          "troops": 800,
+          "troops": 700,
           "boss": true
         },
         {
           "name": "진궁",
           "cls": "chaeksa",
           "lv": 15,
-          "troops": 480
+          "troops": 345
         },
         {
           "name": "고순",
           "cls": "deunggabyung",
           "lv": 15,
-          "troops": 500
+          "troops": 375
         },
         {
           "name": "여포 친위 철기",
           "cls": "gibi",
           "lv": 14,
-          "troops": 300
+          "troops": 220
         },
         {
           "name": "여포 친위 · 창",
           "cls": "changbyung",
           "lv": 14,
-          "troops": 290
+          "troops": 210
         },
         {
           "name": "병주 낭기",
           "cls": "gibi",
           "lv": 14,
-          "troops": 280
+          "troops": 200
         },
         {
           "name": "서주 궁수",
           "cls": "gungsu",
           "lv": 14,
-          "troops": 270
+          "troops": 195
         },
         {
           "name": "여포 군악대",
           "cls": "gunakdae",
           "lv": 14,
-          "troops": 260
+          "troops": 190
         },
         {
           "name": "여포 친위 · 검",
           "cls": "geombyung",
           "lv": 14,
-          "troops": 280
+          "troops": 200
         },
         {
           "name": "장료",
           "cls": "gibi",
           "lv": 14,
-          "troops": 300
+          "troops": 220
         },
         {
           "name": "서주 연노",
           "cls": "yeonnobyung",
           "lv": 14,
-          "troops": 270
+          "troops": 195
         }
       ],
       "ambush": [

@@ -10987,8 +10987,9 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
 .sy-brief-era b { display: block; font-family: var(--serif); font-size: 13px; color: #4a3413; }
 .sy-bench-wrap { display: flex; flex-direction: column; gap: 4px; }
 .sy-bench-h { font-style: normal; font-size: 9.5px; font-weight: 900; color: #6b4c10; }
+.sy-bench-h b { font-size: 10px; font-weight: 900; color: #a1521b; }
 .sy-bench-h small { font-size: 8.5px; font-weight: 700; color: #8a7448; margin-left: 3px; }
-.sy-bench-row { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; }
+.sy-bench-row { display: flex; flex-wrap: wrap; gap: 5px; padding-bottom: 2px; }
 .sy-bench {
   flex: none; width: 52px; padding: 3px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; gap: 0;
   background: #f0e3c6; border: 1px solid #cbb489;
@@ -11001,6 +11002,10 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
 .sy-bench.on img { filter: none; }
 .sy-bench.on b { color: #3d2c0d; }
 .sy-bench.on em { color: #2f6b3f; }
+/* v6.40 — 군주 필수 칸(누를 수 없음) */
+.sy-bench.must { cursor: default; background: #fdf0cf; border-color: #b8862f; box-shadow: inset 0 0 0 1px #e0c98a; }
+.sy-bench.must em { color: #8a5a12; }
+.sy-bench.must:active { transform: none; }
 .sy-brief-sup { margin: 0; padding: 5px 8px; border-radius: 8px; font-size: 10px; font-weight: 800; color: #4a3a1a; background: #eef6e4; border: 1px solid #bcd3a5; }
 .sy-brief-sup small { font-weight: 700; color: #6b7c56; }
 .sy-brief-rec { margin: 0; padding: 5px 8px; border-radius: 8px; font-size: 10px; font-weight: 800; color: #2b4670; background: #e8f0fb; border: 1px solid #b3c8e4; }
