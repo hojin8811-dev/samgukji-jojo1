@@ -1998,5 +1998,7 @@ SK.isDebateUnlocked = function () { return DEBATE_PUBLIC || SK.isAdmin(); };
 - `python3 tools/duel_v3_verify.py` — 출진 화면 + 1관문 idle/walk/atk1~3/parry/dodge/hit + 적 텔레그래프 + 필살기 컷인 + 여포 보스 → `preview/duel_v3/*.png` (16장 + `contact_sheet.png`)
 - `python3 tools/duel_v3_play.py` — 실제 입력(이동·연타·패링·회피) 2초 FPS 측정: **idle 60fps / 전투 60~61fps, 콘솔 오류 0**
 - `python3 tools/duel_v3_stages.py` — 5관문 전원 확인(`preview/duel_v3/31~35_stage*.png`)
+- `python3 tools/duel_v3_chars.py` — 아군 5명(관우·조운·유비·제갈량·황충)을 5관문 여포와 붙여 idle/1타/3타 촬영 → `preview/duel_v3/4x_*.png`, 묶음 `chars_sheet.png`
+- `python3 tools/duel_v3_live.py` — **라이브**(`https://hojin8811-dev.github.io/samgukji-jojo1/duel.html?v=3`) 확인: 10명 파츠 전부 로드·59fps·콘솔 오류 0·404 없음 (`90_live_stage1.png`)
 - `python3 tools/duel_rig_lineup.py` / `tools/duel_rig_poses.py guanyu lvbu …` — 10명 한 줄 세우기(`lineup.png`), 동작 12컷(`poses_*.png`). 검수 페이지는 `tools/duel_rig_preview.html` · `tools/duel_rig_poses.html`(둘 다 `window.DUEL_ASSET_BASE='../'` 로 파츠 경로를 잡는다).
 - 파츠 총 용량 740KB(webp 무손실, 70장). 본편 파일(`index.html`·`js/app.js`·`js/battle.js`·`data/*`·`sw.js`)은 **한 줄도 건드리지 않았다.**
