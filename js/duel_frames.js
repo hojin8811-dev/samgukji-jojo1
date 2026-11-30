@@ -1,8 +1,10 @@
 /* ══════════════════════════════════════════════════════════════════════
-   duel_frames.js — 삼국지 : 꼬마 일기토 대난투  v4 프레임 애니메이션 렌더러
+   duel_frames.js — 삼국지 : 꼬마 일기토 대난투  v5 프레임 애니메이션 렌더러
    ─ 동작별 프레임 도트 스프라이트(assets/duel_frames/**)를 재생한다.
-   ─ 대상은 관우(guanyu)·화웅(huaxiong) 두 명만. 나머지 장수는 false 를
-     돌려주고 duel_rig.js 의 파츠 리깅이 그대로 그린다.
+   ─ v5 대상: 관우(guanyu)·화웅(huaxiong)·여포(lvbu)·조운(zhaoyun).
+     이 넷은 idle·walk·attack·parry·hit·stun·dodge·dead 전부 프레임으로 재생하고,
+     나머지 장수(유비·제갈량·황충·안량·문추·하후돈)는 false 를 돌려주고
+     duel_rig.js 의 파츠 리깅이 그대로 그린다.
    ─ 데이터(프레임 크기·발밑 기준점)는 tools/duel_frames_build.py 가 만든
      js/duel_frames_data.js. 이 파일은 손으로 고쳐도 된다(렌더러).
    ─ 좌표계: duel_rig.js 와 같다 — 발밑 원점, 위가 −y, fighter.h px = 키.
@@ -101,7 +103,22 @@
       return { anim: 'hit', i: Math.min(1, A.hit.frames.length - 1), stars: 1 };
     }
 
-    /* dodge · dead · special(필살기 컷인) 은 리깅이 더 잘한다 */
+    /* v5 — 회피(백스텝·구르기) 2컷: 몸을 낮추는 앞 절반 → 착지 컷 */
+    if (st === 'dodge') {
+      if (!A.dodge) return null;
+      var nd = A.dodge.frames.length;
+      var ud = clamp((f.st || 0) / 0.36, 0, 1);
+      return { anim: 'dodge', i: ud < 0.52 ? 0 : Math.min(nd - 1, 1) };
+    }
+
+    /* v5 — 쓰러짐 2컷: 넘어지는 컷 → 바닥에 누운 컷(바닥 앵커로 그린다) */
+    if (st === 'dead') {
+      if (!A.dead) return null;
+      var nD = A.dead.frames.length;
+      return { anim: 'dead', i: (f.deadT || 0) < 0.20 ? 0 : Math.min(nD - 1, 1) };
+    }
+
+    /* special(필살기 컷인) 은 리깅이 더 잘한다 */
     return null;
   }
 

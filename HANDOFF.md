@@ -1,6 +1,6 @@
 # 인수인계 — 《삼국지-꼬마영웅 난타전》 (`samgukji-jojo1`)
 
-> 기준 **v6.42b · 2026-11-30 · 라이브 `?v=197`** (최신 커밋 해시는 `git log -1 --oneline`)
+> 기준 **v6.42b · 2026-11-30 · 라이브 `?v=197`** · 일기토 `duel.html` **`?v=5`** (최신 커밋 해시는 `git log -1 --oneline`)
 > 이 문서는 "바로 이어서 개발"용 요약본입니다. 버전별 상세 이력은 `README.md`, 예전(v5.75) 상세 인수인계서는 `HANDOFF_ARCHIVE_v575.md`, 복붙용 지시서는 `HANDOFF_PROMPT.md`에 있습니다.
 > **수익화 정책(광고 노출 규칙·무뽑기)과 유료 상품 5대 축은 §1-1에 사용자가 확정한 그대로 적혀 있다(2026-11-28 갱신: 전투 3판마다 5초 스킵 전면 광고 1회 + 광고 제거 패스). 협업 AI는 임의로 바꾸지 않는다.**
 
@@ -157,7 +157,7 @@
 | `HANDOFF_PROMPT.md` · `V5_ROADMAP.md` · `DESIGN.md` | 복붙 지시서 · 완료/남은 일 상세 · 초기 설계 |
 | `HANDOFF_ARCHIVE_v575.md` | v5.75 시점의 옛 상세 인수인계서(내용 보존용) |
 | `game.js`(112KB) · `style.css`(34KB) | **현재 `index.html`이 로드하지 않는 구버전 잔여 파일.** 참조 확인 전에 지우거나 고치지 말 것 |
-| `duel.html` · `css/duel_action.css` · `js/duel_action.js` · `js/duel_rig.js` · `js/duel_parts.js` · `assets/duel_parts/**` · `assets/bg_duel.webp` | **실시간 액션 독립 프로토타입 《삼국지: 꼬마 일기토 대난투》** — 본편과 100% 분리(본편 파일을 읽지도 고치지도 않는다). 390×844 세로 고정 Canvas, 장수 5종 선택·도장깨기 5관문(화웅→안량→문추→하후돈→여포). 라이브 `/duel.html?debug=0`. **v3(11-30): 원본 도트 SD 일러스트에서 잘라낸 파츠(머리·몸통·손·무기·장화) 관절 리깅** — `tools/duel_parts_build.py` 가 파츠와 `js/duel_parts.js` 를 생성한다. **v4(11-30): 관우·화웅만 동작별 프레임 스프라이트**(`assets/duel_frames/**` · `tools/duel_frames_build.py`)로 교체, 나머지 8명은 리깅 유지 — `js/duel_frames.js` 가 false 를 돌려주면 리깅이 그린다(§6-43). `js/duel_rig.js` 가 월드 좌표를 모르는 순수 렌더러여야 한다(그리는 대상은 발밑 기준 '원본 스프라이트 픽셀' 좌표) |
+| `duel.html` · `css/duel_action.css` · `js/duel_action.js` · `js/duel_rig.js` · `js/duel_parts.js` · `assets/duel_parts/**` · `assets/bg_duel.webp` | **실시간 액션 독립 프로토타입 《삼국지: 꼬마 일기토 대난투》** — 본편과 100% 분리(본편 파일을 읽지도 고치지도 않는다). 390×844 세로 고정 Canvas, 장수 5종 선택·도장깨기 5관문(화웅→안량→문추→하후돈→여포). 라이브 `/duel.html?debug=0`. **v3(11-30): 원본 도트 SD 일러스트에서 잘라낸 파츠(머리·몸통·손·무기·장화) 관절 리깅** — `tools/duel_parts_build.py` 가 파츠와 `js/duel_parts.js` 를 생성한다. **v4(11-30): 관우·화웅 동작별 프레임 스프라이트**(`assets/duel_frames/**` · `tools/duel_frames_build.py`)로 교체 — `js/duel_frames.js` 가 false 를 돌려주면 리깅이 그린다(§6-43). **v5(11-30): 적 AI가 공격을 못 하던 버그 수정 + 프레임 시트 확장** — 관우·화웅에 idle 3컷·dodge·dead 추가, 5관문 여포(51)·아군 조운(23) 신규 = **4명 76프레임**, 나머지 6명은 리깅 유지(§6-44). `js/duel_rig.js` 가 월드 좌표를 모르는 순수 렌더러여야 한다(그리는 대상은 발밑 기준 '원본 스프라이트 픽셀' 좌표) |
 
 ### `css/`
 
@@ -2006,6 +2006,56 @@ SK.isDebateUnlocked = function () { return DEBATE_PUBLIC || SK.isAdmin(); };
 - `python3 tools/duel_v3_live.py` — **라이브**(`https://hojin8811-dev.github.io/samgukji-jojo1/duel.html?v=3`) 확인: 10명 파츠 전부 로드·59fps·콘솔 오류 0·404 없음 (`90_live_stage1.png`)
 - `python3 tools/duel_rig_lineup.py` / `tools/duel_rig_poses.py guanyu lvbu …` — 10명 한 줄 세우기(`lineup.png`), 동작 12컷(`poses_*.png`). 검수 페이지는 `tools/duel_rig_preview.html` · `tools/duel_rig_poses.html`(둘 다 `window.DUEL_ASSET_BASE='../'` 로 파츠 경로를 잡는다).
 - 파츠 총 용량 740KB(webp 무손실, 70장). 본편 파일(`index.html`·`js/app.js`·`js/battle.js`·`data/*`·`sw.js`)은 **한 줄도 건드리지 않았다.**
+
+---
+
+## 6-44. 일기토(`duel.html`) v5 — 적 AI 공격 버그 수정 + 프레임 시트 확장(여포·조운) (2026-11-30 · `duel.html` `?v=5`)
+
+사용자 제보 *"적이 공격을 안 한다"* 를 먼저 고치고, v4에서 남긴 숙제(idle 3컷 · dodge · dead · 새 캐릭터)를 채운 업데이트다. 손댄 파일은 `js/duel_action.js`(적 AI + 화웅 튜닝) · `js/duel_frames.js`(렌더러) · `js/duel_frames_data.js`(자동 생성) · `assets/duel_frames/**` · `duel.html`(캐시버스터 `?v=5`) · `tools/duel_frames_build.py` 뿐이고, **본편 파일(`index.html`·`js/app.js`·`js/battle.js`·`data/*`·`sw.js`)은 한 줄도 건드리지 않았다.**
+
+### 1. 적 AI가 공격하지 않던 버그 (최우선)
+
+| | |
+| --- | --- |
+| 증상 | 플레이어가 바짝 붙어 때리면 적이 **뒷걸음질만 치고 공격·텔레그래프를 한 번도 안 냈다** |
+| 원인 | `updateEnemy` 의 분기 순서가 ①전진(`dist > reach*0.92`) ②후진(`dist < reach*0.58`) ③공격 이었다. 그런데 `resolveOverlap` 이 두 장수의 최소 간격을 **104px** 로 유지하므로 `dist` 는 항상 104 이상 → 화웅(reach 104)의 `reach*0.92 = 95.7` 보다 항상 커서 **①'전진' 분기만 계속 타고 ③공격 분기에 영영 닿지 못했다**(하후돈 reach 96 도 `reach*1.08=103.7 < 104` 로 같은 증상) |
+| 수정 ① | **사거리 우선 판정** — `inReach = dist <= reach * 1.12` 이고 `aiTimer <= 0` 이면 거리와 무관하게(코앞이어도) `beginEnemyAttack()` 을 **맨 먼저** 실행. 뒷걸음은 '코앞(`reach*0.42`)인데 아직 쿨이 남았을 때'만 |
+| 수정 ② | 사거리 끝에서 시작한 공격이 허공을 치지 않게 **예비동작 동안 반 걸음 파고들기**(`st <= windup` · `dd > reach*0.86` · 돌진형 제외, 최대 96px/s) |
+| 수정 ③ | **히트 스턴 무한 루프 방지** — 2.2초 안에 **2연속 피격**하면 경직이 풀리는 순간 `aiTimer=0` + `revenge` 로 **바로 반격**한다. 이 반격은 **예비동작 중 밀리지 않는다**(`armorWindup`) — 예전에는 예비동작을 시작하자마자 다음 타에 끊겨 한 대도 못 때렸다. 예고 핑·섬광은 그대로라 **패링으로 받아칠 수 있고**, 시작할 때 '반격!' 팝업이 뜬다 |
+| 화웅 튜닝 | `speed 42 → 68`, `gap [0.95,1.55] → [0.65,1.05]` (예비동작 0.62·피해 11 은 그대로 → 1관문은 여전히 패링 연습장) |
+
+### 2. 프레임 시트 확장 (`assets/duel_frames/**` · 4명 76프레임)
+
+| 캐릭터 | idle | walk | attack | parry | hit | dodge | dead | 계 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 관우 `guanyu`(21) | **3** | 4 | 4 | 2 | 2 | **2** | **2** | 19 |
+| 화웅 `huaxiong`(61) | **3** | 4 | 4 | 2 | 2 | **2** | **2** | 19 |
+| 여포 `lvbu`(51) — 5관문 보스 | **3** | **4** | **4** | **2** | **2** | **2** | **2** | 19 (전부 신규) |
+| 조운 `zhaoyun`(23) — 아군 | **3** | **4** | **4** | **2** | **2** | **2** | **2** | 19 (전부 신규) |
+
+- 원료는 `assets/duel_frames/_src/{key}_{anim}.webp`(무손실, `images --edit` 로 원화를 레퍼런스로 넘겨 생성). 여포는 `top100/51.webp`, 조운은 `top100/23.webp` 를 그대로 레퍼런스로 써서 **얼굴·투구·갑옷·무기·2등신 도트 화풍**을 유지했다.
+- **파이프라인 보강 (`tools/duel_frames_build.py`)** — 자세가 무너지는 동작은 D 정규화가 통하지 않는다(구르면 D 가 줄고, 누우면 D 가 사라진다). 그래서 `dodge`·`dead` 는 `fit='head'`: **같은 캐릭터 idle 프레임의 출력 얼굴 면적**에 얼굴 면적을 맞춘다(면적 ∝ 배율²). 시트의 **첫 컷은 '눈금용' 기립 자세**로 뽑고(`drop=1`) 버린다 — 생성기가 컷마다 배율을 다르게 그리는 편차를 얼굴 면적이 흡수한다. `dead` 는 `anchor='bottom'`(누운 몸의 발바닥은 의미가 없으므로 바운딩 박스 하단 중앙을 지면에 붙임).
+- **렌더러(`js/duel_frames.js`)** — `dodge`(2컷, 0.36초 중 앞 절반=몸 낮추는 컷) · `dead`(2컷, `deadT < 0.20` = 넘어지는 컷, 이후 바닥에 누운 컷) 매핑 추가. `idle` 은 3컷 숨쉬기(2fps). `special`(필살기 컷인)만 리깅 유지.
+
+### 3. 검증 (390×844 · Playwright · 로컬 `?v=5`)
+
+| 항목 | 결과 | 스크립트 · 스샷 |
+| --- | --- | --- |
+| **AI 공격 재현** — 화웅 코앞에서 8초간 3연타 스팸 | 적 공격 **3회**(사망 전) · **텔레그래프 핑 2회** · 플레이어 피해 11 (수정 전: 공격 0회) | `tools/duel_v5_ai_test.py` → `preview/duel_v5/ai_01_huaxiong_attack.png` |
+| 2연속 피격 반격 | `armorWindup: true` 확인, 상태 로그 `hit → idle → attack → idle → walk → attack` | 같은 스크립트 `B_revenge` |
+| 1~5관문 회귀(3.2초 방치) | 화웅1 · 안량1 · 문추1 · 하후돈1 · 여포2 — **전 관문 공격 발생** | `C_stages` |
+| 프레임 로드 | **4명 76프레임 전부 ready** (`guanyu`·`huaxiong`·`lvbu`·`zhaoyun`) | `tools/duel_v5_verify.py` |
+| fps · 오류 | 대기 **60fps** · 전투 **60fps** · 콘솔 오류 **0** · 404 **0** | 같은 스크립트 |
+| 조운 vs 여포(5관문) 실전 | `02_zhaoyun_vs_lvbu_idle` · `03/04_lvbu` 예비→타격 · `05/06/07` 조운 공격·패링·피격 · `25_lvbu_dead_live`(실제 격파 후 쓰러짐) | `preview/duel_v5/`(37장) + `contact_sheet.png` |
+| dodge·dead 4명 | `09~16_*` (여포·조운·관우·화웅) | 같은 폴더 |
+| 검수 시트 | `preview/duel_v5/frames_overview_v5.png` — 원화와 같은 키로 나란히, 동작 7줄 × 4명 | `duel_frames_build.py` 생성물 복사 |
+
+- 실행 환경 메모: 이 환경의 Playwright 는 `LD_LIBRARY_PATH=/workspace/.cache/syslibs/usr/lib/x86_64-linux-gnu`, `PLAYWRIGHT_BROWSERS_PATH=/workspace/.cache/pw-browsers` 를 줘야 한다.
+- `images` CLI 는 **분당 생성 수 제한**이 있다(3~4회) — 시트를 대량으로 뽑을 때는 호출 사이에 20~60초 쉬어야 `rate_limited` 를 피한다.
+
+### 남은 것
+- 프레임이 있는 4명 외 **유비·제갈량·황충·안량·문추·하후돈 6명은 v3 리깅** 그대로다(같은 파이프라인으로 `_src` 시트만 뽑으면 확장 가능, 1명당 7시트).
+- `special`(필살기 컷인)은 리깅 — 필요하면 컷인 전용 1~2컷을 따로 뽑는 게 좋다.
 
 ---
 

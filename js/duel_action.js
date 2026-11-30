@@ -270,8 +270,10 @@
   var STAGES = [
     {
       name: '화웅', kicker: '제1관문', wep: '대도', look: 'huaxiong', wepKind: 'dao', sprite: 'assets/units/unified/61.webp',
-      hp: 120, h: 160, speed: 42, windup: 0.62, recover: 0.55,
-      dmg: 11, reach: 104, knock: 150, gap: [0.95, 1.55], superArmor: false,
+      /* v5 — 42/0.95~1.55 는 걸음이 느려 사거리에 붙기 전에 플레이어에게 계속 밀렸다.
+         68/0.65~1.05 로 올려 '치고 들어오는' 템포를 만든다(예비동작 0.62 는 그대로 → 패링 연습 유지). */
+      hp: 120, h: 160, speed: 68, windup: 0.62, recover: 0.55,
+      dmg: 11, reach: 104, knock: 150, gap: [0.65, 1.05], superArmor: false,
       tip: '느린 공격 — 패링 연습', tint: 'rgba(255,196,120,0.10)'
     },
     {
@@ -559,7 +561,9 @@
       state: 'idle', st: 0, hits: [], atkEnd: 0, aiTimer: 0.7,
       flash: 0, telegraph: 0, comic: 0, knock: 0, deadT: 0,
       enraged: false, wall: 0, tilt: 0, walkT: 0, attackCount: 0,
-      swingFade: 0, lastUnblock: false
+      swingFade: 0, lastUnblock: false,
+      /* v5 — 연속 피격 카운트(히트 스턴 무한 루프 방지용 반격 보정) */
+      hitCombo: 0, hitTakeT: 0, revenge: false, armorWindup: false
     };
   }
 
@@ -802,6 +806,13 @@
   /* ─────────────────────────── 적 AI ─────────────────────────── */
   function beginEnemyAttack() {
     var e = G.enemy, c = e.cfg, p = G.player;
+    /* v5 — 2연속 피격 직후의 '반격'은 예비동작 동안 밀리지 않는다(applyEnemyHit 참고).
+       예고(ping·섬광)는 그대로 나가므로 플레이어는 패링으로 받아칠 수 있다. */
+    e.armorWindup = !!e.revenge;
+    if (e.revenge) {
+      e.revenge = false;
+      popup(e.x, GY - e.h - 26, '반격!', '#ffb070', 16);
+    }
     var n = c.combo ? c.combo : 1;
     if (e.enraged) n += 1;
     e.hits = [];
@@ -852,24 +863,45 @@
       e.knock *= Math.pow(0.015, dt);
       e.x = clamp(e.x, ARENA_L, ARENA_R);
       e.tilt = lerp(e.tilt, 0, 1 - Math.pow(0.02, dt));
-      if (e.st >= 0.30) { e.state = 'idle'; e.aiTimer = 0.16; e.tilt = 0; }
+      if (e.st >= 0.30) {
+        e.state = 'idle'; e.tilt = 0;
+        /* v5 — 2연속 얻어맞고 경직이 풀렸다면 대기 없이 바로 반격한다.
+           예전에는 0.30 + aiTimer 0.16 뒤에도 사거리 밖 판정으로 계속 뒷걸음만 쳐서
+           '히트 스턴 무한 루프'(때리기만 하고 한 대도 못 때림)에 갇혔다. */
+        var dd = Math.abs(p.x - e.x);
+        if ((e.hitCombo || 0) >= 2 && p.state !== 'dead' && dd <= e.cfg.reach * 1.12) {
+          e.hitCombo = 0; e.hitTakeT = 0;
+          e.aiTimer = 0; e.revenge = true;
+        } else {
+          e.aiTimer = 0.16;
+        }
+      }
       return;
     }
     if (e.state === 'attack') { updateEnemyAttack(dt); return; }
 
     // idle / approach
+    e.hitTakeT = Math.max(0, e.hitTakeT - dt);
+    if (e.hitTakeT <= 0) e.hitCombo = 0;
     var dx = p.x - e.x, dist = Math.abs(dx);
     if (Math.abs(dx) > 6) e.facing = dx > 0 ? 1 : -1;
     e.aiTimer -= dt;
     var c = e.cfg, reach = c.reach;
-    if (dist > reach * 0.92) {
+    /* v5 ★적 AI 공격 버그 수정★
+       예전 순서는 ①전진 ②후진 ③공격 이었고, 두 판정이 겹치는 구간에서 늘 ①·②가 먼저 걸렸다
+       (특히 resolveOverlap 이 최소 간격 104px 를 유지해서 dist 가 항상 reach*0.92=95.7 보다 컸다
+        → 적이 영영 '전진'만 하고 공격 분기에 닿지 못함).
+       이제 사거리(dist <= reach*1.12) 안에서 쿨이 끝났으면 거리와 무관하게 즉시 공격한다.
+       뒷걸음은 '코앞(reach*0.42)까지 붙었는데 아직 쿨이 남았을 때'만. */
+    var inReach = dist <= reach * 1.12;
+    if (inReach && e.aiTimer <= 0 && p.state !== 'dead') {
+      beginEnemyAttack();
+    } else if (dist > reach * 0.92) {
       e.x += e.facing * c.speed * (e.enraged ? 1.25 : 1) * dt;
       e.state = 'walk';
-    } else if (dist < reach * 0.58) {
+    } else if (dist < reach * 0.42) {
       e.x -= e.facing * c.speed * 0.45 * dt;
       e.state = 'walk';
-    } else if (e.aiTimer <= 0 && p.state !== 'dead') {
-      beginEnemyAttack();
     } else {
       e.state = 'idle';
     }
@@ -889,6 +921,15 @@
   function updateEnemyAttack(dt) {
     var e = G.enemy, c = e.cfg, p = G.player;
     e.st += dt;
+    /* v5 — 사거리 끝(1.12reach)에서 시작한 공격이 허공을 치지 않게 예비동작 동안 반 걸음 파고든다.
+       돌진형(charge)은 기존 돌진 로직이 있으므로 건드리지 않는다. */
+    if (!c.charge && e.st <= c.windup) {
+      var dd = Math.abs(p.x - e.x);
+      if (p.state !== 'dead' && dd > c.reach * 0.86) {
+        e.x += e.facing * Math.min(c.speed, 96) * 0.8 * dt;
+        e.x = clamp(e.x, ARENA_L, ARENA_R);
+      }
+    }
     for (var i = 0; i < e.hits.length; i++) {
       var h = e.hits[i];
       if (!h.tele && e.st >= h.t - 0.15) {
@@ -905,6 +946,7 @@
       e.state = 'idle';
       e.aiTimer = rnd(c.gap[0], c.gap[1]);
       e.hits = [];
+      e.armorWindup = false;
     }
   }
 
@@ -977,8 +1019,17 @@
 
     // 경직(슈퍼아머 고려)
     if (!e.cfg.superArmor || fin || counter) {
-      e.state = 'hit'; e.st = 0; e.knock = p.facing * (fin ? 200 : 90);
-      e.hits = [];
+      /* v5 — 2연속 피격 뒤 반격의 예비동작은 밀리지 않는다(공격이 끊겨 무한 루프에 갇히던 것 방지). */
+      var windupArmor = e.armorWindup && e.state === 'attack' && e.st <= e.cfg.windup;
+      if (windupArmor) {
+        e.comic = Math.max(e.comic, 0.5);
+      } else {
+        e.state = 'hit'; e.st = 0; e.knock = p.facing * (fin ? 200 : 90);
+        e.hits = [];
+        /* 연속 피격 카운트 — 2.2초 안에 또 맞으면 누적 */
+        e.hitCombo = (e.hitTakeT > 0 ? (e.hitCombo || 0) + 1 : 1);
+        e.hitTakeT = 2.2;
+      }
     } else if (e.state === 'stun') {
       e.st = Math.min(e.st, 0.2);
     }
