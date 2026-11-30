@@ -10,7 +10,7 @@
       "cls": "gunwoong",
       "role": "군주 · 오군 산채의 주인",
       "lv": 3,
-      "troops": 2600,
+      "troops": 260,
       "stat": {
         "tong": 84,
         "wu": 86,
@@ -42,7 +42,7 @@
       "cls": "yasubyung",
       "role": "야수병 · 엄백호의 동생",
       "lv": 2,
-      "troops": 2000,
+      "troops": 200,
       "stat": {
         "tong": 74,
         "wu": 88,
@@ -70,7 +70,7 @@
       "cls": "dosa",
       "role": "도사 · 마을에 머물던 책사",
       "lv": 2,
-      "troops": 1500,
+      "troops": 150,
       "stat": {
         "tong": 68,
         "wu": 44,
@@ -100,7 +100,7 @@
       "cls": "sujeok",
       "role": "수적 · 태호 물길의 창",
       "lv": 4,
-      "troops": 2400,
+      "troops": 240,
       "stat": {
         "tong": 80,
         "wu": 92,
@@ -112,7 +112,7 @@
       "unit": "assets/units/top100/44.webp",
       "passive": {
         "title": "불굴의 상흔",
-        "summary": "병력 50% 이하일 때 방어 +20% · 반격 피해 +25%",
+        "summary": "HP 50% 이하일 때 방어 +20% · 반격 피해 +25%",
         "fx": {
           "lowHpDef": 0.2,
           "lowHpCounter": 0.25
@@ -129,7 +129,7 @@
       "cls": "gungsu",
       "role": "궁수 · 태호 물길의 명사수",
       "lv": 3,
-      "troops": 1500,
+      "troops": 150,
       "joinAfter": "yan_02",
       "stat": {
         "tong": 76,
@@ -158,7 +158,7 @@
       "cls": "pungsusa",
       "role": "풍수사 · 산채의 약초지기",
       "lv": 3,
-      "troops": 1450,
+      "troops": 145,
       "joinAfter": "yan_04",
       "stat": {
         "tong": 71,
@@ -187,7 +187,7 @@
       "cls": "gibi",
       "role": "기병 · 산채의 말발굽",
       "lv": 4,
-      "troops": 1800,
+      "troops": 180,
       "joinAfter": "yan_05",
       "stat": {
         "tong": 74,
@@ -216,7 +216,7 @@
       "cls": "gunggi",
       "role": "궁기 · 강동의 신의",
       "lv": 7,
-      "troops": 2600,
+      "troops": 260,
       "joinAfter": "yan_06",
       "stat": {
         "tong": 88,
@@ -245,7 +245,7 @@
       "cls": "changbyung",
       "role": "창병 · 강동의 방패",
       "lv": 8,
-      "troops": 2400,
+      "troops": 240,
       "joinAfter": "yan_09",
       "stat": {
         "tong": 82,
@@ -258,7 +258,7 @@
       "unit": "assets/units/unified/48.webp",
       "passive": {
         "title": "불굴의 방패",
-        "summary": "방어 +10% · 병력 50% 이하일 때 받는 피해 −15%",
+        "summary": "방어 +10% · HP 50% 이하일 때 받는 피해 −15%",
         "fx": {
           "def": 0.1,
           "lowHpDef": 0.15
@@ -274,7 +274,7 @@
       "cls": "sujeok",
       "role": "수군 · 손씨의 노장",
       "lv": 9,
-      "troops": 2600,
+      "troops": 260,
       "joinAfter": "yan_08",
       "stat": {
         "tong": 80,
@@ -287,7 +287,7 @@
       "unit": "assets/units/unified/45.webp",
       "passive": {
         "title": "고육의 인내",
-        "summary": "받는 피해 −8% · 병력 50% 이하일 때 반격 +25%",
+        "summary": "받는 피해 −8% · HP 50% 이하일 때 반격 +25%",
         "fx": {
           "def": 0.08,
           "lowHpCounter": 0.25
@@ -309,7 +309,7 @@
       "morale": 15,
       "turns": 3,
       "healPct": 0.08,
-      "desc": "주변 3칸 아군 전원 공·방 +12% · 사기 +15 · 병력 8% 회복 (3턴)",
+      "desc": "주변 3칸 아군 전원 공·방 +12% · 사기 +15 · HP 8% 회복 (3턴)",
       "storyCutin": {
         "q": "남들이 날 산적 왕이라 부르지만 — 오군 백성은 내 식구다. 동오의 덕왕이 간다!",
         "c": "255,214,110",
@@ -381,7 +381,7 @@
       "mp": 22,
       "kind": "healAll",
       "healPct": 0.14,
-      "desc": "전장 아군 전체 병력 14% 회복 · 지맥을 끌어올린다",
+      "desc": "전장 아군 전체 HP 14% 회복 · 지맥을 끌어올린다",
       "storyCutin": {
         "q": "땅이 살아 있으면 사람도 산다. 지맥을 따라 — 산천대진!",
         "c": "150,230,180",
@@ -1961,7 +1961,7 @@
         "숲과 절벽 그늘에 회계군이 숨어 있습니다. 우번이나 여범이 앞장서면 미리 간파합니다.",
         "요새 북쪽 봉화대가 서쪽 군영의 증원을 부릅니다. 먼저 끊으면 요새는 혼자 남습니다.",
         "⚙ 이번 전장: 절벽 협로 · 숲 복병 · 봉화대 증원 · 기름통 — 출진 전에 작전을 하나 고르세요.",
-        "💡 왕랑은 문관이라 병력은 적지만 성벽과 책략이 두껍습니다 — 화공과 샛길로 성문 안쪽을 흔들면 턴이 남습니다."
+        "💡 왕랑은 문관이라 HP는 적지만 성벽과 책략이 두껍습니다 — 화공과 샛길로 성문 안쪽을 흔들면 턴이 남습니다."
       ],
       "intro": [
         {
@@ -3021,7 +3021,7 @@
           "name": "황건 잔당 두목",
           "cls": "sanjeok",
           "lv": 3,
-          "troops": 1800,
+          "troops": 180,
           "boss": true,
           "train": 68
         },
@@ -3029,31 +3029,31 @@
           "name": "황건 약탈병 · 도끼",
           "cls": "sanjeok",
           "lv": 2,
-          "troops": 900
+          "troops": 90
         },
         {
           "name": "황건 약탈병 · 창",
           "cls": "changbyung",
           "lv": 2,
-          "troops": 900
+          "troops": 90
         },
         {
           "name": "황건 약탈병 · 활",
           "cls": "gungsu",
           "lv": 2,
-          "troops": 850
+          "troops": 85
         },
         {
           "name": "황건 약탈병 · 방패",
           "cls": "geombyung",
           "lv": 2,
-          "troops": 1000
+          "troops": 100
         },
         {
           "name": "황건 약탈병 · 산길",
           "cls": "sanjeok",
           "lv": 2,
-          "troops": 850
+          "troops": 85
         }
       ],
       "ambush": {
@@ -3142,7 +3142,7 @@
             "name": "갈대밭 복병 · 창",
             "cls": "changbyung",
             "lv": 3,
-            "troops": 950,
+            "troops": 95,
             "x": 11,
             "y": 6
           },
@@ -3150,7 +3150,7 @@
             "name": "갈대밭 복병 · 활",
             "cls": "gungsu",
             "lv": 3,
-            "troops": 850,
+            "troops": 85,
             "x": 10,
             "y": 5
           }
@@ -3175,7 +3175,7 @@
           "name": "수적 두목 · 큰물",
           "cls": "sujeok",
           "lv": 4,
-          "troops": 2100,
+          "troops": 210,
           "boss": true,
           "train": 70
         },
@@ -3183,7 +3183,7 @@
           "name": "주태",
           "cls": "sujeok",
           "lv": 4,
-          "troops": 2200,
+          "troops": 220,
           "rival": true,
           "train": 74,
           "portrait": "assets/portraits/v2/zhoutai.webp",
@@ -3193,25 +3193,25 @@
           "name": "수적 노꾼",
           "cls": "sujeok",
           "lv": 2,
-          "troops": 900
+          "troops": 90
         },
         {
           "name": "수적 창수",
           "cls": "changbyung",
           "lv": 2,
-          "troops": 950
+          "troops": 95
         },
         {
           "name": "수적 궁수",
           "cls": "gungsu",
           "lv": 2,
-          "troops": 850
+          "troops": 85
         },
         {
           "name": "물도적",
           "cls": "mudoga",
           "lv": 2,
-          "troops": 850
+          "troops": 85
         }
       ],
       "ambush": {
@@ -3320,7 +3320,7 @@
             "name": "안개 복병 · 창",
             "cls": "changbyung",
             "lv": 3,
-            "troops": 950,
+            "troops": 95,
             "x": 6,
             "y": 5
           },
@@ -3328,7 +3328,7 @@
             "name": "안개 복병 · 활",
             "cls": "gungsu",
             "lv": 3,
-            "troops": 850,
+            "troops": 85,
             "x": 5,
             "y": 6
           }
@@ -3359,7 +3359,7 @@
           "name": "황건 총대장",
           "cls": "gunwoong",
           "lv": 5,
-          "troops": 2200,
+          "troops": 220,
           "boss": true,
           "train": 78
         },
@@ -3367,37 +3367,37 @@
           "name": "황건 방패병",
           "cls": "geombyung",
           "lv": 3,
-          "troops": 1100
+          "troops": 110
         },
         {
           "name": "황건 창병",
           "cls": "changbyung",
           "lv": 3,
-          "troops": 1000
+          "troops": 100
         },
         {
           "name": "황건 활잡이",
           "cls": "gungsu",
           "lv": 3,
-          "troops": 900
+          "troops": 90
         },
         {
           "name": "황건 화병",
           "cls": "chaeksa",
           "lv": 3,
-          "troops": 800
+          "troops": 80
         },
         {
           "name": "황건 산악대",
           "cls": "sanjeok",
           "lv": 3,
-          "troops": 950
+          "troops": 95
         },
         {
           "name": "황건 기병",
           "cls": "gunggi",
           "lv": 3,
-          "troops": 900
+          "troops": 90
         }
       ],
       "ambush": [
@@ -3475,7 +3475,7 @@
               "name": "산길 복병 · 도끼",
               "cls": "sanjeok",
               "lv": 4,
-              "troops": 1000,
+              "troops": 100,
               "x": 10,
               "y": 6
             },
@@ -3483,7 +3483,7 @@
               "name": "산길 복병 · 활",
               "cls": "gungsu",
               "lv": 3,
-              "troops": 880,
+              "troops": 88,
               "x": 9,
               "y": 7
             }
@@ -3549,7 +3549,7 @@
               "name": "어귀 복병 · 검",
               "cls": "geombyung",
               "lv": 4,
-              "troops": 1050,
+              "troops": 105,
               "x": 13,
               "y": 4
             }
@@ -3563,7 +3563,7 @@
           "name": "봉화 증원대 · 창",
           "cls": "changbyung",
           "lv": 4,
-          "troops": 1300,
+          "troops": 130,
           "x": 14,
           "y": 2
         },
@@ -3591,7 +3591,7 @@
           "name": "정보",
           "cls": "changbyung",
           "lv": 5,
-          "troops": 2300,
+          "troops": 230,
           "boss": true,
           "train": 72,
           "portrait": "assets/portraits/v579/46.webp"
@@ -3600,38 +3600,38 @@
           "name": "보초병 · 창",
           "cls": "changbyung",
           "lv": 3,
-          "troops": 900
+          "troops": 90
         },
         {
           "name": "보초병 · 활",
           "cls": "gungsu",
           "lv": 3,
-          "troops": 850
+          "troops": 85
         },
         {
           "name": "보초병 · 검",
           "cls": "geombyung",
           "lv": 3,
-          "troops": 1000
+          "troops": 100
         },
         {
           "name": "순찰 기병",
           "cls": "gunggi",
           "lv": 3,
-          "troops": 950
+          "troops": 95
         },
         {
           "name": "망루수",
           "cls": "gungsu",
           "lv": 3,
-          "troops": 800
+          "troops": 80
         },
         {
           "name": "한당",
           "portrait": "assets/portraits/a_rank/150_handang.webp",
           "cls": "sujeok",
           "lv": 4,
-          "troops": 1500,
+          "troops": 150,
           "train": 66
         }
       ],
@@ -3721,7 +3721,7 @@
             "name": "빈집 복병 · 활",
             "cls": "gungsu",
             "lv": 4,
-            "troops": 900,
+            "troops": 90,
             "x": 8,
             "y": 9
           },
@@ -3729,7 +3729,7 @@
             "name": "빈집 복병 · 검",
             "cls": "geombyung",
             "lv": 4,
-            "troops": 1000,
+            "troops": 100,
             "x": 9,
             "y": 8
           }
@@ -3757,7 +3757,7 @@
           "name": "황개",
           "cls": "sujeok",
           "lv": 6,
-          "troops": 2700,
+          "troops": 270,
           "boss": true,
           "train": 80,
           "portrait": "assets/portraits/v579/45.webp"
@@ -3766,44 +3766,44 @@
           "name": "성문 수비병 · 검",
           "cls": "geombyung",
           "lv": 3,
-          "troops": 1100
+          "troops": 110
         },
         {
           "name": "성문 수비병 · 창",
           "cls": "changbyung",
           "lv": 3,
-          "troops": 1050
+          "troops": 105
         },
         {
           "name": "성벽 연노병",
           "cls": "yeonnobyung",
           "lv": 3,
-          "troops": 950
+          "troops": 95
         },
         {
           "name": "성벽 궁수",
           "cls": "gungsu",
           "lv": 3,
-          "troops": 900
+          "troops": 90
         },
         {
           "name": "성 안 책사",
           "cls": "chaeksa",
           "lv": 3,
-          "troops": 800
+          "troops": 80
         },
         {
           "name": "성 안 기병",
           "cls": "gunggi",
           "lv": 3,
-          "troops": 1000
+          "troops": 100
         },
         {
           "name": "한당",
           "portrait": "assets/portraits/a_rank/150_handang.webp",
           "cls": "sujeok",
           "lv": 5,
-          "troops": 1700,
+          "troops": 170,
           "train": 70
         }
       ],
@@ -3884,7 +3884,7 @@
             "name": "성문 안 복병 · 검",
             "cls": "geombyung",
             "lv": 4,
-            "troops": 1100,
+            "troops": 110,
             "x": 8,
             "y": 4
           },
@@ -3892,7 +3892,7 @@
             "name": "성문 안 복병 · 활",
             "cls": "gungsu",
             "lv": 4,
-            "troops": 900,
+            "troops": 90,
             "x": 9,
             "y": 4
           }
@@ -3905,7 +3905,7 @@
           "name": "봉화 증원대 · 검",
           "cls": "geombyung",
           "lv": 5,
-          "troops": 1400,
+          "troops": 140,
           "x": 10,
           "y": 3
         },
@@ -3933,7 +3933,7 @@
           "name": "태사자",
           "cls": "gunggi",
           "lv": 9,
-          "troops": 4200,
+          "troops": 420,
           "boss": true,
           "train": 84,
           "portrait": "assets/portraits/v579/43.webp",
@@ -3943,43 +3943,43 @@
           "name": "유요군 선봉 · 창",
           "cls": "changbyung",
           "lv": 6,
-          "troops": 1600
+          "troops": 160
         },
         {
           "name": "유요군 선봉 · 궁",
           "cls": "gungsu",
           "lv": 6,
-          "troops": 1350
+          "troops": 135
         },
         {
           "name": "단양 수군 · 검",
           "cls": "geombyung",
           "lv": 5,
-          "troops": 1100
+          "troops": 110
         },
         {
           "name": "단양 수군 · 노",
           "cls": "yeonnobyung",
           "lv": 5,
-          "troops": 1000
+          "troops": 100
         },
         {
           "name": "유요군 기병",
           "cls": "gibi",
           "lv": 6,
-          "troops": 1200
+          "troops": 120
         },
         {
           "name": "단양 민병",
           "cls": "sanjeok",
           "lv": 5,
-          "troops": 950
+          "troops": 95
         },
         {
           "name": "단양 책사",
           "cls": "chaeksa",
           "lv": 6,
-          "troops": 950
+          "troops": 95
         }
       ],
       "ambush": [
@@ -4044,7 +4044,7 @@
               "name": "갈대 복병 · 검",
               "cls": "geombyung",
               "lv": 6,
-              "troops": 1100,
+              "troops": 110,
               "x": 4,
               "y": 12
             },
@@ -4052,7 +4052,7 @@
               "name": "갈대 복병 · 활",
               "cls": "gungsu",
               "lv": 6,
-              "troops": 950,
+              "troops": 95,
               "x": 5,
               "y": 13
             }
@@ -4114,7 +4114,7 @@
               "name": "북안 복병 · 기병",
               "cls": "gibi",
               "lv": 6,
-              "troops": 1100,
+              "troops": 110,
               "x": 9,
               "y": 4
             },
@@ -4122,7 +4122,7 @@
               "name": "북안 복병 · 창",
               "cls": "changbyung",
               "lv": 6,
-              "troops": 950,
+              "troops": 95,
               "x": 10,
               "y": 5
             }
@@ -4137,7 +4137,7 @@
           "name": "단양 증원 · 궁기",
           "cls": "gunggi",
           "lv": 7,
-          "troops": 1300,
+          "troops": 130,
           "x": 15,
           "y": 3
         }
@@ -4167,7 +4167,7 @@
           "name": "왕랑",
           "cls": "chaeksa",
           "lv": 9,
-          "troops": 3800,
+          "troops": 380,
           "boss": true,
           "train": 80,
           "portrait": "assets/portraits/story/wanglang.webp",
@@ -4177,43 +4177,43 @@
           "name": "주혼",
           "cls": "gunwoong",
           "lv": 7,
-          "troops": 1600
+          "troops": 160
         },
         {
           "name": "엄정",
           "cls": "changbyung",
           "lv": 7,
-          "troops": 1500
+          "troops": 150
         },
         {
           "name": "회계군 창병",
           "cls": "changbyung",
           "lv": 6,
-          "troops": 1400
+          "troops": 140
         },
         {
           "name": "회계군 궁수",
           "cls": "gungsu",
           "lv": 6,
-          "troops": 1250
+          "troops": 125
         },
         {
           "name": "회계군 책사",
           "cls": "chaeksa",
           "lv": 6,
-          "troops": 1100
+          "troops": 110
         },
         {
           "name": "회계군 도사",
           "cls": "dosa",
           "lv": 6,
-          "troops": 950
+          "troops": 95
         },
         {
           "name": "회계 수군",
           "cls": "geombyung",
           "lv": 6,
-          "troops": 1200
+          "troops": 120
         }
       ],
       "ambush": [
@@ -4278,7 +4278,7 @@
               "name": "숲 복병 · 창",
               "cls": "changbyung",
               "lv": 6,
-              "troops": 1150,
+              "troops": 115,
               "x": 5,
               "y": 10
             },
@@ -4286,7 +4286,7 @@
               "name": "숲 복병 · 활",
               "cls": "gungsu",
               "lv": 6,
-              "troops": 950,
+              "troops": 95,
               "x": 6,
               "y": 11
             }
@@ -4301,7 +4301,7 @@
           "name": "회계 증원 · 창병",
           "cls": "changbyung",
           "lv": 8,
-          "troops": 1350,
+          "troops": 135,
           "x": 10,
           "y": 2
         }
@@ -4331,7 +4331,7 @@
           "name": "유요",
           "cls": "gunwoong",
           "lv": 11,
-          "troops": 4600,
+          "troops": 460,
           "boss": true,
           "train": 82,
           "portrait": "assets/portraits/story/youyao.webp",
@@ -4341,7 +4341,7 @@
           "name": "황개",
           "cls": "sujeok",
           "lv": 10,
-          "troops": 2600,
+          "troops": 260,
           "train": 76,
           "portrait": "assets/portraits/v579/45.webp",
           "unit": "assets/units/unified/45.webp"
@@ -4350,37 +4350,37 @@
           "name": "장영",
           "cls": "gibi",
           "lv": 9,
-          "troops": 2000
+          "troops": 200
         },
         {
           "name": "진횡",
           "cls": "changbyung",
           "lv": 9,
-          "troops": 1700
+          "troops": 170
         },
         {
           "name": "착융",
           "cls": "sujeok",
           "lv": 9,
-          "troops": 1600
+          "troops": 160
         },
         {
           "name": "양주군 연노병",
           "cls": "yeonnobyung",
           "lv": 7,
-          "troops": 1050
+          "troops": 105
         },
         {
           "name": "양주군 창병",
           "cls": "changbyung",
           "lv": 7,
-          "troops": 1050
+          "troops": 105
         },
         {
           "name": "양주군 궁수",
           "cls": "gungsu",
           "lv": 7,
-          "troops": 950
+          "troops": 95
         }
       ],
       "ambush": [
@@ -4445,7 +4445,7 @@
               "name": "갈대 복병 · 검",
               "cls": "geombyung",
               "lv": 7,
-              "troops": 1100,
+              "troops": 110,
               "x": 12,
               "y": 3
             },
@@ -4453,7 +4453,7 @@
               "name": "갈대 복병 · 활",
               "cls": "gungsu",
               "lv": 7,
-              "troops": 1000,
+              "troops": 100,
               "x": 13,
               "y": 4
             }
@@ -4515,7 +4515,7 @@
               "name": "강변 복병 · 기병",
               "cls": "gibi",
               "lv": 8,
-              "troops": 1200,
+              "troops": 120,
               "x": 12,
               "y": 10
             },
@@ -4523,7 +4523,7 @@
               "name": "강변 복병 · 창",
               "cls": "changbyung",
               "lv": 8,
-              "troops": 1050,
+              "troops": 105,
               "x": 13,
               "y": 11
             }
@@ -4538,7 +4538,7 @@
           "name": "양주 증원 · 연노",
           "cls": "yeonnobyung",
           "lv": 8,
-          "troops": 1000,
+          "troops": 100,
           "x": 15,
           "y": 2
         }
@@ -4571,7 +4571,7 @@
           "name": "손책",
           "cls": "gibi",
           "lv": 12,
-          "troops": 4800,
+          "troops": 480,
           "boss": true,
           "train": 85,
           "portrait": "assets/portraits/v579/37.webp",
@@ -4581,7 +4581,7 @@
           "name": "주유",
           "cls": "chaeksa",
           "lv": 11,
-          "troops": 2350,
+          "troops": 235,
           "portrait": "assets/portraits/v579/38.webp",
           "unit": "assets/units/top100/38.webp"
         },
@@ -4589,14 +4589,14 @@
           "name": "한당",
           "cls": "sujeok",
           "lv": 9,
-          "troops": 1500,
+          "troops": 150,
           "portrait": "assets/portraits/a_rank/150_handang.webp"
         },
         {
           "name": "감녕",
           "cls": "sujeok",
           "lv": 10,
-          "troops": 1750,
+          "troops": 175,
           "portrait": "assets/portraits/v579/42.webp",
           "unit": "assets/units/top100/42.webp"
         },
@@ -4604,32 +4604,32 @@
           "name": "정보",
           "cls": "changbyung",
           "lv": 9,
-          "troops": 1350,
+          "troops": 135,
           "portrait": "assets/portraits/v579/46.webp"
         },
         {
           "name": "오군 검병 · 성문",
           "cls": "geombyung",
           "lv": 9,
-          "troops": 1400
+          "troops": 140
         },
         {
           "name": "오군 창병",
           "cls": "changbyung",
           "lv": 9,
-          "troops": 1400
+          "troops": 140
         },
         {
           "name": "오군 연노병",
           "cls": "yeonnobyung",
           "lv": 9,
-          "troops": 1300
+          "troops": 130
         },
         {
           "name": "오군 기병",
           "cls": "gibi",
           "lv": 9,
-          "troops": 1450
+          "troops": 145
         }
       ],
       "ambush": [
@@ -4694,7 +4694,7 @@
               "name": "마당 복병 · 검",
               "cls": "geombyung",
               "lv": 9,
-              "troops": 1350,
+              "troops": 135,
               "x": 5,
               "y": 8
             },
@@ -4702,7 +4702,7 @@
               "name": "마당 복병 · 창",
               "cls": "changbyung",
               "lv": 9,
-              "troops": 1300,
+              "troops": 130,
               "x": 6,
               "y": 9
             }
@@ -4717,7 +4717,7 @@
           "name": "손씨 증원 · 기병",
           "cls": "gibi",
           "lv": 9,
-          "troops": 1300,
+          "troops": 130,
           "x": 13,
           "y": 2
         }
@@ -4753,7 +4753,7 @@
           "name": "손권",
           "cls": "gunwoong",
           "lv": 14,
-          "troops": 6500,
+          "troops": 650,
           "boss": true,
           "train": 86,
           "portrait": "assets/portraits/v579/3.webp",
@@ -4763,7 +4763,7 @@
           "name": "주유",
           "cls": "chaeksa",
           "lv": 14,
-          "troops": 4000,
+          "troops": 400,
           "portrait": "assets/portraits/v579/38.webp",
           "unit": "assets/units/top100/38.webp"
         },
@@ -4771,7 +4771,7 @@
           "name": "여몽",
           "cls": "gibi",
           "lv": 14,
-          "troops": 4100,
+          "troops": 410,
           "portrait": "assets/portraits/story/lvmeng.webp",
           "unit": "assets/units/top100/40.webp"
         },
@@ -4779,7 +4779,7 @@
           "name": "감녕",
           "cls": "sujeok",
           "lv": 14,
-          "troops": 4900,
+          "troops": 490,
           "portrait": "assets/portraits/v579/42.webp",
           "unit": "assets/units/top100/42.webp"
         },
@@ -4787,7 +4787,7 @@
           "name": "능통",
           "cls": "gibi",
           "lv": 13,
-          "troops": 3400,
+          "troops": 340,
           "portrait": "assets/portraits/v579/47.webp",
           "unit": "assets/units/unified/47.webp"
         },
@@ -4795,37 +4795,37 @@
           "name": "손권 친위 · 검",
           "cls": "geombyung",
           "lv": 12,
-          "troops": 2400
+          "troops": 240
         },
         {
           "name": "손권 친위 · 창",
           "cls": "changbyung",
           "lv": 12,
-          "troops": 2600
+          "troops": 260
         },
         {
           "name": "오군 연노병",
           "cls": "yeonnobyung",
           "lv": 12,
-          "troops": 2200
+          "troops": 220
         },
         {
           "name": "오군 기병",
           "cls": "gibi",
           "lv": 12,
-          "troops": 2400
+          "troops": 240
         },
         {
           "name": "주유의 화선대 · 연노",
           "cls": "yeonnobyung",
           "lv": 12,
-          "troops": 2400
+          "troops": 240
         },
         {
           "name": "오군 친위 · 기병",
           "cls": "gibi",
           "lv": 12,
-          "troops": 2400
+          "troops": 240
         }
       ],
       "ambush": [
@@ -4885,7 +4885,7 @@
               "name": "강기슭 복병 · 검",
               "cls": "geombyung",
               "lv": 12,
-              "troops": 2200,
+              "troops": 220,
               "x": 3,
               "y": 9
             },
@@ -4893,7 +4893,7 @@
               "name": "강기슭 복병 · 창",
               "cls": "changbyung",
               "lv": 12,
-              "troops": 2200,
+              "troops": 220,
               "x": 4,
               "y": 8
             }
@@ -4955,7 +4955,7 @@
               "name": "갈대 복병 · 활",
               "cls": "gungsu",
               "lv": 12,
-              "troops": 2000,
+              "troops": 200,
               "x": 7,
               "y": 13
             },
@@ -4963,7 +4963,7 @@
               "name": "갈대 복병 · 연노",
               "cls": "yeonnobyung",
               "lv": 12,
-              "troops": 2200,
+              "troops": 220,
               "x": 8,
               "y": 13
             }
@@ -4978,7 +4978,7 @@
           "name": "손권 친위대 · 기병",
           "cls": "gibi",
           "lv": 12,
-          "troops": 2400,
+          "troops": 240,
           "x": 13,
           "y": 2
         }
@@ -5380,8 +5380,8 @@
         "kind": "consumable",
         "icon": "🍚",
         "price": 60,
-        "desc": "다음 출진 아군 전원 병력 +12% · 사기 +5",
-        "effect": "다음 출진 아군 전원 병력 +12%",
+        "desc": "다음 출진 아군 전원 HP +12% · 사기 +5",
+        "effect": "다음 출진 아군 전원 HP +12%",
         "max": 3
       },
       {

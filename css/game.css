@@ -10453,6 +10453,22 @@ body.tut-on #screen-city .city-commands { position: relative; z-index: 41; }
   border: 1px solid rgba(210, 175, 105, 0.26); border-radius: 6px; padding: 1.5px 4px;
 }
 .sy-stats b { font-size: 10.5px; color: #ffe6ac; }
+/* v6.36 — 열전 개인 체력(HP)·기력(MP) 칩 (대기실 카드·장수 상세·결산) */
+.sy-hp-row, .sy-hi-hp { display: flex; gap: 5px; flex-wrap: wrap; margin: 0 0 5px; }
+.sy-hi-hp { margin: 3px 0 5px; }
+.sy-hp, .sy-mp {
+  font-size: 9px; font-weight: 800; letter-spacing: 0.02em; color: #dff0d6;
+  padding: 1.5px 6px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(58, 128, 62, 0.55), rgba(22, 60, 26, 0.78));
+  border: 1px solid rgba(122, 206, 122, 0.46);
+}
+.sy-hp b { font-size: 10.5px; color: #b9ffc7; }
+.sy-mp {
+  background: linear-gradient(180deg, rgba(38, 100, 166, 0.6), rgba(13, 42, 76, 0.8));
+  border-color: rgba(96, 176, 255, 0.5); color: #dceeff;
+}
+.sy-mp b { font-size: 10.5px; color: #b9e4ff; }
+.sy-vp em { display: block; margin-top: 1px; font-style: normal; font-size: 8px; font-weight: 700; color: #4c6a44; }
 .sy-pass, .sy-skill { margin: 0 0 3px; font-size: 10px; line-height: 1.45; color: #e6d6b2; }
 .sy-pass em, .sy-skill em {
   font-style: normal; font-size: 8.5px; font-weight: 800; letter-spacing: 0.04em;
@@ -11627,7 +11643,7 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
 .duel-arena.debate .duel-stage {
   background-image:
     linear-gradient(180deg, rgba(24, 10, 5, 0.10) 0%, rgba(24, 10, 5, 0.04) 46%, rgba(18, 7, 3, 0.34) 100%),
-    url('../assets/bg/debate_bg.webp?v=188'),
+    url('../assets/bg/debate_bg.webp?v=189'),
     radial-gradient(ellipse at 50% 112%, rgba(255, 198, 122, 0.26), rgba(0, 0, 0, 0) 62%),
     linear-gradient(180deg, #2a1710 0%, #3d2116 48%, #20100a 100%);
   background-position: center 40%, center 40%, center bottom, center;

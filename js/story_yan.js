@@ -651,11 +651,14 @@
       var statTxt = function (base, add) {
         return (base || 0) + (add ? '<i class="sy-plus">+' + add + '</i>' : '');
       };
+      /* v6.36 — 병력/명 대신 개인 체력·기력 */
+      var hm = hpMpOf(id);
       return '<article class="sy-card" data-cast="' + id + '">'
         + '<div class="sy-face tf"><img src="' + SK.ptSrc(c.portrait) + '" alt="' + esc(c.name) + '"></div>'
         + '<div class="sy-card-body">'
         + '<div class="sy-card-top"><b>' + esc(c.name) + '</b><span class="sy-cls">' + esc(roleName(c)) + '</span><em class="sy-lv">Lv.' + lv + '</em></div>'
         + '<p class="sy-role">' + esc(c.role || '') + '</p>'
+        + '<div class="sy-hp-row"><span class="sy-hp">HP <b>' + hm.hp + '</b></span><span class="sy-mp">MP <b>' + hm.mp + '</b></span></div>'
         + '<div class="sy-exp-row"><span class="sy-exp"><i style="width:' + Math.max(2, Math.min(100, Math.round(exp / need * 100))) + '%"></i></span><em>EXP ' + exp + ' / ' + need + '</em></div>'
         + '<div class="sy-stats">'
         + '<span>통솔 <b>' + statTxt(st.tong, bonus.tong) + '</b></span><span>무력 <b>' + statTxt(st.wu, bonus.wu) + '</b></span>'
@@ -1076,6 +1079,7 @@
       + '<p class="sy-hi-role">' + esc(c.role || '') + '</p>'
       + '<p class="sy-hi-lv">Lv.' + h.lv + ' · EXP ' + h.exp + ' / ' + need + '<span>출진 ' + (ro.clears || 0) + '회</span></p>'
       + '</div></div>'
+      + (function () { var hm = hpMpOf(castId); return '<div class="sy-hi-hp"><span class="sy-hp">HP <b>' + hm.hp + '</b></span><span class="sy-mp">MP <b>' + hm.mp + '</b></span></div>'; })()
       + '<div class="sy-hi-stats">' + statOf('통솔', c.stat && c.stat.tong, bonus.tong) + statOf('무력', c.stat && c.stat.wu, bonus.wu)
       + statOf('지력', c.stat && c.stat.ji, bonus.ji) + statOf('정치', c.stat && c.stat.pol, bonus.pol) + statOf('매력', c.stat && c.stat.cha, bonus.cha) + '</div>'
       + '<p class="sy-hi-pass"><em>고유 특기</em>「' + esc((c.passive && c.passive.title) || '') + '」<span>' + esc((c.passive && c.passive.summary) || '') + '</span></p>'
@@ -1397,7 +1401,7 @@
     var sup = supplyOf();
     var supTxt = (sup.rice || sup.wine)
       ? '<p class="sy-brief-sup">🍚 보급 적용 — '
-        + [sup.rice ? '군량 +' + (12 * sup.rice) + '%' : '', sup.wine ? '사기 +' + (10 * sup.wine) : ''].filter(Boolean).join(' · ')
+        + [sup.rice ? 'HP +' + (12 * sup.rice) + '%' : '', sup.wine ? '사기 +' + (10 * sup.wine) : ''].filter(Boolean).join(' · ')
         + ' <small>(이번 출진에서 소모)</small></p>'
       : '';
     var rc = recruitOf(ch.id);
@@ -1501,9 +1505,18 @@
   function troopsOf(castId) {
     var c = (data.cast || {})[castId] || {};
     var h = heroById(castId) || {};
-    var base = Number(c.troops) || 2000;
+    /* v6.36 — 열전은 조조전식 개인 체력 눈금(÷10). 레벨당 성장도 180 → 18 */
+    var base = Number(c.troops) || 200;
     var grow = Math.max(0, (Number(h.lv) || Number(c.lv) || 1) - (Number(c.lv) || 1));
-    return Math.min(5200, Math.round(base + grow * 180));
+    return Math.min(520, Math.round(base + grow * 18));
+  }
+  /* v6.36 — 카드에 적는 개인 체력·기력 (전장 부대와 같은 식: troopsOf · SK.maxMpOf) */
+  function hpMpOf(castId) {
+    var c = (data.cast || {})[castId] || {};
+    var h = heroById(castId) || {};
+    var lv = Number(h.lv) || Number(c.lv) || 1;
+    var mp = (SK.maxMpOf && c.cls) ? SK.maxMpOf(c.cls, lv) : 12;
+    return { hp: troopsOf(castId), mp: mp };
   }
 
   function beginBattle(ch) {
@@ -1542,7 +1555,7 @@
     });
     if (sup.rice || sup.wine) {
       spendSupply();
-      if (SK.toast) SK.toast('🍚 보급 소모 — 병력 +' + Math.round(12 * sup.rice) + '% · 사기 +' + (sup.rice * 5 + sup.wine * 10));
+      if (SK.toast) SK.toast('🍚 보급 소모 — HP +' + Math.round(12 * sup.rice) + '% · 사기 +' + (sup.rice * 5 + sup.wine * 10));
     }
     SK.startBattle({
       type: 'story',
@@ -1802,7 +1815,7 @@
     stageState.duelLast = { foe: foeName, ally: ally.name, kind: kind, hp: Math.round(foe.hp) };
     if (SK.toast) {
       SK.toast((kind === 'duel' ? '⚔ ' : '💬 ') + ally.name + ' × ' + foeName
-        + (kind === 'duel' ? ' — 미니 일기토! 적 병력·사기 하락' : ' — 설전으로 사기가 흔들립니다'));
+        + (kind === 'duel' ? ' — 미니 일기토! 적 HP·사기 하락' : ' — 설전으로 사기가 흔들립니다'));
     }
     if (SK.sfx) { try { SK.sfx.play(kind === 'duel' ? 'drum' : 'tap'); } catch (e) { /* ignore */ } }
     if (SKBattle.refreshUI) { try { SKBattle.refreshUI(); } catch (e) { /* ignore */ } }
@@ -2022,7 +2035,10 @@
     if (duelsDone) tactChips.push('💬 인접 설전·일기토 ×' + duelsDone);
     var tactHtml = tactChips.length ? '<div class="sy-win-tact">' + tactChips.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '';
     var hpLine = (report.allies || []).map(function (a) {
-      return '<span class="sy-vp' + (a.alive ? '' : ' down') + '">' + esc(a.name) + '<i>' + (a.alive ? Math.round(a.maxHp ? a.hp / a.maxHp * 100 : 0) + '%' : '이탈') + '</i></span>';
+      var pct = a.alive ? Math.round(a.maxHp ? a.hp / a.maxHp * 100 : 0) + '%' : '이탈';
+      /* v6.36 — % 옆에 개인 체력·기력 실제 수치를 함께 적는다 */
+      var hpAbs = a.alive ? '<em>HP ' + Math.round(a.hp) + '/' + Math.round(a.maxHp) + (a.maxMp ? ' · MP ' + Math.round(a.mp || 0) + '/' + Math.round(a.maxMp) : '') + '</em>' : '';
+      return '<span class="sy-vp' + (a.alive ? '' : ' down') + '">' + esc(a.name) + '<i>' + pct + '</i>' + hpAbs + '</span>';
     }).join('');
     var gainLine = '';
     if (gain) {

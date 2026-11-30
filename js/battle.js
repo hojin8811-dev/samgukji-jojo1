@@ -87,6 +87,18 @@
   function maxMpBase(base, cls) { return Math.max(MP_FLOOR, Math.round((Number(base) || 0) * mpScaleOf(cls))); }
   SK.maxMpBase = maxMpBase;
   SK.battleMpScaleOf = mpScaleOf;
+  /* ══════════════════════════════════════════════════════════════
+     v6.36 — 열전(《엄백호전》) 개인 체력 눈금
+     · 열전만 조조전식 개인 체력(HP 85~650 · MP 12~46)을 쓴다. 본편은 병력 2,000~5,000 그대로.
+     · HP 를 ÷10 했으므로, 수치가 HP 를 직접 깎는 곳(평타·책략·함정·중독·망루 등)도 ÷10 한다.
+       sizeScale·atkScale 의 기준 병력도 1,800 → 180 으로 같이 내려, '부대 크기·남은 체력'에 따른
+       피해 배율이 예전과 **똑같은 비율**로 나온다.
+     · 그래서 열전은 피해/HP 비율이 종전과 같아 교전 턴 수·밸런스가 100% 그대로다.
+     ══════════════════════════════════════════════════════════════ */
+  function storyScaleOn() { return !!(B && B.story); }
+  function dmgK() { return storyScaleOn() ? 0.1 : 1; }
+  function hpScaleBase() { return storyScaleOn() ? 180 : 1800; }
+  SK.storyBattle = storyScaleOn;
   /* v5.10 — 전투 배속(처음엔 자동전투에만 걸었다).
      v5.51 — 수동 전투에도 실제로 걸린다. 예전 paceMs는 autoOn일 때만 계산해서
      수동 조작 중(적군 페이즈 포함)에 ×2·×3·×4를 눌러도 아무것도 빨라지지 않았고,
@@ -1121,7 +1133,8 @@
     const cls = SK.CLASSES[sp.cls] ? sp.cls : 'sanjeok';
     const C = SK.CLASSES[cls];
     const lv = clamp(Math.round(Number(sp.lv) || 3), 1, 30);
-    const hp = Math.max(200, Math.round(Number(sp.troops) || 900));
+    /* v6.36 — 열전 개인 체력 눈금(기본 80~650). 하한도 1/10(20)로 내린다 */
+    const hp = Math.max(20, Math.round(Number(sp.troops) || 90));
     const lvMul = 1 + LV_GROW * (lv - 1);
     const boss = !!sp.boss;
     return {
@@ -4754,7 +4767,10 @@
     o.done = true;
     if (B.tiles[o.y] && B.tiles[o.y][o.x] === 'X') B.tiles[o.y][o.x] = 'P';
     B._terrain = null; B._detail = null;
-    const dmg = Math.max(120, Math.round(u.maxHp * 0.16) + 120);
+    /* v6.36 — 열전(개인 체력)은 함정 피해도 1/10 (120 → 12) */
+    const dmg = storyScaleOn()
+      ? Math.max(12, Math.round(u.maxHp * 0.16) + 12)
+      : Math.max(120, Math.round(u.maxHp * 0.16) + 120);
     applyDamage(null, u, dmg);
     u.movedThisTurn = true;
     u.movedTiles = Math.max(1, u.movedTiles || 1);
@@ -4908,7 +4924,7 @@
     if (u.tier == null) u.tier = SK.tierForLv(u.lv);
     B.units.push(u);
     initStatus(u);
-    if (opt.troops) { u.maxHp = Math.max(120, Math.round(opt.troops)); u.hp = u.maxHp; }
+    if (opt.troops) { u.maxHp = Math.max(storyScaleOn() ? 12 : 120, Math.round(opt.troops)); u.hp = u.maxHp; }
     if (opt.morale) u.morale = clamp((u.morale == null ? MORALE_BASE : u.morale) + opt.morale, 0, u.moraleMax || 100);
     if (opt.confuse) { u.ail = u.ail || {}; u.ail.confuse = Math.max(u.ail.confuse || 0, 2); }
     if (opt.name) u.name = opt.name;
@@ -5530,6 +5546,73 @@
     dlcAccent(u, c, dx + dw / 2, dy + dh, dh, dw, true);
   }
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.36 — 열전 전용 조조전식 2줄 게이지 (위 HP · 아래 MP)
+     · 위 줄 HP: 아군 초록(#38d462) · 적군 빨강(#eb483e) + 상단 하이라이트 + 검은 외곽선
+     · 피격 잔상: 맞으면 이전 HP 자리에 흰·노랑 띠가 남았다가 0.24초 뒤부터 줄어든다
+       (조조전 타격감 — 잔상이 다 줄어야 실제 HP 바와 만난다)
+     · 아래 줄 MP: 사기 바 대신 하늘색 얇은 기력 게이지(u.mp / u.maxMp)
+     ══════════════════════════════════════════════════════════════ */
+  function storyHpTrail(u, now) {
+    if (!u || !(u.maxHp > 0)) return 0;
+    if (u.hpTrail == null || u._trHp == null) {
+      u.hpTrail = u.hp; u._trHp = u.hp; u._trAt = now; u._trPrev = now;
+      return u.hpTrail;
+    }
+    /* HP 가 줄어든 프레임을 감지해 잔상을 남긴다 (직접 대입하는 모든 피해 경로를 한 번에 잡는다) */
+    if (u.hp < u._trHp) { u.hpTrail = Math.max(u.hpTrail, u._trHp); u._trAt = now; }
+    if (u.hpTrail < u.hp) u.hpTrail = u.hp;
+    if (u.hpTrail > u.hp) {
+      const dt = Math.min(0.08, Math.max(0, now - (u._trPrev || now)) / 1000);
+      const hold = 240;                    // 맞은 직후 0.24초는 잔상을 그대로 둔다
+      if (now - (u._trAt || now) > hold) {
+        u.hpTrail = Math.max(u.hp, u.hpTrail - Math.max(1, u.maxHp * 2.2) * dt);
+      }
+    }
+    u._trHp = u.hp; u._trPrev = now;
+    return u.hpTrail;
+  }
+  function drawStoryGauge(u, bx, bw, barY, bh) {
+    const now = performance.now();
+    const den = Math.max(1, u.maxHp);
+    const hpP = clamp(u.hp / den, 0, 1);
+    const trP = clamp(storyHpTrail(u, now) / den, 0, 1);
+    const x0 = bx - bw / 2;
+    /* ① 위 줄 — HP */
+    ctx.fillStyle = 'rgba(11,9,5,0.9)';
+    ctx.fillRect(x0 - 1.5, barY - 1.5, bw + 3, bh + 3);
+    if (trP > hpP + 0.002) {
+      ctx.fillStyle = 'rgba(255,244,170,0.95)';
+      ctx.fillRect(x0 + bw * hpP, barY, bw * (trP - hpP), bh);
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillRect(x0 + bw * hpP, barY, bw * (trP - hpP), Math.max(1, bh * 0.34));
+    }
+    const g = ctx.createLinearGradient(0, barY, 0, barY + bh);
+    if (u.side === 'ally') { g.addColorStop(0, '#8ef0a6'); g.addColorStop(0.45, '#38d462'); g.addColorStop(1, '#1a8b3a'); }
+    else { g.addColorStop(0, '#ff9a8f'); g.addColorStop(0.45, '#eb483e'); g.addColorStop(1, '#9c1f14'); }
+    ctx.fillStyle = g;
+    ctx.fillRect(x0, barY, bw * hpP, bh);
+    /* 상단 하이라이트 — 조조전 HP 바의 유리광 */
+    ctx.fillStyle = 'rgba(255,255,255,0.36)';
+    ctx.fillRect(x0, barY + 0.6, bw * hpP, Math.max(1, bh * 0.24));
+    ctx.strokeStyle = 'rgba(6,5,3,0.95)';
+    ctx.lineWidth = 1.3;
+    ctx.strokeRect(x0 - 1.2, barY - 1.2, bw + 2.4, bh + 2.4);
+    /* ② 아래 줄 — MP (사기 바 자리) */
+    const mh = Math.max(1.9, bh * 0.4);
+    const mby = barY + bh + 1.6;
+    const mpP = clamp((u.mp || 0) / Math.max(1, u.maxMp || 1), 0, 1);
+    ctx.fillStyle = 'rgba(8,13,20,0.85)';
+    ctx.fillRect(x0, mby, bw, mh);
+    ctx.fillStyle = '#40a8ff';
+    ctx.fillRect(x0, mby, bw * mpP, mh);
+    ctx.fillStyle = 'rgba(200,236,255,0.62)';
+    ctx.fillRect(x0, mby, bw * mpP, Math.max(0.9, mh * 0.32));
+    ctx.strokeStyle = 'rgba(6,9,14,0.82)';
+    ctx.lineWidth = 0.9;
+    ctx.strokeRect(x0 - 0.4, mby - 0.4, bw + 0.8, mh + 0.8);
+  }
+
   function drawUnit(u) {
     const ux = u.rx == null ? u.x : u.rx;
     const uy = u.ry == null ? u.y : u.ry;
@@ -5693,8 +5776,11 @@
       return String(n);
     };
     /* v5.32 — 전장 병력 배지는 줌·밀집도와 무관하게 항상 짧은 표기(2.7k/10k/729).
-       예전에는 확대하면 2,700, 멀어지면 2.7k로 오가 눈이 어지러웠다. 정확한 수치는 하단 부대 카드가 맡는다. */
-    const num = shortNum(u.hp);
+       예전에는 확대하면 2,700, 멀어지면 2.7k로 오가 눈이 어지러웠다. 정확한 수치는 하단 부대 카드가 맡는다.
+       v6.36 — 열전은 개인 체력 눈금이라 'HP 260' (아주 밀집하면 숫자만) */
+    const num = storyScaleOn()
+      ? ((dense || veryDense || tinyView || crowd >= 1) ? String(Math.round(u.hp)) : 'HP ' + Math.round(u.hp))
+      : shortNum(u.hp);
     const bh = 6;
     const bw = Math.max(TILE * 0.66, 0);
     /* 밀집 시 한 칸씩 엇갈려 세로로도 덜 부딪히게 (v5.27 — 엇갈림 폭 4→6) */
@@ -5717,7 +5803,7 @@
        (칸 안에 정확히 누르지 못해 선택이 풀리던 답답함 — 사용자 가이드) */
     u._tap = {
       x0: bx - Math.max(bw, pillW) / 2 - 10, x1: bx + Math.max(bw, pillW) / 2 + 10,
-      y0: pillY - Math.round(16 * kNum), y1: barY + bh + 8,
+      y0: pillY - Math.round(16 * kNum), y1: barY + bh + (storyScaleOn() ? 7 : 8),
     };
     /* v6.8a — 부대 스프라이트 통째 힟박스(월드 좌표). 2×2로 뭉쳐 그린 부대도 그림 몸통을
        누르면 그 부대가 집힌다 (칸 위쪽을 살짝 빚나가 누를 때 헛탭이 났다). */
@@ -5784,6 +5870,10 @@
       ctx.restore();
     }
     // 병력 바
+    /* v6.36 — 열전은 조조전식 2줄 게이지(위 HP · 아래 MP)로 그린다. 본편은 기존 그대로. */
+    if (storyScaleOn()) {
+      drawStoryGauge(u, bx, bw, barY, bh);
+    } else {
     const p = clamp(u.hp / u.maxHp, 0, 1);
     ctx.fillStyle = 'rgba(18,14,8,0.8)';
     ctx.fillRect(bx - bw / 2 - 1, barY - 1, bw + 2, bh + 2);
@@ -5805,6 +5895,7 @@
       ctx.fillRect(bx - mw / 2, mby, mw, 2.8);
       ctx.fillStyle = mv > 0.85 ? '#8ad38a' : (mv > 0.62 ? '#e2c85a' : '#d9694f');
       ctx.fillRect(bx - mw / 2, mby, mw * mv, 2.8);
+    }
     }
     const ailKeys = u.ail ? Object.keys(u.ail).filter((k) => u.ail[k] > 0) : [];
     if (ailKeys.length && !tinyView) {
@@ -8853,7 +8944,7 @@
         if (!u.ail[k] || !u.alive) return;
         /* v5.82 — 독공·화공(고유 특기)이 건 상태이상은 더 아프게 돈다 */
         const pp = (u.ailDot && u.ailDot[k]) || p;
-        const d = Math.max(4, Math.round(u.maxHp * pp));
+        const d = Math.max(storyScaleOn() ? 1 : 4, Math.round(u.maxHp * pp));
         u.hp = Math.max(0, u.hp - d);
         statOf(u).taken += d;
         addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.4) * TILE, `${AIL[k].n} -${d}`, `rgb(${AIL[k].c})`);
@@ -8864,7 +8955,7 @@
       if (!u.alive) return;
       /* v6.0 — 연소 중인 갈대밭 위에 서 있으면 턴마다 화상 피해 (추가 화상 4%) */
       if (burningAt(u.x, u.y)) {
-        const fd = Math.max(6, Math.round(u.maxHp * 0.04));
+        const fd = Math.max(storyScaleOn() ? 1 : 6, Math.round(u.maxHp * 0.04));
         u.hp = Math.max(0, u.hp - fd);
         statOf(u).taken += fd;
         u.ail = u.ail || {};
@@ -8931,10 +9022,12 @@
     return list.some((g) => (a.y > g.row) !== (d.y > g.row));
   }
 
-  /* 병력 수가 곧 전투력 — 만성 부대(약 1,800)를 1.0으로 둔다 */
+  /* 병력 수가 곧 전투력 — 만성 부대(약 1,800)를 1.0으로 둔다
+     v6.36 — 열전(개인 체력)은 기준도 1,800 → 180 (200 → 20) 으로 같이 내린다. */
   function troopPower(u) {
     const ratio = Math.max(0, u.hp) / Math.max(1, u.maxHp);
-    const abs = Math.min(1.45, Math.max(0.5, Math.sqrt(Math.max(200, u.hp) / 1800)));
+    const ref = hpScaleBase();
+    const abs = Math.min(1.45, Math.max(0.5, Math.sqrt(Math.max(ref / 9, u.hp) / ref)));
     return (0.44 + 0.56 * ratio) * abs;
   }
   function troopGuard(u) {
@@ -9134,7 +9227,9 @@
     const tp = troopPower(u);
     /* v5.86 — 병과 숨은 스탯: 책략 위력(%, 기본 100 = 예전과 같다) */
     const tacticMul = Math.max(0.5, Math.min(2, classHiddenOf(u).tacticPct / 100));
-    return (u.ji * 1.05 + u.lv * 3 + Math.min(400, u.hp * 0.02) * 0.25) * tp * (1 + buffVal(u, 'atk') * 0.6) * magicAtkMul(u) * tacticMul;
+    /* v6.36 — 열전(개인 체력)은 HP 항도 1/10 (0.02 → 0.2) */
+    const hpTerm = Math.min(400, u.hp * (storyScaleOn() ? 0.2 : 0.02));
+    return (u.ji * 1.05 + u.lv * 3 + hpTerm * 0.25) * tp * (1 + buffVal(u, 'atk') * 0.6) * magicAtkMul(u) * tacticMul;
   }
   function magicDef(u) {
     const ch = tileAt(u.x, u.y);
@@ -9155,9 +9250,10 @@
   function magicDmgOf(u, t, power, area) {
     const k = area ? MAGIC_K.area : MAGIC_K.one;
     const raw = (Number(power) || 0) * k.pow + magicAtk(u) * k.atk - magicDef(t) * k.def;
-    return Math.max(10, Math.round(raw * sizeScale(t) * MAGIC_DMG_SCALE
+    const sk = dmgK();
+    return Math.max(storyScaleOn() ? 1 : 10, Math.round(raw * sizeScale(t) * MAGIC_DMG_SCALE
       * (1 + fxPct(u, 'magic'))
-      * (1 - Math.min(0.5, Math.max(-0.5, fxPct(t, 'magicTaken')))) * vpMagicMul(u, t)));
+      * (1 - Math.min(0.5, Math.max(-0.5, fxPct(t, 'magicTaken')))) * vpMagicMul(u, t) * sk));
   }
   /* v5.22 — 성을 지키는 원거리 병과는 성벽·망루·본성 위에서 밖을 쏠 수 있다.
      (예전에는 성문이 버티는 동안 성벽 너머로 어떤 공격도 닿지 않아,
@@ -9193,20 +9289,24 @@
   /* v5.2 — 병력 상한(5,000~20,000)에 맞춘 피해 보정.
      부대가 커진 만큼 피해도 같이 커져 다병력 일격사나 끝없는 장기전을 막는다. */
   function sizeScale(d) {
-    const t = clamp((d && d.maxHp ? d.maxHp : 1800) / 1800, 0.35, 8);
+    const base = hpScaleBase();
+    const t = clamp((d && d.maxHp ? d.maxHp : base) / base, 0.35, 8);
     return Math.pow(t, 0.65);
   }
   /* v5.36 — 공격력은 최대 병력만 보지 않고 지금 남은 병력을 함께 본다
      (0.55·최대 + 0.45·현재). 병력이 줄수록 한 방의 무게도 자연스럽게 줄어 장기전이 늘어진다. */
   function atkScale(a) {
-    const max = (a && a.maxHp) ? a.maxHp : 1800;
+    const base = hpScaleBase();
+    const max = (a && a.maxHp) ? a.maxHp : base;
     const hp = (a && a.hp > 0) ? a.hp : 0;
     const eff = hp > 0 ? (0.55 * max + 0.45 * hp) : max;
-    const t = clamp(eff / 1800, 0.35, 8);
+    const t = clamp(eff / base, 0.35, 8);
     return Math.pow(t, 0.4);
   }
   function calcDamage(a, d, opts) {
     const atk = effAtk(a);
+    /* v6.36 — 열전은 개인 체력 눈금(HP ÷10)이라 피해도 ÷10 (아래 k) */
+    const k = dmgK();
     /* v6.30 — 기술·필살기 배율(opts.mult)은 **방어 감쇄 뒤** 곱한다.
        예전에는 방어력을 빼기 전에 공격력에 곱해서, 1.45배 필살기가 실제로는 1.8~2.2배,
        2.4배 연속포격이 2.5~3.5배로 터져 부대가 한 방에 증발했다.
@@ -9312,9 +9412,9 @@
        v6.30 — 하한도 배율을 따라 오른다(평타 하한의 1.28·1.85배). 그래서 등갑병처럼
        방어가 아주 높은 적에게 배율 기술이 0이나 평타보다 낮은 극소 피해로 떨어지지 않고,
        평타 대비 배율이 하한에서도 그대로 유지된다. */
-    let floor = Math.max(4, Math.round(atk * 1.83 * mult * sizeScale(d) * (kind === 'rock' ? 0.55 : 1)));
+    let floor = Math.max(Math.max(1, Math.round(4 * k)), Math.round(atk * 1.83 * mult * sizeScale(d) * k * (kind === 'rock' ? 0.55 : 1)));
     if (bond && bond.relation === '숙적') floor = Math.round(floor * 1.2);
-    return { dmg: Math.max(floor, Math.round(base)), crit, bond, tri };
+    return { dmg: Math.max(floor, Math.round(base * k)), crit, bond, tri };
   }
 
   function rxOf(u) { return u.rx == null ? u.x : u.rx; }
@@ -10118,7 +10218,7 @@
         })()}
         ${fxRow}
         ${bondHtml}
-        <p class="ap-note">${d.name} 병력 ${Math.round(d.hp).toLocaleString('ko-KR')} / ${Math.round(d.maxHp).toLocaleString('ko-KR')}</p>
+        <p class="ap-note">${d.name} ${storyScaleOn() ? 'HP' : '병력'} ${Math.round(d.hp).toLocaleString('ko-KR')} / ${Math.round(d.maxHp).toLocaleString('ko-KR')}</p>
       </div>`,
       actions: [
         { label: '취소' },
@@ -12227,8 +12327,8 @@
         <div class="gi-hname"><b>${u.name}</b>${u.hanja ? `<span>${u.hanja}</span>` : ''}</div>
         <div class="gi-chips">${chips}</div>
         <div class="gi-bars">
-          <div class="gi-bar2 hp"><i style="width:${hpPct}%"></i><em>병력 ${Math.round(u.hp).toLocaleString('ko-KR')} / ${Math.round(u.maxHp).toLocaleString('ko-KR')}</em></div>
-          <div class="gi-bar2 mp"><i style="width:${mpPct}%"></i><em>기력 ${u.mp} / ${u.maxMp}</em></div>
+          <div class="gi-bar2 hp"><i style="width:${hpPct}%"></i><em>${storyScaleOn() ? 'HP' : '병력'} ${Math.round(u.hp).toLocaleString('ko-KR')} / ${Math.round(u.maxHp).toLocaleString('ko-KR')}</em></div>
+          <div class="gi-bar2 mp"><i style="width:${mpPct}%"></i><em>${storyScaleOn() ? 'MP' : '기력'} ${u.mp} / ${u.maxMp}</em></div>
           ${ex.has
             ? `<div class="gi-bar2 exp"><i style="width:${exPct}%"></i><em>EXP ${ex.val} / ${ex.need}</em></div>`
             : '<div class="gi-bar2 exp"><i style="width:0%"></i><em>EXP —</em></div>'}
@@ -12606,7 +12706,7 @@
     const tri = SK.triangleMul ? SK.triangleMul(u.cls, f.cls) : { mul: 1 };
     let base = (effAtk(u) * 0.92 - def * 0.52) * 10 * sizeScale(f) * atkScale(u) * tri.mul;   // v6.32 — 실제 피해식과 같은 눈금
     if (attackKind(u) === 'rock') base *= 0.55;
-    return Math.max(4, Math.round(base));
+    return Math.max(storyScaleOn() ? 1 : 4, Math.round(base * dmgK()));
   }
 
   function estSkillDmg(u, f, sk) {
@@ -12618,7 +12718,7 @@
       /* v6.30 — 기술 배율은 방어 감쇄 뒤에 곱한다 (calcDamage와 같은 눈금) */
       let base = (effAtk(u) * 0.92 - effDef(f) * 0.52) * 10 * mult * sizeScale(f) * atkScale(u) * tri.mul;   // v6.32 — 실제 피해식과 같은 눈금
       if (attackKind(u) === 'rock') base *= 0.55;
-      return Math.max(4, Math.round(base)) * (sk.hits || 1);
+      return Math.max(storyScaleOn() ? 1 : 4, Math.round(base * dmgK())) * (sk.hits || 1);
     }
     if (sk.kind === 'magic') return magicDmgOf(u, f, sk.power, false);
     if (sk.kind === 'magicArea') return magicDmgOf(u, f, sk.power, true);
@@ -14042,8 +14142,8 @@
       SK.sfx.play('spell');
       wait(() => {
         if (!B || B.over) { done(); return; }
-        const dmg = Math.max(6, Math.round((20 + e.ji * 0.1 + Math.min(200, e.hp * 0.01) - target.ji * 0.04) * sizeScale(target) * 0.9
-          * (1 - Math.min(0.5, Math.max(-0.5, fxPct(target, 'magicTaken'))))));
+        const dmg = Math.max(storyScaleOn() ? 1 : 6, Math.round((20 + e.ji * 0.1 + Math.min(200, e.hp * (storyScaleOn() ? 0.1 : 0.01)) - target.ji * 0.04) * sizeScale(target) * 0.9
+          * (1 - Math.min(0.5, Math.max(-0.5, fxPct(target, 'magicTaken')))) * dmgK()));
         target.hp = Math.max(0, target.hp - dmg);
         addMagicDamage(e, target, dmg);
         addFloat((rxOf(target) + 0.5) * TILE, (ryOf(target) + 0.4) * TILE, '화계 ' + dmg, '#ffb36a');
@@ -15444,7 +15544,8 @@
       /* v6.20 — 전술 성과(기름통·함정·봉화대·군량고)를 결산 창에 넘긴다 */
       tact: { planId: B.planId || null, boomN: B.boomN || 0, trapN: B.trapN || 0, trapCleared: B.trapCleared || 0,
         beaconTaken: B.beaconTaken || null, beaconSignal: B.beaconSignal || 0, fedCut: B.fedCut || 0 },
-      allies: mine.map((u) => ({ name: u.name, hp: Math.max(0, Math.round(u.hp)), maxHp: Math.round(u.maxHp), alive: !!u.alive })),
+      allies: mine.map((u) => ({ name: u.name, hp: Math.max(0, Math.round(u.hp)), maxHp: Math.round(u.maxHp),
+        mp: Math.max(0, Math.round(u.mp || 0)), maxMp: Math.round(u.maxMp || 0), alive: !!u.alive })),
     };
     closeBattle();
     if (SK.StoryYan && SK.StoryYan.battleEnd) SK.StoryYan.battleEnd(report, st);
@@ -16409,7 +16510,8 @@
   /* ── 피해 · 포격 ── */
   function towerStrikeDamage(target) {
     const base = TOWER.DMG_MIN + Math.random() * (TOWER.DMG_MAX - TOWER.DMG_MIN);
-    return Math.max(TOWER.DMG_FLOOR, Math.round(base - effDef(target) * TOWER.DEF_CUT));
+    const k = dmgK();
+    return Math.max(Math.max(1, Math.round(TOWER.DMG_FLOOR * k)), Math.round((base - effDef(target) * TOWER.DEF_CUT) * k));
   }
   function towerFireArrow(t, target, onEnd) {
     const sx = (t.x + 0.5) * TILE, sy = (t.y + 0.34) * TILE;
@@ -16804,8 +16906,10 @@
       const enemyHp = B.units.filter((u) => u.side === 'enemy' && u.alive).reduce((sum, u) => sum + Math.max(0, u.hp), 0);
       const allyStart = B.units.filter((u) => u.side === 'ally').reduce((sum, u) => sum + Math.max(0, u.maxHp), 0);
       const enemyStart = B.units.filter((u) => u.side === 'enemy').reduce((sum, u) => sum + Math.max(0, u.maxHp), 0);
-      $('#count-ally').textContent = Math.round(allyHp).toLocaleString('ko-KR');
-      $('#count-enemy').textContent = Math.round(enemyHp).toLocaleString('ko-KR');
+      /* v6.36 — 열전은 병력 대신 개인 체력(HP) 총합으로 보여 준다 */
+      const hpTag = (v) => (storyScaleOn() ? 'HP ' + Math.round(v).toLocaleString('ko-KR') : Math.round(v).toLocaleString('ko-KR'));
+      $('#count-ally').textContent = hpTag(allyHp);
+      $('#count-enemy').textContent = hpTag(enemyHp);
       $('#bar-ally').style.width = Math.round(allyStart ? allyHp / allyStart * 100 : 0) + '%';
       $('#bar-enemy').style.width = Math.round(enemyStart ? enemyHp / enemyStart * 100 : 0) + '%';
       /* v5.53 — 적군(또는 아군)을 눌러 보면 아래 카드에 그 부대가 뜬다.
@@ -16829,9 +16933,11 @@
         /* v5.27 — 음수 지형(도로 −5%)에 '+'가 붙어 '방어+-5%'로 찍히던 표기 오류 */
         $('#uc-terrain').textContent = tr.name + (tr.def ? ` 방어${tr.def > 0 ? '+' : ''}${Math.round(tr.def * 100)}%` : '') + (holdTag ? ` · ${holdTag}` : '') + (SK.affinity(u.cls, B.tiles[u.y][u.x]).label ? ` · ${SK.affinity(u.cls, B.tiles[u.y][u.x]).label}` : '') + (typeBonus(u) ? ` · ${B.def.name} ${typeBonus(u) > 0 ? '+' : ''}${Math.round(typeBonus(u) * 100)}%` : '');
         $('#uc-hp').style.width = Math.round(u.hp / u.maxHp * 100) + '%';
-        $('#uc-hp-txt').textContent = `${Math.round(u.hp).toLocaleString('ko-KR')} / ${Math.round(u.maxHp).toLocaleString('ko-KR')}`;
+        $('#uc-hp-txt').textContent = storyScaleOn()
+          ? `HP ${Math.round(u.hp).toLocaleString('ko-KR')} / ${Math.round(u.maxHp).toLocaleString('ko-KR')}`
+          : `${Math.round(u.hp).toLocaleString('ko-KR')} / ${Math.round(u.maxHp).toLocaleString('ko-KR')}`;
         $('#uc-mp').style.width = Math.round(u.mp / u.maxMp * 100) + '%';
-        $('#uc-mp-txt').textContent = `${u.mp}/${u.maxMp}`;
+        $('#uc-mp-txt').textContent = storyScaleOn() ? `MP ${u.mp} / ${u.maxMp}` : `${u.mp}/${u.maxMp}`;
         /* v5.33 — 경험치 바: 전투 중에 쌓인 경험치를 장수 값에서 바로 읽는다.
            예전에는 부대의 u.exp(늘 0)를 읽어 전투가 끝날 때까지 바가 멈춰 있었다. */
         const hero = (u.side === 'ally' && u.uid && SK.state) ? (SK.state.heroes || []).find((x) => x.uid === u.uid) : null;
@@ -16842,7 +16948,11 @@
         /* v5.53 — 적군·일반 부대는 경험치가 없다: 0/145를 보여 주지 않고 —로 둔다 */
         if (ex) ex.style.width = hero ? Math.max(0, Math.min(100, Math.round(exVal / needExp * 100))) + '%' : '0%';
         if (exT) exT.textContent = hero ? `EXP ${exVal}/${needExp}` : 'EXP —';
-        $('#uc-troops').textContent = `${Math.round(u.hp).toLocaleString('ko-KR')} / ${Math.round(u.maxHp).toLocaleString('ko-KR')}`;
+        $('#uc-troops').textContent = storyScaleOn()
+          ? `${Math.round(u.hp)} / ${Math.round(u.maxHp)}`
+          : `${Math.round(u.hp).toLocaleString('ko-KR')} / ${Math.round(u.maxHp).toLocaleString('ko-KR')}`;
+        const trLbl = $('#uc-troops-lbl');
+        if (trLbl) trLbl.textContent = storyScaleOn() ? 'HP' : '병력';
         /* v5.56 — 훈련도는 숫자만 찍고, 전장 보정은 title(롱프레스)에 적는다 (카드 폭 유지) */
         const tV = Math.round(trainValOf(u));
         const tPct = Math.round((trainMul(u) - 1) * 1000) / 10;
