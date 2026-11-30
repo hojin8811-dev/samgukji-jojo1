@@ -967,6 +967,9 @@
     applyFactionColors(st);
     st.affinity = {};
     st.cityUpgrade = {};
+    /* v6.39 — 🌱 초보 3단계 퀘스트의 기준값(인원·병력·성 수)을 새 판 시작 시점에 찍어 둔다.
+       판정·보상은 js/novice_v638.js 한 곳이 맡는다(입문·열전 판에서는 배너가 뜨지 않는다). */
+    if (SK.noviceQuestInit) { try { SK.noviceQuestInit(st); } catch (e) { /* 새 판 시작을 막지 않는다 */ } }
     return st;
   }
 
@@ -3797,6 +3800,8 @@
     if (hintEl) hintEl.textContent = mapHintText(s, fname, owned);
     /* v6.35 — 🔥 긴급 목표 배너도 같은 순간에 맞춘다 */
     paintBossQuestBanner();
+    /* v6.39 — 🌱 초보 3단계 퀘스트 배너(등용·징병·점령 진행)도 함께 맞춘다 */
+    if (SK.noviceQuestPaint) { try { SK.noviceQuestPaint(); } catch (e) { /* ignore */ } }
   };
   /* v5.95 — 금·군량이 바뀌는 '그 순간' 상단(지도·성 화면) 숫자를 다시 칠한다.
      금고 setter가 부르므로 포상·성 승격·등용·건설·사건 등 어느 경로로 소비하든 빠짐없이 갱신된다.
@@ -21420,12 +21425,22 @@
     /* ② 세력 전체(이웃·후방 성)의 잉여 군량으로 모자란 성을 먼저 메운다 */
     const reliefLog = relieveFoodShortage(foodRows);
     /* ③ 남은 적자만 페널티 · 첫 달은 경고 유예 */
+    /* v6.39 — 🌱 초보 군주 보급 지원: 게임 시작 후 첫 3개월(턴 ≤ 3)은 군량이 바닥나도
+       병사 탈영·민심 급락을 막고 안내 문구만 남긴다. 4개월차(턴 ≥ 4)부터 기존 규칙 그대로. */
+    const noviceGraceOn = (s.turn || 1) <= 3;
+    const noviceGrace = [];
     const foodWarn = [];
     foodRows.forEach((r) => {
       const cs = r.cs;
       if (r.after < 0) {
         const short = -r.after;
         if (cs.foodWarn) {
+          if (noviceGraceOn) {
+            /* 유예 — 창고만 0으로 두고 탈영·민심 손실은 주지 않는다 (foodWarn 은 그대로 둔다) */
+            cs.food = 0;
+            noviceGrace.push({ name: r.c.name, short });
+            return;
+          }
           if (!famine) famine = { short: 0, lost: 0, cities: [] };
           famine.short += short;
           famine.cities.push(r.c.name);
@@ -21555,6 +21570,7 @@
         ${reliefLog.length ? `<div class="mr-auto"><p class="mr-auto-title">군량 긴급 보급 <em>다른 내 성의 잉여에서 자동으로 메웠습니다</em></p>
           ${reliefLog.map((r) => `<div class="mr-auto-row"><b>${r.from} → ${r.to}</b><span>${r.text}</span></div>`).join('')}</div>` : ''}
         ${foodWarn.length ? `<div class="mr-row famine"><span>${foodWarn.map((w) => w.name).join(' · ')} 군량 경고 <em>이번 달은 손실 없음</em></span><b class="minus">민심 −${ECON.famineLoyalty} 예고</b></div>` : ''}
+        ${noviceGrace.length ? `<div class="mr-row novice-grace"><span>초보 군주 보급 지원(3개월차까지): 군량이 부족하지만 탈영이 유예됩니다 <em>${noviceGrace.map((w) => w.name).join(' · ')} 군량 바닥</em></span><b class="plus">탈영 0명</b></div>` : ''}
         ${famine ? `<div class="mr-row famine"><span>${famineNames(famine)} 군량 바닥!</span><b class="minus">민심 −${ECON.famineLoyalty} · 병력 −${fmt(famine.lost)} 이탈</b></div>` : ''}
         ${supplyLog.length ? `<div class="mr-auto"><p class="mr-auto-title">이웃 성 자동 보급</p>
           ${supplyLog.map((r) => `<div class="mr-auto-row"><b>${r.from} → ${r.to}</b><span>${r.text}</span></div>`).join('')}</div>` : ''}

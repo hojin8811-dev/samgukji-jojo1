@@ -1582,6 +1582,8 @@
     }
     /* v6.35 — 🔥 긴급 목표 배너(보스전·남만 반란)도 지도가 다시 그려질 때 함께 맞춘다 */
     if (SK.paintBossQuestBanner) { try { SK.paintBossQuestBanner(); } catch (e) { /* ignore */ } }
+    /* v6.39 — 🌱 초보 3단계 퀘스트 배너도 같은 순간에 맞춘다 */
+    if (SK.noviceQuestPaint) { try { SK.noviceQuestPaint(); } catch (e) { /* ignore */ } }
     paintPick();
     labelAnchorDirty = true;
     placeMarks();
