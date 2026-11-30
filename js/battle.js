@@ -15407,10 +15407,17 @@
         if (act === 'hire') {
           if (Math.random() < pRec) {
             const hero = makeHeroByGen(g, cityId);
-            if (hero) { hero.loyal = 55; s.heroes.push(hero); s.fame += 4; }
+            /* v6.42c — 이미 우리 장수인 인물을 또 들이지 않는다.
+               (v5.82의 SK.addHero 가드가 이 길로만 빠져 있어서, 생포→등용을 거듭하면
+                같은 장수가 아군 명부에 둘로 늘고 uid까지 겹쳤다 — 포상이 엉뚱한 쪽을 잡던 원인) */
+            const already = !!(hero && SK.hasHero && SK.hasHero(s, hero));
+            const added = (hero && !already) ? ((SK.addHero && SK.addHero(s, hero)) || null) : null;
+            if (added) { added.loyal = 55; s.fame += 4; }
             /* v5.80 — 등용한 장수는 주점 재야 명부·옛 군주 명부에서도 지운다 (주점에 또 앉는 버그) */
             if (SK.claimWildGen) SK.claimWildGen(g);
-            line = `<b>${g.name}</b> — 등용 성공. 충성 55로 우리 장수가 되었습니다. [포상]으로 마음을 잡으십시오.`;
+            line = already
+              ? `<b>${g.name}</b> — 이미 우리 장수입니다. 새로 들이지 않고 명성만 조금 올랐습니다.`
+              : `<b>${g.name}</b> — 등용 성공. 충성 55로 우리 장수가 되었습니다. [포상]으로 마음을 잡으십시오.`;
             SK.sfx.play('ui');
           } else {
             s.fame = Math.max(0, (s.fame || 0) + 1);

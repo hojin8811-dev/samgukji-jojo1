@@ -104,8 +104,7 @@
   "portrait": "assets/portraits/v579/30.webp"
  },
  "주창": {
-  "id": 31,
-  "portrait": "assets/portraits/v579/31.webp"
+  "id": 31
  },
  "손견": {
   "id": 36,
@@ -124,8 +123,7 @@
   "portrait": "assets/portraits/v579/39.webp"
  },
  "여몽": {
-  "id": 40,
-  "portrait": "assets/portraits/v579/40.webp"
+  "id": 40
  },
  "육손": {
   "id": 41,
@@ -152,12 +150,10 @@
   "portrait": "assets/portraits/v579/52.webp"
  },
  "동탁": {
-  "id": 53,
-  "portrait": "assets/portraits/v579/53.webp"
+  "id": 53
  },
  "원소": {
-  "id": 54,
-  "portrait": "assets/portraits/v579/54.webp"
+  "id": 54
  },
  "장각": {
   "id": 57,
@@ -172,8 +168,7 @@
   "portrait": "assets/portraits/v579/59.webp"
  },
  "광개토대왕": {
-  "id": 66,
-  "portrait": "assets/portraits/v579/66.webp"
+  "id": 66
  },
  "을지문덕": {
   "id": 67,
@@ -196,8 +191,7 @@
   "portrait": "assets/portraits/v579/72.webp"
  },
  "근초고왕": {
-  "id": 73,
-  "portrait": "assets/portraits/v579/73.webp"
+  "id": 73
  },
  "김유신": {
   "id": 76,
@@ -212,8 +206,7 @@
   "portrait": "assets/portraits/v579/79.webp"
  },
  "김수로": {
-  "id": 81,
-  "portrait": "assets/portraits/v579/81.webp"
+  "id": 81
  },
  "조비": {
   "id": 101,
@@ -240,36 +233,31 @@
   "portrait": "assets/portraits/v579/183.webp"
  },
  "장수왕": {
-  "id": 184,
-  "portrait": "assets/portraits/v579/184.webp"
+  "id": 184
  },
  "명림답부": {
   "id": 185,
   "portrait": "assets/portraits/v579/185.webp"
  },
  "온조왕": {
-  "id": 190,
-  "portrait": "assets/portraits/v579/190.webp"
+  "id": 190
  },
  "무령왕": {
-  "id": 191,
-  "portrait": "assets/portraits/v579/191.webp"
+  "id": 191
  },
  "성왕": {
   "id": 192,
   "portrait": "assets/portraits/v579/192.webp"
  },
  "진흥왕": {
-  "id": 195,
-  "portrait": "assets/portraits/v579/195.webp"
+  "id": 195
  },
  "선덕여왕": {
   "id": 196,
   "portrait": "assets/portraits/v579/196.webp"
  },
  "문무왕": {
-  "id": 197,
-  "portrait": "assets/portraits/v579/197.webp"
+  "id": 197
  },
  "고선지": {
   "id": 301,
@@ -320,8 +308,7 @@
   "portrait": "assets/portraits/v579/340.webp"
  },
  "세종대왕": {
-  "id": 346,
-  "portrait": "assets/portraits/v579/346.webp"
+  "id": 346
  },
  "장영실": {
   "id": 347,
@@ -356,8 +343,7 @@
   "portrait": "assets/portraits/v579/372.webp"
  },
  "설총": {
-  "id": 373,
-  "portrait": "assets/portraits/v579/373.webp"
+  "id": 373
  },
  "임경업": {
   "id": 374,
@@ -396,36 +382,28 @@
   "portrait": "assets/portraits/v579/595.webp"
  },
  "조홍": {
-  "id": 17,
-  "portrait": "assets/portraits/v579/17.webp"
+  "id": 17
  },
  "우금": {
-  "id": 18,
-  "portrait": "assets/portraits/v579/18.webp"
+  "id": 18
  },
  "악진": {
-  "id": 19,
-  "portrait": "assets/portraits/v579/19.webp"
+  "id": 19
  },
  "이전": {
-  "id": 20,
-  "portrait": "assets/portraits/v579/20.webp"
+  "id": 20
  },
  "관평": {
-  "id": 32,
-  "portrait": "assets/portraits/v579/32.webp"
+  "id": 32
  },
  "미방": {
-  "id": 33,
-  "portrait": "assets/portraits/v579/33.webp"
+  "id": 33
  },
  "손건": {
-  "id": 34,
-  "portrait": "assets/portraits/v579/34.webp"
+  "id": 34
  },
  "간옹": {
-  "id": 35,
-  "portrait": "assets/portraits/v579/35.webp"
+  "id": 35
  },
  "황개": {
   "id": 45,
@@ -460,8 +438,7 @@
   "portrait": "assets/portraits/v579/56.webp"
  },
  "올돌골": {
-  "id": 60,
-  "portrait": "assets/portraits/v579/60.webp"
+  "id": 60
  },
  "화웅": {
   "id": 61,

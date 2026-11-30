@@ -4,67 +4,51 @@
   "portrait": "assets/portraits/a_rank/70_ondal.webp"
  },
  "이유": {
-  "id": 179,
-  "portrait": "assets/portraits/a_rank/179_iyu.webp"
+  "id": 179
  },
  "복지겸": {
-  "id": 310,
-  "portrait": "assets/portraits/a_rank/310_bokjigyeom.webp"
+  "id": 310
  },
  "최치원": {
-  "id": 313,
-  "portrait": "assets/portraits/a_rank/313_choechiwon.webp"
+  "id": 313
  },
  "김취려": {
-  "id": 325,
-  "portrait": "assets/portraits/a_rank/325_kimchwiryeo.webp"
+  "id": 325
  },
  "배중손": {
-  "id": 329,
-  "portrait": "assets/portraits/a_rank/329_baejungsong.webp"
+  "id": 329
  },
  "정지": {
-  "id": 335,
-  "portrait": "assets/portraits/a_rank/335_jeongji.webp"
+  "id": 335
  },
  "황희": {
-  "id": 344,
-  "portrait": "assets/portraits/a_rank/344_hwanghui.webp"
+  "id": 344
  },
  "신숙주": {
-  "id": 351,
-  "portrait": "assets/portraits/a_rank/351_sinsukju.webp"
+  "id": 351
  },
  "김덕령": {
-  "id": 363,
-  "portrait": "assets/portraits/a_rank/363_kimdeongnyeong.webp"
+  "id": 363
  },
  "서산대사": {
-  "id": 364,
-  "portrait": "assets/portraits/a_rank/364_seosandaesa.webp"
+  "id": 364
  },
  "사명대사": {
-  "id": 365,
-  "portrait": "assets/portraits/a_rank/365_samyeongdaesa.webp"
+  "id": 365
  },
  "유성룡": {
-  "id": 366,
-  "portrait": "assets/portraits/a_rank/366_yuseongryong.webp"
+  "id": 366
  },
  "이황": {
-  "id": 368,
-  "portrait": "assets/portraits/a_rank/368_yihwang.webp"
+  "id": 368
  },
  "이이": {
-  "id": 369,
-  "portrait": "assets/portraits/a_rank/369_yii.webp"
+  "id": 369
  },
  "이각": {
-  "id": 388,
-  "portrait": "assets/portraits/a_rank/388_igak.webp"
+  "id": 388
  },
  "사섭": {
-  "id": 480,
-  "portrait": "assets/portraits/a_rank/480_saseop.webp"
+  "id": 480
  }
 }

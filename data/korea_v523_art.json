@@ -1,49 +1,25 @@
 {
- "황희": {
-  "portrait": "assets/portraits/korea_v523/01_hwang_hui.webp"
- },
- "장영실": {
-  "portrait": "assets/portraits/korea_v523/02_jang_yeongsil.webp"
- },
- "최무선": {
-  "portrait": "assets/portraits/korea_v523/03_choe_museon.webp"
- },
- "유성룡": {
-  "portrait": "assets/portraits/korea_v523/04_yu_seongryong.webp"
- },
- "사명대사": {
-  "portrait": "assets/portraits/korea_v523/05_samyeong.webp"
- },
+ "황희": {},
+ "장영실": {},
+ "최무선": {},
+ "유성룡": {},
+ "사명대사": {},
  "김윤후": {
   "portrait": "assets/portraits/v594/korea/06_kim_yunhu.webp"
  },
- "임경업": {
-  "portrait": "assets/portraits/korea_v523/07_im_gyeongeop.webp"
- },
- "최치원": {
-  "portrait": "assets/portraits/korea_v523/08_choe_chiwon.webp"
- },
- "김취려": {
-  "portrait": "assets/portraits/korea_v523/09_kim_chwiryeo.webp"
- },
+ "임경업": {},
+ "최치원": {},
+ "김취려": {},
  "김방경": {
   "portrait": "assets/portraits/v594/korea/10_kim_banggyeong.webp"
  },
- "이황": {
-  "portrait": "assets/portraits/korea_v523/11_yi_hwang.webp"
- },
- "이이": {
-  "portrait": "assets/portraits/korea_v523/12_yi_i.webp"
- },
+ "이황": {},
+ "이이": {},
  "이지란": {
   "portrait": "assets/portraits/v594/korea/13_yi_jiran.webp"
  },
- "정지": {
-  "portrait": "assets/portraits/korea_v523/14_jeong_ji.webp"
- },
- "김덕령": {
-  "portrait": "assets/portraits/korea_v523/15_kim_deongnyeong.webp"
- },
+ "정지": {},
+ "김덕령": {},
  "정기룡": {
   "portrait": "assets/portraits/v594/korea/16_jeong_giryeong.webp"
  },
@@ -62,36 +38,26 @@
  "유금필": {
   "portrait": "assets/portraits/v594/korea/21_yugeumphil.webp"
  },
- "복지겸": {
-  "portrait": "assets/portraits/korea_v523/22_bokjigyeom.webp"
- },
+ "복지겸": {},
  "오연총": {
   "portrait": "assets/portraits/v594/korea/23_oyeonchong.webp"
  },
- "배중손": {
-  "portrait": "assets/portraits/korea_v523/24_baejungsong.webp"
- },
- "서산대사": {
-  "portrait": "assets/portraits/korea_v523/25_seosandae.webp"
- },
+ "배중손": {},
+ "서산대사": {},
  "조광조": {
   "portrait": "assets/portraits/v594/korea/26_jo_gwangjo.webp"
  },
  "어재연": {
   "portrait": "assets/portraits/v594/korea/27_eo_jaeyeon.webp"
  },
- "김응하": {
-  "portrait": "assets/portraits/korea_v523/28_kim_eungha.webp"
- },
+ "김응하": {},
  "최윤덕": {
   "portrait": "assets/portraits/v594/korea/29_choe_yundeok.webp"
  },
  "맹사성": {
   "portrait": "assets/portraits/v594/korea/30_maeng_saseong.webp"
  },
- "신숙주": {
-  "portrait": "assets/portraits/korea_v523/31_sin_sukju.webp"
- },
+ "신숙주": {},
  "홍대용": {
   "portrait": "assets/portraits/v594/korea/32_hong_daeyong.webp"
  },
@@ -104,9 +70,7 @@
  "목라근자": {
   "portrait": "assets/portraits/v594/korea/35_mokrageunja.webp"
  },
- "김인문": {
-  "portrait": "assets/portraits/korea_v523/36_kim_inmun.webp"
- },
+ "김인문": {},
  "원측": {
   "portrait": "assets/portraits/v594/korea/37_woncheuk.webp"
  },

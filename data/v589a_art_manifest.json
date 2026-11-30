@@ -96,32 +96,26 @@
   "portrait": "assets/portraits/v589a/163.webp"
  },
  "유표": {
-  "id": 164,
-  "portrait": "assets/portraits/v589a/164.webp"
+  "id": 164
  },
  "유장": {
   "id": 165,
   "portrait": "assets/portraits/v589a/165.webp"
  },
  "마등": {
-  "id": 166,
-  "portrait": "assets/portraits/v589a/166.webp"
+  "id": 166
  },
  "한수": {
-  "id": 167,
-  "portrait": "assets/portraits/v589a/167.webp"
+  "id": 167
  },
  "장로": {
-  "id": 168,
-  "portrait": "assets/portraits/v589a/168.webp"
+  "id": 168
  },
  "도겸": {
-  "id": 169,
-  "portrait": "assets/portraits/v589a/169.webp"
+  "id": 169
  },
  "공융": {
-  "id": 170,
-  "portrait": "assets/portraits/v589a/170.webp"
+  "id": 170
  },
  "심배": {
   "id": 171,
@@ -184,8 +178,7 @@
   "portrait": "assets/portraits/v589a/189.webp"
  },
  "의자왕": {
-  "id": 193,
-  "portrait": "assets/portraits/v589a/193.webp"
+  "id": 193
  },
  "복신": {
   "id": 194,
@@ -228,8 +221,7 @@
   "portrait": "assets/portraits/v589a/214.webp"
  },
  "서질": {
-  "id": 215,
-  "portrait": "assets/portraits/v589a/215.webp"
+  "id": 215
  },
  "손례": {
   "id": 217,
@@ -304,8 +296,7 @@
   "portrait": "assets/portraits/v589a/242.webp"
  },
  "미축": {
-  "id": 243,
-  "portrait": "assets/portraits/v589a/243.webp"
+  "id": 243
  },
  "진등": {
   "id": 244,
@@ -432,8 +423,7 @@
   "portrait": "assets/portraits/v589a/317.webp"
  },
  "이자연": {
-  "id": 318,
-  "portrait": "assets/portraits/v589a/318.webp"
+  "id": 318
  },
  "김부식": {
   "id": 319,
@@ -632,8 +622,7 @@
   "portrait": "assets/portraits/v589a/475.webp"
  },
  "사섭": {
-  "id": 480,
-  "portrait": "assets/portraits/v589a/480.webp"
+  "id": 480
  },
  "채모": {
   "id": 493,
@@ -652,16 +641,13 @@
   "portrait": "assets/portraits/v589a/586.webp"
  },
  "엄백호": {
-  "id": 285,
-  "portrait": "assets/portraits/v589a/285.webp"
+  "id": 285
  },
  "유요": {
-  "id": 286,
-  "portrait": "assets/portraits/v589a/286.webp"
+  "id": 286
  },
  "왕랑": {
-  "id": 287,
-  "portrait": "assets/portraits/v589a/287.webp"
+  "id": 287
  },
  "남중 호족": {
   "portrait": "assets/portraits/v589a/nanjung.webp"

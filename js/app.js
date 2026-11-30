@@ -1746,20 +1746,98 @@
     s.heroes.push(hero);
     return hero;
   }
+  /* v6.42c — 중복 장수 정리 강화
+     · 같은 인물(같은 genId 또는 같은 이름)이 두 번 들어 있으면 **한 본체만 남긴다**.
+       남길 본체는 (포로가 아닌 쪽) → (레벨 높은 쪽) → (충성 높은 쪽) 순으로 고르고,
+       남긴 본체가 잃는 것이 없도록 레벨·경험·충성·장비는 둘 중 높은 값을 합쳐 둔다.
+       (예전에는 무조건 첫 번째를 남겨서, 키운 고레벨 본체가 사라질 수 있었다)
+     · `uid` 가 겹치는 장수는 반드시 하나로 합친 뒤, 서로 다른 인물이 같은 uid를 쓰는
+       옛 저장은 뒤엣것에 새 uid를 발급해 포상·출진이 엉뚱한 장수를 잡지 않게 한다. */
+  function heroRankOf(h) {
+    return [h && h.captured ? 0 : 1, Number(h && h.lv) || 0, Number(h && h.exp) || 0, Number(h && h.loyal) || 0];
+  }
+  function heroStronger(a, b) {
+    const x = heroRankOf(a); const y = heroRankOf(b);
+    for (let i = 0; i < x.length; i += 1) { if (x[i] !== y[i]) return x[i] > y[i]; }
+    return false;
+  }
+  /* v6.42c — 중복 장수를 합칠 때, 사라지는 쪽 uid를 가리키던 자리(태수·군사·시설 담당·행군·
+     수송·연구·군단·포로 교환)를 남는 쪽 uid로 돌려 둔다. (같은 인물이면 uid가 같지만,
+     다른 번호로 들어온 옛 저장을 위해 남긴다) */
+  function remapHeroRefs(s, fromUid, toUid) {
+    if (!s || !fromUid || !toUid || fromUid === toUid) return;
+    Object.keys(s.cities || {}).forEach((cid) => {
+      const cs = s.cities[cid];
+      if (!cs) return;
+      if (cs.governor === fromUid) cs.governor = toUid;
+      if (cs.advisor === fromUid) cs.advisor = toUid;
+      (cs.slots || []).forEach((sl) => {
+        if (!sl) return;
+        if (sl.uid === fromUid) sl.uid = toUid;
+        if (sl.deputy === fromUid) sl.deputy = toUid;
+      });
+    });
+    [s.marches, s.transit].forEach((list) => {
+      (list || []).forEach((m) => {
+        if (!m) return;
+        if (Array.isArray(m.heroes)) m.heroes = m.heroes.map((u) => (u === fromUid ? toUid : u));
+        (m.units || []).forEach((u) => { if (u && u.uid === fromUid) u.uid = toUid; });
+      });
+    });
+    if (s.techResearch && s.techResearch.genUid === fromUid) s.techResearch.genUid = toUid;
+    (s.corps || []).forEach((cp) => { if (cp && cp.governorId === fromUid) cp.governorId = toUid; });
+    (s.captured || []).forEach((c) => { if (c && c.uid === fromUid) c.uid = toUid; });
+  }
+  function mergeHeroInto(keeper, loser) {
+    if (!keeper || !loser || keeper === loser) return keeper;
+    keeper.lv = Math.max(Number(keeper.lv) || 1, Number(loser.lv) || 1);
+    keeper.exp = Math.max(Number(keeper.exp) || 0, Number(loser.exp) || 0);
+    keeper.tierLv = Math.max(Number(keeper.tierLv) || 0, Number(loser.tierLv) || 0);
+    keeper.loyal = Math.max(Number(keeper.loyal) || 0, Number(loser.loyal) || 0);
+    keeper.equip = keeper.equip || {};
+    Object.keys(loser.equip || {}).forEach((k) => { if (!keeper.equip[k]) keeper.equip[k] = loser.equip[k]; });
+    if (!keeper.city && loser.city) keeper.city = loser.city;
+    if (!keeper.unit && loser.unit) keeper.unit = loser.unit;
+    if (keeper.generic == null && loser.generic != null) keeper.generic = loser.generic;
+    return keeper;
+  }
   function dedupeHeroes(s) {
     if (!s) return 0;
     let removed = 0;
     s.heroes = (s.heroes || []).filter(Boolean);
-    const seen = {};
+    const byPerson = new Map();
     const keep = [];
     s.heroes.forEach((h) => {
-      const k = heroKeyOf(h);
-      if (seen[k] || (h.name && seen['n' + h.name])) { removed += 1; return; }
-      seen[k] = 1;
-      if (h.name) seen['n' + h.name] = 1;
-      keep.push(h);
+      if (!h) return;
+      const k = h.name ? 'n' + h.name : heroKeyOf(h);
+      if (!k) { keep.push(h); return; }
+      const prev = byPerson.get(k);
+      if (!prev) { byPerson.set(k, h); keep.push(h); return; }
+      /* 같은 인물이 또 있다 — 더 센 본체를 남기고 나머지는 합친다 */
+      const winner = heroStronger(h, prev) ? h : prev;
+      const loser = winner === h ? prev : h;
+      mergeHeroInto(winner, loser);
+      if (winner !== prev) { remapHeroRefs(s, prev.uid, winner.uid); keep[keep.indexOf(prev)] = winner; }
+      byPerson.set(k, winner);
+      removed += 1;
     });
     s.heroes = keep;
+    /* 서로 다른 인물이 같은 uid를 쓰고 있으면 뒤엣것에 새 uid를 준다 */
+    const usedUid = new Set();
+    s.heroes.forEach((h) => {
+      if (!h.uid) h.uid = heroKeyOf(h) || ('h_' + Math.random().toString(36).slice(2, 8));
+      if (usedUid.has(h.uid)) {
+        let n = 2;
+        let nu = h.uid + '_' + n;
+        while (usedUid.has(nu)) { n += 1; nu = h.uid + '_' + n; }
+        h.uid = nu;
+      }
+      usedUid.add(h.uid);
+    });
+    /* 사라진 장수를 가리키던 포로 교환 대기 기록은 남기지 않는다 */
+    if (Array.isArray(s.captured)) {
+      s.captured = s.captured.filter((c) => c && (!c.uid || s.heroes.some((h) => h.uid === c.uid)));
+    }
     Object.keys(s.cities || {}).forEach((cid) => {
       const cs = s.cities[cid];
       if (!cs || !Array.isArray(cs.genIds)) return;
@@ -11512,19 +11590,21 @@
     if (!gens.length) { SK.toast('포상할 아군 장수가 없습니다.'); return; }
     const hereN = gens.filter((h) => String(h.city) === String(cityId)).length;
     const inv = (s.treasures || []).map((id) => SK.TREASURE_BY_ID[id]).filter(Boolean);
-    const rowsFor = () => gens.map((h) => {
+    /* v6.42c — 버튼은 uid가 아니라 **그 줄의 번호**를 들고 있는다.
+       (옛 저장에 같은 uid 장수가 둘 있어도 누른 줄의 장수가 정확히 오른다) */
+    const rowsFor = () => gens.map((h, gi) => {
       const l = loyalOf(h);
       const chip = l >= 70 ? '' : l >= 40 ? 'mid' : 'low';
       const gain = loyalGain(l);
       const here = String(h.city) === String(cityId);
       const cname = CITY[h.city] ? CITY[h.city].name : '?';
-      return `<div class="reward-row">
+      return `<div class="reward-row" data-rowbox="${gi}">
         <img class="${SK.tcls(h)}" src="${SK.ptSrc(h.portrait)}" alt="">
         <div class="rw-main"><b>${h.name} <em class="loyal-chip ${chip}">충성 ${l}</em></b>
           <span><em class="rw-where${here ? ' here' : ''}">${cname}${here ? ' · 이 성' : ''}</em> ${SK.classTitle(h.cls, h.lv)} · Lv.${h.lv}</span>
-          <em class="rw-note ${chip}">${l < 40 ? '마음이 흔들림 · 이간에 약함' : l < 70 ? '아직 마음이 반즐' : '충심이 굳음'}</em></div>
-        <button data-gold="${h.uid}" ${s.gold < 100 || l >= 100 ? 'disabled' : ''}>${l >= 100 ? '충성 100 ✓' : `금 100 +${gain}`}</button>
-        <button class="gift" data-gift="${h.uid}" ${inv.length && l < 100 ? '' : 'disabled'}>${l >= 100 ? '완료' : '보물 +15'}</button>
+          <em class="rw-note ${chip}">${l < 40 ? '마음이 흔들림 · 이간에 약함' : l < 70 ? '아직 마음이 반쯤' : '충심이 굳음'}</em></div>
+        <button data-row="${gi}" data-kind="gold" ${s.gold < 100 || l >= 100 ? 'disabled' : ''}>${l >= 100 ? '충성 100 ✓' : `금 100 +${gain}`}</button>
+        <button class="gift" data-row="${gi}" data-kind="treasure" ${inv.length && l < 100 ? '' : 'disabled'}>${l >= 100 ? '완료' : '보물 +15'}</button>
       </div>`;
     }).join('');
     const noteFor = () => `<p class="talent-note">금이나 보물을 내려 장수의 충성을 올립니다. <b>다른 내 성의 장수에게도 내릴 수 있습니다</b>(성 이름 표시). 충성이 100이면 더 오르지 않고, 충성이 70 아래인 장수는 전투에서 힘을 덜 씁니다(40 아래는 큰 폭). 금고 ${fmt(s.gold)} · 보관 보물 ${inv.length}점 · 이 성 ${hereN}명 포함</p>`;
@@ -11538,8 +11618,7 @@
     const bind = () => {
       const box = m.el.querySelector('#reward-body');
       if (!box) return;
-      box.querySelectorAll('[data-gold]').forEach((b) => { b.onclick = () => pay(b.dataset.gold, 'gold'); });
-      box.querySelectorAll('[data-gift]').forEach((b) => { b.onclick = () => pay(b.dataset.gift, 'treasure'); });
+      box.querySelectorAll('[data-row]').forEach((b) => { b.onclick = () => pay(Number(b.dataset.row), b.dataset.kind); });
     };
     const rerender = () => {
       const box = m.el.querySelector('#reward-body');
@@ -11550,8 +11629,8 @@
       bind();
       if (scroller) scroller.scrollTop = top;
     };
-    const pay = (uid, kind) => {
-      const h = s.heroes.find((x) => x.uid === uid);
+    const pay = (idx, kind) => {
+      const h = gens[idx];
       if (!h) return;
       if (kind === 'gold') {
         if (s.gold < 100) { SK.toast('금이 부족합니다. (필요 금 100)'); return; }
@@ -11564,15 +11643,16 @@
         SK.toast(`${h.name}(${CITY[h.city] ? CITY[h.city].name : ''})에게 금 100을 내렸습니다 — 충성 +${gain} (${h.loyal})${rewardQuip()}`);
         return;
       }
-      openTreasureGift(cityId, uid, () => rerender());
+      openTreasureGift(cityId, h, () => rerender());
     };
     bind();
   }
   SK.openReward = openReward;
 
-  function openTreasureGift(cityId, uid, onDone) {
+  function openTreasureGift(cityId, hero, onDone) {
     const s = SK.state;
-    const h = s.heroes.find((x) => x.uid === uid);
+    /* v6.42c — 포상 창이 들고 있는 그 줄의 장수에게 준다 (uid·정렬 순서로 다시 찾지 않는다) */
+    const h = hero;
     if (!h) return;
     const inv = (s.treasures || []).map((id) => SK.TREASURE_BY_ID[id]).filter(Boolean);
     if (!inv.length) { SK.toast('보관 중인 보물이 없습니다.'); if (onDone) onDone(); return; }
@@ -15307,7 +15387,10 @@
       const cs = s.cities[c.id];
       cs.genIds = cs.genIds || [];
       const g = elites[ei]; ei += 1;
-      if (g && cs.genIds.indexOf(g.id) < 0) cs.genIds.push(g.id);
+      /* v6.42c — 이미 아군·포로·다른 성에 있는 인물을 적 성에 다시 앉히지 않는다.
+         (아군 고국천왕이 적 성 수비대로 또 서서, 생포→등용을 거듭하면 같은 장수가
+          아군 명부에 둘로 늘던 원인) */
+      if (g && cs.genIds.indexOf(g.id) < 0 && !garrisonedIds(s).has(g.id)) cs.genIds.push(g.id);
     };
     /* 1차 — 성마다 최소 한 명, 2·3차 — 큰 성(수도 → 중도시)부터 한 명 더 */
     bossCities.forEach(addG);

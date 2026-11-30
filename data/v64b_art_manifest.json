@@ -32,9 +32,7 @@
  "정기룡": {
   "portrait": "assets/portraits/v64b/11_jeong_giryeong.webp"
  },
- "알천": {
-  "portrait": "assets/portraits/v64b/12_alcheon.webp"
- },
+ "알천": {},
  "죽지랑": {
   "portrait": "assets/portraits/v64b/13_jukjirang.webp"
  },
