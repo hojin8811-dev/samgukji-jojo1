@@ -1288,7 +1288,7 @@
       if (f.flash > 0) {
         var s = silhouette(img, '#ffffff');
         if (s) {
-          ctx.globalAlpha = Math.min(0.9, f.flash * 6.5);
+          ctx.globalAlpha = Math.min(0.55, f.flash * 4.2);
           ctx.drawImage(s, dx, dy, dw, dh);
           ctx.globalAlpha = 1;
         }
@@ -1464,12 +1464,12 @@
   function drawComic(e) {
     if (e.comic <= 0) return;
     var k = clamp(e.comic / 1.0, 0, 1);
-    var hx = e.x, hy = GY - e.h * 1.0;
+    var hx = e.x, hy = GY - e.h * 0.95;
     ctx.save();
     // 눈알 튀어나옴
     var pop = Math.sin(clamp(1 - k, 0, 1) * Math.PI);
     for (var s = -1; s <= 1; s += 2) {
-      var ex = hx + s * (13 + pop * 12), ey = hy + 6 - pop * 10;
+      var ex = hx + s * (12 + pop * 11), ey = hy + 4 - pop * 8;
       ctx.fillStyle = '#fffdf2';
       ctx.strokeStyle = '#2b2416';
       ctx.lineWidth = 2;
@@ -1788,15 +1788,18 @@
     // 잔상
     for (var gi = 0; gi < G.ghosts.length; gi++) drawGhost(G.ghosts[gi]);
 
+    // 검기는 몸 뒤로 — 몸에 가려지는 궤적이 더 자연스럽다
+    if (p && p.state === 'attack') drawPlayerSlash(p);
+    if (e && e.state !== 'dead') drawEnemySwing(e);
+
     if (e) {
       drawFighter(e);
-      if (e.state !== 'dead') { drawEnemySwing(e); drawTelegraph(e); }
+      if (e.state !== 'dead') drawTelegraph(e);
       drawComic(e);
     }
     if (p) {
       drawFighter(p);
       drawParryShield(p);
-      if (p.state === 'attack') drawPlayerSlash(p);
     }
 
     drawProjs();
