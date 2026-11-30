@@ -5875,28 +5875,28 @@
     if (storyScaleOn()) {
       drawStoryGauge(u, bx, bw, barY, bh);
     } else {
-    const p = clamp(u.hp / u.maxHp, 0, 1);
-    ctx.fillStyle = 'rgba(18,14,8,0.8)';
-    ctx.fillRect(bx - bw / 2 - 1, barY - 1, bw + 2, bh + 2);
-    const grad = ctx.createLinearGradient(bx - bw / 2, barY, bx + bw / 2, barY + bh);
-    grad.addColorStop(0, tint.bar[0]);
-    grad.addColorStop(1, tint.bar[1]);
-    ctx.fillStyle = grad;
-    ctx.fillRect(bx - bw / 2, barY, bw * p, bh);
-    ctx.strokeStyle = tint.ring;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(bx - bw / 2 - 1.5, barY - 1.5, bw + 3, bh + 3);
-    /* v5.31 — 사기 바(병력 바 아래 얇게) + 상태이상 배지 */
-    if (!tinyView) {
-      const mw = bw * 0.88;
-      const mmax = Math.max(1, u.moraleMax || 100);
-      const mv = clamp((u.morale == null ? 100 : u.morale) / mmax, 0, 1);
-      const mby = barY + bh + 1.4;
-      ctx.fillStyle = 'rgba(18,14,8,0.72)';
-      ctx.fillRect(bx - mw / 2, mby, mw, 2.8);
-      ctx.fillStyle = mv > 0.85 ? '#8ad38a' : (mv > 0.62 ? '#e2c85a' : '#d9694f');
-      ctx.fillRect(bx - mw / 2, mby, mw * mv, 2.8);
-    }
+      const p = clamp(u.hp / u.maxHp, 0, 1);
+      ctx.fillStyle = 'rgba(18,14,8,0.8)';
+      ctx.fillRect(bx - bw / 2 - 1, barY - 1, bw + 2, bh + 2);
+      const grad = ctx.createLinearGradient(bx - bw / 2, barY, bx + bw / 2, barY + bh);
+      grad.addColorStop(0, tint.bar[0]);
+      grad.addColorStop(1, tint.bar[1]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(bx - bw / 2, barY, bw * p, bh);
+      ctx.strokeStyle = tint.ring;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx - bw / 2 - 1.5, barY - 1.5, bw + 3, bh + 3);
+      /* v5.31 — 사기 바(병력 바 아래 얇게) + 상태이상 배지 */
+      if (!tinyView) {
+        const mw = bw * 0.88;
+        const mmax = Math.max(1, u.moraleMax || 100);
+        const mv = clamp((u.morale == null ? 100 : u.morale) / mmax, 0, 1);
+        const mby = barY + bh + 1.4;
+        ctx.fillStyle = 'rgba(18,14,8,0.72)';
+        ctx.fillRect(bx - mw / 2, mby, mw, 2.8);
+        ctx.fillStyle = mv > 0.85 ? '#8ad38a' : (mv > 0.62 ? '#e2c85a' : '#d9694f');
+        ctx.fillRect(bx - mw / 2, mby, mw * mv, 2.8);
+      }
     }
     const ailKeys = u.ail ? Object.keys(u.ail).filter((k) => u.ail[k] > 0) : [];
     if (ailKeys.length && !tinyView) {
