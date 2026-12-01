@@ -3257,32 +3257,46 @@
     });
   }
 
-  /* v6.14 — 한국 패키지 캠페인 카드 · 진입 (시나리오 화면) */
+  /* v6.14 — 한국 패키지 캠페인 카드 · 진입 (시나리오 화면)
+     v6.44 — 무료 출시: 가격 표기를 걷고 '중원 천통 시 무료 해금' 조건으로 바꿨다.
+     (중원을 통일하면 js/dlc.js grantKoreaFree 가 계정에 영구 해금한다) */
   function koreaCampaign() { return SK.KOREA_CAMPAIGN || null; }
   function koreaPackOwned() { return !!(SK.DLC && SK.DLC.hasKorea && SK.DLC.hasKorea()); }
   SK.koreaCampaign = koreaCampaign;
   SK.koreaPackOwned = koreaPackOwned;
+  /* 중원(본토) 거점 중 내가 가진 수 — 무료 해금까지 얼마나 남았는지 */
+  function koreaFreeProgress() {
+    const s = SK.state;
+    if (!s || !s.cities) return null;
+    const ids = nonKoreaCityIds();
+    if (!ids.length) return null;
+    const mine = ids.filter((id) => s.cities[id] && s.cities[id].owner === PF()).length;
+    return { mine: mine, total: ids.length };
+  }
+  SK.koreaFreeProgress = koreaFreeProgress;
   function koreaPackCardHtml() {
     const j = koreaCampaign();
     if (!j) return '';
     const owned = koreaPackOwned();
-    const price = (SK.DLC && SK.DLC.priceOf) ? SK.DLC.priceOf('pack_korea') : '4,900원';
     return `<button class="scbn pack${owned ? ' on' : ' locked'}" id="sc-pack-korea" type="button">
         <span class="scbn-art pack-art"><span class="pk-flag">韓</span></span>
         <span class="scbn-body">
-          <span class="scbn-year">한국 패키지${owned ? ' · 보유' : ' · ' + price}</span>
+          <span class="scbn-year">한국 패키지${owned ? ' · 보유' : ''}</span>
           <span class="scbn-name">한반도 대난투</span>
           <span class="scbn-sub">한반도 전용 지도 · 한국 세력 스타팅</span>
-          <span class="scbn-meta">한반도 통일 → 중원 중국 보스전${owned ? '' : ' · 🔒'}</span>
+          <span class="scbn-meta">${owned ? '한반도 통일 → 중원 중국 보스전' : '🔒 중원 천통 달성 시 무료 해금'}</span>
         </span>
         <span class="scbn-go" aria-hidden="true">›</span>
       </button>`;
   }
   function openPackKoreaShop() {
-    const price = (SK.DLC && SK.DLC.priceOf) ? SK.DLC.priceOf('pack_korea') : '4,900원';
-    const open = !!(SK.DLC && SK.DLC.isOpen && SK.DLC.isOpen());
+    const owned = koreaPackOwned();
+    const pg = koreaFreeProgress();
+    const pgTxt = pg
+      ? `<p class="pki-progress">지금 내 중원 거점 <b>${pg.mine} / ${pg.total}</b>${pg.mine >= pg.total ? ' — 다음 달부터 한국 보스가 침공합니다' : ''}</p>`
+      : '';
     SK.modal({
-      kicker: '한국 패키지 · ' + price,
+      kicker: '한국 패키지 · ' + (owned ? '보유' : '무료 해금'),
       title: '한반도에서 시작하는 캠페인',
       body: `<div class="pack-korea-intro"><span class="pki-seal">韓</span>
         <p class="modal-p">한반도 전용 지도에서 <b>고구려 · 백제 · 신라 · 고려 · 조선</b> 중 하나로 시작합니다.
@@ -3292,10 +3306,9 @@
         <ul class="pki-list">
           <li>기본판(중원)은 <b>무료 그대로</b> — 중원을 통일하면 <b>한국 보스가 침공</b>하는 엔드 콘텐츠도 무료입니다.</li>
           <li>이 패키지는 방향이 반대인 캠페인을 더합니다. 한국 영웅 33명 · 보물 · 시너지는 잠그지 않습니다.</li>
-        </ul></div>`,
-      actions: open
-        ? [{ label: '닫기' }, { label: '상점에서 보기', primary: true, onClick: () => { if (SK.DLC && SK.DLC.openShop) SK.DLC.openShop(); } }]
-        : [{ label: '닫기', primary: true }],
+          <li><b>중원(본토)을 천하통일하면 이 캠페인이 자동으로 무료 해금</b>됩니다 — 결제 없이 열립니다.</li>
+        </ul>${pgTxt}</div>`,
+      actions: [{ label: '닫기', primary: true }],
     });
   }
   function openKoreaCampaign() {
@@ -14649,7 +14662,7 @@
         <ul class="psn-list">
           <li><b>중원을 모두 통일</b>하면 <b>한국 보스 세력이 침공</b>하며 이 땅이 열립니다.</li>
           <li>한국 보스까지 격파하면 최종 천하통일입니다.</li>
-          <li>한반도에서 시작하고 싶다면 <b>한국 패키지</b>(4,900원) 캠페인을 고르세요.</li>
+          <li>한반도에서 시작하고 싶다면 <b>한국 패키지</b>(중원 천통 시 무료 해금) 캠페인을 고르세요.</li>
         </ul></div>`,
       actions: [{ label: '닫기', primary: true }],
     });
@@ -15338,6 +15351,11 @@
     }
     if (side === 'korea') s.koreaBoss = { at: s.turn || 1, fid };
     else s.chinaBoss = { at: s.turn || 1, fid };
+    /* v6.44 — 중원(본토) 천통 순간, 한국 패키지를 무료로 해금한다.
+       (Play 무료 출시 원칙 — 판매하지 않고 조건 달성으로 연다. 안내는 아래 보스 창에서 한다) */
+    if (side === 'korea' && campaignModeOf(s) === MODE_JUNGWON && SK.DLC && SK.DLC.grantKoreaFree) {
+      try { SK.DLC.grantKoreaFree({ silent: true }); } catch (e) { /* ignore */ }
+    }
     const mark = side === 'korea' ? s.koreaBoss : s.chinaBoss;
     sealClear();
     const per = cfg.perCity || {};
@@ -15623,7 +15641,8 @@
           <li>정예 장수 — <b>${eliteTxt}</b> <em>(${eliteList.length}명, 전원 Lv.${lv})</em></li>
           <li>이 세력까지 격파하면 <b>최종 천하통일</b>입니다 (후일담 크레딧 · 2회차 천하 대란).</li>
         </ul>
-        <p class="bo-foot">한국 패키지(4,900원) 캠페인은 반대 방향으로 진행됩니다 — 한반도에서 시작해 중원 보스를 부릅니다.</p>
+        <p class="bo-foot">한국 패키지(중원 천통 시 무료 해금) 캠페인은 반대 방향으로 진행됩니다 — 한반도에서 시작해 중원 보스를 부릅니다.</p>
+        ${(side === 'korea' && campaignModeOf(s) === MODE_JUNGWON) ? '<p class="bo-free">🏆 중원 천통 기념 — 『한국 패키지 · 한반도 대난투』 캠페인이 <b>무료로 열렸습니다</b>. [새로 시작] → [한반도 대난투]에서 고구려·백제·신라·고려·조선으로 시작해 보세요.</p>' : ''}
       </div>`,
       actions: [{ label: '맞서 싸운다', primary: true, onClick: () => { if (SK.showMap) SK.showMap(); } }],
     });
@@ -15915,6 +15934,8 @@
     if (ownedCount(s) < SK.CITY_LIST.length) return false;
     const wasUnified = !!s.unified;
     s.unified = true;
+    /* v6.44 — 중원 천통도 한국 패키지 무료 해금 조건 (이미 해금이면 그대로) */
+    if (SK.DLC && SK.DLC.grantKoreaFree) { try { SK.DLC.grantKoreaFree({ silent: true }); } catch (e) { /* ignore */ } }
     try { SK.save(); } catch (e) { /* ignore */ }
     /* v5.66a — GA4: 처음 천하통일을 이뤘을 때만 한 번 (강제 재호출은 세지 않는다) */
     if (!wasUnified) {

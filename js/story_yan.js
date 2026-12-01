@@ -1401,15 +1401,35 @@
     if (!out.length) out.push('⚔️ 기본 배치 · 기본 기습');
     return out;
   }
+  /* v6.44 — 방향 보조: 작전 카드에 동·서 표식을 달고, 브리핑 위에 나침반 줄을 놓는다.
+     전장은 위가 북쪽(지도와 같은 방위) — 동쪽이 오른쪽이다. */
+  function dirOf(pl) {
+    if (pl && pl.dir) return String(pl.dir);
+    /* dir 자료가 없는 화 — 이름·설명에서 방위 낱말을 집어 낸다 */
+    var t = ((pl && pl.name) || '') + ' ' + ((pl && pl.desc) || '');
+    if (/정면|중앙/.test((pl && pl.name) || '')) return '⇢ 정면';
+    if (/서쪽/.test(t)) return '⬅ 서쪽';
+    if (/동쪽/.test(t)) return '➡ 동쪽';
+    if (/북쪽|북안|북동/.test(t)) return '↑ 북쪽';
+    if (/남쪽|남안|남서/.test(t)) return '↓ 남쪽';
+    return '⇢ 중앙';
+  }
+  function compassHtml(ch) {
+    var c = (ch && ch.compass) || '';
+    var line = c ? esc(c) : '⬅ 왼쪽이 서쪽 ｜ 동쪽 ➡ ｜ 위쪽이 북쪽';
+    return '<p class="sy-compass"><b>🧭 전장 방향</b><span>' + line + '</span></p>';
+  }
   function planHtml(ch) {
     var list = plansOf(ch);
     if (!list.length) return '';
     var cur = planOf(ch);
-    return '<div class="sy-plans"><em class="sy-plans-h">작전 선택 <small>하나를 고르면 전장이 실제로 달라집니다</small></em><div class="sy-plan-row">'
+    return '<div class="sy-plans"><em class="sy-plans-h">작전 선택 <small>하나를 고르면 전장이 실제로 달라집니다</small></em>'
+      + compassHtml(ch)
+      + '<div class="sy-plan-row">'
       + list.map(function (pl) {
         var on = cur && pl.id === cur.id;
         return '<button type="button" class="sy-plan' + (on ? ' on' : '') + '" data-plan="' + pl.id + '">'
-          + '<b>' + esc(pl.icon || '⚔️') + ' ' + esc(pl.name) + '</b>'
+          + '<b>' + esc(pl.icon || '⚔️') + ' ' + esc(pl.name) + '<em class="sy-plan-dir">' + esc(dirOf(pl)) + '</em></b>'
           + '<span>' + esc(pl.desc || '') + '</span>'
           + '<i>' + planChips(pl).join(' · ') + '</i>'
           + '</button>';
@@ -1537,10 +1557,21 @@
       : '';
     var rc = recruitOf(ch.id);
     var rcTxt = rc ? '<p class="sy-brief-rec">🤝 클리어하면 「' + esc(((data.cast || {})[rc.cast] || {}).name || '') + '」(' + esc(roleName((data.cast || {})[rc.cast] || {})) + ') 등용</p>' : '';
+    /* v6.44 — 튜토리얼 화(1화): 이번에 배우는 전장 사용법을 접힌 목록으로 둔다 */
+    var tut = (ch && ch.tutorial) || null;
+    var tutHtml = (tut && tut.learn && tut.learn.length)
+      ? '<details class="sy-tut"><summary>🎓 ' + esc(tut.title || '이번 화에서 배우는 것')
+        + '<em>' + tut.learn.length + '가지</em></summary><ul class="sy-tut-list">'
+        + tut.learn.map(function (L) {
+          return '<li><span class="st-ic" aria-hidden="true">' + esc(L.ic || '•') + '</span>'
+            + '<b>' + esc(L.t || '') + '</b><em>' + esc(L.x || '') + '</em></li>';
+        }).join('') + '</ul></details>'
+      : '';
     return '<div class="sy-brief">'
       + (era ? '<div class="sy-brief-era"><span class="sy-brief-seal">' + esc(era.seal) + '</span>'
         + '<div><em>' + esc(era.year) + ' · ' + esc(era.label) + '</em><b>' + esc(era.title) + '</b></div></div>' : '')
       + (ch.gimmick ? '<p class="sy-brief-gim">⚙ 이번 전장 · ' + esc(ch.gimmick) + '</p>' : '')
+      + tutHtml
       + planHtml(ch)
       + '<div class="sy-bp-row">' + allyHtml
       + (joinHero ? '<span class="sy-bp join"><em>+ 합류</em><i>' + esc(joinHero.name) + ' Lv.' + joinHero.lv + '</i></span>' : '')
@@ -1693,6 +1724,7 @@
       planArg = Object.assign({ id: 'choice', name: cdef.def.label || '결의' }, planArg || {}, cdef.def.effects);
     }
     clearDialogue();
+    tutReset();   /* v6.44 — 튜토리얼 카드는 판마다 처음부터 */
     stageState = { joinDone: joinAlready, bossDone: false, rivalDone: false, chapter: ch.id, party: party.slice(),
       amb: ambushGroups(stage).map(function () { return { done: false, revealed: false }; }), reinforced: false,
       duels: ((ch && ch.duels) || []).map(function () { return { done: false }; }) };
@@ -1736,6 +1768,55 @@
     isOpen = false;
     try { window.skTrack && window.skTrack('story_start', { chapter: ch.id }); } catch (e) { /* ignore */ }
   }
+
+  /* ═══════════════ v6.44 — 열전 튜토리얼 안내 카드 ═══════════════
+     · 데이터: data/story_yan.json chapters[n].tutorial.tips[key] = {ic,t,x}
+       (1화에서 기름통·함정·군량고·마을·책략·필살기·배속을 상황에 맞춰 짚어 준다)
+     · 한 판에 키마다 한 번만, 전장 아래에 잠깐 떖다가 사라지는 카드(입력은 막지 않는다).
+     · battle.js 가 오브젝트·책략·필살기 순간에 SK.storyTip(key) 로 부른다. */
+  var tutEl = null, tutTimer = null, tutSeen = {};
+  function tutOf() { return (chapterNow && chapterNow.tutorial) || (data && data.tutorial) || null; }
+  function tutReset() {
+    tutSeen = {};
+    if (tutEl) tutEl.classList.remove('show');
+  }
+  function tutBox() {
+    var stage = document.querySelector('#screen-battle .battle-stage');
+    if (!stage) return null;
+    if (!tutEl || !document.body.contains(tutEl) || tutEl.parentNode !== stage) {
+      tutEl = document.createElement('div');
+      tutEl.className = 'battle-tut';
+      tutEl.id = 'battle-tut';
+      tutEl.setAttribute('aria-live', 'polite');
+      tutEl.innerHTML = '<span class="bt-ic" aria-hidden="true">🎓</span>'
+        + '<div class="bt-tx"><b></b><p></p><em class="bt-extra" hidden></em></div>';
+      stage.appendChild(tutEl);
+    }
+    return tutEl;
+  }
+  function storyTip(key, opt) {
+    opt = opt || {};
+    if (tutSeen[key]) return false;
+    var t = tutOf();
+    var tip = t && t.tips && t.tips[key];
+    if (!tip) return false;
+    if (!document.querySelector('#screen-battle.active')) return false;
+    tutSeen[key] = 1;
+    var el = tutBox();
+    if (!el) return false;
+    el.querySelector('.bt-ic').textContent = tip.ic || '🎓';
+    el.querySelector('.bt-tx b').textContent = tip.t || '전장 안내';
+    el.querySelector('.bt-tx p').textContent = tip.x || '';
+    var ex = el.querySelector('.bt-extra');
+    if (opt.extra) { ex.textContent = opt.extra; ex.hidden = false; } else { ex.textContent = ''; ex.hidden = true; }
+    el.classList.add('show');
+    clearTimeout(tutTimer);
+    tutTimer = setTimeout(function () { el.classList.remove('show'); }, Number(opt.ms) || 7600);
+    if (SK.sfx) { try { SK.sfx.play('ui'); } catch (e) { /* ignore */ } }
+    return true;
+  }
+  SK.storyTip = storyTip;
+  SK.storyTipReset = tutReset;
 
   /* ─────────────────────── 전투 중 이벤트 ─────────────────────── */
   function siteAt(B, x, y) {
@@ -1808,6 +1889,7 @@
       B.units.forEach(function (u) { if (u.alive && u.side === 'ally' && SKBattle.storyMorale) SKBattle.storyMorale(u, -10, '복병 기습'); });
       if (SK.toast) SK.toast('적 복병의 기습! 아군 사기 −10');
       if (SK.sfx) { try { SK.sfx.play('drum'); } catch (e) { /* ignore */ } }
+      storyTip('ambush');   /* v6.44 — 처음 당했을 때 대처법을 짚어 준다 */
       stageState.lastAmbush = { group: gi, kind: 'spring' };
     });
   }
@@ -1870,6 +1952,8 @@
     if (!B || B.over) return;
     reinforceTick(B, ch, stage);
     if (!B || B.over) return;
+    /* v6.44 — 1화 튜토리얼: 첫 턴을 넘긴 뒤 턴 종료·자동·배속을 한 번 짚어 준다 */
+    if (B.turn >= 2) storyTip('flow');
     /* ⓪ v6.21 — 메이저 장수 인접 드라마 (설전·미니 일기토) */
     duelTick(B, ch);
     if (!B || B.over) return;
@@ -2135,6 +2219,7 @@
     var ch = chapterNow || (storyInfo && storyInfo.chapter) || {};
     lastReport = report;
     clearDialogue();          /* v6.21 — 끝난 판의 남은 대사를 버린다 */
+    if (tutEl) tutEl.classList.remove('show');   /* v6.44 — 튜토리얼 카드 정리 */
     if (!report) return;
     if (report.win) {
       var wasCleared = clearedOf(ch.id || 'yan_01');

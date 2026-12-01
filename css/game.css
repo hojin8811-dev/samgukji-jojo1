@@ -77,8 +77,11 @@ b { font-weight: 700; }
 /* v14 — 표지 일러스트(title_bg.webp): 가로를 꽉 채워 네 영웅이 잘리지 않게 하고,
    아래 돌바닥은 어두운 띠로 이어 버튼 자리를 만든다. */
 #screen-title { background: #090c11; }
-.title-art { position: absolute; inset: 0 0 auto 0; line-height: 0; }
-.title-art img { display: block; width: 100%; height: auto; }
+/* v6.44 — 표지 일러스트: 화면 전체를 덮는 상자 안에서 그림을 위아래로 밀어
+   하단 버튼 패널이 올라와도 네 영웅의 얼굴·상반신이 패널 위에 남게 한다.
+   (--tt-art-shift 는 js/patch_v644.js 가 패널 높이를 재서 넣는다) */
+.title-art { position: absolute; inset: 0; overflow: hidden; line-height: 0; }
+.title-art img { display: block; width: 100%; height: auto; transform: translateY(var(--tt-art-shift, 0px)); }
 .title-floor {
   position: absolute; left: 0; right: 0; bottom: 0; height: 15%;
   background: linear-gradient(180deg, rgba(9, 12, 17, 0) 0%, rgba(9, 12, 17, 0.55) 42%, rgba(9, 12, 17, 0.92) 78%, #090c11 100%);
@@ -685,6 +688,47 @@ b { font-weight: 700; }
   transition: opacity 0.45s; pointer-events: none;
 }
 .battle-tip.off { opacity: 0; }
+/* ═══ v6.44 — 열전 전장 방향 띠 ═══
+   브리핑·전투에서 동·서를 직관적으로 알 수 있게 왼쪽 위에 고정한다.
+   전장을 가리지 않게 얇고 반쯤 빿치게, 입력은 받지 않는다. */
+.battle-compass {
+  position: absolute; left: 8px; top: 34px; z-index: 3; pointer-events: none;
+  display: flex; align-items: center; gap: 6px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 8.5px; font-weight: 800; letter-spacing: -0.01em;
+  color: #f0dfb6; background: rgba(32, 24, 14, 0.76);
+  border: 1px solid rgba(227, 189, 99, 0.38);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.battle-compass[hidden] { display: none !important; }
+.battle-compass span { color: #9fc3f0; }
+.battle-compass i { font-style: normal; color: #f0b48a; }
+.battle-compass em { font-style: normal; font-weight: 700; color: #a89673; font-size: 8px; }
+
+/* ═══ v6.44 — 열전 1화 튜토리얼 안내 카드 ═══
+   전장 아래쪽(행동 버튼 바로 위)에 잠깐 떴다가 사라진다. 입력은 막지 않는다. */
+.battle-tut {
+  position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%) translateY(8px);
+  z-index: 6; pointer-events: none; opacity: 0;
+  display: flex; gap: 8px; align-items: flex-start;
+  width: max-content; max-width: calc(100% - 22px);
+  padding: 8px 12px 9px; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(43, 32, 20, 0.97), rgba(22, 16, 10, 0.98));
+  border: 1px solid rgba(201, 162, 85, 0.85);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 232, 180, 0.18);
+  transition: opacity 0.28s, transform 0.28s;
+}
+.battle-tut.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.battle-tut .bt-ic {
+  flex: 0 0 auto; width: 22px; height: 22px; display: grid; place-items: center;
+  border-radius: 6px; font-size: 12px; line-height: 1;
+  background: linear-gradient(180deg, #f2d79a, #c9a259); color: #2a1d08;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.battle-tut .bt-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.battle-tut .bt-tx b { font-size: 10.5px; font-weight: 900; color: #ffe0a6; letter-spacing: 0.01em; }
+.battle-tut .bt-tx p { margin: 0; font-size: 9.6px; line-height: 1.42; color: #e6d6b2; word-break: keep-all; }
+.battle-tut .bt-extra { margin: 1px 0 0; font-size: 8.8px; font-weight: 800; line-height: 1.35; color: #c9a255; }
 .turn-banner {
   /* v6.6 — 화면 폭을 다 채우던 큰 글씨를 알약 배지로 줄였다 (부대를 덜 가리게) */
   position: absolute; left: 50%; top: 32%; transform: translate(-50%, -4px) scale(0.92); pointer-events: none;
@@ -9524,6 +9568,11 @@ body.tut-on #screen-city .city-commands { position: relative; z-index: 41; }
   opacity: 1;
 }
 .dlc-buy:disabled { cursor: default; }
+/* v6.44 — 한국 패키지: 판매하지 않고 중원 천통 시 무료 해금 (구매 버튼 대신 안내) */
+.dlc-buy.free {
+  background: linear-gradient(180deg, rgba(201, 162, 85, 0.20), rgba(201, 162, 85, 0.10));
+  border-style: dashed; border-color: rgba(201, 162, 85, 0.72); color: #ffe0a6; opacity: 1;
+}
 
 /* ── 지도 [⚡ 전체 자동 내정] pill ─────────────────────────── */
 .map-pill.auto-city-pill {
@@ -10063,6 +10112,12 @@ body.tut-on #screen-city .city-commands { position: relative; z-index: 41; }
 .pack-korea-intro .pki-seal { background: linear-gradient(160deg, #8a2f24, #5d1b13); border-color: #d3ac56; }
 .psn-list, .pki-list { margin: 0; padding-left: 15px; display: flex; flex-direction: column; gap: 3px; }
 .psn-list li, .pki-list li { font-size: 10.5px; line-height: 1.45; color: #4a3a1c; word-break: keep-all; }
+/* v6.44 — 무료 해금까지 남은 중원 거점 */
+.pack-korea-intro .pki-progress {
+  margin: 2px 0 0; padding: 6px 9px; border-radius: 8px; text-align: center;
+  font-size: 10.5px; font-weight: 800; color: #6b3b10;
+  background: #ffeec4; border: 1px solid #e0c184;
+}
 
 /* ── ④ 보스 침공 창 ── */
 .boss-open { display: flex; flex-direction: column; gap: 8px; }
@@ -10104,6 +10159,12 @@ body.tut-on #screen-city .city-commands { position: relative; z-index: 41; }
 .boss-open .bo-list { margin: 0; padding-left: 15px; display: flex; flex-direction: column; gap: 3px; }
 .boss-open .bo-list li { font-size: 10.5px; line-height: 1.45; color: #4a3a1c; word-break: keep-all; }
 .boss-open .bo-foot { margin: 0; font-size: 9px; line-height: 1.4; color: #8a7448; word-break: keep-all; }
+/* v6.44 — 중원 천통 기념 한국 패키지 무료 해금 안내 */
+.boss-open .bo-free {
+  margin: 0; padding: 7px 10px; border-radius: 8px; font-size: 10px; line-height: 1.5; font-weight: 800;
+  color: #245c39; background: #eaf6ec; border: 1px solid #b0d3b8; word-break: keep-all;
+}
+.boss-open .bo-free b { color: #174a2b; }
 .boss-open .bo-lv {
   margin: 0; padding: 6px 9px; border-radius: 8px; border-left: 3px solid #8a6d1f;
   background: #fdf6e3; font-size: 10px; line-height: 1.45; font-weight: 800; color: #6b4d12; word-break: keep-all;
@@ -11120,6 +11181,33 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
 .sy-plan.on b { color: #8c2d0e; }
 .sy-plan.on b::after { content: ' ✔'; color: #2e7d4f; font-size: 9px; }
 .sy-plan:active { transform: translateY(1px); }
+/* v6.44 — 작전 카드 방향 표식 + 브리핑 나침반 줄 + 튜토리얼 목록 */
+.sy-plan b { position: relative; display: flex; align-items: center; gap: 4px; }
+.sy-plan-dir {
+  margin-left: auto; flex: 0 0 auto; font-style: normal; font-size: 8px; font-weight: 900;
+  color: #6b3b10; background: #ffeec4; border: 1px solid #e0c184; border-radius: 999px; padding: 1px 5px;
+  white-space: nowrap;
+}
+.sy-compass {
+  display: flex; align-items: flex-start; gap: 5px; margin: 0 0 5px; padding: 4px 8px; border-radius: 7px;
+  font-size: 8.8px; line-height: 1.4; color: #6b5836; background: #f7efd9; border: 1px solid #e6d3a8;
+  word-break: keep-all;
+}
+.sy-compass b { flex: 0 0 auto; font-size: 8.8px; font-weight: 900; color: #8a5a1e; }
+.sy-tut { border-radius: 8px; background: #f7efd9; border: 1px dashed #d9b96f; }
+.sy-tut > summary {
+  display: flex; align-items: center; gap: 4px; padding: 5px 8px; cursor: pointer; list-style: none;
+  font-size: 9.5px; font-weight: 900; color: #6b4c10; -webkit-tap-highlight-color: transparent;
+}
+.sy-tut > summary::-webkit-details-marker { display: none; }
+.sy-tut > summary:after { content: '▾'; margin-left: auto; font-size: 8px; color: #a1865a; }
+.sy-tut[open] > summary:after { content: '▴'; }
+.sy-tut > summary em { font-style: normal; font-size: 8px; font-weight: 800; color: #a1865a; }
+.sy-tut-list { margin: 0; padding: 0 8px 7px; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.sy-tut-list li { display: flex; align-items: flex-start; gap: 5px; font-size: 9px; line-height: 1.4; color: #5b4a2a; }
+.sy-tut-list .st-ic { flex: 0 0 auto; width: 15px; text-align: center; font-size: 10px; line-height: 1.3; }
+.sy-tut-list b { flex: 0 0 auto; font-size: 9px; font-weight: 900; color: #7c4f12; }
+.sy-tut-list em { font-style: normal; color: #6b5836; word-break: keep-all; }
 
 /* ── 승리 창 전술 성과 ── */
 .sy-win-tact { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 2px; }
@@ -12146,6 +12234,32 @@ button, .btn, .icon-btn, .round-btn, .tt-cell, .tt-main, .tt-bar, [role="button"
 }
 .title-badge a { display: inline-flex; line-height: 0; }
 
+/* ───────────── v6.44 — 짧은 화면(폰 세로) 표지 압축 ─────────────
+   패널이 화면의 40%를 넘게 차지하면 일러스트 속 네 영웅이 패널에 가린다.
+   390×844·360×800·360×640 처럼 세로가 짧은 폰에서만 버튼 높이·간격을 줄인다.
+   터치 최소 높이는 지킨다(주 버튼 48px · 독 46px). */
+@media (max-width: 719px) and (max-height: 860px) {
+  .title-inner { padding-top: calc(14px + env(safe-area-inset-top)); }
+  .title-kicker { margin-bottom: 6px; }
+  .title-sub { margin-top: 7px; }
+  .title-bottom { padding-top: 7px; }
+  .title-actions { gap: 5px; }
+  .tt-bar { padding: 5px 10px; }
+  .tt-main { padding: 12px 12px; }
+  .tt-continue { padding: 9px 11px; }
+  .tt-dock { gap: 4px; }
+  .tt-cell { min-height: 46px; padding: 4px 1px 4px; }
+  .tt-cell .tt-dic { width: 16px; height: 16px; }
+  .title-foot { margin-top: 5px; }
+  .title-badge { margin-top: 5px; }
+  .title-badge img { height: 24px; }
+}
+@media (max-width: 719px) and (max-height: 700px) {
+  .title-foot { display: none; }
+  .title-badge img { height: 20px; }
+  .title-sub { display: none; }
+}
+
 /* ───────────── ③ 공통 창 — 옻칠 목판 + 4모서리 금테 꺾쇠 ───────────── */
 #modal-root .modal {
   position: relative;
@@ -12614,6 +12728,19 @@ button, .btn, .icon-btn, .round-btn, .tt-cell, .tt-main, .tt-bar, [role="button"
 #modal-root .lq-dark .sy-bench.on b { color: #f6e7c2; }
 #modal-root .lq-dark .sy-bench.on em { color: #ffd98e; }
 #modal-root .lq-dark .sy-brief-list { color: #d3c2a0; }
+/* v6.44 — 나침반 줄 · 방향 표식 · 튜토리얼 목록 (옻칠 명패) */
+#modal-root .lq-dark .sy-compass, #modal-root .lq-dark .sy-tut {
+  background: linear-gradient(180deg, rgba(48, 36, 24, 0.95), rgba(27, 20, 14, 0.96));
+  border: 1px solid rgba(201, 162, 85, 0.4); color: #d6c4a0;
+}
+#modal-root .lq-dark .sy-compass b { color: #e8cf95; }
+#modal-root .lq-dark .sy-tut { border-style: dashed; }
+#modal-root .lq-dark .sy-tut > summary { color: #e8cf95; }
+#modal-root .lq-dark .sy-tut-list b { color: #ffd98e; }
+#modal-root .lq-dark .sy-tut-list em, #modal-root .lq-dark .sy-tut-list li { color: #c3b18a; }
+#modal-root .lq-dark .sy-plan-dir {
+  color: #2a1d08; background: linear-gradient(180deg, #f2d79a, #c9a259); border-color: #e8c87f;
+}
 #modal-root .lq-dark .sy-brief-goal {
   background: rgba(201, 162, 85, 0.12); border: 1px solid rgba(201, 162, 85, 0.45); color: #ffe0a6;
 }

@@ -548,6 +548,12 @@
       B.rewards = { gold: 0, food: 0 };
       B.event = null;
     }
+    /* v6.44 — 열전 전장 방향 표식: 브리핑·전장에서 동·서를 헷갈리지 않게 작은 나침반 띠를 보인다
+       (본편 전투에서는 숨간다 — 지도 방위가 익숙한 본편에는 필요 없다) */
+    try {
+      const cp = document.getElementById('battle-compass');
+      if (cp) cp.hidden = !story;
+    } catch (e) { /* ignore */ }
     /* v5.11 — 공성 진영 장식 (assets/battle). 격자 뒤에 깔려 부대를 가리지 않는다 */
     if (type === 'camp') {
       /* v5.15 — 야영 기습전: 막사·보급품·목책이 늘어선 적 진영 */
@@ -4404,6 +4410,7 @@
         const got = villageCaptureBonus(u);
         const full = got.length ? got.join(' ') : '이미 만전';
         feed(`${u.name} — 마을 점령 · ${full} (${u.side === 'ally' ? '아군' : '적군'})`, u.side === 'ally' ? 'good' : 'bad');
+        if (B.story && u.side === 'ally' && SK.storyTip) SK.storyTip('village');
         addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.2) * TILE,
           got.length ? `마을 점령 · ${got.slice(0, 2).join(' ')}` : '마을 점령', '#9ef0b8');
         addFx({ kind: 'heal', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.5) * TILE, life: 520 });
@@ -4668,6 +4675,7 @@
           }
         });
         feed(`${u.name} — 군량고 점령! 아군 병력 회복 · 적 사기 −${pen}${(B.story && mine) ? ' · 적 공·방 −10% (3턴)' : ''}`, mine ? 'good' : 'bad');
+        if (B.story && mine && SK.storyTip) SK.storyTip('granary');
         if (B.story && mine) {
           banner('군량고 차단!', 'ally');
           addFloat((o.x + 0.5) * TILE, (o.y + 0.2) * TILE, '적 보급 붕괴!', '#ffe08a', { back: true });
@@ -4733,6 +4741,7 @@
     shakeScreen(9);
     SK.sfx.play('hit');
     feed(`기름통 폭발! ${hits.length}부대 휩쓸림 — 주변 2칸 큰 피해${hits.some((h) => h.side !== side) ? ' · 적 혼란' : ''}`, side === 'ally' ? 'good' : 'bad');
+    if (B.story && side === 'ally' && SK.storyTip) SK.storyTip('oil');
     /* 연쇄 폭발 — 4칸 안의 다른 기름통 (한 번에 최대 3단) */
     if ((depth || 0) < 3) {
       const next = (B.objs || []).filter((q) => q.kind === 'oil' && !q.done && manh(q.x, q.y, o.x, o.y) <= 4);
@@ -4786,6 +4795,7 @@
     shakeScreen(5);
     SK.sfx.play('deny');
     feed(`${u.name} — 함정을 밟았다! 이동 중단 · 피해 ${dmg}`, u.side === 'ally' ? 'bad' : 'good');
+    if (B.story && u.side === 'ally' && SK.storyTip) SK.storyTip('trap');
     B.trapN = (B.trapN || 0) + 1;
     B.lastTrap = { name: u.name, side: u.side, dmg, x: o.x, y: o.y, turn: B.turn };
   }
@@ -4799,6 +4809,7 @@
     addFx({ kind: 'ring', x: (o.x + 0.5) * TILE, y: (o.y + 0.5) * TILE, life: 620, color: '150,240,180' });
     SK.sfx.play('ui');
     feed(`${u.name}이(가) 함정을 간파해 해제했습니다 (${o.x},${o.y})`, 'good');
+    if (B.story && u.side === 'ally' && SK.storyTip) SK.storyTip('trap');
     B.trapCleared = (B.trapCleared || 0) + 1;
   }
   /* 봉화대 — 적이 들면 증원 연락, 아군이 점령/파괴하면 증원 차단 + 적 사기 −20 */
@@ -4907,6 +4918,9 @@
     if (gim.length) {
       wait(() => {
         if (!B || B.over) return;
+        /* v6.44 — 안내 카드가 있는 화(1화)는 첫 카드가 기믹 소개를 겸한다 */
+        if (B.story && B.story.chapter && B.story.chapter.tutorial && SK.storyTip
+          && SK.storyTip('move', { extra: '이 전장 — ' + gim.join(' · ') })) return;
         SK.toast('⚙ 전장 기믹 — ' + gim.join(' · ') + (ambN ? ' · 책사를 앞세우면 복병을 미리 읽습니다' : ''));
       }, 1600);
     }
@@ -10978,6 +10992,8 @@
     const target = B.units.find((o) => o.alive && o.x === x && o.y === y);
     /* v6.15 — 열전 전용 책략: 대상 지점이 정해진 순간 컷인·임팩트 연출 */
     storySkillFlair(u, sk, target, x, y);
+    /* v6.44 — 1화 튜토리얼: 첫 책략에 '책략=MP·대상 선택'을 짚어 준다 */
+    if (B.story && u.side === 'ally' && SK.storyTip) SK.storyTip('skill');
     const finish = (delay) => {
       u.acted = true; pendingSkill = null; mode = 'idle';
       SKBattle.refreshUI();
@@ -11996,6 +12012,8 @@
     /* v6.32 — 필살기 3박 진동 (내 장수만) */
     if (u.side === 'ally' && SK.vibrate) SK.vibrate('ult');
     feed(`${u.name}의 필살기 — 「${spec.n}」${isA ? ' (A급)' : ''}`, u.side === 'ally' ? 'good' : 'bad');
+    /* v6.44 — 1화 튜토리얼: 필살기는 전투당 1회 */
+    if (B.story && u.side === 'ally' && SK.storyTip) SK.storyTip('ult');
     addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.1) * TILE, `「${spec.n}」`, '#ffe6a8', { back: true });
     shakeScreen(isA ? 3 : 7);
     SK.sfx.play('spell');

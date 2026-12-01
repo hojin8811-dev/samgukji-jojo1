@@ -21,21 +21,21 @@
      · pass_auto_city — 3,900원 영구. 전체 성 원터치 자동 내정.
      · pack_supporter_once — 1,900원 계정당 1회. 👑 후원자 뱃지 + 초기 지원. */
   var GOODS = [
-    /* v6.14 — 한국 패키지 (4,900원 · 사용자 확정). 반대편 대륙(한반도)에서 시작하는
-       스타팅 캠페인이다. 기본판의 '중원 통일 → 한국 보스 침공' 무료 엔드 콘텐츠는
-       그대로 두고, 이 상품은 방향이 반대인 캠페인을 더한다(대칭 엔드 규칙).
-       기존 무료 한국 영웅·보물·시너지는 빼앗지 않는다. */
+    /* v6.14 — 한국 패키지 (사용자 확정 2026-11-28 4,900원 → **2026-12-01 v6.44 무료 해금**).
+       실업급여 수급 중 무료 출시 원칙(2026-11-29)에 맞춰 판매 상품에서 빼고,
+       **중원(본토) 천하통일 달성 시 자동 무료 해금**으로 바꿨다. 결제 상품 ID 는 쓰지 않는다.
+       기본판의 '중원 통일 → 한국 보스 침공' 무료 엔드 콘텐츠는 그대로다. */
     {
       productId: 'pack_korea', kind: 'pack', ic: '🇰🇷',
-      name: '한국 패키지', price: 4900, tag: '확장 콘텐츠 · 영구',
-      one: '한반도 전용 지도 + 한국 세력 스타팅 캠페인',
+      name: '한국 패키지', price: 0, tag: '확장 콘텐츠 · 중원 천통 시 무료',
+      one: '한반도 전용 지도 + 한국 세력 스타팅 캠페인 (결제 없음)',
       bullets: [
         '한반도(+요동) 26거점 — 다섯 왕조가 각자 수도 한 성에서 출발, 나머지는 공백지',
         '한반도를 통일하고 서진해 업·평원 두 관문을 넘으면 중국 보스전 개막',
         '중원 최강 보스(조조·사마의·여포·제갈량)까지 격파하면 최종 천하통일',
         '기본판의 한국 영웅 33명·한국 보물·시너지는 무료 그대로 — 잠그지 않습니다',
       ],
-      foot: '계정에 영구 적용 · 기본판(중원)과 무료 한국 보스전은 그대로',
+      foot: '중원 천통 달성 시 자동 무료 해금 · 기본판(중원)과 무료 한국 보스전은 그대로',
     },
     {
       productId: 'pass_auto_city', kind: 'pass', ic: '⚡',
@@ -411,6 +411,22 @@
     return true;
   }
 
+  /* ─────── v6.44 — 한국 패키지 무료 해금 (중원 천통) ───────
+     · Play 무료 출시 원칙: 한국 패키지는 판매하지 않고, 중원(본토) 천하통일을 이룬 계정에
+       자동으로 영구 해금한다. 서울 기록은 특전·편의 상품과 같은 unlockedDlc 에 'pack_korea' 로 쌓아
+       기존에 이미 해금한 세이브·관리자 모드 판정을 그대로 쓴다.
+     · 부르는 곳: js/app.js triggerBoss('korea') (중원 전 거점 차지 = 중원 천통 순간),
+       SK.checkUnification (최종 통일), 그리고 지도 진입 시 이미 중원을 통일해 둔 옛 세이브. */
+  function grantKoreaFree(opts) {
+    if (isUnlocked('pack_korea')) return false;
+    var ok = grantGoods('pack_korea', { silent: true });
+    if (ok && SK.toast && !(opts && opts.silent)) {
+      SK.toast('🏆 중원 천통 — 『한국 패키지』가 무료로 열렸습니다! [새로 시작] → [한반도 대난투]');
+    }
+    if (SK.sfx && ok) { try { SK.sfx.play('victory'); } catch (e) { /* ignore */ } }
+    return ok;
+  }
+
   /* 응원 팩 초기 지원 — 현재 세력에 아직 안 받았을 때만 (새 게임 포함) */
   var supportPending = false;
   function ensureSupporter(opts) {
@@ -454,9 +470,11 @@
   }
   var Billing = {
     available: function () { return !!bridge(); },
-    /* 상점에 올라간 모든 상품 ID — 특전 영웅 30(1·2·3탄) + 편의·후원 2 */
+    /* 상점에 올라간 모든 상품 ID — 특전 영웅 30(1·2·3탄) + 편의·후원
+       v6.44 — 한국 패키지(kind 'pack')는 판매하지 않으므로 결제 상품 목록에서 빼다 */
     products: function () {
-      return heroList().map(function (h) { return h.productId; }).concat(GOODS.map(function (g) { return g.productId; }));
+      return heroList().map(function (h) { return h.productId; })
+        .concat(GOODS.filter(function (g) { return g.kind !== 'pack'; }).map(function (g) { return g.productId; }));
     },
     kindOf: function (productId) {
       if (byProduct[productId]) return 'hero';
@@ -466,6 +484,7 @@
     priceLabel: function (productId) {
       var h = byProduct[productId];
       var g = goodsOf(productId);
+      if (g && g.kind === 'pack') return '무료 해금';
       var p = (h && h.price) || (g && g.price) || (data && data.priceKRW) || 2900;
       return p.toLocaleString('ko-KR') + '원';
     },
@@ -479,6 +498,8 @@
         if (h) unlock(productId);
         return 'already';
       }
+      /* v6.44 — 한국 패키지는 판매 상품이 아니다 (중원 천통 시 무료 해금) */
+      if (g && g.kind === 'pack') return 'free';
       var b = bridge();
       if (!b) return 'unavailable';
       try {
@@ -575,6 +596,9 @@
         : (g.kind === 'pack'
           ? '<button class="dlc-buy ok" type="button" disabled>보유 중 — [새로 시작] → 한반도 대난투</button>'
           : '<button class="dlc-buy ok" type="button" disabled>보유 중 — 지도·성 화면 ⚡</button>');
+    } else if (g.kind === 'pack') {
+      /* v6.44 — 한국 패키지는 판매하지 않는다. 중원 천통 시 자동 무료 해금. */
+      btn = '<button class="dlc-buy free" type="button" disabled>중원 천통 시 무료 해금</button>';
     } else {
       btn = '<button class="dlc-buy" type="button" data-act="buy" data-prod="' + g.productId + '">' + price + '원 구매</button>';
     }
@@ -960,6 +984,8 @@
     hasPass: hasPass,
     hasPack: hasPack,
     hasKorea: function () { return hasPack('pack_korea'); },
+    /* v6.44 — 중원 천통으로 한국 패키지를 영구 무료 해금 */
+    grantKoreaFree: grantKoreaFree,
     isSupporter: function () { return isUnlocked('pack_supporter_once'); },
     grantGoods: grantGoods,
     revokeGoods: revokeGoods,
@@ -987,6 +1013,8 @@
       /* v6.14 — 한국 패키지 검수용 */
       packOn: function () { return grantGoods('pack_korea'); },
       packOff: function () { return revokeGoods('pack_korea'); },
+      /* v6.44 — 중원 천통 무료 해금 검수용 (해금 놓았으면 false) */
+      koreaFree: function () { return grantKoreaFree(); },
     },
   };
   SK.DlcBilling = Billing;
@@ -1013,6 +1041,10 @@
         if (SK.state) {
           if (heroList().length) ensureRoster({ silent: true });
           ensureSupporter({ silent: false });   /* 응원 팩 — 현재 세력에 아직 안 받았으면 1회 지급 */
+          /* v6.44 — 이미 중원을 통일해 둔 옛 세이브도 무료 해금 대상이다 */
+          try {
+            if (SK.state.koreaBoss && SK.campaignModeOf && SK.campaignModeOf(SK.state) === 'jungwon') grantKoreaFree({ silent: true });
+          } catch (e) { /* ignore */ }
           syncPill();
           bindPassButtons();
           if (hasParam() && !autoOpened) { autoOpened = true; setTimeout(openShop, 700); }
