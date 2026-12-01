@@ -701,7 +701,7 @@ b { font-weight: 700; }
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 .battle-compass[hidden] { display: none !important; }
-.battle-compass span { color: #9fc3f0; }
+.battle-compass span { padding-right: 7px; border-right: 1px solid rgba(227, 189, 99, 0.4); color: #9fc3f0; }
 .battle-compass i { font-style: normal; color: #f0b48a; }
 .battle-compass em { font-style: normal; font-weight: 700; color: #a89673; font-size: 8px; }
 
