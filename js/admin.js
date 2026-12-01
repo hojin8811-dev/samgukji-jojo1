@@ -486,7 +486,7 @@
     fab.type = 'button';
     fab.id = 'adm-fab';
     fab.className = 'adm-fab';
-    fab.innerHTML = '🛠️ 관리자';
+    fab.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-lq-gear"></use></svg>관리자';
     fab.title = '관리자 모드';
     fab.onclick = openPanel;
     /* v6.5 — #app 안에 두면 #app(position:fixed; z-index:1)의 쌓임 문맥에 갇혀

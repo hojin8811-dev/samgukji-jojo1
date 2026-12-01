@@ -12767,3 +12767,467 @@ button, .btn, .icon-btn, .round-btn, .tt-cell, .tt-main, .tt-bar, [role="button"
 }
 .icon-btn > svg { width: 18px; height: 18px; }
 .modal-x > svg { width: 15px; height: 15px; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   v6.45 — 전장(전투) UI 탈-웹게임: 표지·모달(v6.41 옻칠 목판 · 금테)과 한 몸으로
+   ① 상단 HUD(각진 금테 명판 · 병력 금속 게이지)  ② 하단 옻칠 지휘판 + 단색 금박 아이콘
+   ③ 전장 위 플로팅(줌·방향 띠·안내 카드·미니맵·관리자)
+   · 파일 끝 추가형 — 기존 규칙은 지우지 않고 덮어쓴다. 390×844 세로 기준.
+   · 높이 예산: 상·하단 패널의 패딩·간격은 v6.44 그대로 둔다(전장 캔버스가 줄지 않게).
+     바뀌는 것은 색·테두리·그림자·아이콘뿐이다.
+   · index.html 의 #battle-actions 버튼 DOM·data-act·ID 는 그대로 (아이콘만 SVG 로 교체).
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ───────────── ① 상단 HUD — 어두운 옻칠 목판 + 얇은 금테 ───────────── */
+#screen-battle { background: #14110e; }
+.battle-top {
+  padding: 4px 9px;
+  padding-top: calc(4px + env(safe-area-inset-top));
+  background:
+    repeating-linear-gradient(90deg, rgba(146, 108, 58, 0.055) 0 1px, transparent 1px 7px),
+    linear-gradient(180deg, #241d17 0%, #1c1611 58%, #171310 100%);
+  border-bottom: 1px solid rgba(212, 175, 90, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.09), 0 2px 10px rgba(0, 0, 0, 0.5);
+  color: #f0e0bd;
+}
+.battle-title b { color: #f6e8c8; text-shadow: 0 1px 0 #120c06, 0 0 12px rgba(255, 206, 120, 0.16); }
+.battle-title small { color: #b9a47c; }
+
+/* 머리줄 아이콘·배속 — 둥근 웹 버튼 대신 각진 금테 명판 */
+.battle-top .icon-btn,
+.battle-top .js-sound,
+.battle-speed {
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(90deg, rgba(146, 108, 58, 0.05) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, #2e241a 0%, #221a13 55%, #18120e 100%);
+  border: 1px solid rgba(212, 175, 90, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 180, 0.14),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.32),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+  color: #e8d3a2;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+.battle-top .icon-btn:active, .battle-speed:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.6);
+  filter: brightness(1.06);
+}
+.battle-speed span { color: #f6e6c0; }
+.battle-speed em { color: #b39a6e; }
+.battle-speed.fast {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 220, 150, 0.06) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, #8a6620 0%, #5f4413 58%, #3f2b09 100%);
+  border-color: rgba(255, 226, 168, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.35), 0 0 10px rgba(255, 196, 74, 0.35), 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.battle-speed.fast span { color: #fff6dc; }
+.battle-speed.fast em { color: #ffeec4; }
+
+/* 턴 명판 — 알약 대신 각진 금박 명판(이중 금테 + 안쪽 음각) */
+.battle-turnbox {
+  position: relative;
+  padding: 4px 12px 4px;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(90deg, rgba(150, 112, 58, 0.07) 0 1px, transparent 1px 6px),
+    radial-gradient(130% 130% at 50% -14%, #3d2d1c 0%, #261b13 60%, #191210 100%);
+  border: 1px solid rgba(212, 175, 90, 0.6);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.62),
+    inset 0 0 0 3px rgba(0, 0, 0, 0.26),
+    inset 0 1px 0 rgba(255, 232, 170, 0.16),
+    0 3px 10px rgba(0, 0, 0, 0.5);
+}
+.battle-turnbox::before {
+  content: ''; position: absolute; inset: 3px; border-radius: 2px;
+  border: 1px solid rgba(212, 175, 90, 0.2); pointer-events: none;
+}
+.battle-turnbox span {
+  font-size: 19px; color: #fff4d6; line-height: 1.1;
+  text-shadow: 0 0 10px rgba(255, 198, 88, 0.5), 0 1px 0 #2a1a06;
+}
+/* 아군·적군 인장 — 파란 알약 → 각진 금테 인장 */
+.battle-turnbox em {
+  border-radius: 2px; padding: 1px 8px 2px; font-size: 9px; line-height: 1.15;
+  letter-spacing: 0.1em; text-indent: 0.1em;
+  color: #f6efe0; background: linear-gradient(180deg, #33506f 0%, #22354d 100%);
+  border: 1px solid rgba(212, 175, 90, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 0 rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+}
+.battle-turnbox em.enemy,
+.battle-turnbox.enemy em {
+  background: linear-gradient(180deg, #8f2a1d 0%, #641710 100%);
+  border-color: rgba(255, 186, 150, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 210, 190, 0.2), 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+.battle-turnbox.enemy {
+  border-color: rgba(224, 138, 114, 0.62);
+  background:
+    repeating-linear-gradient(90deg, rgba(150, 86, 58, 0.07) 0 1px, transparent 1px 6px),
+    radial-gradient(130% 130% at 50% -14%, #4a241a 0%, #2c1712 60%, #1b100d 100%);
+}
+.battle-turnbox.enemy span { color: #ffdccd; text-shadow: 0 0 10px rgba(255, 138, 108, 0.55), 0 1px 0 #3d0f08; }
+
+/* 병력 게이지 — 금속 프레임 + 은은한 광택·분절 눈금 */
+.battle-armies {
+  padding: 4px 10px 5px;
+  background: linear-gradient(180deg, #171310 0%, #12100d 100%);
+  border-bottom: 1px solid rgba(212, 175, 90, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.05);
+}
+.army b {
+  border-radius: 3px; color: #efe0bd;
+  background: rgba(255, 235, 190, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(212, 175, 90, 0.26);
+  text-shadow: 0 1px 0 #0c0803;
+}
+.army-flag {
+  border-radius: 3px; letter-spacing: 0.08em; text-indent: 0.08em;
+  background: linear-gradient(180deg, #33506f 0%, #22354d 100%);
+  border: 1px solid rgba(212, 175, 90, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+.army.ally .army-flag { background: linear-gradient(180deg, #33506f 0%, #22354d 100%); border-color: rgba(212, 175, 90, 0.45); }
+.army.enemy .army-flag { background: linear-gradient(180deg, #8f2a1d 0%, #641710 100%); border-color: rgba(255, 186, 150, 0.5); }
+.army-bar {
+  position: relative; height: 11px; border-radius: 2px; overflow: hidden;
+  background: linear-gradient(180deg, #090705, #17110b);
+  box-shadow:
+    inset 0 0 0 1px rgba(212, 175, 90, 0.5),
+    inset 0 2px 4px rgba(0, 0, 0, 0.8),
+    0 1px 0 rgba(255, 226, 170, 0.12);
+}
+.army-bar::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0, 0, 0, 0.16) calc(10% - 1px) 10%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0, rgba(255, 255, 255, 0.02) 46%, rgba(0, 0, 0, 0.12) 100%);
+}
+.ally .army-bar i {
+  background: linear-gradient(180deg, #b9d2ef 0%, #5c86b6 45%, #2a4562 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.enemy .army-bar i {
+  background: linear-gradient(180deg, #f0b6a3 0%, #b84a34 45%, #6d1c12 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+/* ───────────── ② 하단 지휘판 — 베이지 평면 → 옻칠 목판 ───────────── */
+.battle-bottom {
+  padding: 6px 9px calc(6px + env(safe-area-inset-bottom));
+  gap: 5px;
+  background:
+    repeating-linear-gradient(90deg, rgba(146, 108, 58, 0.065) 0 1px, transparent 1px 7px),
+    linear-gradient(180deg, #241d17 0%, #1d1712 52%, #171310 100%);
+  border-top: 1px solid rgba(212, 175, 90, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.1), 0 -3px 12px rgba(0, 0, 0, 0.5);
+}
+.unit-card {
+  background: linear-gradient(180deg, rgba(255, 232, 180, 0.055), rgba(255, 232, 180, 0.012));
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(212, 175, 90, 0.26);
+  padding: 1px 6px;
+  margin: 0 -1px;
+  gap: 8px;
+}
+.unit-card.on { box-shadow: inset 0 0 0 1px rgba(212, 175, 90, 0.4); }
+.unit-card.empty { box-shadow: inset 0 0 0 1px rgba(212, 175, 90, 0.16); }
+.uc-portrait {
+  border-radius: 4px;
+  border: 1px solid rgba(212, 175, 90, 0.65);
+  background: #241a10;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.uc-portrait span {
+  background: linear-gradient(180deg, rgba(24, 18, 11, 0.35), rgba(14, 10, 6, 0.92));
+  color: #f0d9a4;
+}
+.uc-row b { color: #f4e6c2; text-shadow: 0 1px 0 #150e07; }
+.uc-row span { color: #b6a382; }
+#uc-cls {
+  color: #e3cc9b; background: rgba(212, 175, 90, 0.12);
+  border: 1px solid rgba(212, 175, 90, 0.32); border-radius: 3px;
+}
+#uc-side { border-radius: 3px; }
+.uc-side.ally { background: linear-gradient(180deg, #33506f, #22354d); color: #f2f8ff; border: 1px solid rgba(212, 175, 90, 0.45); }
+.uc-side.enemy { background: linear-gradient(180deg, #8f2a1d, #641710); color: #fff2ec; border: 1px solid rgba(255, 186, 150, 0.45); }
+#uc-terrain { color: #a7bd8d; }
+/* 체력·기력·경험 게이지 — 금속 테두리 + 어두운 홈 */
+.uc-bars { gap: 2px; margin: 3px 0 2px; }
+.hpbar, .mpbar, .expbar {
+  border-radius: 2px;
+  background: linear-gradient(180deg, #090705, #1a130c);
+  box-shadow: inset 0 0 0 1px rgba(212, 175, 90, 0.34), inset 0 2px 3px rgba(0, 0, 0, 0.7);
+}
+.hpbar i { background: linear-gradient(180deg, #a6dc98 0%, #5aa750 55%, #377a34 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+.mpbar, .expbar { }
+.mpbar { height: 12px; }
+.mpbar i { background: linear-gradient(180deg, #b6dcff 0%, #5c96d4 55%, #35679f 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.expbar { height: 12px; }
+.expbar i { background: linear-gradient(180deg, #ffe6a0 0%, #d9a63e 55%, #a87b22 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+.hpbar em, .mpbar em, .expbar em {
+  color: #fdf3dc;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8), 0 0 3px rgba(0, 0, 0, 0.45);
+}
+.uc-meta, .uc-stats { color: #b6a382; }
+.uc-meta b, .uc-stats b { color: #f0e2bd; }
+/* 강화·약화 알약 — 어두운 판 위에서 읽히게 */
+.uc-buffs .bf { color: #bcd8f4; background: rgba(86, 140, 196, 0.18); border: 1px solid rgba(140, 185, 235, 0.38); }
+.uc-buffs .bf.good { color: #bfe9cb; background: rgba(96, 170, 110, 0.18); border-color: rgba(140, 215, 155, 0.38); }
+.uc-buffs .bf.bad { color: #f6c9c1; background: rgba(196, 90, 80, 0.18); border-color: rgba(230, 140, 125, 0.4); }
+.uc-buffs .bf.exp { color: #ffe4a8; background: rgba(214, 168, 70, 0.2); border-color: rgba(235, 195, 110, 0.42); }
+.uc-buffs .bf.mods { color: #e6d3a8; background: rgba(212, 175, 90, 0.14); border-color: rgba(212, 175, 90, 0.36); }
+/* 빈 지휘판(부대 미선택) — 종이 박스 대신 음각 홈 */
+.unit-card.empty #uc-name { color: #cdbb92; font-family: var(--serif); letter-spacing: 0.02em; }
+.unit-card.empty #uc-cls {
+  color: #a89673; background: none; border: 0; padding: 0;
+  font-size: 9.5px; font-weight: 700;
+}
+
+/* 지휘 버튼 7종 — 같은 옻칠 타일 + 단색 금박 아이콘, 위계는 색으로만 */
+.battle-actions { gap: 4px; }
+.act {
+  --act-wood:
+    repeating-linear-gradient(90deg, rgba(150, 112, 58, 0.06) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, #2f261b 0%, #221a13 55%, #19130e 100%);
+  min-height: 48px;
+  padding: 5px 1px 4px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 175, 90, 0.4);
+  background: var(--act-wood);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 180, 0.15),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.3),
+    0 2px 4px rgba(0, 0, 0, 0.4);
+  color: #e8cd93;
+}
+/* v6.4d 시절의 색 타일(파란 책략·올리브 군량·청록 자동·금빛 필살기)을 모두 중립 옻칠로 되돌린다 */
+.act.skill, .act.item, .act.wait, .act.auto, .act.ult { background: var(--act-wood); }
+.act .act-ic {
+  width: 19px; height: 19px;
+  color: #e3c893;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.5));
+}
+.act b {
+  font-size: 10.5px; font-weight: 800; color: #f0e0bb;
+  letter-spacing: -0.04em; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+}
+.act:active {
+  transform: translateY(1.5px);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.62), inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+  filter: brightness(1.08);
+}
+/* 공격 — 주홍 옻칠 · 상아빛 칼 */
+.act.atk {
+  border-color: rgba(224, 161, 99, 0.7);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 200, 150, 0.055) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, #8f3524 0%, #63251a 55%, #431510 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 214, 170, 0.3), inset 0 -3px 0 rgba(0, 0, 0, 0.32), 0 2px 5px rgba(0, 0, 0, 0.42);
+}
+.act.atk .act-ic { color: #ffe6c4; }
+.act.atk b { color: #ffeada; }
+/* 책략·군량·대기 — 중립 옻칠(아이콘만 금박) */
+.act.skill, .act.item, .act.wait { border-color: rgba(212, 175, 90, 0.36); }
+/* 필살기 — 준비되면 금박 인장처럼 빛난다 */
+.act.ult { border-color: rgba(212, 175, 90, 0.45); position: relative; }
+/* 남은 횟수(1/1)는 세 번째 줄 대신 오른쪽 위 모서리 조그만 표식으로 — 타일 높이를 48px 로 지킨다 */
+.act.ult em {
+  position: absolute; top: 2px; right: 3px;
+  font-size: 7px; line-height: 1; color: #c9b183;
+}
+.act.ult.ready {
+  border-color: #ffe6a8;
+  background:
+    repeating-linear-gradient(90deg, rgba(90, 54, 4, 0.06) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, #f4dc9e 0%, #d9ae57 55%, #b3873a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 220, 0.75),
+    inset 0 -3px 0 rgba(90, 54, 4, 0.28),
+    0 0 0 1px rgba(255, 236, 160, 0.5),
+    0 0 14px rgba(255, 196, 74, 0.5);
+}
+.act.ult.ready .act-ic { color: #4a2a02; filter: none; }
+.act.ult.ready b { color: #3a2408; text-shadow: 0 1px 0 rgba(255, 248, 210, 0.5); }
+.act.ult.ready em { color: #5a3a0a; }
+.act.ult.locked, .act.ult.off.locked {
+  border-color: rgba(154, 143, 120, 0.35);
+  background: linear-gradient(180deg, #2b2721, #1d1a16);
+  opacity: 0.75; filter: grayscale(0.85);
+}
+.act.ult.locked .act-ic, .act.ult.locked b, .act.ult.locked em { color: #8d8577; }
+/* 군량 0 — 잠김 */
+.act.item.empty { background: linear-gradient(180deg, #26221b, #1a1712); opacity: 0.55; }
+.act.item.empty b { color: #8d8577; }
+.act.item.empty .act-ic { color: #8d8577; }
+/* 자동 — 켜지면 청록 불빛 */
+.act.auto { border-color: rgba(140, 190, 180, 0.4); }
+.act.auto.active {
+  border-color: #a6e2cf;
+  background:
+    repeating-linear-gradient(90deg, rgba(200, 255, 235, 0.055) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, #2c6b58 0%, #1e5142 55%, #163c31 100%);
+  box-shadow: inset 0 1px 0 rgba(220, 255, 242, 0.28), inset 0 -3px 0 rgba(0, 0, 0, 0.3), 0 0 10px rgba(110, 220, 190, 0.35);
+}
+.act.auto.active b { color: #eefff8; }
+.act.auto.active .act-ic { color: #d6fff2; }
+/* 턴 종료 — 청록 옻칠 + 금테 (지휘판의 마침표) */
+.act.endturn {
+  border-color: #e3bd63;
+  background:
+    repeating-linear-gradient(90deg, rgba(180, 255, 235, 0.045) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, #24534b 0%, #173b36 55%, #102b28 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 255, 235, 0.2),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.34),
+    0 0 0 1px rgba(227, 189, 99, 0.22),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.act.endturn .act-ic { color: #ffe9a8; }
+.act.endturn b { color: #fdf3d6; font-size: 10.5px; }
+/* 못 쓰는 명령 — 투명도 대신 탁하게 */
+.act.off { opacity: 0.46; filter: saturate(0.55) brightness(0.88); }
+/* 대상 고르는 중 — 금테 링 */
+.act.active {
+  box-shadow: inset 0 0 0 2px #ffe6a8, inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 12px rgba(255, 210, 110, 0.5);
+  border-color: #fff0c4;
+  opacity: 1; filter: none;
+}
+/* 배속·후퇴로 숨긴 버튼은 확실히 감춘다 (.act{display:flex} 가 [hidden] 을 덮지 않게) */
+.act[hidden] { display: none !important; }
+
+/* 사거리 대상 줄 */
+.battle-targets {
+  background: linear-gradient(180deg, #211a13, #171310);
+  border-top: 1px solid rgba(212, 175, 90, 0.4);
+}
+.bt-chip { border-radius: 3px; }
+.bt-chip.ally { border-color: #7fc59b; }
+.bt-chip.self { border-radius: 3px; }
+
+/* ───────────── ③ 전장 위 플로팅 — 같은 옻칠·금테 톤 ───────────── */
+.battle-objective {
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(90deg, rgba(146, 108, 58, 0.06) 0 1px, transparent 1px 6px),
+    rgba(26, 21, 15, 0.9);
+  border: 1px solid rgba(212, 175, 90, 0.45);
+  color: #f0e0bd;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 232, 180, 0.08);
+}
+.battle-tip {
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(90deg, rgba(146, 108, 58, 0.05) 0 1px, transparent 1px 6px),
+    rgba(26, 21, 15, 0.88);
+  border: 1px solid rgba(212, 175, 90, 0.3);
+  color: #e2d2ab;
+}
+/* 줌 — 원형 → 각진 옻칠 패드 (터치 34 → 40px) */
+.battle-zoom { right: 8px; bottom: 8px; gap: 5px; }
+.battle-zoom .round-btn.small {
+  width: 40px; height: 40px; border-radius: 6px;
+  font-size: 16px; font-family: var(--serif); font-weight: 900;
+  color: #ecd9ab;
+  background:
+    repeating-linear-gradient(90deg, rgba(146, 108, 58, 0.05) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, #2b2319 0%, #1e1811 60%, #17120e 100%);
+  border: 1px solid rgba(212, 175, 90, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.14), inset 0 -2px 0 rgba(0, 0, 0, 0.3), 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+.battle-zoom .round-btn.small:active { transform: translateY(1px); filter: brightness(1.06); }
+/* 방향 띠 */
+.battle-compass {
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(90deg, rgba(146, 108, 58, 0.05) 0 1px, transparent 1px 6px),
+    rgba(24, 19, 13, 0.86);
+  border: 1px solid rgba(212, 175, 90, 0.35);
+  color: #e6d5ab;
+}
+/* 안내 카드(튜토리얼) — 전장 오른쪽 줌 패드를 가리지 않게 왼쪽 기준으로 붙인다 */
+.battle-tut {
+  left: 8px; right: 50px; width: auto; max-width: none;
+  transform: translateY(8px);
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(90deg, rgba(146, 108, 58, 0.055) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, rgba(38, 29, 20, 0.97), rgba(20, 15, 10, 0.98));
+  border: 1px solid rgba(212, 175, 90, 0.5);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 232, 180, 0.14);
+}
+.battle-tut.show { opacity: 1; transform: translateY(0); }
+.battle-tut .bt-ic {
+  border-radius: 3px;
+  background: linear-gradient(180deg, #f2d79a, #c9a259);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+.battle-tut .bt-tx b { color: #ffe0a6; }
+.battle-tut .bt-tx span { color: #ddcba6; }
+/* 알림 띠·연출 자막 */
+.feed-pill {
+  border-radius: 3px;
+  background: rgba(26, 21, 15, 0.88);
+  border: 1px solid rgba(212, 175, 90, 0.3);
+  border-left: 2px solid #c9a255;
+}
+.battle-callout { border-radius: 4px; }
+/* 미니맵·관리자 */
+.mm-box { border-radius: 4px; border: 1px solid rgba(212, 175, 90, 0.6); background: rgba(16, 12, 8, 0.86); }
+.mm-toggle, .mm-size { border-radius: 4px; border: 1px solid rgba(212, 175, 90, 0.6); background: linear-gradient(180deg, #2b2319, #1a1510); }
+.adm-fab {
+  border-radius: 4px;
+  border: 1px solid rgba(212, 175, 90, 0.6);
+  background:
+    repeating-linear-gradient(90deg, rgba(146, 108, 58, 0.05) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, #2e241a 0%, #211a13 55%, #18120e 100%);
+  color: #f0dda9;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.14), 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+.adm-fab svg { width: 13px; height: 13px; display: block; margin-right: 4px; color: #e3c893; }
+.adm-fab:active { transform: translateY(1px); }
+
+/* ───────────── ④ 성안(내성) 건물 이름표 — 일러스트를 가리지 않게 최소화 ─────────────
+   성 그림 위에 이름표가 얹혀 성안 일러·병사·건물이 가려 보이지 않는다는 지적(2026-12-01).
+   보이는 표식만 극단으로 가늘게(반투명 초소형 칩) 줄이고, 버튼 자체는 최소 44×36 으로 두어
+   손가락이 닿는 범위는 오히려 넓혔다(일러 위 투명 히트 영역). */
+.city-scene .hs-pin {
+  min-width: 44px; min-height: 36px;
+  justify-content: center;
+  filter: drop-shadow(0 1px 2px rgba(12, 8, 2, 0.4));
+}
+.hs-pin .hs-name {
+  display: inline-flex; align-items: center; gap: 1px;
+  padding: 0 4px 0.5px; border-radius: 2px;
+  font-family: var(--sans); font-size: 8.5px; font-weight: 700; letter-spacing: 0; line-height: 1.35;
+  color: #ffeec4;
+  background: rgba(20, 16, 12, 0.58);
+  border: 1px solid rgba(212, 175, 90, 0.5);
+  box-shadow: none;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.75);
+}
+.hs-pin.office .hs-name {
+  font-size: 9px; padding: 0 5px 0.5px;
+  background: rgba(20, 16, 12, 0.66);
+  border-color: rgba(232, 196, 118, 0.6);
+}
+.hs-pin.empty .hs-name {
+  padding: 0 3px; font-size: 7.5px; font-weight: 600; gap: 0;
+  color: #f2e3c0;
+  background: rgba(20, 16, 12, 0.5);
+  border: 1px dashed rgba(240, 212, 150, 0.55);
+  box-shadow: none;
+}
+.hs-pin.empty .hs-plus { font-size: 8.5px; color: #f0dcae; }
+.hs-pin:active .hs-name { transform: scale(0.94); background: rgba(20, 16, 12, 0.8); }
+
+/* 짧은 화면 — 높이는 v6.44 예산 그대로, 색만 유지 */
+@media (max-height: 700px) {
+  .battle-bottom { padding: 5px 8px calc(5px + env(safe-area-inset-bottom)); }
+  .act { min-height: 44px; }
+}
