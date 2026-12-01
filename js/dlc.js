@@ -613,7 +613,7 @@
         '<div class="dlc-acts">' + btn +
           '<label class="dlc-sw" title="웹 테스트용 — 이 기기에서만 해금"><input type="checkbox" data-act="test" data-prod="' + g.productId + '"' + (owned ? ' checked' : '') + '><i></i><span>테스트 해금</span></label>' +
         '</div>' +
-        '<p class="goods-foot">' + esc(g.foot) + ' · Billing ID <code>' + esc(g.productId) + '</code></p>' +
+        '<p class="goods-foot">' + esc(g.foot) + (g.kind === 'pack' ? '' : ' · Billing ID <code>' + esc(g.productId) + '</code>') + '</p>' +
       '</div></div>';
   }
   function goodsInner() {

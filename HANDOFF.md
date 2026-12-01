@@ -96,7 +96,7 @@
 
 ### 가격·상품을 바꿀 때
 
-- **정본 3곳을 함께 맞춘다** — ① `data/dlc_heroes.json`(영웅 `productId`·`price`) ② `js/dlc.js` `GOODS`(편의·후원 상품) ③ `SK.DlcBilling.products()`/`kindOf()`(현재 **37개** = 영웅 30 + 편의·후원 2 + 세이브 슬롯 4 + 한국 패키지 1). 상품을 더하면 ③도 함께 늘린다(배속 패스를 넣을 때 여기부터).
+- **정본 3곳을 함께 맞춘다** — ① `data/dlc_heroes.json`(영웅 `productId`·`price`) ② `js/dlc.js` `GOODS`(편의·후원 상품) ③ `SK.DlcBilling.products()`/`kindOf()`(현재 **36개** = 영웅 30 + 편의·후원 2 + 세이브 슬롯 4 · v6.44부터 한국 패키지는 판매 상품이 아니라 목록에서 빠진다). 상품을 더하면 ③도 함께 늘린다(배속 패스를 넣을 때 여기부터).
 - **공개한 상품 ID는 바꾸지 않는다** — 결제 영수증·복원과 연결되고 Google Play는 같은 ID를 다시 등록할 수 없다.
 - **사용자 확인 없이 금지**: 가격 인상, 묶음 판매, 확률 상품, 구독 도입, **광고 노출 규칙 변경**(판마다 광고·배너 광고·내정 턴 광고 추가, 5초 스킵 제거), 기존 무료 콘텐츠의 유료화.
 - 스토어 설명·홍보글에서는 **"뽑기 없음"**을 전면에 내세우고, 광고는 **"전투 3판마다 5초, 바로 스킵, 하단 배너 없음, 패스로 영구 제거"**처럼 사실대로 적는다. **"완전 무광고"·"광고 없음" 문구는 쓰지 않는다**(확정된 정책과 어긋난다). 유료 요소는 "편의·확장 콘텐츠 단품"으로 적는다.
@@ -293,7 +293,7 @@
 - **해금 상태**는 `localStorage['unlockedDlc'] = ["dlc_hero_01", ...]` 배열. 해금하면 그 영웅이 본성 로스터에 합류하고, 지도에 들어올 때마다 빠진 영웅을 다시 합류시킨다(새 게임도 마찬가지).
 - **상품·가격 정본은 `data/dlc_heroes.json`** — `productId`(`dlc_hero_01`~`dlc_hero_30`), `price`(2900), 이름·직업·필살기·`ep`(1·2·3). **1·2·3탄 30명이 모두 들어가 완결됐고**, `episodes`도 1·2·3탄 세 항목이다. 상점 특전 탭은 `0/30`이며 [전체/1탄/2탄/3탄] 필터로 10명씩 본다(`js/dlc.js` `epList`·`filterHTML`). 4탄을 더한다면 같은 파일에 `ep: 4` 항목과 `episodes` 한 줄, 그림 두 벌(초상·SD)을 이어 붙이면 된다.
 - **Google Play Billing 연결점**(네이티브 담당자용): `window.SK.DlcBilling`
-  - `products()` → **37개**(영웅 30 + 편의·후원 2 + 세이브 슬롯 4 + 한국 패키지 1) · `kindOf(id)` → `'hero' | 'pass' | 'supporter' | 'save_slot' | 'pack'`
+  - `products()` → **36개**(영웅 30 + 편의·후원 2 + 세이브 슬롯 4 — v6.44부터 한국 패키지 제외) · `kindOf(id)` → `'hero' | 'pass' | 'supporter' | 'save_slot' | 'pack'`
   - `purchase(productId)` → `window.AndroidBilling.purchase(productId)` 호출(없으면 `'unavailable'`을 돌려주고 웹 안내창)
   - 결제 완료 시 앱이 **`SK.DlcBilling.onPurchaseSuccess(productId)`**, 취소·실패 시 **`SK.DlcBilling.onPurchaseFail(productId, reason)`** 를 부르면 해금·로스터 합류·토스트까지 끝난다.
 - **출시할 때**: `js/dlc.js`의 `DLC_PUBLIC = false` → `true` 로 바꾸고 `?v=`를 올려 배포하면 전체 공개된다. **30명 목록은 이번 v6.10c로 다 채워 두었으니, 공개 시점만 정하면 된다.**
