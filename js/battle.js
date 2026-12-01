@@ -748,6 +748,9 @@
        부대·성문·본진이 모두 자리 잡은 뒤, 화면을 열기 전에 한 번만 적용한다.
        (전투 재개 snap·연무장·열전·AI 관전은 모듈 안에서 스스로 제외한다) */
     try { if (SK.domApplySupport) SK.domApplySupport(B, opts); } catch (e) { if (window.console) console.warn('[v6.46] 내정 지원', e); }
+    /* v6.47 — 본편 전장 전략 변수: 지형에 맞춘 기름통·함정 + 양쪽 군량고.
+       내정 지원(v6.46)이 이미 깐 기름통·함정을 세고, 판당 합계 2개를 넘지 않게 채운다. */
+    try { mainStrategySetup(B, opts, { siege: isSiege || type === 'fortress' }); } catch (e) { if (window.console) console.warn('[v6.47] 전략 변수 배치', e); }
     if (!headlessMode) SK.show('screen-battle');
     if (window.JojoBGM) {
       try { JojoBGM.play(isSiege || type === 'fortress' ? 'battle_siege' : 'battle_field'); } catch (e) { /* ignore */ }
@@ -849,6 +852,10 @@
         opts: B._snapOpts,
         turn: B.turn, phase: B.phase,
         gates: (B.gates || []).map((g) => ({ row: g.row, hp: Math.round(g.hp), maxHp: Math.round(g.maxHp) })),
+        /* v6.47 — 기름통·함정·군량고(주인·터짐·간파)도 그대로 되살린다 */
+        objs: (B.objs || []).map((o) => ({ x: o.x, y: o.y, kind: o.kind, owner: o.owner || null, home: o.home || null,
+          done: !!o.done, known: !!o.known, burnt: !!o.burnt, name: o.name })),
+        fire: (B.fire && typeof B.fire === 'object') ? Object.keys(B.fire).slice(0, 80).map((k) => [k, B.fire[k].t]) : null,
         units: B.units.map((u) => ({
           i: u.id, side: u.side, name: u.name, cls: u.cls,
           hp: Math.round(u.hp), maxHp: Math.round(u.maxHp), mp: Math.round(u.mp || 0),
@@ -863,6 +870,24 @@
     if (!B || !snap || !Array.isArray(snap.units)) return false;
     B.turn = Math.max(1, Math.round(Number(snap.turn) || 1));
     B.phase = 'ally';
+    /* v6.47 — 이탈 전에 깔려 있던 기름통·함정·군량고를 되살린다 (지도 글자도 함께) */
+    if (Array.isArray(snap.objs) && snap.objs.length) {
+      B.objs = snap.objs.map((o) => ({ x: o.x, y: o.y, kind: o.kind, owner: o.owner || null, home: o.home || null,
+        done: !!o.done, known: !!o.known, burnt: !!o.burnt,
+        name: o.name || (o.kind === 'granary' ? '군량고' : o.kind === 'armory' ? '무기고' : o.kind === 'oil' ? '기름통' : o.kind === 'trap' ? '함정' : '봉화대') }));
+      const mark = { granary: 'Q', armory: 'Y', oil: 'I', trap: 'X', beacon: 'Z' };
+      B.objs.forEach((o) => {
+        if (!B.tiles[o.y] || B.tiles[o.y][o.x] == null) return;
+        const ch = mark[o.kind];
+        if (!ch) return;
+        B.tiles[o.y][o.x] = o.done ? 'P' : ch;
+      });
+      B._terrain = null; B._detail = null;
+    }
+    if (Array.isArray(snap.fire)) {
+      B.fire = {};
+      snap.fire.forEach((row) => { if (row && row[0]) B.fire[row[0]] = { t: Math.max(1, Number(row[1]) || 1), side: null }; });
+    }
     (snap.gates || []).forEach((sg, i) => {
       const g = (B.gates || [])[i];
       if (!g) return;
@@ -4659,9 +4684,13 @@
       o.owner = u.side;
       const mine = u.side === 'ally';
       if (o.kind === 'granary') {
-        /* 군량고 — 그 진영 전 부대 병력 8% 회복 · 상대 진영 사기 -15
-           v6.20 — 열전에서는 아군이 적 군량고를 차지하면 사기 −25 에 적 전체 공·방 −10%(3턴)까지 */
-        const pen = (B.story && mine) ? 25 : 15;
+        /* 군량고 — 그 진영 전 부대 병력 8% 회복 · 상대 진영 사기 급락
+           v6.20 — 열전에서는 아군이 적 군량고를 차지하면 사기 −25 에 적 전체 공·방 −10%(3턴)까지
+           v6.47 — 본편은 −18 로 올리고 양쪽 모두 배너로 알린다(아군 군량고를 뺏겨도 아군 사기 −18) */
+        const storyMine = !!(B.story && mine);
+        const mainBattle = !B.story && !B.arena;
+        const pen = storyMine ? 25 : (mainBattle ? 18 : 15);
+        if (mainBattle) B._quietMorale = 1;      // 부대마다 뜨는 사기 풍선이 겹치지 않게
         B.units.forEach((v) => {
           if (!v.alive) return;
           if (v.side === u.side) {
@@ -4670,7 +4699,7 @@
             addHeal(v, hh, u);
             addFloat((rxOf(v) + 0.5) * TILE, (ryOf(v) + 0.34) * TILE, '+' + hh, '#a8f0b8');
           } else {
-            moraleShift(v, -pen, '군량고를 빼앗김');
+            moraleShift(v, -pen, '전장 군량고를 빼앗김');
             if (B.story && mine) {
               v.buffs.atk = { v: -(0.10), t: 3 };
               v.buffs.def = { v: -(0.10), t: 3 };
@@ -4678,13 +4707,25 @@
             }
           }
         });
-        feed(`${u.name} — 군량고 점령! 아군 병력 회복 · 적 사기 −${pen}${(B.story && mine) ? ' · 적 공·방 −10% (3턴)' : ''}`, mine ? 'good' : 'bad');
+        if (mainBattle) B._quietMorale = 0;
+        const who = mine ? '아군' : '적군';
+        const foe = mine ? '적' : '아군';
+        feed(`${u.name} — 군량고 점령! ${who} 병력 회복 · ${foe} 사기 −${pen}${(B.story && mine) ? ' · 적 공·방 −10% (3턴)' : ''}`, mine ? 'good' : 'bad');
         if (B.story && mine && SK.storyTip) SK.storyTip('granary');
         if (B.story && mine) {
           banner('군량고 차단!', 'ally');
           addFloat((o.x + 0.5) * TILE, (o.y + 0.2) * TILE, '적 보급 붕괴!', '#ffe08a', { back: true });
           SK.sfx.play('drum');
           B.fedCut = (B.fedCut || 0) + 1;
+        } else if (mainBattle) {
+          /* v6.47 — 본편: 어느 쪽 군량고가 함락되든 한 줄 배너로 확실히 보인다 */
+          banner(mine ? '🔥 적 군량고 함락! 적군 사기 급락' : '아군 군량고 함락 — 아군 사기 급락', mine ? 'ally' : 'enemy');
+          addFloat((o.x + 0.5) * TILE, (o.y + 0.2) * TILE, mine ? '적 보급 붕괴!' : '아군 보급 상실!', mine ? '#ffe08a' : '#ff9a86', { back: true });
+          shakeScreen(6);
+          SK.sfx.play('drum');
+          B.granaryN = (B.granaryN || 0) + 1;
+          B.lastGranary = { by: u.side, name: u.name, x: o.x, y: o.y, pen: pen, turn: B.turn,
+            foesMorale: B.units.filter((v) => v.alive && v.side !== u.side).map((v) => Math.round(v.morale)) };
         }
       } else {
         /* 무기고 — 그 진영 전 부대 공격 +10% (3턴) */
@@ -4868,6 +4909,212 @@
         disarmTrap(o, u);
       });
     });
+  }
+
+  /* ══════════════════════════════════════════════════════════════════
+     v6.47 — 본편(공성·야전) 전략 변수 배치
+     ──────────────────────────────────────────────────────────────────
+     · 판마다 지형을 읽어 기름통 1~2개 · 함정 1~2개를 깐다(합계 상한 2개).
+       - 성문 앞 진입로·길목: 기름통은 길에서 한 칸 비껴, 함정은 병목에
+       - 갈대밭·숲 곁: 화공 연쇄를 노리는 기름통
+       - v6.46 내정 지원이 이미 하나를 깔았으면 그만큼 덜 깐다(무한 중첩 금지).
+     · 군량고·무기고의 처음 주인을 정한다: 성 안 = 수비측, 들판 = 가까운 본진 쪽.
+       (예전엔 모두 주인 없음이라 '적 군량고를 뺏는다'가 성립하지 않았다)
+     · 어느 편이든 군량고가 없으면 본진 뒤에 하나 세운다 — 적이 뺏으면 그 편 사기가
+       떨어지고, 내가 뺏으면 상대 사기가 떨어진다(대칭).
+     ══════════════════════════════════════════════════════════════════ */
+  const MAIN_OBJ_CAP = 2;
+  function mainObjCount(kind) {
+    return (B && B.objs ? B.objs : []).filter((o) => o.kind === kind && !o.done).length;
+  }
+  /* 전략 오브젝트를 놓을 수 없는 칸 — 벽·문·목책·보루·기존 오브젝트·거점·부대·성문 */
+  function mainObjBlocked(x, y) {
+    if (!B || !B.tiles || x < 1 || y < 1 || x >= COLS - 1 || y >= ROWS - 1) return true;
+    const ch = B.tiles[y] && B.tiles[y][x];
+    if (!ch) return true;
+    if ('CHNGIKQYZT'.indexOf(ch) >= 0) return true;        // 성벽·집·목책·성문·오브젝트·보루
+    if (!passable(ch)) return true;
+    if (ch === 'W' || ch === 'B' || ch === 'L' || ch === 'O' || ch === 'p') return true;  // 물·다리·부교·포구·샛길
+    if (objAt(x, y) || siteAt(x, y)) return true;
+    if ((B.gates || []).some((g) => !g.hp || (g.tiles || []).some((t) => t.x === x && t.y === y))) return true;
+    if ((B.units || []).some((u) => u.alive && u.x === x && u.y === y)) return true;
+    return false;
+  }
+  /* 성 안쪽/바깥 구분 — 가로지르는 성벽 줄 중 가장 아래(큰 y)를 성벽으로 본다 */
+  function castleWallRow() {
+    if (!B || !B.tiles) return -1;
+    let wallY = -1;
+    for (let y = 0; y < ROWS; y++) {
+      const row = B.tiles[y] || [];
+      let n = 0;
+      for (let x = 0; x < COLS; x++) if (row[x] === 'C' || row[x] === 'G') n++;
+      if (n >= Math.max(4, Math.round(COLS * 0.3))) wallY = Math.max(wallY, y);
+    }
+    return wallY;
+  }
+  /* 군량고·무기고 초기 주인 — 성 안은 수비측, 들판은 가까운 본진 쪽 */
+  function assignMainObjOwners() {
+    const defSide = B.defense ? 'ally' : 'enemy';
+    const ehq = (B.sites || []).find((s) => s.type === 'enemyHQ');
+    const ahq = (B.sites || []).find((s) => s.type === 'allyHQ');
+    const wallY = castleWallRow();
+    let n = 0;
+    (B.objs || []).forEach((o) => {
+      if (o.kind !== 'granary' && o.kind !== 'armory') return;
+      if (o.owner) return;
+      if (wallY >= 0 && o.y < wallY && B.type !== 'defense') { o.owner = 'enemy'; o.home = 'enemy'; n++; return; }
+      if (wallY >= 0 && o.y < wallY && B.type === 'defense') { o.owner = 'ally'; o.home = 'ally'; n++; return; }
+      const dE = ehq ? manh(o.x, o.y, ehq.x, ehq.y) : 99;
+      const dA = ahq ? manh(o.x, o.y, ahq.x, ahq.y) : 99;
+      o.owner = dA <= dE ? 'ally' : 'enemy';
+      o.home = o.owner;          // v6.47 — 처음 주인. '빼앗긴 것'과 '원래 내 것'을 구분한다
+      n++;
+    });
+    return n;
+  }
+  /* 그 편 본진 뒤에 군량고 하나 — 이미 있으면 아무것도 하지 않는다 */
+  function ensureSideGranary(side) {
+    if ((B.objs || []).some((o) => o.kind === 'granary' && !o.done && o.owner === side)) return null;
+    const hq = (B.sites || []).find((s) => s.type === (side === 'ally' ? 'allyHQ' : 'enemyHQ'));
+    if (!hq) return null;
+    const foeHQ = (B.sites || []).find((s) => s.type === (side === 'ally' ? 'enemyHQ' : 'allyHQ'));
+    const hqFoeD = foeHQ ? manh(hq.x, hq.y, foeHQ.x, foeHQ.y) : 0;
+    /* 성 공격전이면 수비측은 성 안, 공격측은 성 밖에 군량고를 둔다 */
+    const wallY = castleWallRow();
+    const walled = wallY >= 0 && (SK.isSiegeType(B.type) || B.type === 'fortress');
+    const defSide = B.defense ? 'ally' : 'enemy';
+    const wantInside = walled ? side === defSide : null;
+    let best = null;
+    for (let dy = -5; dy <= 5; dy++) {
+      for (let dx = -5; dx <= 5; dx++) {
+        const d = Math.abs(dx) + Math.abs(dy);
+        if (d < 3 || d > 6) continue;      // 본진 바로 옆은 비워 둔다 (수비선·스폰 자리)
+        const x = hq.x + dx, y = hq.y + dy;
+        if (mainObjBlocked(x, y)) continue;
+        if (dx === 0 && dy === 0) continue;
+        if (wantInside != null && wantInside !== (y < wallY)) continue;
+        /* 적 본진에서 멀어지는 쪽(후방)을 먼저 고른다 */
+        const away = foeHQ && manh(x, y, foeHQ.x, foeHQ.y) >= hqFoeD ? 1 : 0;
+        const sc = away * 10 + (d >= 4 ? 3 : 0) - d;   // 본진 수비선(3칸) 밖에 둔다
+        if (!best || sc > best.sc) best = { x: x, y: y, d: d, sc: sc };
+      }
+    }
+    if (!best) return null;
+    B.tiles[best.y][best.x] = 'Q';
+    B.objs.push({ x: best.x, y: best.y, kind: 'granary', owner: side, home: side, name: side === 'ally' ? '아군 군량고' : '적 군량고' });
+    B._terrain = null; B._detail = null;
+    return best;
+  }
+  /* 기름통·함정 후보 칸 — 지형 값을 매긴다 (높을수록 그 기믹에 어울리는 자리) */
+  function mainObjSpots(kind) {
+    const gate = (B.gates || []).filter((g) => g.hp > 0)[0] || null;
+    const gxs = gate ? gate.tiles.map((t) => t.x) : [];
+    const gys = gate ? gate.tiles.map((t) => t.y) : [];
+    const ahq = (B.sites || []).find((s) => s.type === 'allyHQ');
+    const out = [];
+    for (let y = 1; y < ROWS - 1; y++) {
+      for (let x = 1; x < COLS - 1; x++) {
+        if (mainObjBlocked(x, y)) continue;
+        const ch = B.tiles[y][x];
+        let sc = 0;
+        const why = [];
+        if (gxs.length) {
+          const outerY = Math.max.apply(null, gys);
+          /* v6.47 — 기름통·함정은 성문 밖 공격로에만 (성 안 마당은 수비측이 쓰는 자리) */
+          if (y < outerY) continue;
+          const gd = Math.min.apply(null, gxs.map((gx) => Math.abs(gx - x))) + (y - outerY);
+          if (gd <= 2) { sc += 9; why.push('성문앞'); }
+          else if (gd <= 4) { sc += 5; why.push('진입로'); }
+        }
+        let reeds = 0, grove = 0;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
+          const c2 = tileAt(x + dx, y + dy);
+          if (c2 === 'J') reeds++;
+          if (c2 === 'F' || c2 === 'U') grove++;
+        });
+        if (reeds) { sc += 5 + reeds * 2; why.push('갈대밭곁'); }
+        if (grove) { sc += 2 + grove; why.push('숲곁'); }
+        let open = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+            const c3 = B.tiles[ny][nx];
+            if (passable(c3) && 'WBIXO'.indexOf(c3) < 0) open++;
+          }
+        }
+        if (open <= 3) { sc += 4; why.push('병목'); }
+        if (ch === 'R') sc += 2;
+        if (ch === 'D' || ch === 'P') sc += 1;
+        /* 아군 본진 코앞은 비워 둔다 (스폰하자마자 밟지 않게) */
+        if (ahq && manh(x, y, ahq.x, ahq.y) <= 2) continue;
+        if (sc <= 0) continue;
+        /* 기름통은 불이 옮는 갈대밭 곁, 함정은 길목·병목을 더 친다 */
+        if (kind === 'oil' && reeds) sc += 3;
+        if (kind === 'trap' && open <= 3) sc += 3;
+        if (kind === 'trap' && ch === 'R') sc += 2;
+        out.push({ x: x, y: y, sc: sc, why: why.join('+') });
+      }
+    }
+    out.sort((a, b) => b.sc - a.sc);
+    return out;
+  }
+  function placeMainObjs(kind, want) {
+    if (want <= 0) return [];
+    const spots = mainObjSpots(kind);
+    const placed = [];
+    const used = (B.objs || []).filter((o) => o.kind === kind).map((o) => o);
+    for (let i = 0; i < spots.length && placed.length < want; i++) {
+      const p = spots[i];
+      /* 같은 종류끼리 붙여 놓지 않는다 (한 방에 다 터지거나 한 줄에 다 걸리지 않게) */
+      if (used.some((o) => Math.abs(o.x - p.x) + Math.abs(o.y - p.y) <= 1)) continue;
+      if (mainObjBlocked(p.x, p.y)) continue;
+      B.tiles[p.y][p.x] = kind === 'oil' ? 'I' : 'X';
+      B.objs.push(kind === 'oil'
+        ? { x: p.x, y: p.y, kind: 'oil', owner: null, name: '기름통', done: false }
+        : { x: p.x, y: p.y, kind: 'trap', owner: null, name: '함정', done: false, known: false });
+      used.push({ x: p.x, y: p.y });
+      placed.push({ x: p.x, y: p.y, why: p.why, sc: p.sc });
+    }
+    B._terrain = null; B._detail = null;
+    return placed;
+  }
+  function mainStrategySetup(Bx, opts, ctx) {
+    if (!B || B !== Bx || !opts) return null;
+    if (B.story || B.arena || B.aiWatch || opts.snap || opts.customTiles) return null;  // 열전·연무장·재개·에디터 전장 제외
+    const siege = !!(ctx && ctx.siege);
+    const info = { mode: siege ? 'siege' : 'field', owned: 0, oil: [], trap: [], allyGranary: null, enemyGranary: null };
+    info.owned = assignMainObjOwners();
+    /* 양쪽 군량고 — 없으면 본진 뒤에 하나씩 (들판 전장은 원래 하나도 없다) */
+    const gA = ensureSideGranary('ally');
+    const gE = ensureSideGranary('enemy');
+    info.allyGranary = gA; info.enemyGranary = gE;
+    if (!gE) {
+      const eg = (B.objs || []).filter((o) => o.kind === 'granary' && !o.done && o.owner === 'enemy')[0];
+      info.enemyGranary = eg ? { x: eg.x, y: eg.y } : null;
+    }
+    /* 기름통·함정 — 내정 지원이 깐 것을 세고, 판당 합계 2개까지만 채운다 */
+    const oilWant = siege ? MAIN_OBJ_CAP : (Math.random() < 0.5 ? 1 : 2);
+    const trapWant = siege ? MAIN_OBJ_CAP : (Math.random() < 0.5 ? 1 : 2);
+    info.oil = placeMainObjs('oil', Math.max(0, oilWant - mainObjCount('oil')));
+    info.trap = placeMainObjs('trap', Math.max(0, trapWant - mainObjCount('trap')));
+    info.oilN = mainObjCount('oil');
+    info.trapN = mainObjCount('trap');
+    info.domOil = (B.domSupport && B.domSupport.oilAt) || null;
+    info.domTrap = (B.domSupport && B.domSupport.trapAt) || null;
+    B.v647 = info;
+    const gim = [];
+    if (info.oilN) gim.push('기름통 ' + info.oilN);
+    if (info.trapN) gim.push('함정 ' + info.trapN);
+    if (gA || gE) gim.push('군량고');
+    if (gim.length) {
+      wait(() => {
+        if (!B || B.over) return;
+        SK.toast('⚙ 전장 변수 — ' + gim.join(' · ') + ' · 군량고를 뺏으면 상대 사기가 급락합니다');
+      }, 1800);
+    }
+    return info;
   }
 
   /* ══════════ v6.20 — 브리핑에서 고른 작전을 전장에 반영 ══════════
@@ -8833,7 +9080,8 @@
     }
     if (Math.abs(diff) >= 3) {
       const tag = `${diff > 0 ? '사기↑' : '사기↓'} ${Math.round(Math.abs(diff))} · ${whyTxt}`;
-      addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.1) * TILE, tag, diff > 0 ? '#a8f0b8' : '#ff9a86');
+      /* v6.47 — 군량고 함락처럼 전 부대가 한꺼번에 흔들릴 때는 풍선이 겹치므로 배너·로그로만 알린다 */
+      if (!B || !B._quietMorale) addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.1) * TILE, tag, diff > 0 ? '#a8f0b8' : '#ff9a86');
       /* 큰 변화(±6 이상)는 전장 로그에도 사유와 함께 남긴다 */
       if (Math.abs(diff) >= 6) feed(`${u.name} 사기 ${diff > 0 ? '+' : '−'}${Math.round(Math.abs(diff))} — ${whyTxt}`, diff > 0 ? 'good' : 'bad');
     }
@@ -13870,6 +14118,8 @@
       const cap = captureValueAt(u, t.x, t.y);
       const capScore = Math.round(cap.val * capMul);
       score += capScore;
+      /* v6.47 — 아군 자동전투도 눈에 보이는 함정은 피해 간다 (전장 변수 배치 뒤 회귀) */
+      if (trapAvoidScore(u, t.x, t.y)) score -= 60;
       /* v6.26 — 무리한 돌격·고립 회피, 아군 최전선 유지, 열세 시 지형 방어 */
       if (!defRole) {
         const th = threatAt(u, t.x, t.y, foes);
@@ -14133,16 +14383,82 @@
   SK.enemySiegeDefense = enemySiegeDefense;
 
   /* v5.17 — AI 역할별 목표지. 호위병은 본진, 돍격대는 빈 마을 → 아군 본진 */
+  /* v6.47 — 적 전술 AI 보조: 목표 기록 · 기지 침입자 수 · 기동 부대 침투 판단 */
+  function aiNoteGoal(e, why, tgt) {
+    if (!B || !e) return;
+    B.aiGoalLog = B.aiGoalLog || [];
+    const last = B.aiGoalLog[B.aiGoalLog.length - 1];
+    const rec = { turn: B.turn, name: e.name, side: e.side, why: why, x: tgt ? tgt.x : null, y: tgt ? tgt.y : null };
+    if (last && last.turn === rec.turn && last.name === rec.name && last.why === rec.why) return;
+    B.aiGoalLog.push(rec);
+    if (B.aiGoalLog.length > 240) B.aiGoalLog.shift();
+    e._v647goal = why;
+  }
+  function intrudersNear(hq, rad) {
+    if (!B || !hq) return 0;
+    const hqSide = hq.type === 'allyHQ' ? 'ally' : 'enemy';
+    return B.units.filter((u) => u.alive && u.side !== hqSide && manh(u.x, u.y, hq.x, hq.y) <= rad).length;
+  }
+  function baseRaidOk(e) {
+    if (!B || !B.sites || !e) return false;
+    /* 성을 지키는 쪽(공성전 수비)은 성을 떠나지 않는다 — 기지 수비가 우선이다 */
+    if (SK.isSiegeType(B.type) && !B.defense) return false;
+    const aHQ = B.sites.find((s) => s.type === 'allyHQ');
+    if (!aHQ || aHQ.captured) return false;
+    /* 기동 부대는 지도 반대편에서도 빈 본진을 노릴 수 있다 (24칸 전장이면 끝에서 끝) */
+    if (manh(e.x, e.y, aHQ.x, aHQ.y) > Math.max(COLS, ROWS) - 2) return false;
+    const guards = B.units.filter((u) => u.alive && u.side === 'ally' && manh(u.x, u.y, aHQ.x, aHQ.y) <= 3).length;
+    if (guards >= 2) return false;
+    const cls = e.cls || '';
+    const fast = cls === 'gibi' || cls === 'yasubyung' || cls === 'mudoga' || cls === 'sanjeok';
+    const mov = movOf ? movOf(e) : (Number(e.mov) || 3);
+    return fast || mov >= 4;
+  }
+
   function aiGoalOf(e) {
     if (!B || !B.sites) return null;
     const defSiege = enemySiegeDefense();
     if (defSiege) {
       /* v5.88 — 공성전 수비측은 문 앞 병목 → 문이 뚫리면 그다음 안쪽 문 → 다 뚫리면 본진 */
       if (e.role !== 'guard') e.role = 'guard';
+      aiNoteGoal(e, '성문 수비', { x: defSiege.x, y: defSiege.row });
       return { x: defSiege.x, y: defSiege.row };
     }
     const enemyHQ = B.sites.find((s) => s.type === 'enemyHQ');
     const allyHQ = B.sites.find((s) => s.type === 'allyHQ');
+    /* ═══ v6.47 — 적 전술 AI: 기지 수비 · 군량고 탈환 · 아군 본진 침투 ═══
+       ① 우리 기지(적 본진)에 아군이 코앞까지 들어오면 주변 부대가 즉시 달려든다
+       ② 아군이 빼앗은 우리 군량고는 가까운 두 기가 되찾으러 간다
+       ③ 아군 본진 수비가 비면 기민한 부대가 빈틈을 파고든다 */
+    if (enemyHQ && !enemyHQ.captured && intrudersNear(enemyHQ, 3)
+      && manh(e.x, e.y, enemyHQ.x, enemyHQ.y) <= 9) {
+      e.role = 'guard';
+      aiNoteGoal(e, '기지 수비', enemyHQ);
+      return enemyHQ;
+    }
+    /* 아군이 빼앗은 '적 군량고'만 탈환 대상 (아군 자기 군량고는 탈환 대상이 아니다) */
+    const stolenG = (B.objs || []).filter((o) => o.kind === 'granary' && !o.done && o.owner === 'ally' && o.home === 'enemy');
+    if (!stolenG.length) {
+      B.units.forEach((u) => { if (u.side === 'enemy') u._v647retake = false; });
+    } else {
+      const near = stolenG.map((o) => ({ o: o, d: manh(e.x, e.y, o.x, o.y) })).sort((a, b) => a.d - b.d)[0];
+      const retakers = B.units.filter((u) => u.alive && u.side === 'enemy' && u._v647retake).length;
+      if (near && near.d <= 8 && (e._v647retake || retakers < 2)) {
+        e._v647retake = true;
+        aiNoteGoal(e, '군량고 탈환', near.o);
+        return near.o;
+      }
+    }
+    if (allyHQ && baseRaidOk(e)) {
+      /* 침투는 두 기까지만 — 나머지는 정면 전투를 계속한다 */
+      const raiders = B.units.filter((u) => u.alive && u.side === 'enemy' && u._v647raid).length;
+      if (e._v647raid || raiders < 2) {
+        e._v647raid = true;
+        aiNoteGoal(e, '아군 본진 침투', allyHQ);
+        return allyHQ;
+      }
+    }
+    if (e._v647raid && !baseRaidOk(e)) e._v647raid = false;
     /* v5.33 — 군주(총대장)는 원래 role과 상관없이 적극 전진한다.
        예외: 본진 3칸 안에 적이 들어왔는데 지킬 수비대가 곁에 없을 때만 본진으로 돌아간다. */
     if (e.leader && enemyHQ) {
@@ -14190,6 +14506,65 @@
       done();
     }, 180) });
     return true;
+  }
+
+  /* ══════════════════════════════════════════════════════════════════
+     v6.47 — 적 AI의 기름통·함정 활용
+     · trapSeenBy     : 그 적(또는 같은 편)이 이미 본 함정인가 (간파 표시, 눈앞 3칸)
+     · trapAvoidScore : 드러난 함정 칸에 주는 감점 (높을수록 피한다)
+     · enemyOilPlan   : 뭉친 아군 곁 기름통을 사거리에서 터뜨릴 자리를 고른다
+     ══════════════════════════════════════════════════════════════════ */
+  function trapSeenBy(e, o) {
+    if (!B || !o || o.kind !== 'trap' || o.done) return false;
+    if (o.known) return true;
+    return (B.units || []).some((u) => u.alive && u.side === e.side && manh(u.x, u.y, o.x, o.y) <= 3);
+  }
+  function trapAvoidScore(e, x, y) {
+    const o = objAt(x, y);
+    if (!o || o.kind !== 'trap' || o.done) return 0;
+    return trapSeenBy(e, o) ? 55 : 0;
+  }
+  function enemyOilPlan(e) {
+    if (!B || !B.objs || B.over || !e) return null;
+    if (B.story) return null;                                  // 열전은 기존 작전 체계를 그대로 둔다
+    if ((B.aiOilShots || 0) >= 2) return null;
+    if (B.turn < 2) return null;
+    const rng = effRng(e);
+    if (rng < 2 && e.cls !== 'chaeksa' && e.cls !== 'dosa') return null;
+    const barrels = (B.objs || []).filter((o) => o.kind === 'oil' && !o.done);
+    if (!barrels.length) return null;
+    const foes = B.units.filter((u) => u.alive && u.side !== e.side);
+    const mates = B.units.filter((u) => u.alive && u.side === e.side);
+    const worth = (o) => {
+      const foeN = foes.filter((f) => manh(f.x, f.y, o.x, o.y) <= 2).length;
+      const ownN = mates.filter((f) => manh(f.x, f.y, o.x, o.y) <= 2).length;
+      if (foeN < 2 || ownN > 1) return 0;
+      return foeN * 10 - ownN * 12;
+    };
+    let best = null;
+    barrels.forEach((o) => {
+      const val = worth(o);
+      if (val <= 0) return;
+      const d = manh(e.x, e.y, o.x, o.y);
+      if (d >= 1 && d <= rng && !(wallBlocked(e, o) && !canShootOut(e))) {
+        if (!best || val > best.val) best = { o: o, val: val, from: null };
+        return;
+      }
+      if (best) return;
+      let pick = null;
+      reachSet(e).forEach((k) => {
+        const q = k.split(',');
+        const x = Number(q[0]), y = Number(q[1]);
+        if (B.units.some((u) => u.alive && u.x === x && u.y === y)) return;
+        const dd = manh(x, y, o.x, o.y);
+        if (dd < 1 || dd > rng) return;
+        if (trapAvoidScore(e, x, y) > 0) return;
+        if (wallBlocked({ x: x, y: y }, o) && !canShootOut({ x: x, y: y, cls: e.cls, side: e.side })) return;
+        if (!pick || dd < pick.d) pick = { x: x, y: y, d: dd };
+      });
+      if (pick) best = { o: o, val: val, from: pick };
+    });
+    return best;
   }
 
   function enemyAct(e, done) {
@@ -14266,6 +14641,26 @@
         } else castUlt(e, uspec, ultp.target, ugo);
         return;
       }
+    }
+
+    /* v6.47 — 적 원거리·책사가 뭉친 아군 곁 기름통을 노려 터뜨린다 */
+    const oilp = enemyOilPlan(e);
+    if (oilp) {
+      const oo = oilp.o;
+      const boom = () => {
+        if (!B || B.over) { done(); return; }
+        e.acted = true;
+        B.aiOilShots = (B.aiOilShots || 0) + 1;
+        B.aiOilLog = B.aiOilLog || [];
+        B.aiOilLog.push({ turn: B.turn, name: e.name, x: oo.x, y: oo.y });
+        detonateOil(oo, 'enemy', 0);
+        feed(`${e.name} — 기름통을 노려 쐈다! 폭발에 아군이 휩쓸렸다 (아군 혼란)`, 'bad');
+        wait(() => { if (!B || B.over) { done(); return; } finishCheck(); done(); }, 420);
+      };
+      if (oilp.from && (oilp.from.x !== e.x || oilp.from.y !== e.y)) {
+        animatePath(e, findPath(e, oilp.from.x, oilp.from.y), { step: 88, onDone: () => wait(boom, 160) });
+      } else boom();
+      return;
     }
 
     /* v5.3 — 적도 책략을 판단해 쓴다 (회복·버프·디버프·공격 책략) */
@@ -14378,6 +14773,7 @@
         const gdW = fldGoal ? fldGoal.dist(t.x, t.y) : WALK_INF;
         const gd = gdW < WALK_INF ? gdW : manh(t.x, t.y, aiGoal.x, aiGoal.y);
         if (e.role === 'guard') score += gd * (inRange ? 0.25 : 0.85);
+        else if (e._v647raid) score += gd * (inRange ? 0.3 : 0.72);
         else score += gd * 0.5;
       }
       /* v5.88 — 공성전 수비측은 문 앞 병목·성벽 안쪽에 붙어 있는 쪽을 고른다 */
@@ -14397,6 +14793,9 @@
       /* v6.26 — 기지·군량고·무기고·봉화대 선점 (낮을수록 좋은 점수라 뺀다) */
       const capv = captureValueAt(e, t.x, t.y);
       score -= capv.val;
+      /* v6.47 — 드러난 함정은 밟지 않는다 (간파한 함정·눈앞 3칸 안 함정) */
+      const tAvoid = trapAvoidScore(e, t.x, t.y);
+      if (tAvoid) score += tAvoid;
       if (capv.why) B._lastAiWhy = capv.why;
       /* v6.26 — 무리한 돌격·고립 회피, 아군 최전선 유지 */
       const th = threatAt(e, t.x, t.y, targets);
@@ -17512,6 +17911,37 @@
       },
       get aiLog() { return (B && B.aiLog) || []; },
       aiOf(name) { return ((B && B.aiLog) || []).filter((r) => r.name === name).slice(-6); },
+      /* v6.47 — 본편 전장 변수 검수용 */
+      get v647() { return (B && B.v647) || null; },
+      goalOf(name) {
+        const u = B && B.units.find((o) => o.name === name && o.alive);
+        if (!u) return null;
+        const g = aiGoalOf(u);
+        return g ? { x: g.x, y: g.y, why: u._v647goal || null, role: u.role,
+          raid: !!u._v647raid, retake: !!u._v647retake } : null;
+      },
+      enemyTurn() {
+        if (!B || B.over) return false;
+        busy = false; B.phase = 'enemy'; B.sel = null; mode = 'idle';
+        enemyPhase();
+        return true;
+      },
+      get granaryLog() { return (B && B.lastGranary) || null; },
+      get aiGoals() { return (B && B.aiGoalLog) || []; },
+      get oilShots() { return (B && B.aiOilLog) || []; },
+      objs() {
+        return (B && B.objs ? B.objs : []).map((o) => ({ kind: o.kind, x: o.x, y: o.y, owner: o.owner || null,
+          done: !!o.done, known: !!o.known, name: o.name }));
+      },
+      trapAvoid(name, x, y) {
+        const u = B && B.units.find((o) => o.name === name);
+        return u ? trapAvoidScore(u, x, y) : null;
+      },
+      oilPlan(name) {
+        const u = B && B.units.find((o) => o.name === name && o.alive);
+        const p = u ? enemyOilPlan(u) : null;
+        return p ? { x: p.o.x, y: p.o.y, val: p.val, from: p.from } : null;
+      },
       get mode() { return mode; },
       get busy() { return busy; },
       get pending() { return pendingSkill; },

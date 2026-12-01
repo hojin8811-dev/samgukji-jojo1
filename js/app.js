@@ -19945,6 +19945,16 @@
     if ((s.turn || 1) < 3) return null;
     if (!forceKind && Math.random() > 0.45) return null;
     const cap = CITY[s.playerCapital] || CITY[s.lastCity] || { name: '본성' };
+    /* v6.47 — 금·군량의 진짜 값은 성 단위 창고(cs.gold/cs.food)다.
+       삭제된 세력 공용 s.gold/s.food 대신 화면에 보이는 '지금 성' 곳간에서 읽고 쓴다.
+       (숫자 표시와 실제 성 금고·군량이 어긋나던 잠복 버그) */
+    const purse = (SK.purseCs && SK.purseCs(s)) || null;
+    const purseId = (SK.purseIdOf && SK.purseIdOf(s)) || null;
+    const purseName = (purseId && CITY[purseId] ? CITY[purseId].name : cap.name) + ' 곳간';
+    const gNow = () => (purse ? Math.max(0, Math.round(Number(purse.gold) || 0)) : 0);
+    const fNow = () => (purse ? Math.max(0, Math.round(Number(purse.food) || 0)) : 0);
+    const payGold = (n) => { if (!purse) return 0; const pay = Math.min(gNow(), Math.max(0, Math.round(n))); purse.gold = gNow() - pay; if (SK.purseHudPoke) SK.purseHudPoke(); return pay; };
+    const payFood = (n) => { if (!purse) return 0; const pay = Math.min(fNow(), Math.max(0, Math.round(n))); purse.food = fNow() - pay; if (SK.purseHudPoke) SK.purseHudPoke(); return pay; };
     const kinds = ['merchant', 'disaster', 'talent'];
     const kind = forceKind || kinds[Math.floor(Math.random() * kinds.length)];
     if (kind === 'merchant') {
@@ -19954,9 +19964,9 @@
         id: 'merchant', seal: '商', title: '상단이 찾아왔다',
         text: t ? `서역 상단이 ${cap.name}에 들렀습니다. “값은 비싸도 물건은 확실합니다.” — ${t.grade} 등급 ${t.name}` : `서역 상단이 ${cap.name}에 들렀지만, 이번엔 살 만한 물건이 없습니다.`,
         options: [
-          { label: t ? `보물을 산다 — 금 ${fmt(price)}` : '살 만한 물건이 없다', sub: t ? `${t.name} · ${t.effect}` : '이번 상단은 그냥 지나갑니다', disabled: !t || (s.gold || 0) < price,
-            run: () => { if (!t) return '상단을 보냈습니다.'; s.gold -= price; s.treasures.push(t.id); s.fame += 2;
-              SK.sfx.play('coin'); return `금 ${fmt(price)}을 주고 ${josa(t.name, 'eul')} 샀습니다. 보관함에 넣었습니다. 명성 +2`; } },
+          { label: t ? `보물을 산다 — 금 ${fmt(price)}` : '살 만한 물건이 없다', sub: t ? `${t.name} · ${t.effect} · ${purseName}` : '이번 상단은 그냥 지나갑니다', disabled: !t || gNow() < price,
+            run: () => { if (!t) return '상단을 보냈습니다.'; const paid = payGold(price); s.treasures.push(t.id); s.fame += 2;
+              SK.sfx.play('coin'); return `${purseName}에서 금 ${fmt(paid)}을 주고 ${josa(t.name, 'eul')} 샀습니다 (남은 금 ${fmt(gNow())}). 보관함에 넣었습니다. 명성 +2`; } },
           { label: '그냥 보낸다', sub: '금을 아끼고 명성만 조금 챙깁니다',
             run: () => { s.fame += 1; return '값이 비싸 사지 않았습니다. 명성 +1.'; } },
         ],
@@ -19970,11 +19980,11 @@
         id: 'disaster', seal: '災', title: '홍수와 역병',
         text: `${names}에 큰비가 내리고 역병이 들었습니다. 곳간을 열어 백성을 구제할지, 아껴 군량을 지킬지 정해야 합니다.`,
         options: [
-          { label: `구제한다 — 금 ${fmt(gold)} · 군량 ${fmt(food)}`, sub: '민심과 인구를 지킵니다', disabled: (s.gold || 0) < gold || (s.food || 0) < food,
-            run: () => { s.gold -= gold; s.food -= food;
+          { label: `구제한다 — 금 ${fmt(gold)} · 군량 ${fmt(food)}`, sub: `민심과 인구를 지킵니다 · ${purseName}`, disabled: gNow() < gold || fNow() < food,
+            run: () => { const pg = payGold(gold), pf = payFood(food);
               cities.forEach((c) => { const st = s.cities[c.id]; st.loyalty = clamp(st.loyalty + 7, 0, 100); st.pop += Math.round(c.basePop || st.pop * 0.01); });
               s.fame += 4; SK.sfx.play('ui');
-              return `${names}에 곡식을 풀고 의원을 보냈습니다. 민심 +7씩 · 명성 +4.`; } },
+              return `${purseName}에서 금 ${fmt(pg)}·군량 ${fmt(pf)}을 풀어 ${names} 백성을 구했습니다 (남은 금 ${fmt(gNow())} · 군량 ${fmt(fNow())}). 민심 +7씩 · 명성 +4.`; } },
           { label: '아껴서 넘긴다', sub: '금과 군량을 지키지만 민심이 상합니다',
             run: () => { cities.forEach((c) => { const st = s.cities[c.id]; st.loyalty = clamp(st.loyalty - 7, 0, 100); st.pop = Math.max(6000, Math.round(st.pop * 0.97)); });
               s.fame = Math.max(0, s.fame - 2);
@@ -19994,9 +20004,9 @@
       id: 'talent', seal: '賢', title: '재야 명장의 소문',
       text: `“${g.name}(${g.tier}급 ${SK.CLASSES[SK.genClass(g)].name})${hasBatchim(g.name) ? '이' : '가'} 이 근처에 숨어 지난다”는 소문이 돌았습니다. 예물을 갖춰 사람을 보낼 수 있습니다.`,
       options: [
-        { label: `사자를 보낸다 — 금 ${fmt(cost)}`, sub: `성공하면 ${josa(g.name, 'i')} 합류합니다`, disabled: (s.gold || 0) < cost,
+        { label: `사자를 보낸다 — 금 ${fmt(cost)}`, sub: `성공하면 ${josa(g.name, 'i')} 합류합니다 · ${purseName}`, disabled: gNow() < cost,
           run: () => {
-            s.gold -= cost;
+            const paidT = payGold(cost);
             const p = clamp(0.55 + Math.min(0.2, (s.fame || 0) * 0.00003), 0.2, 0.85);
             if (Math.random() < p) {
               const hero = makeHero(g.name, s.playerCapital, joinLevelOf(g));
@@ -20005,7 +20015,7 @@
               return `${josa(g.name, 'i')} 예물을 받고 ${CITY[s.playerCapital] ? CITY[s.playerCapital].name : '본성'}으로 왔습니다. 명성 +5.`;
             }
             SK.sfx.play('deny');
-            return `${josa(g.name, 'i')} 예물을 되돌려 보냈습니다. 금 ${fmt(cost)}만 나갔습니다.`;
+            return `${josa(g.name, 'i')} 예물을 되돌려 보냈습니다. ${purseName} 금 ${fmt(paidT)}만 나갔습니다 (남은 금 ${fmt(gNow())}).`;
           } },
         { label: '넘긴다', sub: '다음 기회를 노립니다',
           run: () => '소문만 듣고 넘겼습니다.' },
@@ -20095,6 +20105,11 @@
 
   function applyDomesticEvent(ev, s) {
     const eff = ev.effect || {};
+    /* v6.47 — 금·군량은 성 단위 창고(cs.gold/cs.food)에 넣는다.
+       삭제된 s.gold/s.food를 참조해 '금 +N' 문구만 뜨고 성 금고는 그대로이던 버그를 고쳤다.
+       화면 HUD가 읽는 곳과 같은 성(지금 성 → 마지막 성 → 본성)이다. */
+    const purse = (SK.purseCs && SK.purseCs(s)) || null;
+    const purseId = (SK.purseIdOf && SK.purseIdOf(s)) || null;
     const cities = SK.CITY_LIST.filter((c) => s.cities[c.id].owner === PF());
     const parts = [];
     const sign = (v) => (v > 0 ? '+' : '') + fmt(v);
@@ -20106,8 +20121,23 @@
     cities.forEach((c) => { taxBase += (c.gold / 22 + 60) * econMul(c); });
     const fScale = clamp(upkeepOf(s) / 240, 0.55, 4.5);
     const gScale = clamp(taxBase / 600, 0.55, 4.5);
-    if (eff.gold) { gold = Math.round(eff.gold * 0.35 * gScale); s.gold = Math.max(0, s.gold + gold); }
-    if (eff.food) { food = Math.round(eff.food * 0.35 * fScale); s.food = Math.max(0, s.food + food); }
+    if (eff.gold) {
+      gold = Math.round(eff.gold * 0.35 * gScale);
+      if (purse) {
+        const g0 = Math.max(0, Math.round(Number(purse.gold) || 0));
+        purse.gold = Math.max(0, g0 + gold);
+        gold = purse.gold - g0;          // 문구에 적는 값 = 실제로 늘어난 금
+      }
+    }
+    if (eff.food) {
+      food = Math.round(eff.food * 0.35 * fScale);
+      if (purse) {
+        const f0 = Math.max(0, Math.round(Number(purse.food) || 0));
+        purse.food = Math.max(0, f0 + food);
+        food = purse.food - f0;
+      }
+    }
+    if ((eff.gold || eff.food) && SK.purseHudPoke) SK.purseHudPoke();
     if (eff.troops && cities.length) {
       const per = Math.round(eff.troops / cities.length);
       cities.forEach((c) => { const st = s.cities[c.id]; st.troops = clamp(st.troops + per, 0, cityCap(st)); });
@@ -20119,6 +20149,7 @@
     }
     if (gold) parts.push(`금 ${sign(gold)}`);
     if (food) parts.push(`군량 ${sign(food)}`);
+    if ((gold || food) && purseId) s.domPurse = purseId;   // v6.47 — 어느 성 곳간에 들어갔는지 (검수·월정산용)
     if (troops) parts.push(`수비병 ${sign(troops)}`);
     if (morale) parts.push(`민심 ${sign(morale)}`);
     return parts.join(' · ');
@@ -22916,6 +22947,9 @@
   SK.openSurrenderAdvice = openSurrenderAdvice;
   SK.openAppoint = openAppoint;
   SK.rollChoiceEvent = rollChoiceEvent;
+  /* v6.47 — 검수용: 계절 이벤트 계산을 직접 불러 성 곳간 변화를 확인한다 */
+  SK.applyDomesticEvent = applyDomesticEvent;
+  SK.rollMonthEvent = rollMonthEvent;
   SK.showChoiceEvent = showChoiceEvent;
   SK.diffOf = diffOf;
   SK.setDifficulty = (k) => { if (DIFFICULTIES[k]) chosenDiff = k; return chosenDiff; };
