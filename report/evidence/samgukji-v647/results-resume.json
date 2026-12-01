@@ -1,0 +1,32 @@
+[
+ {
+  "item": "스냅샷에 기름통·함정 저장",
+  "ok": true,
+  "detail": "{\"objs\": 9, \"oilDone\": true, \"trapKnown\": true, \"granOwner\": \"ally\", \"turn\": 3}"
+ },
+ {
+  "item": "이어서 전장 열림(3턴)",
+  "ok": true,
+  "detail": "{\"battle\": true, \"turn\": 3}"
+ },
+ {
+  "item": "기름통·함정·군량고 복원",
+  "ok": true,
+  "detail": "9 → 9"
+ },
+ {
+  "item": "터진 기름통·간파한 함정 상태 유지",
+  "ok": true,
+  "detail": "[\"oil@6,14(done)\", \"oil@16,14\", \"trap@11,12(known)\", \"trap@12,13\"]"
+ },
+ {
+  "item": "군량고 주인 유지",
+  "ok": true,
+  "detail": "[\"granary@17,8/ally\", \"granary@6,9/enemy\", \"granary@10,20/ally\"]"
+ },
+ {
+  "item": "콘솔 오류 0",
+  "ok": true,
+  "detail": "[]"
+ }
+]

@@ -1,0 +1,37 @@
+[
+ {
+  "item": "저장/불러오기 — 성 금고·군량 유지",
+  "ok": true,
+  "detail": "{\"gold\": 1498, \"food\": 2286, \"month\": 0, \"turn\": 1, \"cities\": 87, \"heroes\": 12, \"purse\": \"yongan\", \"hasPurseAccessor\": true}"
+ },
+ {
+  "item": "저장/불러오기 — s.gold 가상 속성 유지",
+  "ok": true,
+  "detail": "True"
+ },
+ {
+  "item": "열전에는 본편 배치 없음",
+  "ok": true,
+  "detail": "None"
+ },
+ {
+  "item": "열전 지형 오브젝트 그대로",
+  "ok": true,
+  "detail": "['granary@16,4', 'oil@14,7', 'oil@6,11', 'trap@7,12', 'oil@10,12', 'trap@11,14']"
+ },
+ {
+  "item": "열전 자동 진행 정상",
+  "ok": true,
+  "detail": "{\"turn\": 2, \"over\": false, \"ally\": 2, \"foe\": 6}"
+ },
+ {
+  "item": "360×640 전장 배치 정상",
+  "ok": true,
+  "detail": "{\"mode\": \"siege\", \"owned\": 4, \"oil\": [{\"x\": 6, \"y\": 14, \"why\": \"갈대밭곁\", \"sc\": 12}, {\"x\": 16, \"y\": 14, \"why\": \"갈대밭곁\", \"sc\": 12}], \"trap\": [{\"x\": 11, \"y\": 12, \"why\": \"성문앞\", \"sc\": 13}, {\"x\": 12, \"y\": 13, "
+ },
+ {
+  "item": "콘솔 오류 0",
+  "ok": true,
+  "detail": "[]"
+ }
+]
