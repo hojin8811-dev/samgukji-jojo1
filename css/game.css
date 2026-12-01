@@ -13236,3 +13236,217 @@ button, .btn, .icon-btn, .round-btn, .tt-cell, .tt-main, .tt-bar, [role="button"
   .battle-bottom { padding: 5px 8px calc(5px + env(safe-area-inset-bottom)); }
   .act { min-height: 44px; }
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   v6.46 — 성안 돌발 사건(딜레마) · 내정 → 전투 직결 지원
+   ① 내정 탭 맨 위 사건 카드(.dom-evt) + 내정 지원 배지(.dom-sup)
+   ② 선택·결과 창(.dvl-*) — v6.41 옻칠 목판 본문 위에 금테 카드
+   ③ 출진·수성 배치 창의 [내정 지원] 줄(.dp-support)
+   ④ 전장 좌상단 [내정 지원] 배지(.battle-domsup)
+   · 크기는 390×844 세로 기준. 카드 한 줄 높이를 44px 안쪽으로 두어
+     내정 탭의 시설 카드(.dev-grid)가 밀려 내려가지 않게 한다.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ───────────── ① 내정 탭 — 사건 카드 · 지원 배지 ───────────── */
+.dom-banner { display: block; }
+.dom-banner:empty { display: none; }
+
+.dom-evt {
+  position: relative; display: flex; align-items: center; gap: 8px;
+  width: 100%; margin: 0 0 6px; padding: 7px 9px 7px 8px; text-align: left;
+  border: 1.5px solid #d8ab52; border-radius: 9px;
+  background:
+    radial-gradient(120% 90% at 12% 0%, rgba(255, 214, 130, 0.16), transparent 62%),
+    linear-gradient(180deg, #4b2418 0%, #35170f 58%, #27100a 100%);
+  box-shadow: 0 2px 9px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 232, 180, 0.26);
+  color: #fff1cf;
+}
+.dom-evt::after {
+  content: ''; position: absolute; inset: 3px; border-radius: 6px;
+  border: 1px solid rgba(232, 196, 118, 0.26); pointer-events: none;
+}
+.dom-evt:active { transform: translateY(1px); filter: brightness(1.03); }
+.dom-evt .de-seal {
+  flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-family: var(--serif); font-size: 13px; font-weight: 900; color: #3a1c0c;
+  background: radial-gradient(circle at 36% 28%, #ffe9ad, #d9ab52 62%, #a97c2e);
+  border: 1px solid rgba(255, 244, 214, 0.7);
+  box-shadow: 0 0 0 1px rgba(70, 40, 10, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
+  animation: domSeal 2.6s ease-in-out infinite;
+}
+@keyframes domSeal {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(70, 40, 10, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4); }
+  50% { box-shadow: 0 0 0 1px rgba(70, 40, 10, 0.55), 0 0 9px rgba(255, 206, 110, 0.75); }
+}
+.dom-evt .de-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0; }
+.dom-evt .de-main em {
+  font-style: normal; font-size: 8.5px; font-weight: 800; letter-spacing: 0.06em;
+  color: #f0cd84;
+}
+.dom-evt .de-main b {
+  font-size: 12.5px; font-weight: 900; letter-spacing: -0.01em; color: #fff6df;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dom-evt .de-main small {
+  font-size: 8.5px; font-weight: 700; color: #d8bf90;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dom-evt .de-go { flex: 0 0 auto; font-size: 13px; color: #f6d98a; }
+
+/* 내정 지원 — 얇은 금테 한 줄 */
+.dom-sup {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 3px 4px;
+  margin: 0 0 6px; padding: 4px 7px; border-radius: 8px;
+  border: 1px solid rgba(201, 162, 85, 0.5);
+  background: linear-gradient(180deg, #33261a, #241a12);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.12);
+}
+.dom-sup.none { background: linear-gradient(180deg, #2e241a, #221a12); border-color: rgba(201, 162, 85, 0.3); }
+.dom-sup .ds-lb {
+  display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto;
+  font-size: 9px; font-weight: 900; letter-spacing: 0.02em; color: #f0cd84;
+}
+.dom-sup .ds-lb svg { width: 11px; height: 11px; fill: currentColor; }
+.dom-sup .ds-grp {
+  display: inline-flex; align-items: center; padding: 1px 4px; margin-right: 1px; border-radius: 3px;
+  font-size: 8px; font-weight: 900; letter-spacing: 0.02em; color: #d9c091;
+  background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(201, 162, 85, 0.24);
+}
+.dom-sup .ds-chip {
+  display: inline-flex; align-items: center; padding: 1.5px 5px; border-radius: 4px;
+  font-size: 8.5px; font-weight: 800; letter-spacing: -0.01em;
+  color: #f4e6c4; background: rgba(96, 68, 32, 0.7);
+  border: 1px solid rgba(216, 171, 82, 0.55);
+}
+.dom-sup .ds-chip.item { color: #ffe6a8; border-color: #e0b45c; background: rgba(120, 62, 26, 0.72); }
+.dom-sup .ds-tip { font-size: 8.5px; font-weight: 700; color: #b7a17a; letter-spacing: -0.01em; }
+
+/* ───────────── ② 선택·결과 창 (옻칠 목판 본문) ───────────── */
+#modal-root .dv-modal { padding: 12px 11px 10px; }
+#modal-root .dv-modal .modal-body { padding: 8px 8px 6px; }
+.dvl { position: relative; }
+.dvl-head { display: flex; gap: 9px; align-items: flex-start; margin: 0 0 8px; }
+.dvl-seal {
+  flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--serif); font-size: 17px; font-weight: 900; color: #3a1c0c;
+  background: radial-gradient(circle at 36% 28%, #ffe9ad, #d6a54c 60%, #9c7028);
+  border: 1.5px solid rgba(255, 244, 214, 0.75);
+  box-shadow: 0 0 0 2px rgba(40, 22, 6, 0.7), 0 3px 9px rgba(0, 0, 0, 0.5);
+}
+.dvl-text {
+  margin: 0; font-size: 12px; line-height: 1.62; letter-spacing: -0.02em; color: #e6d4ab;
+  font-weight: 600;
+}
+.dvl-cost {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 5px;
+  margin: 0 0 8px; padding: 5px 8px; border-radius: 6px;
+  border: 1px solid rgba(201, 162, 85, 0.28); background: rgba(0, 0, 0, 0.24);
+  font-size: 9.5px; font-weight: 700; color: #c9b58c;
+}
+.dvl-cost b { color: #f0cd84; margin-right: 2px; }
+.dvl-cost span { padding: 1px 6px; border-radius: 4px; background: rgba(96, 68, 32, 0.55); color: #f2e4c2; }
+.dvl-opts { display: flex; flex-direction: column; gap: 6px; }
+.dvl-opt {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  padding: 8px 9px; border-radius: 8px; color: #f6e8c6;
+  border: 1px solid rgba(201, 162, 85, 0.5);
+  background: linear-gradient(180deg, #38291b 0%, #241a12 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.14), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.dvl-opt:active { transform: translateY(1px); filter: brightness(1.05); }
+.dvl-opt.off, .dvl-opt[disabled] { opacity: 0.5; }
+.dvl-opt .dvl-no {
+  flex: 0 0 auto; width: 17px; height: 17px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 9.5px; font-weight: 900;
+  color: #2c1a08; background: linear-gradient(180deg, #f2d68f, #c9a255);
+  border: 1px solid rgba(255, 244, 214, 0.6);
+}
+.dvl-opt .dvl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dvl-opt .dvl-main b { font-size: 12px; font-weight: 900; letter-spacing: -0.02em; color: #fff2d4; }
+.dvl-opt .dvl-main small { font-size: 9px; font-weight: 700; color: #cbb488; letter-spacing: -0.02em; }
+.dvl-opt .dvl-lack { font-style: normal; font-size: 9px; font-weight: 800; color: #f0a48c; }
+.dvl-opt .dvl-go { flex: 0 0 auto; font-size: 14px; color: #f6d98a; }
+.dvl-foot {
+  margin: 8px 0 0; font-size: 8.5px; font-weight: 700; line-height: 1.5;
+  color: #9f8b64; letter-spacing: -0.01em;
+}
+.dvl-res .dvl-text { font-size: 12.5px; }
+.dvl-fxrow { display: flex; flex-wrap: wrap; gap: 4px; margin: 9px 0 0; }
+.dvl-fx {
+  padding: 2px 7px; border-radius: 4px; font-size: 9.5px; font-weight: 900;
+  border: 1px solid rgba(201, 162, 85, 0.5);
+}
+.dvl-fx.up { color: #bfe6a8; background: rgba(48, 82, 40, 0.6); border-color: rgba(140, 200, 120, 0.5); }
+.dvl-fx.down { color: #f5b6a2; background: rgba(96, 36, 28, 0.6); border-color: rgba(220, 140, 120, 0.45); }
+.dvl-fx.none { color: #c9b58c; }
+.dvl-join {
+  display: flex; align-items: baseline; gap: 6px; margin: 8px 0 0; padding: 6px 8px;
+  border-radius: 6px; border: 1px solid #d8ab52;
+  background: linear-gradient(180deg, rgba(120, 62, 26, 0.7), rgba(70, 32, 14, 0.7));
+}
+.dvl-join b { font-size: 12px; font-weight: 900; color: #ffe6a8; }
+.dvl-join span { font-size: 9px; font-weight: 700; color: #dcc6a0; }
+.dvl-sup .ds-row {
+  display: flex; align-items: baseline; gap: 6px; padding: 5px 2px;
+  border-bottom: 1px dashed rgba(201, 162, 85, 0.22);
+}
+.dvl-sup .ds-row:last-of-type { border-bottom: 0; }
+.dvl-sup .ds-row b { font-size: 11.5px; font-weight: 900; color: #ffe6a8; }
+.dvl-sup .ds-row span { font-size: 9px; font-weight: 700; color: #b7a37a; }
+
+#modal-root .dv-modal .modal-actions .btn.btn-ghost {
+  background: linear-gradient(180deg, #3a2c1d 0%, #241a12 100%);
+  border-color: rgba(201, 162, 85, 0.62); color: #eedcb4;
+}
+
+/* ───────────── ③ 출진·수성 배치 창 ───────────── */
+/* 출진·수성 배치 창 — 비단 본문 안에 놓이므로 밝은 금테 명패로 (전장 배지만 옻칠) */
+.dp-support-wrap { margin: 0 0 6px; }
+.dp-support {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+  padding: 5px 8px; border-radius: 7px;
+  border: 1px solid #c9a255;
+  background: linear-gradient(180deg, #fbf1da 0%, #f0e0bd 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 3px rgba(90, 60, 20, 0.16);
+}
+.dp-support.none { border-color: rgba(201, 162, 85, 0.5); }
+.dp-support > b {
+  flex: 0 0 auto; font-size: 9px; font-weight: 900; letter-spacing: 0.02em; color: #8a5f2a;
+}
+.dp-support > span { font-size: 8.5px; font-weight: 700; color: #9b8354; letter-spacing: -0.01em; }
+.dp-sup-chip {
+  padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 800;
+  color: #4a3418; background: rgba(255, 250, 236, 0.9);
+  border: 1px solid rgba(180, 140, 70, 0.7);
+}
+.dp-sup-chip.item { color: #7a3c10; border-color: #b8842f; background: rgba(255, 238, 200, 0.95); }
+
+/* ───────────── ④ 전장 좌상단 [내정 지원] 배지 ───────────── */
+.battle-domsup {
+  position: absolute; left: 8px; top: 8px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 3px;
+  max-width: 112px; padding: 3px 7px 3px 6px; border-radius: 4px;
+  border: 1px solid #d8ab52;
+  background: linear-gradient(180deg, rgba(58, 40, 20, 0.94), rgba(32, 22, 12, 0.94));
+  color: #ffe6ac; font-size: 8.5px; font-weight: 900; letter-spacing: -0.01em;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 232, 180, 0.18);
+}
+.battle-domsup[hidden] { display: none; }
+.battle-domsup svg { width: 11px; height: 11px; fill: currentColor; flex: 0 0 auto; }
+.battle-domsup b { font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.battle-domsup em {
+  font-style: normal; flex: 0 0 auto; min-width: 12px; height: 12px; padding: 0 3px;
+  border-radius: 6px; display: grid; place-items: center;
+  font-size: 8px; font-weight: 900; color: #2c1a08;
+  background: linear-gradient(180deg, #f2d68f, #c9a255);
+}
+.battle-domsup:active { transform: translateY(1px); }
+
+/* 월정산 사건 줄 — 카드가 어느 성에 떴는지 */
+.mr-event.mr-dom-evt { border-color: #d8ab52; background: linear-gradient(100deg, #fbf0d6, #f0dcb2); }
+.mr-event.mr-dom-evt .me-seal { background: #7a4a12; }
+.dp-sup-note {
+  margin: 4px 2px 0; font-size: 8.5px; font-weight: 700; line-height: 1.45;
+  color: #8a6a34; letter-spacing: -0.01em;
+}

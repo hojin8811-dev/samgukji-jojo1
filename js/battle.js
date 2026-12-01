@@ -744,6 +744,10 @@
     B.skip = skipMode;
     if (spectateMode && !skipMode) { autoSpeed = Math.max(2, autoSpeed); }
     paintSpeedBtn();
+    /* v6.46 — 내정 → 전투 직결 지원 (성의 훈련도·치안·상업·농업·성벽·비축 화약).
+       부대·성문·본진이 모두 자리 잡은 뒤, 화면을 열기 전에 한 번만 적용한다.
+       (전투 재개 snap·연무장·열전·AI 관전은 모듈 안에서 스스로 제외한다) */
+    try { if (SK.domApplySupport) SK.domApplySupport(B, opts); } catch (e) { if (window.console) console.warn('[v6.46] 내정 지원', e); }
     if (!headlessMode) SK.show('screen-battle');
     if (window.JojoBGM) {
       try { JojoBGM.play(isSiege || type === 'fortress' ? 'battle_siege' : 'battle_field'); } catch (e) { /* ignore */ }

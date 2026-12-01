@@ -21773,6 +21773,9 @@
     if (s.month === 0 && (s.eraYear || 0) !== prevYear) debuted = SK.refreshDebut(s);
     cityActorUid = null;
     const ev = rollMonthEvent(s);
+    /* v6.46 — 성안 돌발 사건(딜레마): 지난달 미처리 사건은 흘려보내고, 이번 달 사건 1건을 굴린다.
+       (지정 방송이 아니라 내정 탭 맨 위 카드 + 월정산 한 줄로 알린다 — js/domestic_v646.js) */
+    if (SK.rollDomDilemma) { try { SK.rollDomDilemma(s); } catch (e) { /* 사건이 깨져도 월정산은 연다 */ } }
     /* v5.8 — 달 포대 선택지 사건 (상단·홍수역병·재야 명장) */
     const choiceEv = rollChoiceEvent(s);
     // 역사 연표 이벤트
@@ -21844,6 +21847,7 @@
           <div class="mrs"><span>군량 순수지</span><b class="${foodNet >= 0 ? 'plus' : 'minus'}">${foodNet >= 0 ? '+' : '−'}${fmt(Math.abs(foodNet))}</b><em>창고 ${fmt(SK.totalFood(s))}</em></div>
           <div class="mrs"><span>병력 증감</span><b class="${troopDelta >= 0 ? 'plus' : 'minus'}">${troopDelta >= 0 ? '+' : '−'}${fmt(Math.abs(troopDelta))}</b><em>${fmt(troopsNow)}명</em></div>
         </div>
+        ${SK.domMonthLine ? SK.domMonthLine(s) : ''}
         ${govReportHtml(autoLog)}
         ${transitLog.length ? `<div class="mr-auto"><p class="mr-auto-title">수송·장수 이동 <em>1칸 = 1개월</em></p>
           ${transitLog.slice(0, 6).map((l) => `<div class="mr-auto-row"><b>${l.kind === 'lost' ? '되돌림' : '도착'}</b><span>${l.text}</span></div>`).join('')}${transitLog.length > 6 ? `<p class="mr-note">${transitLog.length - 6}건 더 있습니다.</p>` : ''}</div>` : ''}
