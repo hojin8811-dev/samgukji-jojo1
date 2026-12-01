@@ -2490,7 +2490,8 @@ v6.41 이 **표지·공통 창**을 옻칠 목판으로 바꾸면서 전투 화�
 - 경계: 엄백호전 1화 `story:true` 지원 null · 연무장·재개(snap)·AI 관전 null · 낮은 내정 수치의 본편 공성전은 지원 없음(사기 80·성문 그대로·기름통 0).
 - 저장/불러오기: `domEvt`·`domStock`·`domEvtLog` 유지, 불러온 뒤 카드 재표시.
 - 자동결산(skip) 17턴 정상 종료 · 지원 유/무 진행 속도 동일(적 10부대 턴이 원래 김) · **콘솔 error·pageerror·HTTP 4xx 0**.
-- 스샷·실측표: `report/evidence/samgukji-v646/`(`README.md` + `summary.json` 15장) · 스크립트 `/workspace/shots_v646/t10_evidence.py`.
+- 스샷·실측표: `report/evidence/samgukji-v646/`(`README.md` + `summary.json` · 19장 — 로컬 15 + **라이브 `?v=202` 4장**) · 스크립트 `/workspace/shots_v646/t10_evidence.py`·`t11_live.py`.
+- **라이브 `?v=202` 확인**: 표지 `v6.46` · 모듈 로드(`SK.DOM_EVENTS` 12) · 사건 카드→기우제(군량 6,400→6,700·금 4,200→4,000) · 공성전 지원(사기 88 · 성문 2,200→2,024 · 기름통 (17,23) · 배지 겹침 없음) · `css/game.css`·`js/domestic_v646.js` 200 · 콘솔/4xx 0.
 
 ### 다음 사람이 지킬 것
 
