@@ -1,0 +1,22 @@
+[
+ {
+  "item": "라이브 표지 v6.48a",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "item": "라이브 battle.js에 v6.48a 반영",
+  "ok": true,
+  "detail": "{'ai': True, 'menu': True, 'gate': True, 'len': 905204}"
+ },
+ {
+  "item": "라이브 할인 MP에서 책략 목록이 잠기지 않음",
+  "ok": true,
+  "detail": "{'skill': '고무', 'raw': 12, 'mp': 6, 'cls': 'skill-row '}"
+ },
+ {
+  "item": "라이브 콘솔·4xx 0",
+  "ok": true,
+  "detail": "[]"
+ }
+]

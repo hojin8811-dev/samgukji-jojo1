@@ -26,3 +26,8 @@
 - 낙양 3중 성벽: 안쪽 문(1,210) 선공격 차단 / 대각선 모서리 차단·개방 대조 / 성벽 너머 반격 false·성 밖 true / MP 5(할인가 6) 차단·MP 6 시전
 - 경제 미리보기 = 실정산(441/441 · 66/66 · 16/16) · 요새 이관(고정4+자유1, legacy 3) · 만료 동맹 30 · 관직 재수여 충성 52 고정
 - `results-live.json` · 스샷 `20-live-title.png` · `21-live-battle.png`
+
+## v6.48a (`?v=205`) — MP 할인 판정 마무리
+- `aiCast`(적 AI 시전) · `openSkillMenu`(책략 목록)에 남아 있던 할인 전 MP 검사를 `canPaySkill`로 통일.
+- 라이브 4/4 PASS: 표지 `v6.48a` · `js/battle.js?v=205`에 두 수정 반영 · MP 6(할인가 6)에서 책략 행 `off` 아님 · 콘솔/4xx 0.
+- `results-live-648a.json` · 스샷 `23-live-title-648a.png` · 로컬 AI 3턴 `22-ai-turns.png`.
