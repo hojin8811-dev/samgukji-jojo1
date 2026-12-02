@@ -11123,7 +11123,7 @@
     const rows = all.map((k) => {
       const sk = SK.SKILLS[k];
       const need = SK.skillLockLv(k, lv);
-      const poor = u.mp < sk.mp;
+      const poor = !canPaySkill(u, sk);   // v6.48 — 할인된 MP 기준 (UI 목록과 실제 시전이 같은 판정)
       /* v5.83 — 쿨타임 중인 책략은 목록에서 흐리게 + 남은 턴을 적는다 */
       const cool = skCdLeft(u, sk);
       const dis = need > 0 || poor || cool > 0;
@@ -13279,7 +13279,8 @@
 
   /* 책략을 실제로 펼친다 (UI 조작 없이). 성공하면 true */
   function aiCast(u, sk, x, y) {
-    if (!u || !sk || u.acted || (u.mp || 0) < (sk.mp || 0)) return false;
+    /* v6.48 — 할인된 MP 기준 (skillListOf 후보 필터와 같은 판정) */
+    if (!u || !sk || u.acted || !canPaySkill(u, sk)) return false;
     if (skCdLeft(u, sk) > 0) return false;
     const tgt = B.units.find((o) => o.alive && o.x === x && o.y === y);
     if (sk.kind === 'heal' || sk.kind === 'buffAlly') { if (!tgt || tgt.side !== u.side) return false; }
