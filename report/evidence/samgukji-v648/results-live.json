@@ -1,0 +1,67 @@
+[
+ {
+  "item": "라이브 표지 v6.48",
+  "ok": true,
+  "detail": "v6.48"
+ },
+ {
+  "item": "라이브 JS 요청 전부 200",
+  "ok": true,
+  "detail": "{'n': 54, 'bad': []}"
+ },
+ {
+  "item": "라이브 코드에 v6.48 수정 반영",
+  "ok": true,
+  "detail": "{'gate': True, 'diag': True, 'mp': True, 'eco': True, 'fort': True, 'office': True, 'pact': True, 'len': [905104, 1125171]}"
+ },
+ {
+  "item": "라이브 새 게임 진입",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "item": "라이브 경제 미리보기 = 실정산",
+  "ok": true,
+  "detail": "{'tax': 441, 'ecoTax': 441, 'g': 66, 'ecoG': 66, 'f': 16, 'ecoF': 16}"
+ },
+ {
+  "item": "라이브 요새 이관(고정4+자유1)",
+  "ok": true,
+  "detail": "{'keys': ['barracks', 'wall', 'academy', 'training', 'market'], 'legacy': ['farm', 'tavern', 'patrol']}"
+ },
+ {
+  "item": "라이브 만료 동맹 우호도 30",
+  "ok": true,
+  "detail": "30"
+ },
+ {
+  "item": "라이브 관직 재수여 충성 고정",
+  "ok": true,
+  "detail": "{'a1': 52, 'a2': 52}"
+ },
+ {
+  "item": "라이브 안쪽 성문 선공격 차단",
+  "ok": true,
+  "detail": "[{'innerRing': 3, 'outerRing': 1, 'beforeInner': 1210, 'name': '유비'}, {'inner': 1210, 'outer': 2200}]"
+ },
+ {
+  "item": "라이브 대각선 모서리 차단",
+  "ok": true,
+  "detail": "{'spot': {'x': 4, 'y': 3}, 'blockedHas': False, 'freeHas': True}"
+ },
+ {
+  "item": "라이브 성벽 너머 반격 차단",
+  "ok": true,
+  "detail": "{'inside': False, 'outside': True}"
+ },
+ {
+  "item": "라이브 MP 할인 판정",
+  "ok": true,
+  "detail": "{'key': 'c_gunwoong_0', 'raw': 12, 'disc': 6, 'shortBlocked': True, 'castOk': True, 'mpAfter': 0}"
+ },
+ {
+  "item": "라이브 콘솔·4xx 0",
+  "ok": true,
+  "detail": "[]"
+ }
+]

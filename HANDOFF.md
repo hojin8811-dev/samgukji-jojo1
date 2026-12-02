@@ -2610,7 +2610,8 @@ v6.41 이 **표지·공통 창**을 옻칠 목판으로 바꾸면서 전투 화�
 - 관직: 같은 직급 두 번 선택해도 충성 52로 고정. 동맹 만료 우호도 30 / 유효 80.
 - 경제: 2·3턴째 금 증감이 미리보기와 **정확히 일치(+413/+413, +332/+332)**. 1·4턴 차이는 수확·사건 등 다른 수지.
 - 6개월 연속 진행: 콘솔/4xx 0, 성·장수·금고 유지.
-- 스샷·결과: `report/evidence/samgukji-v648/` · 스크립트 `/workspace/qa_v648_boot.py`·`_app.py`·`_battle.py`·`_intercept.py`·`_eco.py`·`_smoke.py`.
+- 스샷·결과: `report/evidence/samgukji-v648/` · 스크립트 `/workspace/qa_v648_boot.py`·`_app.py`·`_battle.py`·`_intercept.py`·`_eco.py`·`_smoke.py`·`_live.py`.
+- **라이브(`?v=204`) 13/13 PASS**: 표지 `v6.48` · JS 27개(요청 54건) 전부 200 · `js/battle.js`에 `canHitGateAt`·`diagonalBlocked`·`canPaySkill`, `js/app.js`에 `cityTaxOf(c, s)`·`legacyFacilities`·`pactUntil` 반영 확인 · 낙양 3중 성벽에서 안쪽 문(1,210) 선공격 차단 · 대각선 모서리 차단/개방 대조 · 성벽 너머 반격 false/성 밖 true · MP 5(할인가 6) 차단·MP 6 시전 · 요새 이관·만료 동맹 30 · 관직 충성 52 고정 · 콘솔/4xx 0. 스샷 `20-live-title.png`·`21-live-battle.png`, 결과 `results-live.json`.
 
 ### 보류 — 기획 판단이 필요해 건드리지 않은 항목
 1. **요새 '막사' 신설 여부**: 현재 고정 4종은 병영·성벽·수련관·연병장(주석에 "막사는 연병장으로 대신"). 별도 시설로 만들려면 `SLOT_DEFS`·아이콘·효과·`AI_BUILD_ORDER`·구세이브 이관을 함께 손봐야 한다.
