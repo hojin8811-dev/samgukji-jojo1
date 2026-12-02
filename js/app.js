@@ -545,31 +545,16 @@
     s = s || SK.state;
     if (!s) return null;
     let tax = 0, market = 0, farm = 0;
-    const gPct = 1 + (SK.techPct ? SK.techPct('goldPct') : 0) / 100;
-    const taxMul = taxRateOf(s).mul;
     SK.CITY_LIST.forEach((c) => {
       const st = s.cities[c.id];
       if (!st || st.owner !== PF()) return;
-      const base = econMul(c);
-      const morale = st.loyalty;
-      const moraleMul = morale >= 70 ? 1.15 : morale < 40 ? 0.85 : 1;
-      /* v5.31 — 보물 내정 수입 (+N%) · v5.40 — 정책 금 수입 배율 */
-      const incMul = 1 + cityTfx(c.id, 'income', 60) / 100;
-      const pol = policyFxOf(st);
-      const goldM = 1 + (pol.gold || 0);
-      const foodM = 1 + (pol.food || 0);
-      /* v5.48 — 관아 머리의 정치 가산점 (금 수입·농원 수확·병영 징병) */
-      const obM = 1 + officeBonusOf(c.id).pol;
-      /* v5.56 — 내정형 고유 특기의 금 수입 배율 */
-      const domGold = 1 + cityPassivePct(c.id, 'gold');
-      tax += Math.round((c.gold / 22 + morale * 1.1) * base * moraleMul * (0.85 + st.comm / 250) * gPct * taxMul * incMul * goldM * obM * domGold);
-      (st.slots || []).forEach((sl) => {
-        if (!sl.key) return;
-        const mul = slotMul(st, sl, slotOwner(c.id, sl)) * incMul * (sl.key === 'farm' ? foodM : goldM) * obM;
-        if (sl.key === 'market') market += Math.round(ECON.marketGold[clamp(sl.lv, 1, 5)] * mul);
-        else if (sl.key === 'workshop') market += Math.round((40 + sl.lv * 40) * mul);
-        else if (sl.key === 'farm') farm += Math.round(ECON.farmTrickle * sl.lv * mul * econMul(c));
-      });
+      /* v6.48 — 미리보기도 실정산과 **같은 헬퍼**를 쓴다.
+         예전에는 세수에 보물 세트 세수 보정이 빠지고, 시설 생산에 보물 내정 수입(+N%)이
+         덧붙어 실제 다음 달 증감과 안내 숫자가 갈라졌다. */
+      tax += cityTaxOf(c, s);
+      const yields = citySlotYields(c, st);
+      market += yields.gold || 0;
+      farm += yields.food || 0;
     });
     const rank = SK.rankFor(s.fame);
     const payroll = payrollOf(s);
@@ -589,8 +574,8 @@
      여기 숫자를 고치면 실제 결산도 같이 움직인다(따로 계산하지 않는다).
      ══════════════════════════════════════════════════════════════ */
   /* 이 성의 한 달 세수 — advanceMonth 안의 식 그대로 */
-  function cityTaxOf(c) {
-    const s = SK.state;
+  function cityTaxOf(c, state) {
+    const s = state || SK.state;
     const st = s && s.cities ? s.cities[c.id] : null;
     if (!st) return 0;
     const morale = st.loyalty == null ? 50 : st.loyalty;
@@ -1651,7 +1636,12 @@
     /* v5.10 — 따로 적지 않으면 경험치의 1/12이 공훈치로 따라온다 (전투·탐색·등용이 자연히 쌓인다) */
     const m = merit == null ? Math.max(1, Math.round((Number(amount) || 0) / 12)) : merit;
     if (m) SK.gainMerit(h, m);
-    h.exp = (h.exp || 0) + amount;
+    /* v6.48 — 오래된·불완전한 저장 기록에서 undefined+1 → NaN이 레벨업 스탯으로 퍼지던 것 방지 */
+    h.exp = (Number(h.exp) || 0) + (Number(amount) || 0);
+    ['wu', 'ji', 'tong'].forEach((k) => {
+      const n = Number(h[k]);
+      h[k] = Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 60;
+    });
     const ups = [];
     let guard = 0;
     while (h.lv < 30 && h.exp >= SK.expNeed(h.lv) && guard++ < 40) {
@@ -5663,31 +5653,27 @@
   function enforceFortressSlots(cs) {
     if (!cs) return cs;
     if (!Array.isArray(cs.slots)) cs.slots = [];
-    while (cs.slots.length < 5) cs.slots.push({ key: null, lv: 0, uid: null, exp: 0 });
-    /* 5칸을 넘는 옛 배열은 자유 칸에 몰아 두고(건물을 지우지 않는다) 나머지만 덜어 낸다 */
-    if (cs.slots.length > 5) {
-      cs.slots.slice(5).forEach((sl) => {
-        if (sl && sl.key && (!cs.slots[4] || !cs.slots[4].key)) cs.slots[4] = sl;
-      });
-      cs.slots.length = 5;
-    }
-    FORT_FIXED.forEach((k) => {
-      if (cs.slots.some((sl) => sl && sl.key === k)) return;
-      /* 빈 칸이 먼저 — 고정 칸 순서(0~3)에만 넣는다. 자유 칸(4)은 비워 둔다. */
-      let idx = cs.slots.findIndex((sl, i) => i < 4 && sl && !sl.key);
-      if (idx < 0) {
-        /* 0~3칸이 모두 다른 건물로 찼다면 그 건물을 자유 칸으로 잠시 옮기고 그 자리를 쓴다.
-           (구세이브에서 지어 둔 건물을 지우지 않기 위한 것) */
-        const holder = cs.slots.findIndex((sl, i) => i < 4 && sl && sl.key && !isFortFixedKey(sl.key));
-        if (holder >= 0 && (!cs.slots[4] || !cs.slots[4].key)) {
-          cs.slots[4] = cs.slots[holder];
-          cs.slots[holder] = { key: null, lv: 0, uid: null, exp: 0 };
-          idx = holder;
-        }
-      }
-      if (idx < 0) return;   /* 자리가 없으면 아무것도 지우지 않고 둔다 */
-      cs.slots[idx] = { key: k, lv: 1, exp: 0, uid: null, fixed: true };
+    /* v6.48 — 5칸이 모두 다른 건물로 차 있는 구세이브에서도 고정 4종이 빠지지 않게
+       슬롯을 '고정 4 + 자유 1'로 다시 짠다. 기존 건물 객체(lv·경험·담당)는 그대로 옮긴다.
+       자유 칸에 넣을 하나를 빼고 나머지는 지우지 않고 cs.legacyFacilities에 보관한다. */
+    const old = cs.slots.slice();
+    const priorFixed = new Map();
+    const extras = [];
+    old.forEach((sl) => {
+      if (!sl || !sl.key) return;
+      if (isFortFixedKey(sl.key) && !priorFixed.has(sl.key)) priorFixed.set(sl.key, sl);
+      else extras.push(sl);
     });
+    /* 담당 장수가 붙은 건물을 먼저 남기고, 그다음 레벨이 높은 쪽을 자유 칸에 둔다 */
+    const keepScore = (sl) => (sl.uid ? 2 : sl.deputy ? 1 : 0);
+    extras.sort((a, b) => (keepScore(b) - keepScore(a)) || ((Number(b.lv) || 1) - (Number(a.lv) || 1)));
+    const free = extras.shift() || null;
+    cs.slots = FORT_FIXED.map((k) => priorFixed.get(k) || { key: k, lv: 1, exp: 0, uid: null });
+    cs.slots.push(free || { key: null, lv: 0, uid: null, exp: 0 });
+    if (extras.length) {
+      cs.legacyFacilities = (cs.legacyFacilities || []).concat(extras);
+      try { console.warn('[v6.48] 요새 시설 5칸 초과분을 legacyFacilities에 보관', extras.map((s) => s.key)); } catch (e) { /* ignore */ }
+    }
     cs.slots.forEach((sl) => {
       if (!sl) return;
       sl.fixed = !!(sl.key && isFortFixedKey(sl.key));
@@ -8450,7 +8436,7 @@
         <div class="sr-rows">${rows}</div>
         <p class="sr-note">${ok
           ? (kind === 'spy' ? `${CITY[targetId].name}의 장수들이 서로를 의심했습니다. 금 −${cost} · ${actor.name}의 이번 달 행동을 썼습니다.` : `${CITY[targetId].name}에 거짓 소문이 퍼졌습니다. 금 −${cost} · ${actor.name}의 이번 달 행동을 썼습니다.`)
-          : `상대가 첩자를 붙잡았습니다. 성의 수치는 그대로이고 금 ${cost}과 ${actor.name}의 이번 달 행동만 나갔습니다.`}</p>
+          : `첩보가 발각됐지만 ${actor.name}은(는) 출발 성에 무사히 돌아왔습니다. 성의 수치는 그대로이고 금 ${cost}과 이번 달 행동만 나갔습니다.`}</p>
       </div>`,
       actions: [{ label: '확인', primary: true }],
     });
@@ -8713,7 +8699,7 @@
     const ok = pickCityOnMap({
       kicker: `${CITY[cityId].name} 외교`,
       title: '어느 세력에 항복을 권할까',
-      hint: `${actorLine(actor, 'cha')} · 금 300을 들여 사자를 보냅니다. 배지는 우리 병력 대비 그 세력 전체 병력의 배수와 예상 성사입니다. 배수가 클수록·세력이 작을수록 쉽습니다.`,
+      hint: `${actorLine(actor, 'cha')} · 금 ${fmt(Math.max(150, Math.round(300 * (1 - cityAdminPct(cityId, 'diploCost')))))}을 들여 사자를 보냅니다(기본 300, 행정 특기 할인 반영). 배지는 우리 병력 대비 그 세력 전체 병력의 배수와 예상 성사입니다. 배수가 클수록·세력이 작을수록 쉽습니다.`,
       origin: cityId, ids: cand.map((c) => c.id), chips,
       block: '지금은 항복을 권할 수 없는 거점입니다.',
       onPick: (id) => surrenderStrike(cityId, id, mine),
@@ -8793,7 +8779,7 @@
           <div class="scheme-result">
             <p class="sr-head">${actorLine(actor, 'cha')} · 대상 ${fname} (${CITY[tid].name}) · 예상 성사 ${pctOf(p)}</p>
             <div class="sr-rows">${deltaRow('성안 병력', tsTroopsBefore, Math.round(ts.troops || 0), { goodUp: true })}${deltaRow('성벽', tsDefBefore, Math.round(ts.def || 0), { goodUp: true })}</div>
-            <p class="sr-note">금 −300 · 명성 +8${freedByFall.length ? ` · 해방된 아군 포로 ${freedByFall.join(' · ')}` : ''}</p>
+            <p class="sr-note">금 −${fmt(diploCost)} · 명성 +8${freedByFall.length ? ` · 해방된 아군 포로 ${freedByFall.join(' · ')}` : ''}</p>
           </div>`,
         actions: [{ label: '성으로', primary: true }],
       });
@@ -8804,7 +8790,7 @@
         kicker: '항복 권고', title: '상대가 거절했습니다', wide: true,
         body: `<div class="scheme-result">
           <p class="sr-head">${actorLine(actor, 'cha')} · 대상 ${SK.factionName(fid)} (${CITY[tid].name}) · 예상 성사 ${pctOf(p)}</p>
-          <p class="sr-note">${josa(SK.factionName(fid), 'i')} 사자의 말을 받아들이지 않았습니다. 사자 ${actor.name}은 빈손으로 돌아왔고, 금 300과 이번 달 행동만 나갔습니다.</p>
+          <p class="sr-note">${josa(SK.factionName(fid), 'i')} 사자의 말을 받아들이지 않았습니다. 사자 ${actor.name}은 빈손으로 돌아왔고, 금 ${fmt(diploCost)}과 이번 달 행동만 나갔습니다.</p>
         </div>`,
         actions: [{ label: '확인', primary: true }],
       });
@@ -11538,7 +11524,14 @@
       b.onclick = () => {
         const o = SK.OFFICE_BY_KEY[b.dataset.k];
         if (!o) return;
-        h.appoint = o.key === 'none' ? null : o.key;
+        /* v6.48 — 같은 관직 재수여로 충성을 무한 파밍하던 구멍. 직급이 바뀔 때만 충성·봉급이 움직인다. */
+        const nextAppoint = o.key === 'none' ? null : o.key;
+        if ((h.appoint || null) === nextAppoint) {
+          SK.sfx.play('deny');
+          SK.toast(`${h.name} — 이미 ${o.name}입니다.`);
+          return;
+        }
+        h.appoint = nextAppoint;
         if (o.loyal) h.loyal = Math.min(100, loyalOf(h) + o.loyal);
         SK.save(); SK.refreshHud(); m.close();
         SK.sfx.play('ui');
@@ -11888,6 +11881,10 @@
       const cs = s.cities[rec.city];
       const ch = prisonEscapeChance(rec, cs);
       if (ch > 0 && Math.random() < ch) {
+        /* v6.48 — 탈옥한 장수를 재야(주점) 명부로 돌려보낸다.
+           포로가 될 때 성 명부에서 빠진 뒤라, 예전엔 포로 배열에서만 지워져 게임에서 사라졌다. */
+        const escaped = (SK.GEN_BY_ID && SK.GEN_BY_ID[rec.gid]) || (SK.GEN_BY_ID && SK.GEN_BY_ID[rec.id]) || null;
+        if (escaped && SK.wildRelease) { try { SK.wildRelease(escaped, rec.city); } catch (e) { /* ignore */ } }
         news.push({ kind: 'escape', text: `${josa(rec.name, 'i')} ${cs ? CITY[rec.city].name : '성'}에서 탈출했습니다.${lvLabel(cs)}` });
         return false;
       }
@@ -20962,7 +20959,11 @@
             const f = tcs.owner;
             if (f !== 'neutral') {
               if (s.truce && s.truce[f] > (s.turn || 1)) return false;
-              if (s.pacts && s.pacts[f] && s.pacts[f].kind === 'pact') return false;
+              /* v6.48 — 동맹 기록이 남아 있어도 **기간이 끝났으면** 공격 후보에서 빼지 않는다.
+                 예전엔 kind==='pact'만 보고 영구히 제외해, 만료된 동맹 상대를 AI가 영원히 안 쳤다. */
+              const pact = s.pacts && s.pacts[f];
+              const pactUntil = Math.max(Number(pact && pact.until) || 0, Number(s.truce && s.truce[f]) || 0);
+              if (pact && pact.kind === 'pact' && pactUntil > (s.turn || 1)) return false;
             }
             /* v6.29 — 병력·훈련도·전력비는 적 AI와 같은 함수(aiAttackVerdict)로 판정한다.
                여기서는 총도독·보물 보정까지 넣어 실제 결산의 난수 하한(×0.92)으로도 이기게 본다 */
@@ -21251,9 +21252,12 @@
     if (String(fid) === String(PF())) return 100;
     const v = s.affinity && s.affinity[fid];
     if (typeof v === 'number') return clamp(Math.round(v), 0, 100);
-    const kind = s.pacts && s.pacts[fid] && s.pacts[fid].kind;
-    if (kind === 'pact') return 80;
-    const left = s.truce && s.truce[fid] ? (Number(s.truce[fid]) || 0) - (s.turn || 1) : 0;
+    /* v6.48 — 만료된 동맹 기록이 남아 있어도 기간이 지났으면 80으로 유추하지 않는다 */
+    const pact = s.pacts && s.pacts[fid];
+    const now = Number(s.turn) || 1;
+    const pactUntil = Math.max(Number(pact && pact.until) || 0, Number(s.truce && s.truce[fid]) || 0);
+    if (pact && pact.kind === 'pact' && pactUntil > now) return 80;
+    const left = (Number(s.truce && s.truce[fid]) || 0) - now;
     if (left > 0) return 55;
     return AFF.DEFAULT;
   }

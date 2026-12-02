@@ -5207,6 +5207,24 @@
     return { name: u.name, x: u.x, y: u.y, cls: u.cls, lv: u.lv, hp: Math.round(u.hp), confuse: !!(u.ail && u.ail.confuse) };
   }
 
+  /* ══ v6.48 — 대각선 모서리 통과 금지 (이동 범위·길찾기·AI 거리장 공통) ══
+     예전에는 대각선 이웃의 목적 칸만 지형·점유를 검사해서, 성벽·산·물·망루·부대 두 칸이
+     맞닿은 모서리 사이로 비집고 지나갈 수 있었다(이동 표시·실제 이동·AI 판단이 제각각).
+     대각선일 때 양옆 직교 칸 중 하나라도 막혀 있으면 그 대각선은 쓰지 않는다. */
+  function moveCellBlocked(u, x, y, opt) {
+    if (!B || x < 0 || y < 0 || x >= COLS || y >= ROWS) return true;
+    const ch = B.tiles[y][x];
+    const gatePass = !!(opt && opt.throughGate && ch === 'G' && gateTileAt(x, y));
+    const terrainBlocked = !gatePass && moveCost(u.cls, ch, x, y, u.side, u) >= 90;
+    return terrainBlocked
+      || B.units.some((o) => o.alive && o !== u && o.x === x && o.y === y)
+      || towerBlockAt(x, y);
+  }
+  function diagonalBlocked(u, x, y, nx, ny, opt) {
+    return nx !== x && ny !== y
+      && (moveCellBlocked(u, nx, y, opt) || moveCellBlocked(u, x, ny, opt));
+  }
+
   function reachSet(u) {
     if (!u) return new Set();
     const seen = new Map();
@@ -5223,6 +5241,7 @@
         if (!dx && !dy) continue;
         const nx = x + dx, ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+        if (diagonalBlocked(u, x, y, nx, ny)) continue;   // v6.48 — 막힌 두 칸 사이 대각선 금지
         const ch = B.tiles[ny][nx];
         const cost = moveCost(u.cls, ch, nx, ny, u.side, u);
         if (cost >= 90) continue;
@@ -7069,6 +7088,7 @@
           if (!dx && !dy) continue;
           const nx = cur.x + dx, ny = cur.y + dy;
           if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+          if (diagonalBlocked(u, cur.x, cur.y, nx, ny)) continue;   // v6.48 — 모서리 통과 금지
           const cost = moveCost(u.cls, B.tiles[ny][nx], nx, ny, u.side, u);
           if (cost >= 90) continue;
           if (blocked(nx, ny)) continue;
@@ -9289,6 +9309,25 @@
     const list = B.gates && B.gates.length ? B.gates : (B.gate ? [B.gate] : []);
     return list.some((g) => g.hp > 0 && g.tiles.some((t) => t.x === x && t.y === y));
   }
+  /* v6.48 — 누른 칸이 속한 성문을 찾는다 (확인창·실제 타격·AI가 같은 문을 보게) */
+  function gateForTile(tile) {
+    if (!B || !tile) return null;
+    const list = B.gates && B.gates.length ? B.gates : (B.gate ? [B.gate] : []);
+    return list.find((g) => g && g.hp > 0 && (g.tiles || []).some((t) => t.x === tile.x && t.y === tile.y)) || null;
+  }
+  /* v6.48 — 겹성벽은 바깥 문부터. 공격자와 목표 문 사이에 남아 있는 다른 성문 줄이 있으면
+     그 문은 아직 칠 수 없다(확인창이 표시하는 HP와 실제로 깎이는 문이 갈라지던 버그). */
+  function canHitGateAt(a, gate, tile, from) {
+    if (!a || !a.alive || !gate || gate.hp <= 0 || !tile) return false;
+    if (!isGateAttacker(a)) return false;
+    const p = from || { x: a.x, y: a.y };
+    if (manh(p.x, p.y, tile.x, tile.y) > effRng(a)) return false;
+    const targetRow = gate.row;
+    return !(B.gates || []).some((g) => g && g !== gate && g.hp > 0
+      && g.row !== targetRow
+      && ((p.y > g.row) !== (targetRow > g.row)));
+  }
+  function canHitGate(a, gate, tile) { return canHitGateAt(a, gate, tile, null); }
   /* 성문 안쪽/바깥쪽을 가로지르는가 (그 성벽의 문이 살아 있으면 근접으로는 못 넘는다) */
   function wallBlocked(a, d) {
     if (!B || !a || !d) return false;
@@ -9362,10 +9401,18 @@
   }
   /* v5.29 — 보물 '책략 소비 기력 -N%' (백우선). 최소 1은 든다. */
   function mpCostOf(u, sk) {
-    const base = (sk && sk.mp) || 0;
+    const base = Number(sk && sk.mp) || 0;
     const cut = Math.min(0.6, Math.max(0, fxPct(u, 'mpCost')));
     return Math.max(1, Math.round(base * (1 - cut)));
   }
+  /* v6.48 — 할인된 MP로 시전 가능한지 (UI·AI·발동 판정이 같은 함수를 쓴다).
+     예전에는 `u.mp < sk.mp`(할인 전 값)로 막아, MP 할인 보물이 있는 장수가
+     충분한 MP가 있어도 책략을 못 쓰는 경우가 있었다. */
+  function canPaySkill(u, sk) {
+    const mp = Number(u && u.mp);
+    return Number.isFinite(mp) && mp >= mpCostOf(u, sk);
+  }
+  SK.canPaySkill = canPaySkill;
   /* ══ v5.83 — 책략 쿨타임 (관리자 병과 편집용) ══
      sk.cd 가 0이면 지금까지와 똑같이 매 턴 쓸 수 있다.
      cd 값은 '대기 턴 수'다 — 2로 두면 한 턴을 쉬고 그다음 턴에 다시 펼친다. */
@@ -9383,10 +9430,12 @@
     return Math.max(0, Number(u.scd[k]) || 0);
   }
   function spendSkill(u, sk) {
-    u.mp -= mpCostOf(u, sk);
+    if (!canPaySkill(u, sk)) return false;
+    u.mp = Math.max(0, Number(u.mp) - mpCostOf(u, sk));
     const cd = Math.max(0, Number(sk && sk.cd) || 0);
     const k = skillKeyOf(sk);
     if (cd > 0 && k) { u.scd = u.scd || {}; u.scd[k] = cd; }
+    return true;
   }
   SK.skCdLeft = skCdLeft;
   function effAtk(u) {
@@ -10056,6 +10105,9 @@
   }
   function canCounterAt(a, d) {
     if (!a || !d || !a.alive || !d.alive) return false;
+    /* v6.48 — 성벽 너머 반격 금지: 공격이 성벽 규칙을 통과했더라도, 반격은 반대 방향 사격 규칙을
+       따로 통과해야 한다 (성 안 원거리가 성 밖을 맞혔는데 벽 너머로 반격이 나가던 문제) */
+    if (wallBlocked(a, d) && !canShootOut(a)) return false;
     /* v5.82 — 창벽: 기병에게 맞으면 최소 사거리와 상관없이 반격한다 */
     if (vpid(a) === 'spearwall' && famU(d) === 'cav' && manh(a.x, a.y, d.x, d.y) <= 1) return true;
     const dist = manh(a.x, a.y, d.x, d.y);
@@ -10167,8 +10219,10 @@
         return;
       }
       if (mode === 'attack' || mode === 'move' || mode === 'act' || mode === 'idle') {
-        if (manh(u.x, u.y, x, y) <= effRng(u)) { openGateAttack(u, { x, y }); return; }
-        SK.toast(`성문까지 거리가 멉니다. (사거리 ${effRng(u)})`);
+        const gTile = gateForTile({ x, y });
+        if (gTile && canHitGate(u, gTile, { x, y })) { openGateAttack(u, { x, y }); return; }
+        if (manh(u.x, u.y, x, y) > effRng(u)) { SK.toast(`성문까지 거리가 멉니다. (사거리 ${effRng(u)})`); return; }
+        SK.toast('겹성벽 — 바깥 성문을 먼저 부숴야 합니다.');
         return;
       }
     }
@@ -10528,10 +10582,12 @@
   }
 
   function openGateAttack(a, g) {
-    const gate = activeGate();
+    /* v6.48 — 가장 바깥 문이 아니라 '누른 그 문'의 HP를 보여 준다 */
+    const gate = gateForTile(g);
     if (busy || !a || !a.alive || !gate || gate.hp <= 0) return;
     /* v5.14 — 자기 성문을 치는 진영은 없다 (수성전 아군 / 공성전 적군 차단) */
     if (!isGateAttacker(a)) { SK.toast('우리 성문은 아군이 칠 수 없습니다.'); return; }
+    if (!canHitGate(a, gate, g)) { SK.toast('겹성벽 — 바깥 성문을 먼저 부숴야 합니다.'); return; }
     const res = calcGateDamage(a, {});
     const m = battleModal({
       kicker: '성문 공략', title: `${a.name} → ${gate.ring > 1 || (B.gates || []).length > 1 ? `${gate.ring}번째 성문` : '성문'}`,
@@ -10549,9 +10605,10 @@
     if (!a || !a.alive || !gateIntact() || busy) return;
     if (!isGateAttacker(a)) return;
     /* v6.0 — 때린 칸이 속한 성문(정문·측면 샛문)을 그대로 깎는다.
-       예전에는 어느 문을 때려도 '가장 바깥에 남은 문' 하나만 깎여, 옆 문을 치면 피해가 엉뚱한 문으로 갔다. */
-    const hitGate = (B.gates || []).find((gt) => gt.hp > 0 && (gt.tiles || []).some((t) => t.x === g.x && t.y === g.y))
-      || activeGate();
+       예전에는 어느 문을 때려도 '가장 바깥에 남은 문' 하나만 깎여, 옆 문을 치면 피해가 엉뚱한 문으로 갔다.
+       v6.48 — 그 문을 실제로 칠 수 있는지(바깥 문 생존·사거리) 실행 직전에 다시 본다. */
+    const hitGate = gateForTile(g);
+    if (!hitGate || !canHitGate(a, hitGate, g)) return;
     B.gate = hitGate;
     busy = true;
     mode = 'idle';
@@ -10612,6 +10669,7 @@
         gate.tiles.forEach((g) => {
           const d = manh(t.x, t.y, g.x, g.y);
           if (d < 1 || d > rng) return;
+          if (!canHitGateAt(u, gate, g, t)) return;   // v6.48 — 바깥 문이 남아 있으면 안쪽 문은 후보에서 뺀다
           const sc = -d + (t.x === u.x && t.y === u.y ? 0.5 : 0) + (gate.side ? 0.6 : 0);
           if (!best || sc > best.score) best = { x: t.x, y: t.y, gate: { x: g.x, y: g.y }, score: sc };
         });
@@ -10623,9 +10681,10 @@
   function enemyGateStrike(e, plan, done) {
     const go = () => {
       if (!B || B.over) { done(); return; }
-      const gate = (B.gates || []).find((gt) => gt.hp > 0 && (gt.tiles || []).some((t) => t.x === plan.gate.x && t.y === plan.gate.y))
-        || activeGate();
+      const gate = gateForTile(plan.gate);
       if (!gate || gate.hp <= 0) { e.acted = true; finishCheck(); done(); return; }
+      /* v6.48 — 계획이 낡아 그 문을 칠 수 없게 됐으면 허탕으로 끝낸다 (엉뚱한 문을 깎지 않는다) */
+      if (!canHitGateAt(e, gate, plan.gate, { x: e.x, y: e.y })) { e.acted = true; finishCheck(); done(); return; }
       const res = calcGateDamage(e, {});
       const cx = (plan.gate.x + 0.5) * TILE, cy = (plan.gate.y + 0.5) * TILE;
       gate.hp = Math.max(0, gate.hp - res.dmg);
@@ -11019,9 +11078,15 @@
         autoEndTimer = null;
         if (!B || B.over || B.phase !== 'ally') return;
         if (canActAlly()) { autoEndTries = 0; return; }
-        if (autoEndTries++ > 8) return;
         const modalOpen = !!document.querySelector('#modal-root .modal-layer');
-        if (busy || modalOpen) { scheduleRetry(320); return; }
+        /* v6.48 — 모달·연출이 3초 넘게 이어져도 예약을 잃지 않는다 (예전엔 9회에서 영구 포기→턴 멈춤).
+           시도 횟수 상한을 없히고 간격만 2초까지 늘린다. */
+        if (busy || modalOpen) {
+          autoEndTries += 1;
+          scheduleRetry(Math.min(2000, 320 + autoEndTries * 160));
+          return;
+        }
+        autoEndTries = 0;
         endTurn();
       }, ms);
     };
@@ -11097,7 +11162,7 @@
     /* v5.83 — 관리자 병과 편집의 쿨타임: 남은 턴이 있으면 펼치지 못한다 */
     const cdLeft = skCdLeft(u, sk);
     if (cdLeft > 0) { SK.toast(`『${sk.name}』은(는) ${cdLeft}턴 뒤에 다시 펼칠 수 있습니다.`); return; }
-    if (u.mp < sk.mp) return;
+    if (!canPaySkill(u, sk)) return;   // v6.48 — 할인 MPs 기준
     pendingSkill = Object.assign({ key }, sk);
     mode = 'skillTarget';
     if (sk.kind === 'buffAreaAllies' || sk.kind === 'healArea' || sk.kind === 'buffSelf' || sk.kind === 'buffAllAllies' || sk.kind === 'healAll') {
@@ -11109,6 +11174,7 @@
   }
 
   function castInstant(u, sk) {
+    if (!canPaySkill(u, sk)) return;   // v6.48 — 즉시 발동형도 시전 직전에 재검사
     /* v6.15 — 열전 전용 책략: 즉시 발동형도 컷인 + 임팩트 연출을 먼저 펼친다
        (검수 훅 castForce 로 발동해도 같은 연출이 나온다) */
     storySkillFlair(u, sk, null, u.x, u.y);
@@ -11236,6 +11302,12 @@
     const u = B.sel;
     const sk = pendingSkill;
     if (!u || !sk) return;
+    /* v6.48 — 대상을 고르는 사이 MP가 달라졌어도 시전 직전에 한 번 더 본다 */
+    if (!canPaySkill(u, sk)) {
+      SK.toast('기력(MP)이 부족합니다.');
+      pendingSkill = null; mode = 'idle'; SKBattle.refreshUI();
+      return;
+    }
     const dist = manh(u.x, u.y, x, y);
     /* v5.13 — 회복·아군 버프는 거리 0(자기 자신) 허용 */
     const selfSkill = sk.kind === 'heal' || sk.kind === 'buffAlly';
@@ -12725,7 +12797,7 @@
       const need = SK.skillLockLv(k, lvU);
       const rng = sk.radius ? `반경 ${sk.radius}` : `사거리 ${skRange(u, sk)}`;
       const cool = skCdLeft(u, sk);
-      const state = need > 0 ? 'lock' : ((u.mp < sk.mp || cool > 0) ? 'off' : '');
+      const state = need > 0 ? 'lock' : ((!canPaySkill(u, sk) || cool > 0) ? 'off' : '');
       const badge = need > 0 ? `<em class="sk-lock">🔒 Lv.${need} 해금</em>`
         : (cool > 0 ? `<em class="sk-lock">⏳ ${cool}턴 대기</em>` : '');
       return `<div class="skill-row gi-skill ${state}"><span class="sk-mp">${sk.mp}</span>
@@ -12959,7 +13031,7 @@
     return u.skills.map((k) => {
       const s = SK.SKILLS[k];
       return s ? Object.assign({ key: k }, s) : null;
-    }).filter((s) => s && (u.mp || 0) >= (s.mp || 0) && skCdLeft(u, s) <= 0);
+    }).filter((s) => s && canPaySkill(u, s) && skCdLeft(u, s) <= 0);
   }
 
   function moveTiles(u) {
@@ -13581,6 +13653,7 @@
             if (!dx && !dy) continue;
             const nx = x + dx, ny = y + dy;
             if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+            if (diagonalBlocked(u, x, y, nx, ny, o)) continue;   // v6.48 — 거리장도 같은 모서리 규칙
             const nk = ny * W + nx;
             if (nk !== selfKey && occ.has(nk) && !goal.has(nk)) continue;
             const ch = B.tiles[ny][nx];
@@ -15471,13 +15544,16 @@
     const fled = foeLeft + Math.round((inv.troops || 0) * 0.12);
     const from = inv.from ? s.cities[inv.from] : null;
     if (from && from.owner !== SK.playerFaction()) from.troops = Math.min(20000, Math.round((from.troops || 0) + fled));
+    /* v6.48 — 보상 곳간을 먼저 침공 대상 성으로 잡는다.
+       예전에는 보상을 지금 곳간(s.purseCity)에 넣은 뒤에야 대상 성을 골라,
+       다른 성을 보고 있었다면 요격 보상이 엉뚱한 성 금고에 쌓였다. */
+    if (st && st.owner === SK.playerFaction()) s.purseCity = inv.target;
     s.gold += B.rewards.gold;
     s.food += B.rewards.food;
     const vgGold = addVillageWarGold(s);   // v5.42 — 마을 점령 수당
     /* v5.87b — 요청 승리 명성 120~250 (적 격파 병력이 많을수록 높다) */
     if (SK.fameAdd) SK.fameAdd('battleWin', { defeated: Math.round(foeLeft) });
     else s.fame += 3;
-    if (st) s.purseCity = inv.target;
     /* 침공 사건을 정리한다 — 뒤이은 침공(큐)은 chainPendingEvents 가 이어서 연다 */
     if (s.pendingInvasion === inv || (s.pendingInvasion && s.pendingInvasion.target === inv.target && s.pendingInvasion.from === inv.from)) s.pendingInvasion = null;
     s.invasionQueue = (s.invasionQueue || []).filter((q) => q !== inv);
@@ -15979,8 +16055,10 @@
             if (added) { added.loyal = 55; s.fame += 4; }
             /* v5.80 — 등용한 장수는 주점 재야 명부·옛 군주 명부에서도 지운다 (주점에 또 앉는 버그) */
             if (SK.claimWildGen) SK.claimWildGen(g);
+            /* v6.48 — 이미 우리 장수일 때 명성은 오르지 않는다(added일 때만 +4).
+               문구가 '명성만 올랐다'고 거짓말하던 것을 실제 결과에 맞춘다. */
             line = already
-              ? `<b>${g.name}</b> — 이미 우리 장수입니다. 새로 들이지 않고 명성만 조금 올랐습니다.`
+              ? `<b>${g.name}</b> — 이미 우리 장수라 새로 들이지 않았습니다.`
               : `<b>${g.name}</b> — 등용 성공. 충성 55로 우리 장수가 되었습니다. [포상]으로 마음을 잡으십시오.`;
             SK.sfx.play('ui');
           } else {

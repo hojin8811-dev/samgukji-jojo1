@@ -1,0 +1,52 @@
+[
+ {
+  "item": "새 게임 진입",
+  "ok": true,
+  "detail": "{'has': True, 'myst': False, 'pf': 'liubei', 'cities': 87, 'heroes': 12, 'turn': 1}"
+ },
+ {
+  "item": "경제 미리보기 세수 = cityTaxOf 합",
+  "ok": true,
+  "detail": "{'tax': 441, 'ecoTax': 441, 'g': 66, 'ecoG': 66, 'f': 16, 'ecoF': 16}"
+ },
+ {
+  "item": "경제 미리보기 시설금 = citySlotYields 합",
+  "ok": true,
+  "detail": "{'tax': 441, 'ecoTax': 441, 'g': 66, 'ecoG': 66, 'f': 16, 'ecoF': 16}"
+ },
+ {
+  "item": "경제 미리보기 시설군량 = citySlotYields 합",
+  "ok": true,
+  "detail": "{'tax': 441, 'ecoTax': 441, 'g': 66, 'ecoG': 66, 'f': 16, 'ecoF': 16}"
+ },
+ {
+  "item": "요새 이관: 고정 4 + 자유 1 유지",
+  "ok": true,
+  "detail": "{'id': 'dongguan', 'type': 'pass', 'keys': ['barracks', 'wall', 'academy', 'training', 'market'], 'fixed': [True, True, True, True, False], 'legacy': ['farm', 'tavern', 'patrol']}"
+ },
+ {
+  "item": "요새 이관: 자유 1칸(시장) + 초과 3건은 legacyFacilities 보관(유실 없음)",
+  "ok": true,
+  "detail": "{'id': 'dongguan', 'type': 'pass', 'keys': ['barracks', 'wall', 'academy', 'training', 'market'], 'fixed': [True, True, True, True, False], 'legacy': ['farm', 'tavern', 'patrol']}"
+ },
+ {
+  "item": "관직 재수여 충성 파밍 차단 (충성 1회만 상승)",
+  "ok": true,
+  "detail": "{'key': 'dowi', 'after1': 52, 'after2': 52, 'appoint': 'dowi'}"
+ },
+ {
+  "item": "만료 동맹 우호도 80 유추 안 함",
+  "ok": true,
+  "detail": "{'fid': 'dongzhuo', 'expired': 30, 'live': 80}"
+ },
+ {
+  "item": "유효 동맹 우호도 80 유지",
+  "ok": true,
+  "detail": "{'fid': 'dongzhuo', 'expired': 30, 'live': 80}"
+ },
+ {
+  "item": "탈옥 포로가 재야 명부로 복귀",
+  "ok": true,
+  "detail": "{'name': '조조', 'still': 0, 'inTalent': ['yongan'], 'inGens': []}"
+ }
+]
