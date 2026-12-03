@@ -348,9 +348,15 @@
      · 외교 성공률·호감도는 사자를 보내는 장수(actor)가 지닌 보물로 본다.
      ══════════════════════════════════════════════════════════════ */
   const heroTfxCache = new Map();
+  /* v6.51 — 보물 장착·해제·계승으로 equip 가 바뀌면 캐시를 통째로 비운다.
+     키가 equip 값만 보던 시절에는 보물 효과 데이터나 장착 경로가 늘면 옛 값이 남을 수 있었다
+     (내정 수입·등용·외교 성공률이 다음 화면 갱신까지 이전 값으로 계산될 여지). */
+  let heroTfxRev = 0;
+  function heroTfxReset() { heroTfxRev += 1; heroTfxCache.clear(); }
+  SK.heroTfxReset = heroTfxReset;
   function heroTfx(h) {
     if (!h || !SK.heroTreasureFx) return null;
-    const key = h.uid + '|' + Object.values(h.equip || {}).join(',');
+    const key = heroTfxRev + '#' + h.uid + '|' + Object.values(h.equip || {}).join(',');
     const hit = heroTfxCache.get(key);
     if (hit) return hit;
     const fx = SK.heroTreasureFx(h);
@@ -730,8 +736,10 @@
      · 한 수련관에 최대 4명까지 배속한다 (sl.trainees = [uid...]).
      · 달이 바뀔 때 배속 장수는 수련 경험치를 얻고,
        17% 확률로 5대 능력치(무·지·통·정·매) 중 하나가 +1 (상한 100).
-       1년 내리 배속하면 기대치 약 +2 — 명세의 '1년 5대 능력치 최대 약 +2'.
+       1년 배속하면 12 × 0.17 ≈ 2.04회 상승 — 다섯 능력치를 합쳐 약 +2가 맞다
+       (능력치 하나당 기대 +0.4). 화면 문구도 '합쳐 +2'로 적는다 (v6.51, BUG-2-1).
      · 배속 장수는 출진·다른 내정 명령을 잠그지 않는다 (v5.88 규칙 그대로).
+       행군 중에도 명단에서 조용히 빠지지 않고 배속이 유지된다 (v6.51, BUG-2-3).
      ═══════════════════════════════════════════ */
   const ACADEMY_MAX = 4;
   const ACADEMY_STAT_KEYS = ['wu', 'ji', 'tong', 'pol', 'cha'];
@@ -758,6 +766,28 @@
     return (cs && cs.slots || []).find((sl) => sl && sl.key === 'academy' && academyTraineesOf(sl).indexOf(uid) >= 0) || null;
   }
   SK.academySlotOf = academySlotOf;
+  /* v6.51 — 배속하기 전에 전 도시의 수련관 명단에서 같은 장수를 먼저 뺀다 (BUG-2-2).
+     다른 성 수련관에 남아 있으면 월말 정산 전까지 한 장수가 두 곳에 동시에 배속됐다. */
+  function academyDetach(s, uid) {
+    if (!s || !s.cities || uid == null) return 0;
+    const want = String(uid);
+    let n = 0;
+    SK.CITY_LIST.forEach((c) => {
+      const cs = s.cities[c.id];
+      if (!cs || !Array.isArray(cs.slots)) return;
+      cs.slots.forEach((sl) => {
+        if (!sl || sl.key !== 'academy' || !Array.isArray(sl.trainees)) return;
+        /* 제자리에서 지운다 — 호출부가 들고 있는 trainees 배열 참조를 깨지 않게 */
+        for (let i = sl.trainees.length - 1; i >= 0; i -= 1) {
+          if (String(sl.trainees[i]) !== want) continue;
+          sl.trainees.splice(i, 1);
+          n += 1;
+        }
+      });
+    });
+    return n;
+  }
+  SK.academyDetach = academyDetach;
   function crewGain(sl, h) {
     const lv = sl && sl.lv ? sl.lv : 1;
     return Math.round(40 + lv * 12 + ((h && h.tong) || 60) * 0.2);
@@ -1845,12 +1875,51 @@
   SK.addHero = addHero;
   SK.dedupeHeroes = dedupeHeroes;
 
+  /* v6.51 — 저장 실패를 조용히 삼키지 않는다 (BUG-5-1).
+     용량 초과(QuotaExceededError)·직렬화 오류로 저장이 실패하면 화면에 알리고,
+     잔기록만 줄여 한 번 더 시도한다. 도감·장수·전적 같은 핵심 데이터는 건드리지 않는다. */
+  let saveWarnAt = 0;
+  function saveWarn(msg) {
+    const now = Date.now();
+    if (now - saveWarnAt < 8000) return;   // 같은 안내를 연달아 띄우지 않는다
+    saveWarnAt = now;
+    try { if (SK.toast) SK.toast(msg); } catch (e) { /* ignore */ }
+  }
+  function pruneForSave(s) {
+    /* 다시 만들 수 있는 잔기록만 줄인다 — 세이브의 본체(장수·성·도감·전적·보물)는 그대로 */
+    let cut = 0;
+    if (Array.isArray(s.buildLog) && s.buildLog.length > 8) { cut += s.buildLog.length - 8; s.buildLog = s.buildLog.slice(-8); }
+    if (Array.isArray(s.log) && s.log.length > 24) { cut += s.log.length - 24; s.log = s.log.slice(-24); }
+    return cut;
+  }
   SK.save = function () {
     /* v5.33 — 군주가 옮겨 간 성을 본성으로 맞춘다 (점령·전출·월말 정산이 모두 저장을 거친다) */
     if (SK.state && syncPlayerCapital) { try { syncPlayerCapital(SK.state); } catch (e) { /* ignore */ } }
     /* v5.16 — 저장할 때마다 도감 누적 기록을 지금 상태와 맞춘다 */
     if (SK.codexMerge) { try { SK.codexMerge(); } catch (e) { /* ignore */ } }
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(SK.state)); } catch (e) { /* ignore */ }
+    let raw;
+    try { raw = JSON.stringify(SK.state); }
+    catch (e) {
+      saveWarn('저장하지 못했습니다 — 세이브 데이터를 정리하는 중 문제가 생겼습니다. (직렬화 오류)');
+      try { console.warn('[SK.save] 직렬화 실패', e); } catch (e2) { /* ignore */ }
+      return false;
+    }
+    try { localStorage.setItem(SAVE_KEY, raw); saveWarnAt = 0; return true; }
+    catch (e) {
+      const quota = !!(e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014));
+      /* ① 잔기록을 줄여 한 번 더 시도 */
+      let saved = false;
+      try {
+        if (pruneForSave(SK.state)) { raw = JSON.stringify(SK.state); localStorage.setItem(SAVE_KEY, raw); saved = true; }
+      } catch (e2) { saved = false; }
+      if (saved) { saveWarn('저장 공간이 부족해 오래된 잔기록을 정리하고 저장했습니다.'); return true; }
+      /* ② 그래도 안 되면 사유를 알린다 — 예전에는 빈 catch 로 조용히 지나갔다 */
+      saveWarn(quota
+        ? '자동 저장 실패 — 저장 공간이 가득 찼습니다. 쓰지 않는 세이브 슬롯을 지우거나 브라우저 데이터를 정리해 주세요.'
+        : '자동 저장 실패 — 이 브라우저에 저장하지 못했습니다. (저장 공간·시크릿 모드 확인)');
+      try { console.warn('[SK.save] 저장 실패', e); } catch (e3) { /* ignore */ }
+      return false;
+    }
   };
   SK.load = function () {
     try {
@@ -2149,7 +2218,13 @@
   }
   SK.saveTo = function (i) {
     if (!SK.state) return false;
-    try { localStorage.setItem(SLOT_KEY(i), JSON.stringify({ meta: metaOf(SK.state), state: SK.state })); return true; } catch (e) { return false; }
+    try { localStorage.setItem(SLOT_KEY(i), JSON.stringify({ meta: metaOf(SK.state), state: SK.state })); return true; }
+    catch (e) {
+      /* v6.51 — 슬롯 저장 실패도 화면에 알린다 (예전에는 false 만 돌려주고 아무 말이 없었다).
+         기존 슬롯 내용은 setItem 이 실패한 것이므로 그대로 남는다. */
+      try { console.warn('[SK.saveTo] 저장 실패', e); } catch (e2) { /* ignore */ }
+      return false;
+    }
   };
   SK.loadFrom = function (i) {
     try {
@@ -2265,7 +2340,18 @@
         const i = Number(b.dataset.save);
         if (!slotUnlocked(i)) { buySaveSlot(i); return; }
         const info = slotInfo(i);
-        const doSave = () => { SK.saveTo(i); SK.sfx.play('ui'); m.close(); SK.toast(`슬롯 ${i}에 저장했습니다.`); setTimeout(() => SK.openSaveSlots('save'), 120); };
+        const doSave = () => {
+          const ok = SK.saveTo(i);
+          SK.sfx.play('ui');
+          m.close();
+          if (!ok) {
+            SK.toast(`슬롯 ${i}에 저장하지 못했습니다 — 저장 공간이 가득 찼는지 확인해 주세요.`);
+            setTimeout(() => SK.openSaveSlots('save'), 120);
+            return;
+          }
+          SK.toast(`슬롯 ${i}에 저장했습니다.`);
+          setTimeout(() => SK.openSaveSlots('save'), 120);
+        };
         if (info) SK.modal({ title: `슬롯 ${i} 덮어쓰기`, body: `<p class="modal-p">${info.faction} · ${info.date} 저장을 덮어쓸까요?</p>`, actions: [{ label: '취소' }, { label: '덮어쓰기', primary: true, onClick: doSave }] });
         else doSave();
       };
@@ -4546,12 +4632,20 @@
       m.el.querySelectorAll('.tr-item').forEach((b) => {
         b.onclick = () => {
           const id = Number(b.dataset.id);
+          const t = SK.TREASURE_BY_ID[id];
+          if (!t) return;
+          /* v6.51 — 보유 목록에서 '한 개만' 뺀다 (BUG-3-1).
+             같은 보물 id 가 둘(구 세이브·공방 제작)일 때 filter 는 둘 다 지워 버렸다.
+             숫자/문자 id 가 섞인 옛 세이브도 Number 로 맞춰 본다 (BUG-3-5). */
+          const at = s.treasures.findIndex((x) => Number(x) === id);
+          if (at < 0) { SK.toast('보유 목록에 없는 보물입니다.'); render(); return; }
           if (hero.equip[slot]) s.treasures.push(hero.equip[slot]);
+          s.treasures.splice(at, 1);
           hero.equip[slot] = id;
-          s.treasures = s.treasures.filter((x) => x !== id);
+          if (SK.heroTfxReset) SK.heroTfxReset();   // v6.51 — 내정·외교 보너스를 바로 다시 센다
           SK.save();
           render();
-          SK.toast(`${josa(hero.name, 'i')} ${josa(SK.TREASURE_BY_ID[id].name, 'eul')} 장착했습니다.`);
+          SK.toast(`${josa(hero.name, 'i')} ${josa(t.name, 'eul')} 장착했습니다.`);
         };
       });
       const un = m.el.querySelector('#tr-unequip');
@@ -4559,6 +4653,7 @@
         if (!hero.equip[slot]) return;
         s.treasures.push(hero.equip[slot]);
         delete hero.equip[slot];
+        if (SK.heroTfxReset) SK.heroTfxReset();
         SK.save(); render();
       };
     };
@@ -6491,16 +6586,20 @@
     if (!sl || sl.key !== 'academy') sl = (cs.slots || []).find((x) => x.key === 'academy') || sl || { lv: 1 };
     const crew = academyTraineesOf(sl);
     const allHere = cityGens(cityId);
+    /* v6.51 — 행군 중인 장수도 배속 명단에는 남는다(예전에는 월말에 조용히 빠졌다).
+       수련관 슬롯에 이름이 보이도록 명부에서도 찾아 둔다. */
+    const slotPool = allHere.concat(s.heroes.filter((h) => h.city === cityId && h.marchId && !h.captured
+      && !h.rfgTo && !h.transitTo && allHere.indexOf(h) < 0));
     /* v5.97 — 기술 연구에 매인 장수는 수련관 후보에서도 빠진다 */
     const gens = allHere.filter((g) => (!onDuty(g, cityId) || crew.indexOf(g.uid) >= 0) && (!SK.researchOf(g) || crew.indexOf(g.uid) >= 0));
     const slotHtml = [];
     for (let i = 0; i < ACADEMY_MAX; i += 1) {
       const uid = crew[i];
-      const h = uid ? allHere.find((x) => x.uid === uid) : null;
+      const h = uid ? slotPool.find((x) => x.uid === uid) : null;
       slotHtml.push(h
-        ? `<button type="button" class="academy-trainee-slot filled" data-uid="${h.uid}" title="${h.name} 빼기">
+        ? `<button type="button" class="academy-trainee-slot filled" data-uid="${h.uid}" title="${h.name}${h.marchId ? ' (행군 중 — 이번 달은 수련을 건너뜝니다)' : ''} 빼기">
              <img class="${SK.tcls(h)}" src="${SK.ptSrc(h.portrait)}" alt="">
-             <em>${h.name}</em><i class="ats-out">×</i></button>`
+             <em>${h.name}</em>${h.marchId ? '<i class="ats-march" title="행군 중 — 이번 달은 수련을 건너뜝니다">행</i>' : ''}<i class="ats-out">×</i></button>`
         : `<span class="academy-trainee-slot empty" aria-label="빈 수련 자리">＋</span>`);
     }
     const rows = gens.map((h) => {
@@ -6515,8 +6614,10 @@
     }).join('');
     const m = SK.modal({
       kicker: `${CITY[cityId].name} 수련관`, title: `장수 수련 — Lv.${sl.lv || 1} · ${crew.length}/${ACADEMY_MAX}명`,
-      body: `<p class="talent-note">수련 등록한 장수는 <b>달이 바뀔 때 수련 경험치</b>를 얻고, 가끔 <b>5대 능력치(무·지·통·정·매)</b> 중 하나가 +1 오릅니다(상한 100, 1년이면 대략 +2).</p>
+      body: `<p class="talent-note">수련 등록한 장수는 <b>달이 바뀔 때 수련 경험치</b>를 얻고, 가끔 <b>5대 능력치(무·지·통·정·매)</b> 중 하나가 +1 오릅니다(상한 100 · 매달 17%, 1년이면 다섯 능력치를 합쳐 대략 +2).</p>
         <div class="academy-trainee-wrap">${slotHtml.join('')}</div>
+        ${crew.some((uid) => { const h = slotPool.find((x) => x.uid === uid); return h && h.marchId; })
+          ? '<p class="talent-note">칼자루에 <b>행</b> 표시가 붙은 장수는 행군 중입니다 — 이번 달 성장은 건너뛰지만 <b>배속은 그대로 유지</b>됩니다.</p>' : ''}
         <p class="talent-note"><b>수련 중에도 출진과 다른 내정 명령을 그대로 할 수 있습니다.</b> 연병장은 이제 병사 훈련만 맡습니다.</p>
         <div class="crew-list academy-list">${rows || '<p class="tr-empty">수련에 넣을 수 있는 장수가 없습니다. (건물 담당 장수는 뺄 수 없습니다)</p>'}</div>
         <p class="talent-note">지금 ${crew.length}명 수련 중 · 수련관 하나에 최대 ${ACADEMY_MAX}명.</p>`,
@@ -6525,7 +6626,7 @@
     m.el.querySelectorAll('button[data-uid]').forEach((b) => {
       b.onclick = () => {
         const uid = b.dataset.uid;
-        const cur = academyTraineesOf(sl);
+        let cur = academyTraineesOf(sl);
         const i = cur.indexOf(uid);
         if (i >= 0) {
           cur.splice(i, 1);
@@ -6533,9 +6634,15 @@
           SK.toast(`${josa(h0 ? h0.name : '', 'eul')} 수련관에서 뺐습니다.`);
         } else {
           if (cur.length >= ACADEMY_MAX) { SK.toast(`수련관 한 곳에는 ${ACADEMY_MAX}명까지 수련 등록할 수 있습니다.`); return; }
+          /* v6.51 — 다른 성 수련관에 들어 있던 장수는 먼저 빼고 옮긴다 (한 달 동시 배속 방지) */
+          const moved = academyDetach(s, uid);
+          if (academyTraineesOf(sl) !== cur) cur = academyTraineesOf(sl);
+          if (cur.length >= ACADEMY_MAX) { SK.toast(`수련관 한 곳에는 ${ACADEMY_MAX}명까지 수련 등록할 수 있습니다.`); return; }
           cur.push(uid);
           const h0 = s.heroes.find((x) => x.uid === uid);
-          SK.toast(`${josa(h0 ? h0.name : '', 'eul')} 수련생으로 등록했습니다 — 달이 바뀌면 수련이 시작됩니다.`);
+          SK.toast(moved
+            ? `${josa(h0 ? h0.name : '', 'eul')} 다른 수련관에서 옮겨 등록했습니다 — 달이 바뀌면 수련이 시작됩니다.`
+            : `${josa(h0 ? h0.name : '', 'eul')} 수련생으로 등록했습니다 — 달이 바뀌면 수련이 시작됩니다.`);
         }
         SK.save();
         m.close();
@@ -6559,7 +6666,10 @@
         const keep = [];
         academyTraineesOf(sl).forEach((uid) => {
           const h = s.heroes.find((x) => x.uid === uid);
-          if (!h || h.city !== c.id || h.marchId) return;   // 다른 성으로 갔거나 행군 중이면 빠진다
+          if (!h || h.city !== c.id) return;   // 다른 성으로 갔거나 장수가 사라졌으면 여기서 빠진다
+          /* v6.51 — 행군 중에도 배속은 유지한다 (그 달 성장만 건너뛴다).
+             예전에는 marchId 가 걸리면 월말에 말없이 명단에서 빠졌다 (BUG-2-3). */
+          if (h.marchId) { keep.push(uid); return; }
           const r = academyTrainOnce(sl, h);
           rows.push({ city: CITY[c.id].name, name: h.name, gain: r.gain, up: r.up, months: h.academyMonths || 0 });
           keep.push(uid);
@@ -7586,8 +7696,10 @@
       if (!hero) return false;
       hero.loyal = isDebate ? 100 : 55;
       if (!SK.addHero(s, hero)) return false;
-      /* 주점·은거 소문 명단에서 같은 인물을 뺀다 */
-      Object.keys(s.cities || {}).forEach((cid) => {
+      /* 주점·은거 소문 명부에서 같은 인물을 뺀다
+         v6.51 — 등용·포로·주점과 같은 정리 함수를 쓴다(이름 정규화·옛 군주 명부까지 정리). */
+      if (SK.claimWildGen) SK.claimWildGen(g);
+      else Object.keys(s.cities || {}).forEach((cid) => {
         const cs2 = s.cities[cid];
         if (cs2 && Array.isArray(cs2.talents)) cs2.talents = cs2.talents.filter((id) => String(id) !== String(g.id));
       });
@@ -11678,9 +11790,13 @@
         const slot = SK.treasureSlot(t);
         h.equip = h.equip || {};
         const prev = h.equip[slot];
+        /* v6.51 — 보관함에서 '한 개만' 뺀다 (같은 보물이 둘이면 예전 filter 는 둘 다 지웠다) */
+        const at = (s.treasures || []).findIndex((id) => Number(id) === Number(t.id));
+        if (at < 0) { SK.toast('보관함에 없는 보물입니다.'); return; }
         h.equip[slot] = t.id;
-        s.treasures = (s.treasures || []).filter((id) => id !== t.id);
+        s.treasures.splice(at, 1);
         if (prev) s.treasures.push(prev);
+        if (SK.heroTfxReset) SK.heroTfxReset();
         h.loyal = clamp(loyalOf(h) + 15, 0, 100);
         SK.save(); SK.refreshHud(); m.close();
         SK.sfx.play('levelup');
@@ -11767,8 +11883,12 @@
         btn.onclick = () => {
           const t = SK.TREASURE_BY_ID[Number(btn.dataset.tr)];
           if (!t) return;
+          /* v6.51 — 빠른 더블 클릭으로 같은 보물이 둘 들어오던 것 막기 (BUG-3-4).
+             첫 클릭에서 재고가 빠지므로, 두 번째 클릭은 재고 검사에서 걸린다. */
+          if (!(csG.gmStock || []).some((id) => Number(id) === Number(t.id))) { render(); return; }
+          btn.disabled = true;
           const cost = gmPrice(t);
-          if (s.gold < cost) { SK.toast('금이 부족합니다.'); return; }
+          if (s.gold < cost) { btn.disabled = false; SK.toast('금이 부족합니다.'); return; }
           s.gold -= cost;
           s.treasures = s.treasures || [];
           s.treasures.push(t.id);

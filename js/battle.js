@@ -8062,9 +8062,13 @@
     return DUEL_NAMED_TIER[t] ? t : '';
   }
 
+  /* v6.51 — 일기토·설전의 '싸우는 힘'은 화면 표시·해금 덱과 같은 total 하나로 통일한다 (BUG-1-1).
+     예전에는 duelAtkStat 이 u.wu/u.ji 를 그대로 돌려주고, 해금 덱은 duelWarStat/duelIntStat 의
+     total(보물 보너스 포함)을 봤다. 아군 부대는 u.wu 에 보물 무력이 이미 들어 있어 대부분 같았지만,
+     적 부대의 보물 목록 경로처럼 둘이 어깻나는 자리가 남아 있었다. */
   function duelAtkStat(u) {
     if (!u) return 60;
-    return DUEL_INT_CLS[u.cls] ? (u.ji || 60) : (u.wu || 60);
+    return DUEL_INT_CLS[u.cls] ? duelIntStat(u).total : duelWarStat(u).total;
   }
   /* v6.9 — 설전은 지력(장수 지력 + 장착 보물·버프 지력 = totalInt)으로 싸운다.
      아군 부대의 u.ji 는 이미 (장수 지력 + 보물 지력 + 병과 지력 보정)이므로, 보여 줄
