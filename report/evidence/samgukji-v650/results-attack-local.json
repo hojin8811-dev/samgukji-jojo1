@@ -1,0 +1,273 @@
+{
+ "out": {
+  "shots": [
+   {
+    "cls": "geombyung",
+    "tag": "11-sword",
+    "mid": {
+     "name": "유비",
+     "side": "ally",
+     "alive": true,
+     "breath": {
+      "sx": 1.003,
+      "sy": 0.994,
+      "phase": 3.64
+     },
+     "pose": {
+      "kind": "lunge",
+      "p": 0.28
+     },
+     "animPose": "attack",
+     "attackSprite": "assets/units/attack/job_sword_attack.webp"
+    }
+   },
+   {
+    "cls": "changbyung",
+    "tag": "12-spear",
+    "mid": {
+     "name": "유비",
+     "side": "ally",
+     "alive": true,
+     "breath": {
+      "sx": 1.001,
+      "sy": 0.998,
+      "phase": 3.64
+     },
+     "pose": {
+      "kind": "lunge",
+      "p": 0.28
+     },
+     "animPose": "attack",
+     "attackSprite": "assets/units/attack/job_spear_attack.webp"
+    }
+   },
+   {
+    "cls": "gungsu",
+    "tag": "13-archer",
+    "mid": {
+     "name": "유비",
+     "side": "ally",
+     "alive": true,
+     "breath": {
+      "sx": 1,
+      "sy": 1.001,
+      "phase": 3.64
+     },
+     "pose": {
+      "kind": "recoil",
+      "p": 0.32
+     },
+     "animPose": "attack",
+     "attackSprite": "assets/units/attack/job_archer_attack.webp"
+    }
+   },
+   {
+    "cls": "gibi",
+    "tag": "14-cavalry",
+    "mid": {
+     "name": "유비",
+     "side": "ally",
+     "alive": true,
+     "breath": {
+      "sx": 0.997,
+      "sy": 1.005,
+      "phase": 3.64
+     },
+     "pose": {
+      "kind": "lunge",
+      "p": 0.28
+     },
+     "animPose": "attack",
+     "attackSprite": "assets/units/attack/job_cavalry_attack.webp"
+    }
+   },
+   {
+    "cls": "mudoga",
+    "tag": "15-martial",
+    "mid": {
+     "name": "유비",
+     "side": "ally",
+     "alive": true,
+     "breath": {
+      "sx": 0.991,
+      "sy": 1.016,
+      "phase": 3.64
+     },
+     "pose": {
+      "kind": "lunge",
+      "p": 0.27
+     },
+     "animPose": "attack",
+     "attackSprite": "assets/units/attack/job_martial_attack.webp"
+    }
+   },
+   {
+    "cls": "dosa",
+    "tag": "16-taoist",
+    "mid": {
+     "name": "유비",
+     "side": "ally",
+     "alive": true,
+     "breath": {
+      "sx": 0.986,
+      "sy": 1.025,
+      "phase": 3.64
+     },
+     "pose": {
+      "kind": "lunge",
+      "p": 0.27
+     },
+     "animPose": "attack",
+     "attackSprite": "assets/units/attack/job_taoist_attack.webp"
+    }
+   }
+  ],
+  "restore": [
+   {
+    "cls": "geombyung",
+    "post": {
+     "name": "유비",
+     "side": "ally",
+     "alive": true,
+     "breath": {
+      "sx": 1.018,
+      "sy": 0.967,
+      "phase": 3.64
+     },
+     "pose": null,
+     "animPose": null,
+     "attackSprite": null
+    }
+   },
+   {
+    "cls": "changbyung",
+    "post": {
+     "name": "유비",
+     "side": "ally",
+     "alive": true,
+     "breath": {
+      "sx": 1.014,
+      "sy": 0.974,
+      "phase": 3.64
+     },
+     "pose": null,
+     "animPose": null,
+     "attackSprite": null
+    }
+   },
+   {
+    "cls": "gungsu",
+    "post": {
+     "name": "유비",
+     "side": "ally",
+     "alive": true,
+     "breath": {
+      "sx": 1.013,
+      "sy": 0.977,
+      "phase": 3.64
+     },
+     "pose": null,
+     "animPose": null,
+     "attackSprite": null
+    }
+   },
+   {
+    "cls": "gibi",
+    "post": {
+     "name": "유비",
+     "side": "ally",
+     "alive": true,
+     "breath": {
+      "sx": 1.013,
+      "sy": 0.976,
+      "phase": 3.64
+     },
+     "pose": null,
+     "animPose": null,
+     "attackSprite": null
+    }
+   },
+   {
+    "cls": "mudoga",
+    "post": {
+     "name": "유비",
+     "side": "ally",
+     "alive": true,
+     "breath": {
+      "sx": 1.015,
+      "sy": 0.973,
+      "phase": 3.64
+     },
+     "pose": null,
+     "animPose": null,
+     "attackSprite": null
+    }
+   },
+   {
+    "cls": "dosa",
+    "post": {
+     "name": "유비",
+     "side": "ally",
+     "alive": true,
+     "breath": {
+      "sx": 1.014,
+      "sy": 0.975,
+      "phase": 3.64
+     },
+     "pose": null,
+     "animPose": null,
+     "attackSprite": null
+    }
+   }
+  ],
+  "cast": {
+   "info": {
+    "name": "제갈량",
+    "skill": "화계",
+    "key": "c_chaeksa_0",
+    "r": {
+     "ok": false,
+     "before": {
+      "hp": 2400,
+      "mp": 99,
+      "maxMp": 39
+     },
+     "after": {
+      "hp": 2400,
+      "mp": 99
+     },
+     "cost": 10
+    }
+   },
+   "motion": {
+    "name": "제갈량",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.986,
+     "sy": 1.025,
+     "phase": 4.84
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "fx": [],
+   "post": {
+    "name": "제갈량",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.988,
+     "sy": 1.022,
+     "phase": 4.84
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  }
+ },
+ "consoleErrors": [],
+ "badResponses": []
+}

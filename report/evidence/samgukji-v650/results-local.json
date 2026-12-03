@@ -1,0 +1,1000 @@
+{
+ "table": {
+  "geombyung": {
+   "unit": "bobyung",
+   "job": "sword",
+   "src": "assets/units/attack/job_sword_attack.webp"
+  },
+  "changbyung": {
+   "unit": "changbyung",
+   "job": "spear",
+   "src": "assets/units/attack/job_spear_attack.webp"
+  },
+  "chaeksa": {
+   "unit": "chaeksa",
+   "job": "strategist",
+   "src": "assets/units/attack/job_strategist_attack.webp"
+  },
+  "gungsu": {
+   "unit": "gungbyung",
+   "job": "archer",
+   "src": "assets/units/attack/job_archer_attack.webp"
+  },
+  "gibi": {
+   "unit": "gibyung",
+   "job": "cavalry",
+   "src": "assets/units/attack/job_cavalry_attack.webp"
+  },
+  "gunwoong": {
+   "unit": "jojo",
+   "job": "lord",
+   "src": "assets/units/attack/job_lord_attack.webp"
+  },
+  "mudoga": {
+   "unit": "mudoga",
+   "job": "martial",
+   "src": "assets/units/attack/job_martial_attack.webp"
+  },
+  "sanjeok": {
+   "unit": "sanjeok",
+   "job": "bandit",
+   "src": "assets/units/attack/job_bandit_attack.webp"
+  },
+  "sujeok": {
+   "unit": "sujeok",
+   "job": "pirate",
+   "src": "assets/units/attack/job_pirate_attack.webp"
+  },
+  "yeonnobyung": {
+   "unit": "gungbyung",
+   "job": "archer",
+   "src": "assets/units/attack/job_archer_attack.webp"
+  },
+  "gunggi": {
+   "unit": "gunggibyung",
+   "job": "horse_archer",
+   "src": "assets/units/attack/job_horse_archer_attack.webp"
+  },
+  "deunggabyung": {
+   "unit": "bobyung",
+   "job": "sword",
+   "src": "assets/units/attack/job_sword_attack.webp"
+  },
+  "yasubyung": {
+   "unit": "yasubyung",
+   "job": "beast",
+   "src": "assets/units/attack/job_beast_attack.webp"
+  },
+  "balseokcha": {
+   "unit": "balseokcha",
+   "job": "catapult",
+   "src": "assets/units/attack/job_catapult_attack.webp"
+  },
+  "dosa": {
+   "unit": "dosa",
+   "job": "taoist",
+   "src": "assets/units/attack/job_taoist_attack.webp"
+  },
+  "pungsusa": {
+   "unit": "pungsusa",
+   "job": "geomancer",
+   "src": "assets/units/attack/job_geomancer_attack.webp"
+  },
+  "muhui": {
+   "unit": "muhui",
+   "job": "dancer",
+   "src": "assets/units/attack/job_dancer_attack.webp"
+  },
+  "gunakdae": {
+   "unit": "gunakdae",
+   "job": "drum",
+   "src": "assets/units/attack/job_drum_attack.webp"
+  }
+ },
+ "results": [
+  {
+   "cls": "geombyung",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.018,
+     "sy": 0.968,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.019,
+     "sy": 0.965,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "lunge",
+     "p": 0.33
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_sword_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.006,
+     "sy": 0.989,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "changbyung",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.016,
+     "sy": 0.97,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.018,
+     "sy": 0.967,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "lunge",
+     "p": 0.28
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_spear_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.008,
+     "sy": 0.985,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "chaeksa",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.016,
+     "sy": 0.971,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.016,
+     "sy": 0.971,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "lunge",
+     "p": 0.28
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_strategist_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.011,
+     "sy": 0.981,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "gungsu",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.014,
+     "sy": 0.974,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.014,
+     "sy": 0.975,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "recoil",
+     "p": 0.32
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_archer_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.012,
+     "sy": 0.978,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "gibi",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.013,
+     "sy": 0.976,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.013,
+     "sy": 0.976,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "lunge",
+     "p": 0.19
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_cavalry_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.013,
+     "sy": 0.977,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "gunwoong",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.015,
+     "sy": 0.972,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.014,
+     "sy": 0.975,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "lunge",
+     "p": 0.19
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_lord_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1,
+     "sy": 1,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "mudoga",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.008,
+     "sy": 0.986,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.013,
+     "sy": 0.976,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "lunge",
+     "p": 0.19
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_martial_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.987,
+     "sy": 1.024,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "sanjeok",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.995,
+     "sy": 1.009,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1,
+     "sy": 0.999,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "lunge",
+     "p": 0.19
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_bandit_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.986,
+     "sy": 1.026,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "sujeok",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.987,
+     "sy": 1.025,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.99,
+     "sy": 1.019,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "lunge",
+     "p": 0.19
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_pirate_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.002,
+     "sy": 0.996,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "yeonnobyung",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.99,
+     "sy": 1.019,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.987,
+     "sy": 1.024,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "recoil",
+     "p": 0.21
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_archer_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.019,
+     "sy": 0.966,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "gunggi",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.006,
+     "sy": 0.989,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.996,
+     "sy": 1.008,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "recoil",
+     "p": 0.21
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_horse_archer_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.014,
+     "sy": 0.975,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "deunggabyung",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.019,
+     "sy": 0.966,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.009,
+     "sy": 0.983,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "lunge",
+     "p": 0.19
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_sword_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.996,
+     "sy": 1.006,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "yasubyung",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.015,
+     "sy": 0.972,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.017,
+     "sy": 0.969,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "lunge",
+     "p": 0.19
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_beast_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.983,
+     "sy": 1.03,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "balseokcha",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.003,
+     "sy": 0.995,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.015,
+     "sy": 0.973,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "recoil",
+     "p": 0.21
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_catapult_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.981,
+     "sy": 1.035,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "dosa",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.991,
+     "sy": 1.016,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.007,
+     "sy": 0.987,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "lunge",
+     "p": 0.19
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_taoist_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.985,
+     "sy": 1.028,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "pungsusa",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.985,
+     "sy": 1.028,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.996,
+     "sy": 1.008,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "lunge",
+     "p": 0.09
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_geomancer_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.996,
+     "sy": 1.008,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "muhui",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.98,
+     "sy": 1.035,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.987,
+     "sy": 1.024,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "lunge",
+     "p": 0.09
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_dancer_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 1.004,
+     "sy": 0.994,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  },
+  {
+   "cls": "gunakdae",
+   "pre": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.982,
+     "sy": 1.033,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   },
+   "mid": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.984,
+     "sy": 1.029,
+     "phase": 3.64
+    },
+    "pose": {
+     "kind": "lunge",
+     "p": 0.09
+    },
+    "animPose": "attack",
+    "attackSprite": "assets/units/attack/job_drum_attack.webp"
+   },
+   "post": {
+    "name": "유비",
+    "side": "ally",
+    "alive": true,
+    "breath": {
+     "sx": 0.992,
+     "sy": 1.014,
+     "phase": 3.64
+    },
+    "pose": null,
+    "animPose": null,
+    "attackSprite": null
+   }
+  }
+ ],
+ "assets": [
+  {
+   "src": "assets/units/attack/job_sword_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_spear_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_strategist_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_archer_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_cavalry_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_lord_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_martial_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_bandit_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_pirate_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_crossbow_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_horse_archer_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_rattan_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_beast_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_catapult_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_taoist_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_geomancer_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_dancer_attack.webp",
+   "w": 256,
+   "h": 256
+  },
+  {
+   "src": "assets/units/attack/job_drum_attack.webp",
+   "w": 256,
+   "h": 256
+  }
+ ],
+ "consoleErrors": [],
+ "badResponses": []
+}

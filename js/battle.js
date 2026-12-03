@@ -160,11 +160,27 @@
     SK.ATTACK_SPRITES[key] = src;
     return SK.ATTACK_SPRITES[key];
   };
+  /* v6.50 — 일반 병과 18종 공격·시전 포즈 기본 탑재.
+     열쇠는 job 키(sword·spear·…)이고, 부대의 u.unit('bobyung')·u.cls('geombyung')는
+     SK.JOB_UNIT 을 한 번 거쳐 같은 job 키로 맞춘다. 열전·DLC 전용 SD(u.unit 이 경로)는
+     여기에 걸리지 않고 기존 그림을 그대로 쓴다. */
+  const JOB_ATTACK_FILES = ['sword', 'spear', 'strategist', 'archer', 'cavalry', 'lord',
+    'martial', 'bandit', 'pirate', 'crossbow', 'horse_archer', 'rattan', 'beast',
+    'catapult', 'taoist', 'geomancer', 'dancer', 'drum'];
+  JOB_ATTACK_FILES.forEach(function (job) {
+    SK.attackSpriteSet(job, 'assets/units/attack/job_' + job + '_attack.webp');
+  });
+  function attackJobKey(k) {
+    if (!k) return null;
+    const j = SK.JOB_UNIT && SK.JOB_UNIT[k];
+    return j || k;
+  }
   function attackSpriteEntry(u) {
     if (!u) return null;
     if (u.attackSprite || u.castSprite) return { attack: u.attackSprite, cast: u.castSprite };
     const map = SK.ATTACK_SPRITES || {};
-    const a = map[u.unit] || map[u.cls];
+    const a = map[u.unit] || map[u.cls]
+      || map[attackJobKey(u.unit)] || map[attackJobKey(u.cls)];
     if (!a) return null;
     return (typeof a === 'string') ? { attack: a, cast: null } : a;
   }
@@ -6078,7 +6094,11 @@
     const targetH = TILE * (0.9 + 0.022 * tier);
     let sc = targetH / Math.max(1, box.h);
     const ar = box.w / Math.max(1, box.h);
-    if (ar > 0.82) sc *= Math.max(0.76, 0.82 / ar);
+    /* v6.50 — 공격·시전 포즈 그림은 무기가 앞뒤로 길게 뻗어 가로가 넓어진다.
+       대기 그림과 같은 하한(0.76)을 그대로 쓰면 창·쌍검처럼 긴 병과가 공격 순간만
+       24% 작아져 덩치가 튄다. 포즈 그림만 하한을 0.84로 낮춰 몸 크기가 덜 흔들리게 한다. */
+    const poseImg = !!(u.animPose && attackImgOf(u, u.animPose) === img);
+    if (ar > 0.82) sc *= Math.max(poseImg ? 0.84 : 0.76, 0.82 / ar);
     const dh = box.h * sc, dw = box.w * sc;
     const dx = bx - dw / 2;
     /* v5.31 — 조각배는 물결 위에 떠서 천천히 흔들린다 */
@@ -7478,6 +7498,8 @@
         if (p >= 1) {
           if (a.u.pose && a.u.pose.kind === a.pose) a.u.pose = null;
           if (a.pose === 'cast' && a.u.animPose === 'cast') a.u.animPose = null;
+          /* v6.50 — 궁·노·포차 발사 반동 끝나면 공격 포즈를 원복 (근접 돌진과 같은 규칙) */
+          if (a.pose === 'recoil' && a.u.animPose === 'attack') a.u.animPose = null;
           anims.splice(k, 1);
           if (a.done) a.done();
         }
@@ -7535,6 +7557,7 @@
       if (anims[i].u === u && anims[i].kind === 'pose') anims.splice(i, 1);
     }
     if (kind === 'cast') u.animPose = 'cast';
+    else if (kind === 'recoil') u.animPose = 'attack';   /* v6.50 — 사격 자세도 공격 포즈로 */
     anims.push({ kind: 'pose', pose: kind, u, t: 0, dur: dur || 360, dir: dir || u.face || 1 });
   }
 
