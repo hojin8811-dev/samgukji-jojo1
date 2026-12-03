@@ -142,6 +142,41 @@
     imgs[src] = im;
     return im;
   }
+  /* ══════════════════════════════════════════════════════════════
+     v6.49 — 병과별 공격·시전 포즈 스프라이트 자리 (확장 훅)
+     · 사용자가 ChatGPT 로 병과별 공격 포즈 SD 를 뽑아 오면 **코드를 고치지 않고** 바로 쓴다.
+         SK.attackSpriteSet('geombyung', 'assets/units/attack/geombyung_attack.webp');
+         SK.attackSpriteSet('chaeksa', { attack: 'assets/units/attack/chaeksa_attack.webp',
+                                         cast:   'assets/units/attack/chaeksa_cast.webp' });
+       (열쇠는 병과 키(u.cls) 또는 유닛 그림 키(u.unit) — 둘 다 찾는다.
+        유닛 하나만 바꾸려면 그 부대에 u.attackSprite / u.castSprite 를 직접 넣어도 된다.)
+     · 그림이 없으면 지금처럼 기존 SD + 이번에 넣은 모션 연출(돌진·궤적·시전 광휘)만 돈다.
+       등록된 그림의 로드가 끝나기 전에도 기존 그림으로 그려 화면이 비지 않는다.
+     ══════════════════════════════════════════════════════════════ */
+  SK.ATTACK_SPRITES = SK.ATTACK_SPRITES || {};
+  SK.attackSpriteSet = function (key, src) {
+    if (!key) return null;
+    if (src == null) { delete SK.ATTACK_SPRITES[key]; return null; }
+    SK.ATTACK_SPRITES[key] = src;
+    return SK.ATTACK_SPRITES[key];
+  };
+  function attackSpriteEntry(u) {
+    if (!u) return null;
+    if (u.attackSprite || u.castSprite) return { attack: u.attackSprite, cast: u.castSprite };
+    const map = SK.ATTACK_SPRITES || {};
+    const a = map[u.unit] || map[u.cls];
+    if (!a) return null;
+    return (typeof a === 'string') ? { attack: a, cast: null } : a;
+  }
+  function attackImgOf(u, pose) {
+    const e = attackSpriteEntry(u);
+    if (!e) return null;
+    const src = (pose === 'cast') ? (e.cast || e.attack) : e.attack;
+    if (!src) return null;
+    const im = loadImg(src);
+    return (im.complete && im.naturalWidth) ? im : null;
+  }
+
   function unitImgFor(u) {
     /* v5.2 — 물 타일 위로 나간 부대는 조각배(Skiff)로 표시
        v5.31 — 수전·도하 전장에서는 어떤 부대든 물에 들면 승선하고, 수적은 물 위를 걷는다 */
@@ -149,8 +184,65 @@
     if (B && B.type === 'naval' && B.tiles && B.tiles[u.y] && B.tiles[u.y][u.x] === 'W' && u.cls !== 'sujeok') {
       return loadImg('assets/units/skiff.webp');
     }
+    /* v6.49 — 공격·시전 중이고 등록된 포즈 그림이 있으면 그것을 먼저 쓴다 */
+    if (u && u.animPose) {
+      const posed = attackImgOf(u, u.animPose);
+      if (posed) return posed;
+    }
     const key = u.unit || CLASS_UNIT[u.cls] || 'bobyung';
     return loadImg(`${SK.unitSrc(key)}`);
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.49 — 대기 호흡 모션
+     · 살아 있는 부대가 가만히 서 있을 때 아주 미세하게 숨을 쉰다.
+       scaleY 0.97~1.03, scaleX 는 부피가 유지되게 반대로 조금 보정, 발밑(하단) 고정.
+     · 위상은 부대마다 다르게(이름·id 해시) 두어 여럿이 서 있어도 한 몸처럼 움직이지 않는다.
+     · 배속이 오르면 호흡도 조금 빨라지되 진폭은 그대로 — 빨리 감기 화면에서 부자연스럽지 않게.
+     ══════════════════════════════════════════════════════════════ */
+  function unitPhase(u) {
+    const id = String((u && (u.uid != null ? u.uid : (u.id != null ? u.id : u.name))) || 'x');
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 9973;
+    return (h % 628) / 100;      // 0 ~ 2π
+  }
+  function breathOf(u) {
+    const sp = Math.max(1, autoSpeed || 1);
+    const ph = performance.now() / 1000 * (1.45 + 0.16 * Math.log2(sp)) + unitPhase(u);
+    const sy = 1 + 0.03 * Math.sin(ph) + 0.006 * Math.sin(ph * 2.1);   // 0.964 ~ 1.036
+    const sx = 1 - (sy - 1) * 0.55;
+    return { sx, sy };
+  }
+  /* 대기 호흡 + 공격/시전 자세를 한 값으로 — drawUnit 이 발밑을 축으로 적용한다 */
+  function unitMotionOf(u) {
+    const br = breathOf(u);
+    let sx = br.sx, sy = br.sy, rot = 0, lift = 0;
+    const pose = u && u.pose;
+    if (pose && pose.kind === 'lunge') {
+      /* 뒤로 살짝 젖혔다가(0~30%) 앞으로 팍 내려치고(30~50%) 천천히 돌아온다(50~100%) */
+      const p = clamp(pose.p, 0, 1);
+      let tilt = 0, squash = 1;
+      if (p < 0.30) { const q = p / 0.30; tilt = -0.10 * q; squash = 1 + 0.05 * q; }
+      else if (p < 0.50) { const q = (p - 0.30) / 0.20; tilt = -0.10 + 0.40 * q; squash = 1.05 - 0.12 * q; }
+      else { const q = (p - 0.50) / 0.50; const e = (1 - q) * (1 - q); tilt = 0.30 * e; squash = 0.93 + 0.07 * q; }
+      rot = tilt * (pose.dir || 1);
+      sy *= squash;
+      sx *= 1 + (1 - squash) * 0.4;
+      lift = Math.max(0, tilt) * TILE * 0.05;
+    } else if (pose && pose.kind === 'recoil') {
+      /* 궁·노·포차 발사 반동: 뒤로 살짝 젖혀졌다 돌아온다 */
+      const q = Math.sin(clamp(pose.p, 0, 1) * Math.PI);
+      rot = -0.13 * q * (pose.dir || 1);
+      sx *= 1 + 0.02 * q;
+      sy *= 1 - 0.03 * q;
+    } else if (pose && pose.kind === 'cast') {
+      /* 책략 시전: 몸이 살짝 떠오르며 위로 뻗는다 */
+      const q = Math.sin(clamp(pose.p, 0, 1) * Math.PI);
+      lift = TILE * 0.10 * q;
+      sy *= 1 + 0.045 * q;
+      sx *= 1 - 0.02 * q;
+    }
+    return { sx, sy, rot, lift };
   }
 
   /* 세력 우두머리를 전장 지휘관으로 — 이름·초상화·병과 */
@@ -724,6 +816,8 @@
     fx.length = 0;
     floats.length = 0;
     falls.length = 0;
+    gagN = 0;
+    gagRecent = [];
     shakeT = 0;
     /* v5.51 — 새 전장을 열 때 연출 잠금을 푼다. 예전엔 앞 전투의 애니메이션이
        도중에 끊기면(anims만 비우고 done을 부르지 않음) busy가 true로 남아
@@ -5579,11 +5673,15 @@
     return { img, ready, box, dw, dh, bx, by };
   }
 
-  /* v6.6 — 쓰러짐·패이드아웃: 발밑을 축으로 몸이 넘어가고(±64°) 서서히 흐려진다.
-     alive 를 끄는 순간 사라지던 부대가 '쓰러지는 그림'으로 마지막 0.6초를 남긴다. */
+  /* v6.6 — 쓰러짐 그림. v6.49 — 단순히 넘어지는 대신 **털썩 주저앉는다**.
+     무릎이 꺾이며 발밑 기준으로 세로가 0.58까지 눌리고, 살짝 옆으로 퍼지며(가로 1.2)
+     한 번 작게 튀어 오른 뒤 멎는다. 머리 위에는 혼(도는 별)과 땀방울이 잠깐 떠오른다.
+     1.3초 동안 앉아 있다가 서서히 흐려져 사라진다 (배속이면 그만큼 짧게). */
   function pushFall(u) {
     if (!u) return;
-    falls.push({ u, t: 0, life: 620, dir: (u.kbx || 0) < 0 ? -1 : 1 });
+    u.animPose = null;
+    u.pose = null;
+    falls.push({ u, t: 0, life: 1300, dir: (u.kbx || 0) < 0 ? -1 : 1 });
     while (falls.length > 6) falls.shift();
   }
   function updateFalls(dt) {
@@ -5596,18 +5694,75 @@
     const g = unitSpriteGeo(f.u);
     if (!g.ready) return;
     const k = clamp(f.t / f.life, 0, 1);
-    const fall = 1 - Math.pow(1 - Math.min(1, k * 1.9), 2);   // 처음에 빠르게 넘어가고 끝에 멎는다
+    /* 주저앉는 곡선: 0.16초 만에 확 내려앉고, 그 뒤 아주 작게 튕긴다 */
+    const drop = Math.min(1, k / 0.16);
+    const bounce = k > 0.16 ? Math.exp(-(k - 0.16) * 9) * Math.sin((k - 0.16) * 24) * 0.07 : 0;
+    const sy = clamp(1 - 0.42 * (drop * drop * (3 - 2 * drop)) + bounce, 0.5, 1.06);
+    const sx = 1 + 0.20 * drop * (1 - 0.35 * k);
+    const lean = f.dir * (0.14 * drop + 0.06 * Math.max(0, k - 0.45));
+    const fade = Math.max(0, Math.min(1, (k - 0.62) / 0.38));
     ctx.save();
-    ctx.globalAlpha = 1 - Math.pow(k, 1.6) * 0.94;
+    ctx.globalAlpha = 1 - fade * 0.94;
     ctx.fillStyle = 'rgba(22,18,10,0.22)';
     ctx.beginPath();
-    ctx.ellipse(g.bx, g.by - 1, TILE * 0.24, TILE * 0.10, 0, 0, Math.PI * 2);
+    ctx.ellipse(g.bx, g.by - 1, TILE * (0.24 + 0.07 * drop), TILE * 0.10, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.translate(g.bx, g.by);
-    ctx.rotate(f.dir * fall * 1.12);
-    if ('filter' in ctx) ctx.filter = 'grayscale(' + (0.4 * k).toFixed(2) + ') brightness(' + (1 - 0.25 * k).toFixed(2) + ')';
+    ctx.rotate(lean);
+    ctx.scale(sx, sy);
+    if ('filter' in ctx) ctx.filter = 'grayscale(' + (0.4 * Math.min(1, k * 2.4)).toFixed(2) + ') brightness(' + (1 - 0.25 * k).toFixed(2) + ')';
     ctx.drawImage(g.img, g.box.x, g.box.y, g.box.w, g.box.h, -g.dw / 2, -g.dh, g.dw, g.dh);
     ctx.restore();
+    /* 혼(도는 별) + 땀방울 — 앉은 뒤 0.25~0.9초 사이에만 */
+    if (k > 0.14 && k < 0.92) {
+      const q = clamp((k - 0.14) / 0.78, 0, 1);
+      const a = (1 - q) * 0.85;
+      const hy = g.by - g.dh * 0.62;
+      ctx.save();
+      ctx.globalAlpha = a;
+      /* 도는 별 3개 */
+      for (let i = 0; i < 3; i++) {
+        const ang = performance.now() / 260 + i * (Math.PI * 2 / 3);
+        const rx = TILE * 0.20, ry = TILE * 0.07;
+        const px = g.bx + Math.cos(ang) * rx;
+        const py = hy - TILE * 0.12 + Math.sin(ang) * ry;
+        ctx.fillStyle = i === 1 ? '#ffe9a0' : '#fff3c8';
+        ctx.beginPath();
+        for (let s = 0; s < 4; s++) {
+          const aa = ang * 2 + s * Math.PI / 2;
+          const rr = s % 2 ? 1.1 : 2.6;
+          if (s === 0) ctx.moveTo(px + Math.cos(aa) * rr, py + Math.sin(aa) * rr);
+          else ctx.lineTo(px + Math.cos(aa) * rr, py + Math.sin(aa) * rr);
+        }
+        ctx.closePath(); ctx.fill();
+      }
+      /* 땀방울 두 개 — 옆으로 톡 튄다 */
+      ctx.fillStyle = 'rgba(190,232,255,' + (a * 0.9).toFixed(2) + ')';
+      for (let i = 0; i < 2; i++) {
+        const t2 = clamp(q * 1.4 - i * 0.18, 0, 1);
+        const dx2 = f.dir * (TILE * 0.18 + t2 * TILE * 0.16);
+        const dy2 = -TILE * 0.30 - Math.sin(t2 * Math.PI) * TILE * 0.18 + i * TILE * 0.05;
+        ctx.beginPath();
+        ctx.ellipse(g.bx + dx2, g.by + dy2, 1.7, 2.6, f.dir * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    /* 앉으면서 일어난 먼지 — 발밑에서 옆으로 퍼진다 */
+    if (k < 0.5) {
+      const q = k / 0.5;
+      ctx.save();
+      ctx.globalAlpha = (1 - q) * 0.5;
+      for (let i = 0; i < 4; i++) {
+        const sgn = i < 2 ? -1 : 1;
+        const d2 = TILE * (0.12 + q * 0.42) * (0.7 + (i % 2) * 0.5);
+        ctx.fillStyle = 'rgba(214,198,164,0.55)';
+        ctx.beginPath();
+        ctx.ellipse(g.bx + sgn * d2, g.by - 2 - q * 3, 5 + q * 6, 2.2 + q * 2.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   /* ══════════════════════════════════════════════════════════════════
@@ -5910,6 +6065,8 @@
     const uy = u.ry == null ? u.y : u.ry;
     const bx = (ux + 0.5) * TILE;
     const by = (uy + 1) * TILE - 4;
+    /* v6.49 — 대기 호흡 + 공격·시전 자세 (발밑 고정) */
+    const mot = unitMotionOf(u);
     const img = unitImgFor(u);
     const tint = SIDE_TINT[u.side] || SIDE_TINT.enemy;
     const ready = img.complete && img.naturalWidth;
@@ -5926,7 +6083,7 @@
     const dx = bx - dw / 2;
     /* v5.31 — 조각배는 물결 위에 떠서 천천히 흔들린다 */
     const bob = u.aboard ? Math.sin(performance.now() / 430 + (u.x + u.y) * 1.7) * 2.4 : 0;
-    const dy = by - dh + bob;
+    const dy = by - dh + bob - (mot.lift || 0);
     const topY = by - dh;   // 라벨은 흔들리지 않게 원래 높이 기준
     ctx.save();
     if (u.shake > 0) ctx.translate(rnd(-3, 3) * Math.min(1, u.shake / 240), rnd(-2, 2) * Math.min(1, u.shake / 240));
@@ -5994,6 +6151,13 @@
       if (tier > 0) {
         ctx.shadowColor = tier >= 3 ? 'rgba(255,208,90,0.95)' : (tier === 2 ? 'rgba(220,230,240,0.9)' : 'rgba(198,140,60,0.85)');
         ctx.shadowBlur = 6 + tier * 4;
+      }
+      /* v6.49 — 호흡·공격 자세는 발밑(bx,by)을 축으로 건다. 라벨·그림자는 그대로 */
+      if (mot.rot || Math.abs(mot.sx - 1) > 0.0005 || Math.abs(mot.sy - 1) > 0.0005) {
+        ctx.translate(bx, by);
+        if (mot.rot) ctx.rotate(mot.rot);
+        ctx.scale(mot.sx, mot.sy);
+        ctx.translate(-bx, -by);
       }
       if (dlc) drawDlcChibi(u, dlc, img, box, dx, dy, dw, dh);
       else ctx.drawImage(img, box.x, box.y, box.w, box.h, dx, dy, dw, dh);
@@ -6304,6 +6468,115 @@
         ctx.beginPath();
         ctx.arc(f.x, f.y, TILE * 0.38, 2.5, 4.4 + p * 0.7);
         ctx.stroke();
+      } else if (f.kind === 'sweep') {
+        /* v6.49 — 검·도·도끼·무투의 호선 내려베기
+           큰 반지름의 호 하나가 대상을 ‘위에서 아래로’ 비껴 내려간다.
+           → 대상 주변에 동그란 링을 두르는 것이 아니라, 한 획으로 그어지는 칼자국으로 보이게. */
+        const d = f.dir || 1;
+        const k = Math.min(1, p * 1.55);
+        const R = TILE * 1.60;
+        /* 대상의 왼쪽 아래를 호의 중심으로 두면, 호가 대상을 '위에서 아래로'(↘) 비켜 간다.
+           (중심이 위쪽이면 호가 ↗ 방향으로 그어져 내려베기로 읽히지 않았다 — 검수 스샷 확인) */
+        const cx = -TILE * 1.05, cy = TILE * 1.05;
+        const mid = Math.atan2(-cy, -cx);                  // 중심 → 대상 방향
+        const half = 0.50 * k;                             // 펴지는 각도
+        const a0 = mid - half, a1 = mid + half;
+        const a = 1 - p * 0.8;
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.scale(d, 1);
+        /* 획의 잔상 — 뒤에서 앞으로 갈수록 밝아지는 띠 (넓게 칠하면 유리판처럼 보여서 6토막으로 나눴다) */
+        ctx.lineCap = 'round';
+        const segs = 6;
+        for (let i2 = 0; i2 < segs; i2++) {
+          const s0 = a0 + (a1 - a0) * (i2 / segs);
+          const s1 = a0 + (a1 - a0) * ((i2 + 1) / segs) + 0.02;
+          const w = (i2 + 1) / segs;
+          ctx.strokeStyle = `rgba(255,222,150,${(0.10 + 0.42 * w * w) * a})`;
+          ctx.lineWidth = (3.0 + 6.0 * w) * (1 - p * 0.6);
+          ctx.beginPath(); ctx.arc(cx, cy, R * 0.965, s0, s1); ctx.stroke();
+        }
+        /* 중심 백열 섬 — 획의 궤적 */
+        ctx.strokeStyle = `rgba(255,255,246,${0.98 * a})`;
+        ctx.lineWidth = 3.4 * (1 - p) + 0.9;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(cx, cy, R * 0.92, a0, a1); ctx.stroke();
+        /* 궤적을 따라 튀는 불티 + 끝점 섬광 */
+        for (let i = 0; i < 5; i++) {
+          const aa = a0 + (a1 - a0) * (0.30 + i * 0.16);
+          ctx.fillStyle = `rgba(255,226,150,${0.75 * a * (1 - i * 0.14)})`;
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(aa) * R * 0.92, cy + Math.sin(aa) * R * 0.92, 2.4 * (1 - p) + 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const ex = cx + Math.cos(a1) * R * 0.92, ey = cy + Math.sin(a1) * R * 0.92;
+        ctx.fillStyle = `rgba(255,248,206,${0.9 * a})`;
+        ctx.beginPath(); ctx.arc(ex, ey, 4.6 * (1 - p) + 1.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (f.kind === 'thrust') {
+        /* v6.49 — 창·기병·군주의 직선 찌르기 섬광: 공격자에서 대상으로 뻗는 한 줄기 + 끝의 별 */
+        const ax = f.ax == null ? f.x - TILE * 0.5 : f.ax;
+        const ay = f.ay == null ? f.y : f.ay;
+        const ang = Math.atan2(f.y - ay, f.x - ax);
+        const L = Math.hypot(f.x - ax, f.y - ay) * Math.min(1, p * 2.2);
+        const tx = ax + Math.cos(ang) * L, ty = ay + Math.sin(ang) * L;
+        ctx.strokeStyle = `rgba(255,236,170,${0.35 * (1 - p)})`;
+        ctx.lineWidth = 9 * (1 - p) + 1;
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,252,232,${0.95 * (1 - p * 0.75)})`;
+        ctx.lineWidth = 2.6 * (1 - p) + 0.7;
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(tx, ty); ctx.stroke();
+        if (p > 0.35) {
+          const q = (p - 0.35) / 0.65;
+          ctx.strokeStyle = `rgba(255,214,120,${0.9 * (1 - q)})`;
+          ctx.lineWidth = 2.4 * (1 - q) + 0.8;
+          for (let i = 0; i < 4; i++) {
+            const aa = ang + (i % 2 ? 1 : -1) * (0.5 + q * 0.9);
+            const rr = TILE * (0.10 + q * 0.34);
+            ctx.beginPath();
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx + Math.cos(aa) * rr, ty + Math.sin(aa) * rr);
+            ctx.stroke();
+          }
+          ctx.fillStyle = `rgba(255,250,220,${0.9 * (1 - q)})`;
+          ctx.beginPath(); ctx.arc(tx, ty, 4.6 * (1 - q) + 1.2, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (f.kind === 'castAura') {
+        /* v6.49 — 책략 시전 광휘: 머리 위에 빛의 고리가 돌고, 빛가루가 몸으로 모여든다 */
+        const c = f.color || '190,210,255';
+        const hy = f.y - TILE * 0.86;
+        const q = Math.min(1, p * 1.4);
+        const a = 1 - Math.max(0, (p - 0.55) / 0.45);
+        ctx.save();
+        /* 기둥 빛 */
+        const grad = ctx.createLinearGradient(0, hy + TILE * 0.5, 0, f.y - TILE * 1.0);
+        grad.addColorStop(0, `rgba(${c},0)`);
+        grad.addColorStop(0.6, `rgba(${c},${0.30 * a})`);
+        grad.addColorStop(1, `rgba(${c},0)`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(f.x - TILE * 0.26, f.y - TILE * 1.0, TILE * 0.52, TILE * 1.5);
+        /* 머리 위 고리 2겹 */
+        ctx.strokeStyle = `rgba(${c},${0.85 * a})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.ellipse(f.x, hy, TILE * 0.26 * q, TILE * 0.095 * q, 0, 0, PI2); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,248,214,${0.7 * a})`;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.ellipse(f.x, hy - 3, TILE * 0.22 * q, TILE * 0.08 * q, performance.now() / 900, 0, PI2); ctx.stroke();
+        ctx.setLineDash([]);
+        /* 모여드는 빛가루 */
+        for (let i = 0; i < 7; i++) {
+          const ang = performance.now() / 300 + i * (PI2 / 7);
+          const rr = TILE * (0.46 - 0.28 * q);
+          const px = f.x + Math.cos(ang) * rr;
+          const py = hy - TILE * (0.02 + 0.10 * q) + Math.sin(ang) * rr * 0.36;
+          ctx.fillStyle = `rgba(255,250,224,${(0.25 + 0.6 * a) * (0.5 + 0.5 * Math.sin(ang))})`;
+          ctx.beginPath(); ctx.arc(px, py, 1.8 + 1.2 * q, 0, PI2); ctx.fill();
+        }
+        /* 중심 섬광 */
+        ctx.fillStyle = `rgba(255,255,240,${0.55 * a})`;
+        ctx.beginPath(); ctx.arc(f.x, hy, 6 * q, 0, PI2); ctx.fill();
+        ctx.restore();
       } else if (f.kind === 'spark') {
         /* v5.30 — 타격 순간 튀는 불티 */
         for (let i = 0; i < 7; i++) {
@@ -7024,8 +7297,8 @@
       const p = f.t / f.life;
       /* v5.97 — 난전에서 숫자가 서로 겹치지 않게 부대마다 높이를 조금씩 어긋나게 띄우고
          글자를 조금 줄인다 (17px → 15px). 판독은 아래 부대 카드가 정확한 값을 맡는다. */
-      const jit = (((f.x * 7 + f.y * 13) % 5) - 2) * 5;
-      const sx = f.x * cam.s + cam.x, sy = f.y * cam.s + cam.y - p * 38 + jit;
+      const jit = f.hold ? 0 : (((f.x * 7 + f.y * 13) % 5) - 2) * 5;
+      const sx = f.x * cam.s + cam.x, sy = f.y * cam.s + cam.y - (f.hold ? 0 : p * 38) + jit;
       ctx.save();
       /* v5.98 — 말풍선(조작 안내)은 읽을 시간을 준다: 75%까지 그대로 있다가 짧게 사라진다 */
       ctx.globalAlpha = f.say ? (p < 0.75 ? 1 : Math.max(0, 1 - (p - 0.75) / 0.25)) : 1 - p * 0.85;
@@ -7035,21 +7308,27 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const tw = ctx.measureText(f.text).width;
-        const bw = tw + 18, bh = 20, by2 = sy - p * 6;
+        const bw = tw + 18, bh = 20;
+        /* v6.49 — 390px 화면 가장자리에서도 잘리지 않게 말풍선을 화면 안으로 당긴다 */
+        const cw = canvas ? canvas.width / dpr : 390;
+        const px2 = clamp(sx, bw / 2 + 5, Math.max(bw / 2 + 5, cw - bw / 2 - 5));
+        const by2 = sy - (f.hold ? 0 : p * 6);
         ctx.fillStyle = 'rgba(30,23,12,0.92)';
-        ctx.strokeStyle = 'rgba(246,214,120,0.9)';
+        ctx.strokeStyle = f.gag ? 'rgba(255,186,120,0.92)' : 'rgba(246,214,120,0.9)';
         ctx.lineWidth = 1.4;
-        if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(sx - bw / 2, by2 - bh / 2, bw, bh, 10); ctx.fill(); ctx.stroke(); }
-        else { ctx.fillRect(sx - bw / 2, by2 - bh / 2, bw, bh); ctx.strokeRect(sx - bw / 2, by2 - bh / 2, bw, bh); }
+        if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(px2 - bw / 2, by2 - bh / 2, bw, bh, 10); ctx.fill(); ctx.stroke(); }
+        else { ctx.fillRect(px2 - bw / 2, by2 - bh / 2, bw, bh); ctx.strokeRect(px2 - bw / 2, by2 - bh / 2, bw, bh); }
+        /* 꼬리 — 말풍선이 당겨져도 부대 쪽을 가리키게 */
+        const tl = clamp(sx, px2 - bw / 2 + 8, px2 + bw / 2 - 8);
         ctx.beginPath();
-        ctx.moveTo(sx - 4, by2 + bh / 2 - 1);
-        ctx.lineTo(sx, by2 + bh / 2 + 6);
-        ctx.lineTo(sx + 4, by2 + bh / 2 - 1);
+        ctx.moveTo(tl - 4, by2 + bh / 2 - 1);
+        ctx.lineTo(tl, by2 + bh / 2 + 6);
+        ctx.lineTo(tl + 4, by2 + bh / 2 - 1);
         ctx.closePath();
         ctx.fillStyle = 'rgba(30,23,12,0.92)';
         ctx.fill();
         ctx.fillStyle = f.color || '#ffeec2';
-        ctx.fillText(f.text, sx, by2 + 0.5);
+        ctx.fillText(f.text, px2, by2 + 0.5);
         ctx.restore();
         return;
       }
@@ -7179,14 +7458,28 @@
         a.u.ry = from.y + (seg[1] - from.y) * p;
         if (a.cam) followCam(a.u);
       } else if (a.kind === 'lunge') {
+        /* v6.49 — 뒤로 살짝 젖혔다가 앞으로 팍 내려치는 궤적 (예전엔 앞뒤 대칭 sin) */
         const p = Math.min(1, a.t / a.dur);
-        const swing = Math.sin(p * Math.PI);
-        a.u.rx = a.ax + a.dx * swing;
-        a.u.ry = a.ay + a.dy * swing;
+        const kk = lungeK(p);
+        a.u.rx = a.ax + a.dx * kk;
+        a.u.ry = a.ay + a.dy * kk;
+        a.u.pose = { kind: 'lunge', p, dir: a.dir };
         if (p >= 1) {
           a.u.rx = a.ax; a.u.ry = a.ay;
+          a.u.pose = null;
+          if (a.u.animPose === 'attack') a.u.animPose = null;
           anims.splice(k, 1);
           a.done();
+        }
+      } else if (a.kind === 'pose') {
+        /* v6.49 — 자리 이동 없이 자세만 바꾸는 연출 (책략 시전 · 발사 반동) */
+        const p = Math.min(1, a.t / a.dur);
+        a.u.pose = { kind: a.pose, p, dir: a.dir };
+        if (p >= 1) {
+          if (a.u.pose && a.u.pose.kind === a.pose) a.u.pose = null;
+          if (a.pose === 'cast' && a.u.animPose === 'cast') a.u.animPose = null;
+          anims.splice(k, 1);
+          if (a.done) a.done();
         }
       }
     }
@@ -7220,14 +7513,34 @@
     if (dx || dy) { cam.x += dx * 0.3; cam.y += dy * 0.3; camClamp(); }
   }
 
+  /* v6.49 — 돌진 궤적: 뒤로 20% 젖힘 → 앞으로 80% 돌진 → 천천히 복귀 */
+  function lungeK(p) {
+    if (p < 0.30) return -0.20 * (p / 0.30);
+    if (p < 0.50) return -0.20 + 1.00 * ((p - 0.30) / 0.20);
+    const q = (p - 0.50) / 0.50;
+    return 0.80 * (1 - q) * (1 - q);
+  }
   function lunge(a, d, cb) {
     if (!a || !d) { cb(); return; }
     a.rx = a.x; a.ry = a.y;
-    anims.push({ kind: 'lunge', u: a, t: 0, dur: 300, ax: a.x, ay: a.y,
-      dx: Math.sign(d.x - a.x) * 0.42, dy: Math.sign(d.y - a.y) * 0.42, done: cb });
+    a.animPose = 'attack';
+    const dir = Math.sign(d.x - a.x) || (a.face || 1);
+    anims.push({ kind: 'lunge', u: a, t: 0, dur: 320, ax: a.x, ay: a.y, dir,
+      dx: dir * 0.46, dy: Math.sign(d.y - a.y) * 0.46, done: cb });
+  }
+  /* v6.49 — 자리 이동 없는 자세 연출 (책략 시전·발사 반동). 같은 부대의 이전 자세 연출은 걷어낸다 */
+  function setPose(u, kind, dur, dir) {
+    if (!u) return;
+    for (let i = anims.length - 1; i >= 0; i--) {
+      if (anims[i].u === u && anims[i].kind === 'pose') anims.splice(i, 1);
+    }
+    if (kind === 'cast') u.animPose = 'cast';
+    anims.push({ kind: 'pose', pose: kind, u, t: 0, dur: dur || 360, dir: dir || u.face || 1 });
   }
 
   function launchProjectile(a, d, kind, onHit) {
+    /* v6.49 — 궁·노병·포차는 쏘는 순간 살짝 젖혀지는 반동 자세 */
+    setPose(a, 'recoil', 280, Math.sign(d.x - a.x) || (a.face || 1));
     const sx = (a.rx == null ? a.x : a.rx) + 0.5;
     const sy = (a.ry == null ? a.y : a.ry) + 0.45;
     const tx = (d.rx == null ? d.x : d.rx) + 0.5;
@@ -9838,6 +10151,111 @@
     if (B && a && d && a.side === 'ally' && d.side === 'enemy' && dmg > 0) B.allyHits = (B.allyHits || 0) + 1;
   }
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.49 — 쓰러질 때 뜨는 퇴각 개그 한마디
+     · 사용자 요청: "주공... 집에서 엄마가 부른대요..." 같은 꼬마영웅 톤.
+       아군·적군·보스 어느 쪽이 쓰러져도 어색하지 않게 네 풀로 나눴다.
+       (all = 누구나 · ally = 주공/장군님을 모시는 아군 · enemy = 적군 · boss = 총대장·보스)
+     · 기존 성 멸망 개그(js/comedy_v64b.js 의 fall)와 문장이 겹치지 않게 따로 두었고,
+       window.SK_COMEDY.unitFall 이 있으면 그 줄도 함께 쓴다(나중에 대사만 더 넣기 쉽게).
+     ══════════════════════════════════════════════════════════════ */
+  const FALL_GAG = {
+    all: [
+      '엄마가 밥 먹으래요...',
+      '배고파서 먼저 갑니다...',
+      '이건 작전상 후퇴... 맞죠?',
+      '신발 짝짝이라 못 싸우겠어요...',
+      '오늘 연차 쓰고 갑니다...',
+      '갑옷이 너무 무거워요...',
+      '화장실이 급해서 이만...',
+      '칼이 안 들어요... 칼이 문제예요.',
+      '이거 게임인 거죠? 게임이죠?',
+      '저 안 죽었어요, 잠깐 앉은 거예요.',
+      '엄마한테는 비밀로 해 주세요...',
+      '여기서 잠깐만 앉을게요...',
+      '퇴근 시간인가요? 그럼 들어갑니다.',
+      '허리가... 아야...',
+      '버스 놓칠 것 같아서 먼저 갑니다...',
+      '편의점 라면이 자꾸 생각나서...',
+      '숙제 안 했어요... 가야 해요...',
+      '와이파이 끊긴 것 같아요.',
+      '발목 삔 것 같아요... 진짜로...',
+      '점심 메뉴 정해야 해서 먼저 갑니다...',
+      '오늘은 이만... 내일 봐요...',
+      '진 쪽이 간식 사는 거죠? 그럼 갈게요.',
+    ],
+    ally: [
+      '주공... 집에서 엄마가 부른대요...',
+      '주공, 저 먼저 퇴근할게요...',
+      '장군님, 제 몫까지 싸워 주세요...',
+      '주공, 이건 충성이 아니라 체력 문제입니다...',
+      '장군님... 밥 한 끼만 주세요...',
+    ],
+    enemy: [
+      '우리 장군님한테는 비밀로 해 주세요...',
+      '항복이 아니라 조퇴입니다...',
+      '장군님, 저 오늘 여기까지래요...',
+      '저 적이 아니라 그냥 길 가던 사람이에요...',
+    ],
+    boss: [
+      '본좌가... 잠깐 앉아야겠다...',
+      '이 몸은 잠깐 쉬는 중이다. 건들지 마라.',
+      '천하를 논하다가 허리가...',
+      '내가 진 게 아니라 의자에 앉은 거다.',
+      '부하들이 보고 있으니 조용히 물러난다...',
+      '이 정도는 전략적 휴식이라 불러 다오.',
+    ],
+  };
+  let gagLastAt = 0;
+  let gagForce = null;          // 검수용: null=확률, 값이 있으면 그 확률로 강제
+  let gagN = 0;                 // 이번 전투에서 실제로 띄운 퇴각 개그 수 (검수·집계용)
+  function fallGagPool(u) {
+    const extra = (typeof window !== 'undefined' && window.SK_COMEDY && window.SK_COMEDY.unitFall) || {};
+    const pick = (k) => (FALL_GAG[k] || []).concat((extra && extra[k]) || []);
+    let pool = pick('all');
+    if (!u) return pool;
+    if (u.boss || u.leader) pool = pool.concat(pick('boss'));
+    else if (u.side === 'ally') pool = pool.concat(pick('ally'));
+    else pool = pool.concat(pick('enemy'));
+    return pool;
+  }
+  let gagRecent = [];           // 최근에 띄운 줄 — 두 부대가 같은 대사를 동시에 말하지 않게
+  function pickFallGag(u) {
+    const pool = fallGagPool(u);
+    const fresh = pool.filter((l) => gagRecent.indexOf(l) < 0);
+    const arr = fresh.length ? fresh : pool;
+    const line = arr[Math.floor(Math.random() * arr.length)] || '오늘은 이만... 내일 봐요...';
+    gagRecent.push(line);
+    while (gagRecent.length > 6) gagRecent.shift();
+    return line;
+  }
+  /* 너무 시끄럽지 않게: 배속이 높을수록 뜨는 확률·빈도를 줄이고, 한 화면에 두 장까지만 */
+  function deathGag(u) {
+    if (!u || !B || B.over || headlessMode || skipMode) return;
+    const sp = Math.max(1, autoSpeed || 1);
+    const now = performance.now();
+    const chance = gagForce != null ? gagForce : (sp >= 3 ? 0.34 : (sp >= 2 ? 0.55 : 0.85));
+    if (Math.random() > chance) return;
+    const gap = gagForce != null ? 0 : (sp >= 3 ? 1100 : (sp >= 2 ? 760 : 520));
+    if (now - gagLastAt < gap) return;
+    gagLastAt = now;
+    const wx = (rxOf(u) + 0.5) * TILE;
+    const wy = (ryOf(u) - 0.05) * TILE;
+    const line = pickFallGag(u);
+    const col = u.side === 'ally' ? '#ffeec2' : '#ffd9c6';
+    wait(() => {
+      if (!B || B.over) return;
+      const live = floats.filter((f) => f.gag);
+      while (live.length >= 2) {
+        const old = live.shift();
+        const i = floats.indexOf(old);
+        if (i >= 0) floats.splice(i, 1);
+      }
+      floats.push({ x: wx, y: wy, text: line, color: col, life: 1600, t: 0, say: true, gag: true, hold: true });
+      gagN += 1;
+    }, 200);
+  }
+
   /* v5.17 — 전투 불능은 더 이상 "전사"가 아니다. 15% 생포 / 85% 퇴각.
      v6.14a — 일반병사(이름 없는 잡병·수비대·부대)는 생포하지 않는다. 늘 퇴각이고
      표시도 "퇴각했습니다"로 쓴다(포로·생포 목록에 들어가지 않는다). */
@@ -9848,9 +10266,11 @@
     const plain = !namedUnit(u);
     u.plain = plain;
     u.fate = plain ? '퇴각' : (Math.random() < 0.15 ? '생포' : '퇴각');
-    /* v6.6 — 즉시 사라지지 않게: 쓰러지는 그림과 발밑 흙먼지를 남긴다 */
+    /* v6.6 — 즉시 사라지지 않게: 쓰러지는 그림과 발밑 흙먼지를 남긴다
+       v6.49 — 털썩 주저앉는 그림 + 퇴각 개그 말풍선 */
     pushFall(u);
     addFx({ kind: 'dust', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.92) * TILE, life: 460 });
+    deathGag(u);
   }
   /* v6.14a — 쓰러진 부대에 띄우는 말풍선 문구 · 결산 표의 표기 */
   function fateFloatOf(u) {
@@ -10075,7 +10495,14 @@
       if (!B || !a.alive || !d.alive) { if (onDone) onDone(); return; }
       if (kind === 'melee') {
         lunge(a, d, () => {
-          addFx({ kind: 'slash', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.45) * TILE, life: 380 });
+          /* v6.49 — 병과별 타격 궤적: 검·도·무투는 호선 내려베기, 창·기병·군주는 직선 찌르기 섬광 */
+          const hx = (rxOf(d) + 0.5) * TILE, hy = (ryOf(d) + 0.45) * TILE;
+          const dir = Math.sign(rxOf(d) - rxOf(a)) || (a.face || 1);
+          if (strikeKindOf(a) === 'thrust') {
+            addFx({ kind: 'thrust', x: hx, y: hy, ax: (rxOf(a) + 0.5) * TILE, ay: (ryOf(a) + 0.55) * TILE, dir, life: 300 });
+          } else {
+            addFx({ kind: 'sweep', x: hx, y: hy, dir, life: 320, cls: a.cls });
+          }
           SK.sfx.play('sword');
           wait(land, 70);
         });
@@ -15439,9 +15866,21 @@
     }
   }
 
+  /* v6.49 — 병과별 근접 타격 궤적 종류 */
+  function strikeKindOf(u) {
+    const f = famU(u);
+    if (f === 'spear' || f === 'cav' || f === 'lord') return 'thrust';
+    return 'sweep';
+  }
+
   function castCircle(u, color) {
     addFx({ kind: 'spell', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.72) * TILE, life: 720, color });
     addFx({ kind: 'ring', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.72) * TILE, life: 520, color: '210,225,255' });
+    /* v6.49 — 시전 순간 몸이 살짝 떠오르며 머리 위로 빛·마법진이 모인다 */
+    if (u && u.alive) {
+      setPose(u, 'cast', 560, u.face || 1);
+      addFx({ kind: 'castAura', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.30) * TILE, life: 640, color: color || '190,210,255' });
+    }
   }
 
   /* v5.11 — 전투 결산: 아군 장수별 가한 피해(딜)·받은 피해(탱)·회복(힐)·처치·MVP */
@@ -17818,6 +18257,48 @@
       get cols() { return COLS; },
       get rows() { return ROWS; },
       get world() { return { w: WORLD_W, h: WORLD_H, tile: TILE }; },
+      /* v6.49 — 대기 호흡·공격/시전 자세·퇴각 개그 검수 훅 */
+      motion(name) {
+        const u = B && B.units.find((o) => o.name === name);
+        if (!u) return null;
+        const br = breathOf(u);
+        const posed = u.animPose ? attackImgOf(u, u.animPose) : null;
+        return {
+          name: u.name, side: u.side, alive: !!u.alive,
+          breath: { sx: Math.round(br.sx * 1000) / 1000, sy: Math.round(br.sy * 1000) / 1000, phase: Math.round(unitPhase(u) * 100) / 100 },
+          pose: u.pose ? { kind: u.pose.kind, p: Math.round(u.pose.p * 100) / 100 } : null,
+          animPose: u.animPose || null,
+          attackSprite: posed ? (posed.getAttribute('src') || posed.src) : null,
+        };
+      },
+      setGagForce(v) { gagForce = (v == null ? null : Number(v)); return gagForce; },
+      killSide(side, n) {
+        const list = (B ? B.units : []).filter((u) => u.alive && u.side === (side || 'enemy')).slice(0, n || 3);
+        list.forEach((u) => downUnit(u));
+        return list.map((u) => u.name);
+      },
+      gags() {
+        return floats.filter((f) => f.gag).map((f) => ({ text: f.text, t: Math.round(f.t), life: f.life }));
+      },
+      gagN() { return gagN; },
+      fallN() { return falls.length; },
+      fallInfo() {
+        return falls.map((f) => ({ name: f.u.name, k: Math.round(clamp(f.t / f.life, 0, 1) * 100) / 100 }));
+      },
+      fxKinds() { return fx.map((f) => f.kind); },
+      /* 검수용: 지정한 종류의 이펙트만 걷어낸다 (예: 책략 시전 스샷에서 화면 물들임만 빼고 광휘를 보려고) */
+      fxDrop(kinds) {
+        const set = new Set(kinds || []);
+        for (let i = fx.length - 1; i >= 0; i--) if (set.has(fx[i].kind)) fx.splice(i, 1);
+        return fx.length;
+      },
+      motionStrike(aName, dName) {
+        const a = B && B.units.find((o) => o.name === aName && o.alive);
+        const d = B && B.units.find((o) => o.name === dName && o.alive);
+        if (!a || !d) return null;
+        attackUnit(a, d, { noDodge: true, noStrike: true }, null);
+        return { a: a.name, d: d.name, kind: attackKind(a, {}), strike: strikeKindOf(a) };
+      },
       tileScreen(x, y) {
         if (!canvas) return null;
         const X = (x + 0.5) * TILE * cam.s + cam.x, Y = (y + 0.5) * TILE * cam.s + cam.y;

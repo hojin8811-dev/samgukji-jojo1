@@ -1,0 +1,87 @@
+[
+ {
+  "item": "전장 진입 (?v=206)",
+  "ok": true,
+  "detail": "{'type': 'field', 'ally': [{'n': '유비', 'cls': 'gunwoong'}, {'n': '관우', 'cls': 'gibi'}, {'n': '장비', 'cls': 'changbyung'}, {'n': '조운', 'cls': 'gibi'}, {'n': '제갈량', 'cls': 'chaeksa'}, {'n': '방통', 'cls': 'dosa'}]}"
+ },
+ {
+  "item": "전장 인트로 카드 닫힘",
+  "ok": true,
+  "detail": "{'overlay': False}"
+ },
+ {
+  "item": "대기 호흡 — 발밑 고정 scaleY 0.96~1.04 진동",
+  "ok": true,
+  "detail": "{'유비': (0.988, 1.026), '관우': (0.965, 1.026), '장비': (0.965, 1.026)}"
+ },
+ {
+  "item": "대기 호흡 — 부대마다 위상이 다름",
+  "ok": true,
+  "detail": "{'유비': 3.64, '관우': 4.79, '장비': 4.8}"
+ },
+ {
+  "item": "검병 — 돌진 자세(lunge) 발동",
+  "ok": true,
+  "detail": "{'strike': {'a': '관우', 'd': '검병연습', 'kind': 'melee', 'strike': 'sweep'}, 'pose': {'name': '관우', 'side': 'ally', 'alive': True, 'breath': {'sx': 1.01, 'sy': 0.981, 'phase': 4.79}, 'pose': {'kind': 'lunge', 'p': 0.56}, 'animPose': 'attack', 'attackSprite': None}}"
+ },
+ {
+  "item": "검병 — 호선 내려베기 궤적(sweep) 표시",
+  "ok": true,
+  "detail": "[[], [], ['sweep', 'burst', 'spark']]"
+ },
+ {
+  "item": "창병 — 직선 찌르기 섬광(thrust) 표시",
+  "ok": true,
+  "detail": "{'r': {'a': '장비', 'd': '창병연습', 'kind': 'melee', 'strike': 'thrust'}, 'fx': [[], [], ['thrust', 'burst', 'spark']]}"
+ },
+ {
+  "item": "공격 포즈 스프라이트 등록 훅 — 공격 중에만 교체 그림 사용",
+  "ok": true,
+  "detail": "{'before': 'assets/units/job_sword.webp', 'during': 'assets/units/top100/24.webp', 'after': 'assets/units/job_sword.webp', 'pose': 'attack', 'attackSprite': 'assets/units/top100/24.webp'}"
+ },
+ {
+  "item": "책략 시전 — 몸이 떠오르는 자세(cast)",
+  "ok": true,
+  "detail": "{'name': '유비', 'side': 'ally', 'alive': True, 'breath': {'sx': 1.011, 'sy': 0.98, 'phase': 3.64}, 'pose': {'kind': 'cast', 'p': 0.93}, 'animPose': 'cast', 'attackSprite': None}"
+ },
+ {
+  "item": "책략 시전 — 머리 위 광휘(castAura)",
+  "ok": true,
+  "detail": "['castAura', 'buff', 'buff', 'buff', 'buff', 'buff', 'buff']"
+ },
+ {
+  "item": "주저앉기 그림 유지",
+  "ok": true,
+  "detail": "{'kill': {'name': '성의', 'r': {'fate': '퇴각', 'alive': False}}, 'falls': [{'name': '성의', 'k': 0.85}]}"
+ },
+ {
+  "item": "퇴각 개그 말풍선 표시",
+  "ok": true,
+  "detail": "[{'text': '부하들이 보고 있으니 조용히 물러난다...', 't': 870, 'life': 1600}]"
+ },
+ {
+  "item": "390×844 캔버스",
+  "ok": true,
+  "detail": "{'w': 390, 'h': 562}"
+ },
+ {
+  "item": "연속 사망 — 말풍선 최대 2장까지만",
+  "ok": true,
+  "detail": "{'rounds': [['부하들이 보고 있으니 조용히 물러난다...'], ['부하들이 보고 있으니 조용히 물러난다...', '엄마가 밥 먹으래요...'], ['엄마가 밥 먹으래요...', '진 쪽이 간식 사는 거죠? 그럼 갈게요.'], ['진 쪽이 간식 사는 거죠? 그럼 갈게요.', '오늘 연차 쓰고 갑니다...']], 'n': 2}"
+ },
+ {
+  "item": "자동전투 ×3 진행",
+  "ok": true,
+  "detail": "{'turn': 4, 'over': False, 'alive': 9, 'falls': 0, 'gags': 0, 'busy': False, 'mode': 'act'}"
+ },
+ {
+  "item": "자동전투에서 실제 쓰러짐·퇴각 개그까지 확인",
+  "ok": true,
+  "detail": "{'falls': 1, 'gags': 0, 'turns': 4, 'gagN': 5}"
+ },
+ {
+  "item": "콘솔·페이지 오류 없음",
+  "ok": true,
+  "detail": "[]"
+ }
+]
