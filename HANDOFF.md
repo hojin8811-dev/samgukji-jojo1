@@ -2681,6 +2681,7 @@ SK.attackSpriteSet('geombyung', null);   // 등록 해제
 | 개그 말풍선 | 문구·1.6초·2장 상한·중복 방지 확인(연속 4회 사망에서 최대 2장) |
 | 자동전투 ×3 30초 | 4턴 진행, 실제 전투 사망에서 개그 5~6회(`gagN`) 발생, 콘솔·pageerror·4xx 0 |
 
+- **라이브(`?v=206`) 6/6 PASS** (`qa_v649_live.py`): 표지 `v6.49` · `battle.js?v=206` 200(1,065,237B) · 전장 13부대 · `gagN`·`attackSpriteSet` 훅 존재 · 호흡 유비 1.004~1.026 / 관우 0.966~1.025 · `sweep` 이펙트 · 사망 시 개그 `신발 짝짝이라 못 싸우겠어요...` · 콘솔/pageerror 0. 스샷 `20-live-sweep.png`·`21-live-gag.png`, 결과 `result-live.json`.
 - 스샷: `report/evidence/samgukji-v649/` — `01-idle` · `02-sword-lunge` · `03-sword-sweep` · `04-spear-thrust` · `05-cast` · `06-sitdown` · `07-gag-bubble` · `07b-gag-multi` · `08-auto` · `09-gag-natural`, 결과 `result.json`.
 - 스크립트: `/workspace/qa_v649_motion.py`(전체 검수) · `/workspace/shot_v649.py`(연출 프레임) · `/workspace/shot_lunge_v649.py`(돌진 자세 프레임).
 - 검수 중 확인한 함정: 전장 인트로 카드(`#battle-overlay`)는 `position:fixed` 라 `offsetParent` 가 null — `getComputedStyle().display` 로 판정해야 닫힌다(스샷이 어둡게 찍히던 원인).
