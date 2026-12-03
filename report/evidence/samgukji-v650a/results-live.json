@@ -1,0 +1,58 @@
+{
+ "checks": [
+  {
+   "name": "표지 v6.50a",
+   "ok": true,
+   "detail": "v6.50a"
+  },
+  {
+   "name": "battle.js?v=208",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "전장 부대 생성",
+   "ok": true,
+   "detail": "15"
+  },
+  {
+   "name": "라이브 스프라이트 = 수정본(활 안쪽 투명)",
+   "ok": true,
+   "detail": "[('job_archer.webp', 2001), ('dlc_15.webp', 1862), ('job_dancer.webp', 1637), ('jumong.webp', 1096)]"
+  },
+  {
+   "name": "콘솔 오류 0",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "4xx/5xx 0",
+   "ok": true,
+   "detail": "[]"
+  }
+ ],
+ "live": [
+  {
+   "p": "assets/units/job_archer.webp",
+   "w": 256,
+   "hole": 2001
+  },
+  {
+   "p": "assets/units/dlc/dlc_15.webp",
+   "w": 256,
+   "hole": 1862
+  },
+  {
+   "p": "assets/units/job_dancer.webp",
+   "w": 256,
+   "hole": 1637
+  },
+  {
+   "p": "assets/units/korea/jumong.webp",
+   "w": 256,
+   "hole": 1096
+  }
+ ],
+ "consoleErrors": [],
+ "badResponses": []
+}

@@ -2774,8 +2774,11 @@ SK.attackSpriteSet('geombyung', null);   // 등록 해제
 | 변경 스프라이트 로드 | 9/9 **200 · 256×256** |
 | 전장 잔디 위 표시 | `top100/67` 활 안쪽·`dlc/dlc_15` 활 안쪽이 **잔디가 비쳐 보임**(예전엔 흰 판) |
 | 콘솔 오류 / 4xx | **0 / 0** |
+| 라이브 반영 | 표지 `v6.50a` · `battle.js?v=208` · 전장 스프라이트 = 수정본(활 안쪽 alpha 0 = 2,001px) |
+| 라이브 콘솔/4xx | **0 / 0** (`results-live.json`) |
+
 - 스샷: `report/evidence/samgukji-v650a/` — `before_after_01_big8.png`(활·리본·깃발·발석거 8종 전후) · `before_after_02.png` · `before_after_03.png` · `00-title-390x844.png` · `01-battle-390x844-gapfix.png` · `02-battle-dedicated-sprites.png` · `03-battle-after-3s.png`, 결과 `results-local.json`.
-- 스크립트: `/workspace/tmp/holes_detect.py`(탐지) · `/workspace/tmp/review2.py`(172곳 검수 시트) · `/workspace/tmp/apply_fix.py`·`apply_resume.py`(적용) · `/workspace/tmp/evidence.py`(전후 시트) · `/workspace/qa_v650a_units.py`(모바일 검수).
+- 라이브: `https://hojin8811-dev.github.io/samgukji-jojo1/?v=208` — `20-live-title-390x844.png` · `21-live-battle-390x844.png`(궁병 활 안쪽으로 잔디가 비친다).\n- 스크립트: `/workspace/tmp/holes_detect.py`(탐지) · `/workspace/tmp/review2.py`(172곳 검수 시트) · `/workspace/tmp/apply_fix.py`·`apply_resume.py`(적용) · `/workspace/tmp/evidence.py`(전후 시트) · `/workspace/qa_v650a_units.py`(모바일 검수).
 - 파일 재인코딩: 바뀐 96장만 WebP **q95(method 6)** 로 다시 저장(원본 20~29KB → 21~34KB, 알파가 늘어난 픽셀 0 · 색 변화 p99.5 12/255). 나머지 358장은 손대지 않았다.
 
 - **남은 것 / 다음에 할 수 있는 것**: ⑴ 흰 말·흰 옷 계열에서 **일부러 남긴 29곳**은 그림과 배경을 색만으로 가를 수 없어 그대로 뒀다(필요하면 손으로 마스킹). ⑵ 캐릭터 **바깥 실루엣**의 1px 흰 테두리는 이번 범위가 아니다(모든 SD 공통, 색 번짐 제거(decontamination)를 따로 하면 더 깔끔해진다). ⑶ `attack/` 18종은 처음부터 깨끗했다.
