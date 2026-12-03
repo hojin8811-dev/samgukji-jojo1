@@ -2686,3 +2686,51 @@ SK.attackSpriteSet('geombyung', null);   // 등록 해제
 - 스샷: `report/evidence/samgukji-v649/` — `01-idle` · `02-sword-lunge` · `03-sword-sweep` · `04-spear-thrust` · `05-cast` · `06-sitdown` · `07-gag-bubble` · `07b-gag-multi` · `08-auto` · `09-gag-natural`, 결과 `result.json`.
 - 스크립트: `/workspace/qa_v649_motion.py`(전체 검수) · `/workspace/shot_v649.py`(연출 프레임) · `/workspace/shot_lunge_v649.py`(돌진 자세 프레임).
 - 검수 중 확인한 함정: 전장 인트로 카드(`#battle-overlay`)는 `position:fixed` 라 `offsetParent` 가 null — `getComputedStyle().display` 로 판정해야 닫힌다(스샷이 어둡게 찍히던 원인).
+
+---
+
+## 6-51. v6.50 — 🎨 일반 병과 18종 공격·시전 포즈 치비 스프라이트 (2026-12-03 · `?v=207`)
+
+사용자 지시: `"아까 치비 뽑아준거 그냥 니가 작업해줘"` — v6.49에서 열어 둔 `SK.attackSpriteSet` 훅에 **일반 병과 18종 전부**의 공격/시전 그림을 직접 만들어 기본 탑재했다.
+
+### ① 그림 18장 (`assets/units/attack/job_*_attack.webp`, 256×256 · 합 448KB)
+| 병과(job) | 포즈 | 병과(job) | 포즈 |
+| --- | --- | --- | --- |
+| sword 검병 | 검을 머리 위로 들어 내려치기 | crossbow 노병 | 쇠뇌를 어깨에 대고 조준 |
+| spear 창병 | 창을 두 손으로 앞으로 찌르기 | horse_archer 궁기병 | 달리는 말 위에서 몸을 틀어 활시위 |
+| strategist 책사 | 부채를 하늘로 높이 들어 시전 | rattan 등갑병 | 둥근 등나무 방패를 내밀고 찌르기 |
+| archer 궁병 | 활시위를 끝까지 당겨 조준 | beast 맹수사 | 채찍을 휘두르며 달려들기 |
+| cavalry 기병 | 말 위에서 창을 앞으로 겨눠 돌격 | catapult 발석거 | 투석기 레버를 당겨 돌을 날리기 |
+| lord 군주 | 보검을 비스듬히 겨눠 돌격 지휘 | taoist 도사 | 지팡이·부적을 하늘로 치켜들기 |
+| martial 무투가 | 정권 지르기(주먹 내지르기) | geomancer 풍수사 | 보주 지팡이를 높이 들어 치유 |
+| bandit 산적 | 큰 도끼를 양손으로 들어 내려찍기 | dancer 무희 | 두 팔을 활짝 펴 비단·부채로 춤 |
+| pirate 수적 | 쌍단검을 양쪽으로 휘둘러 베기 | drum 군악대 | 북채를 높이 들어 북을 두드리기 |
+
+- 제작: 기존 `job_*.webp`를 `images --edit`의 재료로 넣고 "같은 얼굴·머리·복장·무기·굵은 외곽선·2.5등신·3/4 시점 유지, 포즈만 변경"을 명시해 18장 생성(병과당 1~2회, 총 30여 회).
+- 누끼: **1차는 흰 배경(#FFFFFF)** 으로 뽑았으나 활·채찍·비단고리 안쪽의 갇힌 흰 구멍을 자동으로 지우면 눈 흰자·금속 하이라이트까지 함께 날아가(육안 검수에서 확인) 폐기. **2차는 마젠타 크로마(#FF00FF)** 로 다시 뽑아 색거리로 누끼 → 갇힌 구멍까지 정확히 투명, 경계는 안쪽 색으로 되메워 **흰 테두리(halo) 0**. 발석거 돌의 잔상, 도사·검병 구도가 어색한 4장은 프롬프트를 다듬어 재생성.
+- 규격: 내용 외곽 기준 256×256 캔버스에 발밑(bottom-center) 고정, 여백 6px.
+
+### ② 코드 (`js/battle.js`)
+- **기본 등록**: `JOB_ATTACK_FILES` 18키를 `SK.attackSpriteSet(job, 'assets/units/attack/job_<job>_attack.webp')`로 자동 등록.
+- **별칭 해석**: 부대의 `u.unit`(`bobyung`·`changbyung`·`gungbyung`…)과 `u.cls`(`geombyung`…)는 job 키가 아니므로, `attackSpriteEntry`가 `SK.JOB_UNIT`을 한 번 거쳐 job 키로 맞춘다. 열전·DLC의 전용 SD(`u.unit`이 경로)는 종전처럼 자기 그림을 쓴다.
+- **전환 시점**: 근접 돌진(`animPose='attack'`, 320ms) · 책략 시전(`'cast'`, 560ms) · **궁·노·포차 사격 반동(`recoil`, v6.50 신규)** 에만 교체하고 연출이 끝나면 기존 SD로 원복. 반동은 `setPose`에서 `animPose='attack'`을 걸고 pose 애니메이션이 끝날 때 함께 지운다.
+- **덩치 튐 완화**: `drawUnit`의 가로세로비 보정 하한을 포즈 그림에 한해 0.76 → 0.84로 올렸다(대기 그림은 그대로). 창·쌍검처럼 무기가 가로로 길게 뻗는 병과가 공격 순간만 24% 작아지던 것이 16%로 줄었다.
+- 밸런스 수치·세이브 구조·규칙은 무변경. `index.html`/`manifest.webmanifest`/`sw.js`를 `?v=207`·표지 `v6.50`으로 갱신.
+
+### ③ 검증 (로컬 390×844 · Chromium)
+| 항목 | 실측 |
+| --- | --- |
+| 18병과 → job 매핑 | 18/18 정확(예: `geombyung`→`sword`, `deunggabyung`→`sword`, `gunggi`→`horse_archer`) |
+| 공격 중 전환 → 원복 | 18/18 `pre None → mid attack(job_*_attack.webp) → post None` |
+| 책략 시전 | `animPose='cast'` + `job_strategist_attack.webp`, 종료 후 `None` |
+| 그림 로드 | 18장 전부 200 · 256×256 |
+| 콘솔/pageerror/4xx | 0 / 0 / 0 |
+
+- 스샷: `report/evidence/samgukji-v650/` — `10-attack-poses-sheet.png`(18종 대기↔공격 비교 시트) · `11-sword` · `13-archer` · `14-cavalry` · `15-martial` · `16-taoist` · `17-chaeksa-cast` · `18-spear` · `19-pirate`, 결과 `results-local.json`·`results-attack-local.json`·`results-cast.json`.
+- 스크립트: `/workspace/qa_v650_attack.py`(18병과 매핑·전환·원복) · `/workspace/tmp/qa_v650_attack2.py`(포즈 스샷) · `/workspace/tmp/qa_v650_cast.py`(시전) · `/workspace/tmp/qa_v650_live.py`·`qa_v650_live_shots.py`(라이브).
+
+### ④ 라이브 (`https://hojin8811-dev.github.io/samgukji-jojo1/?v=207`) 9/9 PASS
+표지 `v6.50` · `battle.js?v=207` 로드 · 전장 13부대 · `SK.ATTACK_SPRITES` 18키 · 검병 돌진 `attack`+`job_sword_attack.webp` → 1.8초 뒤 원복 · 궁병 사격 반동 `attack`+`job_archer_attack.webp` · 공격 스프라이트 18/18 200(256×256) · 콘솔/pageerror 0 · 4xx 0.
+스샷 `20-live-sword-attack.png` · `21-live-archer-shot.png` · `22-live-cavalry-charge.png` · `23-live-drum.png`, 결과 `results-live.json`.
+
+- **다음에 할 수 있는 것**: 병과별 `cast` 전용 그림(현재는 시전도 공격 그림 재사용) · 100인 장수 전용 SD(`assets/units/top100/`)의 공격 포즈 · 창병·수적처럼 무기가 긴 병과의 포즈 그림을 조금 더 세로로 압축해 덩치 차이를 더 줄이기.
