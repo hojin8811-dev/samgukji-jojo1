@@ -2809,19 +2809,19 @@ SK.attackSpriteSet('geombyung', null);   // 등록 해제
 | BUG-5-2 천하통일 판정 타이밍 | 지도 진입 620ms 뒤 판정은 정상 동작(마지막 성을 전장에서 점령해도 지도로 돌아오면 발동). 전투 종료 모달과 엔딩 창이 겹칠 위험이 커서 그대로 뒀다 |
 | BUG-5-3 엔딩 블랙스크린 · BUG-1-4/1-5 · BUG-3-3 · BUG-4-1/4-3/4-4 · BUG-5-4 | 보고서도 '확인·사양·영향 낮음'으로 적은 항목. 코드 대조에서 증상 없음(보물·장수 유실 경로 없음, 등용 확률 공식 정상, 슬롯 호환은 주석에 사양으로 명시) |
 
-### ③ 검증 (로컬 `?v=209` · 390×844 · Chromium) **29/29 PASS**
+### ③ 검증 (로컬 `?v=209` 30/30 · 라이브 `?v=209` 31/31 PASS · 390×844 · Chromium)
 | 항목 | 실측 |
 | --- | --- |
 | 표지 · 스크립트 쿼리 | `v6.51` · `app.js?v=209`·`battle.js?v=209` |
 | 수련관 중복 배속 | A성 명단 0 / B성 명단 1 (이전엔 둘 다 1) |
-| 행군 중 배속 | 월말 정산 뒤에도 명단 유지 1 · 슬롯 `행` 칩 표시 |
+| 행군 중 배속 | 월말 정산 뒤에도 명단 유지 1 · 슬롯 `행` 칩 표시 · [다음 달] 실제 정산에서 `academyMonths` 증가 |
 | 대상인 더블클릭 | 보물 1개 · 재고 0 · 금 −2,600 |
 | 보물 중복 보유 | [58,58] 중 장착 후 1개 남음 · 내정 수입 0 → **+10** · 해제 시 2개·0 |
 | 저장 실패 | `save()`/`saveTo()` false + 안내 토스트 · 잔기록 정리 후 재저장 성공(`buildLog` 30→8) · 정상 저장/불러오기 true |
 | 인카운터 합류 | 합류 true · 재야 명부 0 · 옛 군주 명부 0 |
-| 일기토·설전 | atk == total (무 86 / 지 74) · 5합 종료 · 닫은 뒤 전장 복귀 |
+| 일기토·설전 | atk == total (무 88 / 지 75 라이브) · 5합 종료 · 닫은 뒤 전장 복귀 |
 | 콘솔 error / pageerror / 4xx | **0 / 0 / 0** |
 
-- 스샷: `report/evidence/samgukji-v651/` — `00-local-title` · `01-local-academy` · `01b-local-academy-march`(행 칩) · `02-local-trader` · `03-local-treasure` · `04-local-encounter` · `05-local-duel`(무 86 = 보물 +12) · `06-local-duel-done`, 결과 `results-local.json`.
+- 스샷: `report/evidence/samgukji-v651/` — `00-local-title` · `01-local-academy` · `01b-local-academy-march`(행 칩) · `01c-local-academy-march-detail` · `01d-local-month-end` · `02-local-trader` · `03-local-treasure` · `04-local-encounter` · `05-local-duel`(무 86 = 보물 +12) · `06-local-duel-done` / 라이브 `20-live-title` · `21-live-academy` · `22-live-academy-march` · `22b-live-month-end` · `23-live-trader` · `24-live-treasure` · `25-live-encounter` · `26-live-duel` · `27-live-duel-done`, 결과 `results-local.json`·`results-live.json`.
 - 스크립트: `/workspace/qa_v651_local.py`(로컬 전체) · `/workspace/qa_v651_live.py`(라이브).
 - **다음에 할 수 있는 것**: 무승부 최소 페널티(사용자 확인 후) · 저장 잔기록 자동 정리 주기(월 1회) · 보물 중복 보유 자체를 막는 획득 단계 검사.
