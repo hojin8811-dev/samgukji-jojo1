@@ -11567,6 +11567,26 @@
     return out;
   }
 
+  /* 관직 충성은 그 장수가 지금까지 받은 '가장 높은 자리'의 몫까지만 한 번 준다.
+     v6.48은 같은 자리를 그대로 다시 고르는 것만 막았는데, [관직 없음]으로 풀었다가 다시 내리거나
+     두 자리를 오가면 매번 충성이 올라 무한 파밍이 됐다. h.appointBest = 지금까지 받은 최고 충성 몫. */
+  function officeLoyalLeft(h, o) {
+    if (!h) return 0;
+    const cur = (h.appoint && SK.OFFICE_BY_KEY[h.appoint] ? Number(SK.OFFICE_BY_KEY[h.appoint].loyal) : 0) || 0;
+    const best = Math.max(Number(h.appointBest) || 0, cur);   // 옛 세이브는 지금 관직을 기준으로 본다
+    return Math.max(0, (Number(o && o.loyal) || 0) - best);
+  }
+  function officeLoyalTake(h, o) {
+    const gain = officeLoyalLeft(h, o);
+    if (h) {
+      const cur = (h.appoint && SK.OFFICE_BY_KEY[h.appoint] ? Number(SK.OFFICE_BY_KEY[h.appoint].loyal) : 0) || 0;
+      h.appointBest = Math.max(Number(h.appointBest) || 0, cur, Number(o && o.loyal) || 0);
+    }
+    return gain;
+  }
+  SK.officeLoyalLeft = officeLoyalLeft;
+  SK.officeLoyalTake = officeLoyalTake;
+
   /* v5.8 — 관직 서임. 군주 명성이 오르면 교위 → 중랑장 → 진동·진서장군 → 대장군까지 내린다 */
   function openAppoint(cityId) {
     const s = SK.state;
@@ -11614,8 +11634,9 @@
       batchBtn.onclick = () => {
         let cnt = 0, gain = 0;
         batch.forEach(({ h, office, gain: g }) => {
+          const loyGain = officeLoyalTake(h, office);
           h.appoint = office.key;
-          if (office.loyal) h.loyal = Math.min(100, loyalOf(h) + office.loyal);
+          if (loyGain) h.loyal = Math.min(100, loyalOf(h) + loyGain);
           cnt += 1;
           gain += g;
         });
@@ -11633,6 +11654,9 @@
     if (!h) return;
     const cur = h.appoint || 'none';
     const merit = SK.meritOf(h);
+    /* 자리마다 지금 실제로 오르는 충성 (이미 받은 몫을 뺀 값) */
+    const loyalLeft = {};
+    SK.OFFICES.forEach((o) => { loyalLeft[o.key] = officeLoyalLeft(h, o); });
     const rows = SK.OFFICES.map((o) => {
       const fameOk = (s.fame || 0) >= o.fame;
       const meritOk = merit >= (o.merit || 0);
@@ -11646,7 +11670,7 @@
       return `<button class="ap-pick branch-${o.branch || 'none'} ${on ? 'on' : ''} ${locked ? 'locked' : ''}" data-k="${o.key}" ${locked ? 'disabled' : ''}>
         <b>${branch ? `<i class="ap-branch">${branch}</i> ` : ''}${o.name}${on ? ' · 현재' : ''}</b>
         <span>${o.fame ? `명성 ${fmt(o.fame)} · 공훈 ${fmt(o.merit || 0)}` : '처음 상태'} · <b class="ap-pick-cap">상한 ${fmt(cap)}</b></span>
-        <em>${why} · ${bonus}· 봉급 +${o.salary} · 충성 +${o.loyal}</em>
+        <em>${why} · ${bonus}· 봉급 +${o.salary} · 충성 +${loyalLeft[o.key] || 0}</em>
       </button>`;
     }).join('');
     const m = SK.modal({
@@ -11667,8 +11691,9 @@
           SK.toast(`${h.name} — 이미 ${o.name}입니다.`);
           return;
         }
+        const loyGain = officeLoyalTake(h, o);
         h.appoint = nextAppoint;
-        if (o.loyal) h.loyal = Math.min(100, loyalOf(h) + o.loyal);
+        if (loyGain) h.loyal = Math.min(100, loyalOf(h) + loyGain);
         SK.save(); SK.refreshHud(); m.close();
         SK.sfx.play('ui');
         SK.toast(`${h.name} — ${o.name}${o.add ? ` · 출진 상한 ${fmt(SK.troopCapOf(h))}` : ''}`);
