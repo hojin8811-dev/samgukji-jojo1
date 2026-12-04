@@ -5,27 +5,27 @@
   {
    "name": "공격·적 칸 중앙 (12.5,15.5) → 전투 예고",
    "ok": true,
-   "detail": "mode=attack modal=True mt='전투 예고\\n\\n유비 → 번민\\n예상 피해\\n569'"
+   "detail": "mode=attack modal=True mt='전투 예고\\n\\n유비 → 번민\\n예상 피해\\n508'"
   },
   {
    "name": "공격·적 HP바/라벨 하단 경계 (12.5,15.0) → 전투 예고",
    "ok": true,
-   "detail": "mode=attack modal=True mt='전투 예고\\n\\n유비 → 번민\\n예상 피해\\n517'"
+   "detail": "mode=attack modal=True mt='전투 예고\\n\\n유비 → 번민\\n예상 피해\\n527'"
   },
   {
    "name": "공격·내 부대 칸 상단 (12.5,16.15) → 전투 예고",
    "ok": true,
-   "detail": "mode=attack modal=True mt='전투 예고\\n\\n유비 → 번민\\n예상 피해\\n511'"
+   "detail": "mode=attack modal=True mt='전투 예고\\n\\n유비 → 번민\\n예상 피해\\n492'"
   },
   {
    "name": "공격·적 머리 위 (12.5,14.7) → 전투 예고",
    "ok": true,
-   "detail": "mode=attack modal=True mt='전투 예고\\n\\n유비 → 번민\\n예상 피해\\n523'"
+   "detail": "mode=attack modal=True mt='전투 예고\\n\\n유비 → 번민\\n예상 피해\\n501'"
   },
   {
    "name": "공격·내 머리끝 (12.5,16.02) → 전투 예고",
    "ok": true,
-   "detail": "mode=attack modal=True mt='전투 예고\\n\\n유비 → 번민\\n예상 피해\\n494'"
+   "detail": "mode=attack modal=True mt='전투 예고\\n\\n유비 → 번민\\n예상 피해\\n498'"
   },
   {
    "name": "[공격] 내 부대 한가운데 탭 → 재선택(공격 모드 해제, 예고 없음)",
@@ -71,6 +71,16 @@
    "name": "이동·위 칸 상단 (12.5,14.85) → 위로 두 칸 (12,14) → 이동",
    "ok": true,
    "detail": "pos=[12, 14] mode=act"
+  },
+  {
+   "name": "이동·내 몸통 (12.5,16.45) → 이동 안 함",
+   "ok": true,
+   "detail": "pos=[12, 16] mode=move"
+  },
+  {
+   "name": "이동·내 발밑 (12.5,16.80) → 이동 안 함",
+   "ok": true,
+   "detail": "pos=[12, 16] mode=move"
   },
   {
    "name": "[이동] 내 부대 한가운데 탭 → 이동 안 함(재선택)",
