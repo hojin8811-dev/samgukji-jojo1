@@ -14034,9 +14034,9 @@
       </div>
       <!-- v6.52 — 병력 배분 원터치 (모바일에서 −／＋를 수백 번 누르지 않게) -->
       <div class="dp-quick" role="group" aria-label="병력 배분 빠른 설정">
-        <button type="button" class="dpq" data-q="even"><b>⚖ 균등 배분</b><em>고른 장수에게 똑같이</em></button>
-        <button type="button" class="dpq" data-q="max"><b>⬆ 최대 채우기</b><em>상한까지 한 번에</em></button>
-        <button type="button" class="dpq" data-q="clear"><b>↺ 비우기</b><em>편성 초기화</em></button>
+        <button type="button" class="dpq" data-q="even"><b>균등 배분</b><em>고른 장수에게 똑같이</em></button>
+        <button type="button" class="dpq" data-q="max"><b>최대 채우기</b><em>상한까지 한 번에</em></button>
+        <button type="button" class="dpq" data-q="clear"><b>비우기</b><em>편성 초기화</em></button>
       </div>
       <div class="deploy-risk" id="dp-risk" hidden></div>
       <p class="deploy-why" id="dp-why">${solo
