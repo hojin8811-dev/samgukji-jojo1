@@ -411,7 +411,9 @@
       if (!src || !src[key]) return;
       v += Number(src[key]) || 0;
     });
-    return Math.min(0.15, v / 100);
+    /* v6.53 — 여군사(참모) 중 훈련 계열(서령·은서) */
+    const stratTrain = (key === 'train' && SK.stratPct) ? SK.stratPct('train') / 100 : 0;
+    return Math.min(0.15, v / 100) + stratTrain;
   }
   SK.cityPassivePct = cityPassivePct;
   /* ══════════════════════════════════════════════════════════════
@@ -434,13 +436,22 @@
       if (!adm || adm[key] == null) return;
       v += Number(adm[key]) || 0;
     });
+    /* v6.53 — 여군사(참모): 서령 징병 · 채린 원정 보급 · 단비 부상병 회복 */
+    if (SK.stratPct) {
+      const sp = SK.stratPct(key);
+      if (sp) v += sp;
+    }
     if (key === 'supplyLoss') return Math.min(0.9, v / 100);
     if (key === 'spy') return v > 0 ? 1 : 0;
     return Math.min(ADMIN_CAP[key] == null ? 0.3 : ADMIN_CAP[key], v / 100);
   }
   SK.cityAdminPct = cityAdminPct;
   /* 이 성에 첩보형 특기(밀정망)가 있는가 — 지도·침공 예고에 적성 정보를 보여 준다 */
-  function cityHasIntel(cityId) { return cityAdminPct(cityId, 'spy') > 0; }
+  function cityHasIntel(cityId) {
+    /* v6.53 — 여군사 소은: 밀정을 풀어 적 성 사정을 늘 훤히 */
+    if (SK.stratPct && SK.stratPct('spy') > 0) return true;
+    return cityAdminPct(cityId, 'spy') > 0;
+  }
   SK.cityHasIntel = cityHasIntel;
   /* 화면·보고용 — 이 성에서 도는 내정 특기 한눈에 */
   function cityPassiveLines(cityId) {
@@ -593,18 +604,22 @@
     const taxMul = taxRateOf(s).mul;
     /* v5.75 — 보물 세트(문물·비보)가 켜지면 세수에 영구 보정이 붙는다 */
     const setTax = 1 + (SK.treasureSetBonus ? SK.treasureSetBonus().tax : 0);
-    return Math.round((c.gold / 22 + morale * 1.1) * econMul(c) * moraleMul * (0.85 + (st.comm || 0) / 250) * gPct * taxMul * incMul * (1 + (pfx.gold || 0)) * officeM * setTax);
+    /* v6.53 — 여군사(참모): 하연 세금 +5% · 설화 상업 +12% · 은서 올내정 +8% */
+    const stratTax = 1 + (SK.stratPct ? SK.stratPct('gold') / 100 : 0);
+    return Math.round((c.gold / 22 + morale * 1.1) * econMul(c) * moraleMul * (0.85 + (st.comm || 0) / 250) * gPct * taxMul * incMul * (1 + (pfx.gold || 0)) * officeM * setTax * stratTax);
   }
   SK.cityTaxOf = cityTaxOf;
   /* 이 성 시설의 생산 배율 — runSlots 와 공유 */
   function citySlotMul(c, cs) {
     const pfx = policyFxOf(cs);
     const ob = officeBonusOf(c.id);
+    /* v6.53 — 여군사(참모) 보너스를 시설 생산에도 그대로 (하연 군량 +5% · 서령 징병·훈련 +5% · 은서 +8%) */
+    const sp = (k) => 1 + (SK.stratPct ? SK.stratPct(k) / 100 : 0);
     return {
-      goldM: 1 + (pfx.gold || 0),
-      foodM: 1 + (pfx.food || 0) + Math.min(0.4, cityTfx(c.id, 'food', 40) / 100),
-      recM: 1 + (pfx.recruit || 0) + Math.min(0.4, cityTfx(c.id, 'recruit', 40) / 100),
-      trnM: 1 + (pfx.train || 0) + Math.min(0.4, cityTfx(c.id, 'train', 40) / 100),
+      goldM: (1 + (pfx.gold || 0)) * sp('gold'),
+      foodM: (1 + (pfx.food || 0) + Math.min(0.4, cityTfx(c.id, 'food', 40) / 100)) * sp('food'),
+      recM: (1 + (pfx.recruit || 0) + Math.min(0.4, cityTfx(c.id, 'recruit', 40) / 100)) * sp('conscript'),
+      trnM: (1 + (pfx.train || 0) + Math.min(0.4, cityTfx(c.id, 'train', 40) / 100)) * sp('train'),
       wallM: 1 + (pfx.wall || 0),
       obProdM: 1 + ob.pol,
       obTrainM: 1 + ob.tong,
@@ -6966,7 +6981,7 @@
         if (sl.key === 'market') { if (g) comm += statGrowOf(sl, g); if (dep) comm += Math.max(1, Math.round(statGrowOf(sl, dep) * 0.5)); }
         else if (sl.key === 'farm') { if (g) agri += statGrowOf(sl, g); if (dep) agri += Math.max(1, Math.round(statGrowOf(sl, dep) * 0.5)); }
         else if (sl.key === 'training') { train += 0.5 * lv * mul * M.trnM * obTrainM; if (g) SK.gainExp(g, Math.round(40 * lv * mul)); }
-        else if (sl.key === 'patrol') { order += 1.1 * lv * mul * M.obPatrolM; loyalty += 0.25 * lv * mul; }
+        else if (sl.key === 'patrol') { order += 1.1 * lv * mul * M.obPatrolM * (1 + (SK.stratPct ? SK.stratPct('order') / 100 : 0)); loyalty += 0.25 * lv * mul; }
         else if (sl.key === 'wall') def += 0.6 * lv * mul * M.wallM;
         else if (sl.key === 'workshop') {
           /* v5.40 — 담당이 앉아 있으면 매달 제작 +1, 6개월째에 보물 1개 */
@@ -7259,7 +7274,9 @@
     /* v5.12 — 탐색 실패. 장수의 (지력+매력)/2 가 낮을수록 산길을 헤맨다.
        90+ 5% · 70 18% · 50 36% · 주점 보너스가 있으면 실패가 줄어든다. */
     const avg = actor ? (effStat(actor, 'ji') + effStat(actor, 'cha')) / 2 : 60;
-    let failP = clamp(0.40 - (avg - 45) * 0.0085, 0.05, 0.40) * (1 - boost * 0.5) * (1 - obCha * 0.6);
+    /* v6.53 — 여군사 아란: 탐색 보물 확률 +30%, 헛걸음 확률도 조금 줄인다 */
+    const stratSearch = SK.stratPct ? SK.stratPct('search') / 100 : 0;
+    let failP = clamp(0.40 - (avg - 45) * 0.0085, 0.05, 0.40) * (1 - boost * 0.5) * (1 - obCha * 0.6) * (1 - stratSearch * 0.5);
     if (Math.random() < failP) {
       return {
         ok: true, kind: 'fail', fail: true,
@@ -7270,7 +7287,7 @@
     }
     const roll = Math.random();
     const w = [
-      { k: 'treasure', p: 0.14 + bonus * 0.6 + boost * 0.18 },
+      { k: 'treasure', p: (0.14 + bonus * 0.6 + boost * 0.18) * (1 + stratSearch) },
       { k: 'talent', p: 0.16 + bonus + boost * 0.22 },
       { k: 'goods', p: 0.23 },
       { k: 'volunteer', p: 0.16 },
@@ -7565,8 +7582,10 @@
     if (!actor) return null;
     const cha = effStat(actor, 'cha');
     const wu = effStat(actor, 'wu');
-    const hitD = cha >= ENC.charmMin && encRng() < ENC.charmRate;
-    const hitW = wu >= ENC.warMin && encRng() < ENC.warRate;
+    /* v6.53 — 여군사 주아: 인카운터 확률 +25% (설전·일기토 각각) */
+    const encM = 1 + (SK.stratPct ? SK.stratPct('encounter') / 100 : 0);
+    const hitD = cha >= ENC.charmMin && encRng() < ENC.charmRate * encM;
+    const hitW = wu >= ENC.warMin && encRng() < ENC.warRate * encM;
     if (hitD) {
       const g = encPickFoe(cityId, 'debate');
       if (g) return { type: 'debate', gid: g.id };
@@ -9654,7 +9673,9 @@
   SK.barracksLv = barracksLv;
   function woundedRatio(cityId) {
     const blv = barracksLv(cityId);
-    return Math.min(WOUND.max, WOUND.base + (blv ? (blv - 1) * WOUND.perBarracks : 0));
+    /* v6.53 — 여군사 단비: 전사 대신 부상병으로 남는 비율 +12%p */
+    const stratW = SK.stratPct ? SK.stratPct('wound') / 100 : 0;
+    return Math.min(WOUND.max, WOUND.base + (blv ? (blv - 1) * WOUND.perBarracks : 0) + stratW);
   }
   SK.woundedRatio = woundedRatio;
   function woundedCap(cityId) {
@@ -10714,7 +10735,9 @@
     const cha = actor ? effStat(actor, 'cha') : 60;
     const pol = actor ? effStat(actor, 'pol') : 60;
     const mix = cha * 0.6 + pol * 0.4;
-    return Math.max(2, Math.min(16, Math.round(3 + (mix - 60) * 0.16)));
+    /* v6.53 — 여군사 청란: 백성 위로 +20% */
+    const sm = 1 + (SK.stratPct ? SK.stratPct('comfort') / 100 : 0);
+    return Math.max(2, Math.min(20, Math.round((3 + (mix - 60) * 0.16) * sm)));
   }
   function comfortCity(cityId, actor) {
     SK.setPurse(cityId);
@@ -14637,7 +14660,8 @@
     const s = SK.state;
     s.marches = s.marches || [];
     const id = 'm' + (s.marchSeq = (s.marchSeq || 0) + 1);
-    const total = marchTurns(opts.origin, opts.targetId);
+    /* v6.53 — 여군사 주아: 행군 개월 수 1개월 단축(최소 1개월) */
+    const total = Math.max(1, marchTurns(opts.origin, opts.targetId) - (SK.stratMarchCut ? SK.stratMarchCut() : 0));
     const m = { id, origin: opts.origin, target: opts.targetId, type: opts.type,
       units: opts.units.map((u) => Object.assign({}, u)), total, left: total,
       heroes: opts.units.filter((u) => u.kind === 'hero').map((u) => u.uid), started: s.turn };
@@ -21804,7 +21828,9 @@
       st.pop = Math.min(cityPopCap(c), st.pop);
       if ((st.def < Math.min(100, domCapOf(st, 'def'))) && Math.random() < 0.25) st.def = domGrow(st.def, 1, domCapOf(st, 'def'));
       /* v5.40 — 정책의 매달 민심 (농업 +2 · 전시 -1) + 보물 민심(+N% → 그 확률로 +1) */
-      st.loyalty = clamp(st.loyalty + (Math.random() < 0.5 ? 1 : -1) + taxRate.loyal + (pfxMonth.loyalty || 0), 0, 100);
+      /* v6.53 — 여군사(청란·연화): 매달 민심 +N */
+      const stratLoy = SK.stratLoyalty ? SK.stratLoyalty() : 0;
+      st.loyalty = clamp(st.loyalty + (Math.random() < 0.5 ? 1 : -1) + taxRate.loyal + (pfxMonth.loyalty || 0) + stratLoy, 0, 100);
       if (Math.random() < Math.min(0.4, cityTfx(c.id, 'loyalty', 40) / 100)) st.loyalty = clamp(st.loyalty + 1, 0, 100);
       // 엉망인 성은 조금씩 스스로 회복한다
       if (st.agri < Math.min(45, domCapOf(st, 'agri')) && Math.random() < 0.3) st.agri = domGrow(st.agri, 1, domCapOf(st, 'agri'));

@@ -49,6 +49,23 @@
       ],
       foot: '계정에 영구 적용 · 내 성의 남은 행동만 씁니다',
     },
+    /* v6.53 — 『여군사 패스』: 특별 여군사 10인을 모두 연다 (js/strategists_v653.js).
+       기본 2인(하연·서령)은 이 상품과 무관하게 처음부터 열려 있다. */
+    {
+      productId: 'pass_strategist', kind: 'pass', ic: '🌸',
+      /* 가격은 **잠정 2,900원** — 수익화 정책(§1-1)상 새 상품의 가격은 사용자 확정이 필요하다.
+         확정 전까지는 이 값으로만 표기하고, 바꿀 때 이 한 곳만 고치면 된다. */
+      name: '여군사 패스', price: 2900, tag: '편의성 · 영구 (가격 잠정)',
+      one: '특별 여군사 10인을 모두 참모로',
+      bullets: [
+        '청란·설화·소은·채린·아란·연화·주아·단비·은서·비연 10인 해금',
+        '성 화면 [여군사]에서 한 명을 참모로 앉혀 내정·계략 보너스를 받습니다',
+        '민심·상업·정찰·수전·탐색·사기·행군·부상병·내정·화계까지 서로 다른 보너스',
+        '참모는 전장에 나가지 않습니다 — 성에서만 돕습니다',
+      ],
+      foot: '계정에 영구 적용 · 참모는 한 번에 한 명',
+      after: '성 화면 [🌸 여군사]에서 특별 여군사 10인을 임명할 수 있습니다.',
+    },
     {
       productId: 'pack_supporter_once', kind: 'supporter', ic: '👑',
       name: '개발자 응원 팩', price: 1900, tag: '후원 · 계정당 1회',
@@ -372,7 +389,11 @@
     writeUnlocked(readUnlocked().concat([String(g.productId)]));
     if (g.kind === 'pass') {
       syncAutoPill();
-      if (SK.toast && !(opts && opts.silent)) SK.toast('『' + g.name + '』 해금 — 지도·성 화면의 [⚡ 전체 자동 내정]을 쓰세요.');
+      /* v6.53 — 상품마다 해금 뒤 할 일이 다르다 (g.after). 없으면 예전 문구 그대로. */
+      if (SK.toast && !(opts && opts.silent)) {
+        SK.toast('『' + g.name + '』 해금 — ' + (g.after || '지도·성 화면의 [⚡ 전체 자동 내정]을 쓰세요.'));
+      }
+      if (g.productId === 'pass_strategist' && SK.stratPaintEntry) { try { SK.stratPaintEntry(); } catch (e) { /* ignore */ } }
     } else if (g.kind === 'pack') {
       /* v6.14 — 한국 패키지: 새로 시작의 시나리오 화면에 [한반도 대난투] 카드가 열린다 */
       if (SK.toast && !(opts && opts.silent)) SK.toast('『' + g.name + '』 해금 — [새로 시작] → [한반도 대난투]에서 한국 세력을 고르세요.');

@@ -761,6 +761,9 @@
         u.morale = clamp((u.morale == null ? MORALE_BASE : u.morale) - 8, 0, u.moraleMax || 100);
       });
     }
+    /* v6.53 — 여군사(참모) 아우라: 연화 사기 · 소은 계략(지력) · 채린 수전 방어 · 비연 화계.
+       전장이 열릴 때 한 번만 얹는다 (SK.stratBattleAura — js/strategists_v653.js). */
+    if (SK.stratBattleAura) { try { SK.stratBattleAura(B, type); } catch (e) { /* 참모 보정이 깨져도 전투는 연다 */ } }
     /* v5.17 — 1×1 본진·마을. 수성전은 진영이 뒤집히므로 본진 자리도 바꿔 단다 */
     B.sites = [];
     if (meta) {
@@ -9942,8 +9945,10 @@
     const k = area ? MAGIC_K.area : MAGIC_K.one;
     const raw = (Number(power) || 0) * k.pow + magicAtk(u) * k.atk - magicDef(t) * k.def;
     const sk = dmgK();
+    /* v6.53 — 여군사 비연: 아군 계략·화계 피해 +12% */
+    const stratMagic = (B && B.stratFx && B.stratFx.magic && u && u.side === 'ally') ? (1 + B.stratFx.magic) : 1;
     return Math.max(storyScaleOn() ? 1 : 10, Math.round(raw * sizeScale(t) * MAGIC_DMG_SCALE
-      * (1 + fxPct(u, 'magic'))
+      * (1 + fxPct(u, 'magic')) * stratMagic
       * (1 - Math.min(0.5, Math.max(-0.5, fxPct(t, 'magicTaken')))) * vpMagicMul(u, t) * sk));
   }
   /* v5.22 — 성을 지키는 원거리 병과는 성벽·망루·본성 위에서 밖을 쏠 수 있다.
