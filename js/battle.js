@@ -10811,8 +10811,11 @@
           const foe = foeNearTap(t, tapX, tapY, TILE * 0.95);
           if (foe) { openAttackPreview(t, foe); return; }
         }
-        /* (2) [이동] — 머리 위(칸 위쪽 0.28)를 누르면 '바로 위 한 칸' 의도로 보고 위쪽 이동 칸으로 */
-        if (mode === 'move' && tapY <= (t.y + 0.28) * TILE) {
+        /* (2) [이동] — 머리 위(빈 공기)를 누르면 '바로 위 한 칸' 의도로 보고 위쪽 이동 칸으로.
+           라벨 상자 아래끝이 머리끝(topY)에서 끊기므로, 칸 위쪽 3할(손가락 지름 감안) 안이면
+           '바로 위 칸'을 노린 것으로 본다. 같은 부대를 다시 고르는 것은 아무 일도 안 하는 동작이라
+           이쪽을 먼저 살리는 편이 손해가 없다. */
+        if (mode === 'move' && tapY <= (t.y + 0.3) * TILE) {
           const reach = B.reachCache && B.reachCache.uid === t.id ? B.reachCache.set : null;
           let up = null;
           if (reach && t.y - 1 >= 0 && reach.has(t.x + ',' + (t.y - 1))) up = { x: t.x, y: t.y - 1 };

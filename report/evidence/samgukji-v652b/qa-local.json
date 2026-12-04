@@ -30,7 +30,7 @@
   {
    "name": "별점 3단계 모두 등장",
    "ok": true,
-   "detail": "{'fx-stars s1', 'fx-stars s3', 'fx-stars s2'}"
+   "detail": "{'fx-stars s3', 'fx-stars s2', 'fx-stars s1'}"
   },
   {
    "name": "입문 추천 표시 유지",
