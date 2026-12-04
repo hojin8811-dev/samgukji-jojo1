@@ -2879,4 +2879,5 @@ SK.attackSpriteSet('geombyung', null);   // 등록 해제
 
 - **라이브 `?v=210` 확인(2026-12-04)**: `qa_v652_local.py` **25/25** · `qa_v652_touch.py` **6/6** · `qa_v652_battle.py` **5/5** — 로컬과 같은 결과(표지 v6.52, `app.js?v=210`, 콘솔/4xx 0).
 - 스샷: `report/evidence/samgukji-v652/` — `local-01-faction-stars` · `local-02-step1-map` · `local-03-step1-city` · `local-04-step1-modal` · `local-05-step2-recruit` · `local-06-step3-map` · `local-07-deploy-quick` · `battle2-attack-mode`(금빛 적 테) · `touch-after-battle` / 라이브 `live-*`. 결과 `claim-live.json`·`qa-local.json`·`qa-live.json`·`touch-before.json`(v6.51 라이브 기준선)·`touch-after.json`·`touch-live.json`·`battle-battle2.json`·`battle-livebattle.json`.
+> v6.52a — 출진 원터치 버튼의 `⚖ ⬆ ↺` 글자를 뺐다(안드로이드가 컬러 이모지로 그려 '탈-웹게임' 톤과 어긋남). 라벨·설명만 남기고 로컬 25/25 · 라이브 25/25 재확인. 버전 표기·캐시 버스터는 `v6.52 / ?v=210` 그대로.
 - 스크립트: `/workspace/qa_v652_local.py`(화면·별점·하이라이트·출진) · `/workspace/qa_v652_touch.py`(전장 터치 실측, 6항목) · `/workspace/qa_v652_battle.py`(전투 상호작용) · `/workspace/qa_v652_regress.py`(v6.51 회귀).
