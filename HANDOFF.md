@@ -3046,7 +3046,9 @@ v6.48 ⑨가 **같은 자리를 그대로 다시 고르는 것**만 막았는데
 | 여군사 패스 보유(unlockedDlc) 시 10인 해금 | **O** | **O** |
 | 콘솔 error / pageerror / 4xx | **0 / 0 / 0** | **0 / 0 / 0** |
 | 스위트 합계 | **33/33** | **33/33** |
+| 실제 전장(산악 공성, 연화 임명) — `SK.stratBattleAura` 호출 1회 · 아군 4부대 사기 **80 → 92** | **O** | — |
 
+- 전장 회귀: 출진 → 한 달 뒤 전장이 열릴 때 아우라가 **한 번** 불리고(계측 `window.__auraCalls`), 연화 임명 시 아군 4부대 사기 80→92 · 콘솔 0. 전장에 들어가면 안내 튜토리얼은 **자동으로 접힌다**(전투 화면 위에 뜨지 않음 — `js/strat_tour_v653.js` 전장 가드).
 - 상점 회귀: `?dlc=1&admin=1` → 편의·후원 **8/8**(한국 패키지·자동 내정 패스·**여군사 패스**·응원 팩·세이브 슬롯 4) 정상 표시, 콘솔 0.
 - 스크립트: `/workspace/work/qa_v653.py`(이번 건 33항목, 인자로 `390 680` 을 주면 그 크기) · `work/qa_shop.py`(상점) · `work/serve_run.sh`(로컬 서버+실행) · `work/mkstrategists.py`(아트 분할·배경 제거).
 - 스샷: `/workspace/work/shots/` — `390x844_t1_tour_map.png`(지도 1단계) · `t2/t3`(2·3단계) · `t4_tour_city.png`(성 화면 [시설 관리] 안내) · `c1_city_entry.png`(여군사 줄) · `c2_strat_modal.png`(목록) · `c3_locked_detail.png`(잠금 상세) · `c4_detail_seoryeong.png`(전신 상세) · `a1_admin_all.png`(관리자 전원 해금) · `shop_2_goods.png` · `390x680_*` 같은 이름.

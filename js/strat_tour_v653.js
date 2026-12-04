@@ -328,6 +328,8 @@
     if (timer) clearInterval(timer);
     timer = setInterval(function () {
       if (!isOpen()) return;
+      /* 전장에 들어가면 안내는 접는다 — 전투 화면 위에 떠 있으면 안 된다 */
+      if (inBattle()) { finish(true); return; }
       try { paint(); } catch (e) { /* ignore */ }
     }, 400);
     return true;
@@ -373,7 +375,13 @@
       open(false);
     }, 1400);
   }
-  setInterval(function () { try { maybeAuto(); } catch (e) { /* ignore */ } }, 1500);
+  setInterval(function () {
+    try {
+      /* 전장· 튜토리얼·열전으로 넘어가면 자동 안내는 접는다 (다시 보기는 그대로) */
+      if (isOpen() && inBattle()) { finish(true); return; }
+      maybeAuto();
+    } catch (e) { /* ignore */ }
+  }, 1500);
 
   /* 초보 배너 옆 [다시 보기] — 배너 HTML 은 index.html, 버튼은 여기서 한 번 끼운다 */
   function bindReplay() {
