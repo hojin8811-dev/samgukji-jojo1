@@ -3445,20 +3445,42 @@
     208: '배를 다 묶어 놨다… 화공 한 방, 진짜 될까?',
     220: '이제 셋만 남았어요. 치킨도 셋이 나눠 먹는데!',
   };
-  function factionScreenCard(f, rec) {
+  /* v6.52 — 세력 난이도 별점.
+     초보가 세력 카드만 보고 '어디가 편한지' 알 수 있게, 그 판에 나란히 선 세력들과
+     규모(거점 ×6 + 장수)를 견줘 3단계로 나눈다. 가장 큰 세력 = ★☆☆ 쉬움.
+     (거점이 주는 세수·징병·장수 여유가 곧 초반 난이도라 이 둘만 센다) */
+  const DIFF_STARS = {
+    1: { stars: '★☆☆', label: '쉬움', cls: 's1', why: '그 판에서 규모가 큰 편' },
+    2: { stars: '★★☆', label: '보통', cls: 's2', why: '중간 규모' },
+    3: { stars: '★★★', label: '어려움', cls: 's3', why: '그 판에서 규모가 작은 편' },
+  };
+  function factionStarsOf(facs) {
+    const out = {};
+    const score = facs.map((f) => ((f.cities || []).length * 6) + (f.startGenerals && f.startGenerals.length ? f.startGenerals.length : (f.generals || []).length));
+    const n = facs.length;
+    facs.forEach((f, i) => {
+      const above = score.filter((v) => v > score[i]).length;
+      const p = n > 1 ? above / (n - 1) : 0;
+      out[f.id] = p <= 0.34 ? 1 : (p <= 0.67 ? 2 : 3);
+    });
+    return out;
+  }
+  function factionScreenCard(f, rec, starKey) {
     const n = (f.cities || []).length;
     const roster = (f.startGenerals && f.startGenerals.length ? f.startGenerals : (f.generals || [])).length;
     const lord = SK.GEN_BY_NAME[f.lord];
     const pt = lord ? SK.genPortrait(lord) : (SK.CLASS_PORTRAIT.gunwoong || 'gen_bobyung');
     /* v5.13 — 시공초월 올스타: 군주 등급(S/A)을 초상 옆에 바로 보여 준다 */
     const tier = lord && lord.tier ? String(lord.tier) : '';
-    return `<button class="fx-card ${rec ? 'reco' : ''}" data-fid="${f.id}" style="--fc:${f.color}">
+    const st = DIFF_STARS[starKey || 2];
+    return `<button class="fx-card ${rec ? 'reco' : ''}" data-fid="${f.id}" style="--fc:${f.color}" title="${f.name} — 거점 ${n} · 장수 ${roster} · 난이도 ${st.label}" aria-label="${f.name} · 거점 ${n} · 장수 ${roster} · 난이도 ${st.label}">
       <span class="fx-port"><img class="${SK.tcls(lord)}" src="${SK.ptSrc(pt)}" alt=""><em class="fx-badge">${f.mark}</em>${tier ? `<em class="fx-tier t-${tier}">${tier}</em>` : ''}${rec ? '<em class="fx-reco">⭐ 입문 추천</em>' : ''}</span>
       <div class="fx-main">
         <b class="fx-name">${f.name}</b>
         <span class="fx-lord">${f.lord || '재야'}</span>
         <span class="fx-cap">수도 ${f.capitalName}</span>
         <span class="fx-nums"><i>거점 <b>${n}</b></i><i>장수 <b>${roster}</b></i></span>
+        <span class="fx-stars ${st.cls}" aria-hidden="true"><b class="fx-star-glyph">${st.stars}</b>${st.label}</span>
       </div>
     </button>`;
   }
@@ -3511,11 +3533,13 @@
       ? (koreaOnly ? KOREA_RECO_FACTION : RECO_FACTION) : (facs.length ? facs[0].id : null);
     const list = $('#faction-list');
     if (list) {
+      /* v6.52 — 세력별 난이도 별점 (거산·장수 규모) */
+      const starMap = factionStarsOf(facs.map((f) => ({ id: f.id, cities: f.cities, generals: f.generals, startGenerals: f.startGenerals })));
       list.innerHTML = facs.map((f) => factionScreenCard({
         id: f.id, name: f.name, lord: f.lord, color: f.color, mark: SK.markOf(f),
         capital: f.capital, capitalName: (SK.CITY[f.capital] || {}).name || '-',
         cities: f.cities, generals: f.generals, startGenerals: f.startGenerals,
-      }, f.id === recId)).join('') || '<p class="fx-empty">이 시대에 일어설 세력이 없습니다.</p>';
+      }, f.id === recId, starMap[f.id])).join('') || '<p class="fx-empty">이 시대에 일어설 세력이 없습니다.</p>';
       list.scrollTop = 0;
       list.querySelectorAll('.fx-card').forEach((b) => {
         /* v5.47 — 바로 시작하지 않고 위치 미리보기 창을 연다 */
@@ -14008,6 +14032,12 @@
         <div><span>출진 보급</span><b id="dp-supply">군량 0</b></div>
         <div><span>부대</span><b id="dp-units">0부대</b></div>
       </div>
+      <!-- v6.52 — 병력 배분 원터치 (모바일에서 −／＋를 수백 번 누르지 않게) -->
+      <div class="dp-quick" role="group" aria-label="병력 배분 빠른 설정">
+        <button type="button" class="dpq" data-q="even"><b>⚖ 균등 배분</b><em>고른 장수에게 똑같이</em></button>
+        <button type="button" class="dpq" data-q="max"><b>⬆ 최대 채우기</b><em>상한까지 한 번에</em></button>
+        <button type="button" class="dpq" data-q="clear"><b>↺ 비우기</b><em>편성 초기화</em></button>
+      </div>
       <div class="deploy-risk" id="dp-risk" hidden></div>
       <p class="deploy-why" id="dp-why">${solo
         ? `성 병력 <b>${fmt(avail)}</b>명 — ${fmt(UNIT_MIN)}명이 안 되니 이번엔 <b>한 부대</b>로 전부 나갑니다`
@@ -14314,6 +14344,59 @@
         b.onpointerleave = stop;
         b.onpointercancel = stop;
       });
+    });
+    /* v6.52 — 병력 배분 원터치: 균등 배분 / 최대 채우기 / 비우기 */
+    const solidify = (h) => (h && !h.actedThisMonth);
+    const dpEven = () => {
+      let list = Object.keys(pick).map(heroOf).filter(solidify);
+      if (!list.length) list = pool.filter(solidify).slice(0, 4);
+      if (!list.length) { SK.sfx.play('deny'); SK.toast('출진할 수 있는 장수가 없습니다 (이번 달 행동을 모두 마쳤습니다).'); return; }
+      Object.keys(pick).forEach((uid) => { delete pick[uid]; });
+      const rest0 = Math.max(0, avail - regCost());
+      if (rest0 < MIN_T) { SK.sfx.play('deny'); SK.toast(`남은 병력 ${fmt(rest0)}명 — 부대 하나 최소 ${fmt(MIN_T)}명에 못 미칩니다.`); return; }
+      const k = Math.min(list.length, Math.max(1, Math.floor(rest0 / MIN_T)));
+      const chosen = list.slice(0, k);
+      const share = Math.max(MIN_T, Math.floor((rest0 / k) / 100) * 100);
+      chosen.forEach((h) => { pick[h.uid] = Math.min(capOf(h), share); });
+      /* 남는 병력은 위에서부터 100명씩 상한까지 채운다 */
+      let spare = rest0 - Object.keys(pick).reduce((a, uid) => a + pick[uid], 0);
+      chosen.forEach((h) => {
+        const cap = capOf(h);
+        while (spare >= 100 && pick[h.uid] + 100 <= cap) { pick[h.uid] += 100; spare -= 100; }
+      });
+      refresh();
+      SK.toast(`균등 배분 — ${chosen.length}부대에 나눠 담았습니다 (장수마다 최소 ${fmt(MIN_T)})`);
+    };
+    const dpMax = () => {
+      Object.keys(pick).forEach((uid) => { delete pick[uid]; });
+      let rest = Math.max(0, avail - regCost());
+      const list = pool.filter(solidify);
+      if (!list.length) { SK.sfx.play('deny'); SK.toast('출진할 수 있는 장수가 없습니다 (이번 달 행동을 모두 마쳤습니다).'); return; }
+      let n = 0;
+      list.forEach((h) => {
+        if (rest < MIN_T) return;
+        const v = Math.min(capOf(h), rest);
+        if (v < MIN_T) return;
+        pick[h.uid] = v; rest -= v; n += 1;
+      });
+      if (!n) { SK.sfx.play('deny'); SK.toast(`남은 병력 ${fmt(rest)}명 — 부대 하나 최소 ${fmt(MIN_T)}명에 못 미칩니다.`); return; }
+      refresh();
+      SK.toast(`최대 채우기 — ${n}부대 · 병력 ${fmt(totalCost())} (남은 ${fmt(Math.max(0, rest))})`);
+    };
+    const dpClear = () => {
+      Object.keys(pick).forEach((uid) => { delete pick[uid]; });
+      SK.REGIMENTS.forEach((r) => { regs[r.cls] = 0; });
+      refresh();
+      SK.toast('편성을 비웠습니다 — 장수 줄을 눌러 다시 고르세요.');
+    };
+    m.el.querySelectorAll('.dpq').forEach((b) => {
+      b.onclick = () => {
+        SK.sfx.play('ui');
+        const q = b.dataset.q;
+        if (q === 'even') dpEven();
+        else if (q === 'max') dpMax();
+        else dpClear();
+      };
     });
     m.el.querySelectorAll('.reg-row').forEach((row) => {
       const cls = row.dataset.cls;

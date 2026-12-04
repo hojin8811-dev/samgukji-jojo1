@@ -31,6 +31,8 @@
   var STEP_COUNT = 3;
   /* 주점이 한 곳도 없으면 1단계가 막히므로 그때만 짓는 법을 덧붙인다 */
   var NO_TAVERN_HINT = ' <em class="nq-hint">주점이 없다면 [시설 관리]에서 공터에 주점(금 220)을 먼저 지으세요</em>';
+  /* v6.52 — 이 성에는 주점이 없다 (다른 성에 있어도 여기서 등용하려면 먼저 지어야 한다) */
+  var THIS_TAVERN_HINT = ' <em class="nq-hint">이 성에는 주점이 없어요 — [시설 관리] → 공터 → 주점(금 220)을 지으면 [인사·탐색]이 열립니다</em>';
 
   /* ───────────── 값 읽기 ───────────── */
   function pfOf(s) { return (s && s.playerFaction) || 'caocao'; }
@@ -50,6 +52,19 @@
       var cs = s.cities[c.id];
       return (cs.slots || []).some(function (sl) { return sl && sl.key === 'tavern'; });
     });
+  }
+
+  /* v6.52 — 지금 보고 있는 성(마지막에 열었던 내 성)에 주점이 있는가 */
+  function cityHasTavern(s, id) {
+    var cs = s && s.cities && s.cities[id];
+    if (!cs) return false;
+    return (cs.slots || []).some(function (sl) { return sl && sl.key === 'tavern'; });
+  }
+  function curCityId(s) {
+    var id = s && s.lastCity;
+    if (id && s.cities[id] && s.cities[id].owner === pfOf(s)) return id;
+    var mine = myCities(s);
+    return mine.length ? mine[0].id : null;
   }
 
   /* ───────────── 상태 준비 ───────────── */
@@ -109,7 +124,10 @@
     var st = STEPS[q.step];
     var ok = ready(s, q);
     var txt = st.text;
-    if (!ok && q.step === 1 && !hasTavern(s)) txt += NO_TAVERN_HINT;
+    if (!ok && q.step === 1) {
+      /* v6.52 — 지금 성에 주점이 없으면 그 성에서 지어야 열린다는 것을 콕 집어 준다 */
+      if (!cityHasTavern(s, curCityId(s))) txt += hasTavern(s) ? THIS_TAVERN_HINT : NO_TAVERN_HINT;
+    }
     return {
       step: q.step,
       hidden: !!q.hidden,
@@ -130,6 +148,7 @@
     var v = null;
     try { v = view(SK.state); } catch (e) { v = null; }
     if (!v) {
+      pulseSet([]);
       if (!el.hidden) {
         el.hidden = true;
         lastSig = '';
@@ -168,6 +187,101 @@
       requestAnimationFrame(function () { try { SKMap.relayout(); } catch (e) { /* ignore */ } });
     }
   }
+
+  /* ───────────── v6.52 — 다음에 누를 곳에 금빛 펄스 ─────────────
+     배너 글만 보고는 처음 온 유저가 "그래서 어디를 누르지?"를 못 찾는다.
+     지금 단계에 맞는 버튼(성 화면의 [인사·탐색]/[시설 관리]/[군사])과
+     열린 창 안의 줄(주점·건설·징병·출진), 지도의 내 성·이웃 적성에 링을 붙인다.
+     · 클릭 동작·레이아웃은 건드리지 않는다 (링은 pointer-events:none 의 ::after) */
+  var lastPulse = [];
+  function pushAll(list, sel) {
+    var n = document.querySelectorAll(sel);
+    for (var i = 0; i < n.length; i++) list.push(n[i]);
+  }
+  function pulseSet(els) {
+    var keep = [];
+    els.forEach(function (el) { if (el && keep.indexOf(el) < 0) keep.push(el); });
+    lastPulse.forEach(function (el) {
+      if (keep.indexOf(el) < 0) { try { el.classList.remove('nq-pulse'); } catch (e) { /* ignore */ } }
+    });
+    keep.forEach(function (el) {
+      if (!el.classList.contains('nq-pulse')) {
+        el.classList.add('nq-pulse');
+        /* v6.52 — 건설 목록처럼 스크롤되는 상자 안의 줄이면 보이는 자리로 당긴다
+           (빛나는 줄이 화면 밖에 있어 안내가 안 보이는 일을 막는다) */
+        ensureInView(el);
+      }
+    });
+    lastPulse = keep;
+  }
+  function ensureInView(el) {
+    try {
+      var r = el.getBoundingClientRect();
+      if (!r.height) return;
+      var box = el.parentElement;
+      while (box && box !== document.body) {
+        var cs = window.getComputedStyle(box);
+        if (/(auto|scroll)/.test(cs.overflowY) && box.scrollHeight > box.clientHeight + 4) break;
+        box = box.parentElement;
+      }
+      var top = 0, bot = window.innerHeight;
+      if (box && box !== document.body) {
+        var br = box.getBoundingClientRect();
+        top = br.top; bot = br.bottom;
+      }
+      if (r.top < top + 6 || r.bottom > bot - 6) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    } catch (e) { /* ignore */ }
+  }
+
+  function pulseTargets() {
+    var s = SK.state;
+    if (!s) return [];
+    var v = null;
+    try { v = view(s); } catch (e) { v = null; }
+    var out = [];
+    if (!v) return out;
+    /* 보상이 열렸으면 [받기]만 빛난다 */
+    if (v.ready) { pushAll(out, '#novice-quest-banner .nq-claim'); return out; }
+    var elCity = document.getElementById('screen-city');
+    var inCity = !!(elCity && elCity.classList.contains('active'));
+    var elMap = document.getElementById('screen-map');
+    var inMap = !!(elMap && elMap.classList.contains('active'));
+    var cur = curCityId(s);
+    var step = v.step;
+    var noTav = (step === 1) && !(cur && cityHasTavern(s, cur));
+
+    /* ① 지도 — 내 성(먼저 누를 곳), 3단계는 이웃 적성까지 */
+    if (inMap) {
+      if (cur) pushAll(out, '#city-markers .marker[data-id="' + cur + '"]');
+      if (step === 3) {
+        var seen = {}, nmax = 12;
+        myCities(s).forEach(function (c) {
+          (SK.allNeighbors ? SK.allNeighbors(c.id) : []).forEach(function (n) {
+            if (!s.cities[n] || s.cities[n].owner === pfOf(s) || seen[n]) return;
+            if (Object.keys(seen).length >= nmax) return;
+            seen[n] = 1;
+            pushAll(out, '#city-markers .marker[data-id="' + n + '"]');
+          });
+        });
+      }
+    }
+    /* ② 성 화면 하단 명령 버튼 */
+    if (inCity) {
+      var grp = (step === 1) ? (noTav ? 'facility' : 'talent') : 'military';
+      pushAll(out, '#screen-city .city-commands .cmd[data-grp="' + grp + '"]');
+    }
+    /* ③ 열린 선택창 안의 줄 */
+    if (step === 1) {
+      pushAll(out, noTav ? '.grp-row[data-k="build"]' : '.grp-row[data-k="talent"]');
+      if (noTav) pushAll(out, '.build-row[data-k="tavern"]');
+    } else if (step === 2) {
+      pushAll(out, '.grp-row[data-k="recruit"]');
+    } else if (step === 3) {
+      pushAll(out, '.grp-row[data-k="sortie"]');
+    }
+    return out;
+  }
+  SK.noviceQuestPulse = function () { pulseSet(pulseTargets()); };
 
   /* ───────────── 보상 ───────────── */
   function grantTreasure(s) {
@@ -277,6 +391,10 @@
      배너는 지도 화면 안에 있어 성 화면에 있는 동안에는 보이지 않지만,
      돌아왔을 때 바로 맞는 값이 되도록 화면과 상관없이 칠해 둔다. */
   setInterval(paint, 1200);
+
+  /* v6.52 — 금빛 펌스는 창이 열리고 닫히는 순간을 따라가야 하므로 0.5초마다 짧게 맞춘다
+     (querySelector 몇 번짜리라 비용이 거의 없다). */
+  setInterval(function () { try { pulseSet(pulseTargets()); } catch (e) { /* ignore */ } }, 500);
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(paint, 60); });
   else setTimeout(paint, 60);
