@@ -2876,5 +2876,6 @@ SK.attackSpriteSet('geombyung', null);   // 등록 해제
 | 회귀 (v6.51 전체 스위트) | 로컬 **30/30 PASS** (수련관·보물·저장·인카운터·일기토·설전) |
 | 콘솔 error / pageerror / 4xx | **0 / 0 / 0** |
 
-- 스샷: `report/evidence/samgukji-v652/` — `local-01-faction-stars` · `local-02-step1-map` · `local-03-step1-city` · `local-04-step1-modal` · `local-05-step2-recruit` · `local-06-step3-map` · `local-07-deploy-quick` · `battle2-attack-mode`(금빛 적 테) · `touch-after-battle` / 라이브 `live-*`. 결과 `qa-local.json`·`qa-live.json`·`touch-before.json`·`touch-after.json`·`battle-battle2.json`.
+- **라이브 `?v=210` 확인(2026-12-04)**: `qa_v652_local.py` **25/25** · `qa_v652_touch.py` **6/6** · `qa_v652_battle.py` **5/5** — 로컬과 같은 결과(표지 v6.52, `app.js?v=210`, 콘솔/4xx 0).
+- 스샷: `report/evidence/samgukji-v652/` — `local-01-faction-stars` · `local-02-step1-map` · `local-03-step1-city` · `local-04-step1-modal` · `local-05-step2-recruit` · `local-06-step3-map` · `local-07-deploy-quick` · `battle2-attack-mode`(금빛 적 테) · `touch-after-battle` / 라이브 `live-*`. 결과 `qa-local.json`·`qa-live.json`·`touch-before.json`(v6.51 라이브 기준선)·`touch-after.json`·`touch-live.json`·`battle-battle2.json`·`battle-livebattle.json`.
 - 스크립트: `/workspace/qa_v652_local.py`(화면·별점·하이라이트·출진) · `/workspace/qa_v652_touch.py`(전장 터치 실측, 6항목) · `/workspace/qa_v652_battle.py`(전투 상호작용) · `/workspace/qa_v652_regress.py`(v6.51 회귀).

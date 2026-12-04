@@ -1,0 +1,29 @@
+{
+ "checks": [
+  {
+   "name": "부대 탭 → 선택(move)",
+   "ok": true,
+   "detail": "move"
+  },
+  {
+   "name": "빗나간 적 탭 → 공격 예고 창",
+   "ok": true,
+   "detail": "전투 예고 유비 → 번민 예상 피해 812 치명타 10.9% 명중 92.1% 민첩 63 vs 64 · 상대 회피 0.7% 병과 상성 없음 기본 피해 반격 피해 310 번민의 반격 90% 지형 마당 방어 +8% 공격 "
+  },
+  {
+   "name": "공격 실행 → 타격 기록",
+   "ok": true,
+   "detail": "[{'a': '유비', 'd': '번민', 'dmg': 539, 'crit': False}]"
+  },
+  {
+   "name": "전투 진행 정상",
+   "ok": true,
+   "detail": "{'phase': 'ally', 'turn': 1, 'over': False, 'busy': False, 'anims': 1, 'fx': 0, 'ally': 3, 'enemy': 10, 'allyDone': 0, 'allyHits': 1, 'enemyDone': 0}"
+  },
+  {
+   "name": "콘솔 오류 0",
+   "ok": true,
+   "detail": "[]"
+  }
+ ]
+}
