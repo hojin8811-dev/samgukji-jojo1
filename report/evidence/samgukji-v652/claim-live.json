@@ -1,0 +1,24 @@
+{
+ "checks": [
+  {
+   "name": "보상 열림 → [받기]만 빛남",
+   "ok": true,
+   "detail": "{'ready': True, 'claimHidden': False, 'claimPulse': True, 'others': 1, 'text': '🌱 | 🎁 초보 1/3 · 인재 |  | 등용 성공! — 금 +1,000 받으세요 |  | 🎁 받기 | 접기'}"
+  },
+  {
+   "name": "1단계 보상 수령 → 2단계로",
+   "ok": true,
+   "detail": "2"
+  },
+  {
+   "name": "금 +1,000 반영",
+   "ok": true,
+   "detail": "2498"
+  },
+  {
+   "name": "콘솔 오류 0",
+   "ok": true,
+   "detail": "[]"
+  }
+ ]
+}

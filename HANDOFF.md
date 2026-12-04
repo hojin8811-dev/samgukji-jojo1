@@ -2821,6 +2821,7 @@ SK.attackSpriteSet('geombyung', null);   // 등록 해제
 | 저장 실패 | `save()`/`saveTo()` false + 안내 토스트 · 잔기록 정리 후 재저장 성공(`buildLog` 30→8) · 정상 저장/불러오기 true |
 | 인카운터 합류 | 합류 true · 재야 명부 0 · 옛 군주 명부 0 |
 | 일기토·설전 | atk == total (무 88 / 지 75 라이브) · 5합 종료 · 닫은 뒤 전장 복귀 |
+| 보상 받기 흐름 | 1단계 달성 → [🎁 받기]만 링(다른 링 0) → 탭 수령 → 2단계로 · 금 +1,000 반영 · 링이 다음 단계(지도 내 성)로 이동 |
 | 콘솔 error / pageerror / 4xx | **0 / 0 / 0** |
 
 - 스샷: `report/evidence/samgukji-v651/` — `00-local-title` · `01-local-academy` · `01b-local-academy-march`(행 칩) · `01c-local-academy-march-detail` · `01d-local-month-end` · `02-local-trader` · `03-local-treasure` · `04-local-encounter` · `05-local-duel`(무 86 = 보물 +12) · `06-local-duel-done` / 라이브 `20-live-title` · `21-live-academy` · `22-live-academy-march` · `22b-live-month-end` · `23-live-trader` · `24-live-treasure` · `25-live-encounter` · `26-live-duel` · `27-live-duel-done`, 결과 `results-local.json`·`results-live.json`.
@@ -2877,5 +2878,5 @@ SK.attackSpriteSet('geombyung', null);   // 등록 해제
 | 콘솔 error / pageerror / 4xx | **0 / 0 / 0** |
 
 - **라이브 `?v=210` 확인(2026-12-04)**: `qa_v652_local.py` **25/25** · `qa_v652_touch.py` **6/6** · `qa_v652_battle.py` **5/5** — 로컬과 같은 결과(표지 v6.52, `app.js?v=210`, 콘솔/4xx 0).
-- 스샷: `report/evidence/samgukji-v652/` — `local-01-faction-stars` · `local-02-step1-map` · `local-03-step1-city` · `local-04-step1-modal` · `local-05-step2-recruit` · `local-06-step3-map` · `local-07-deploy-quick` · `battle2-attack-mode`(금빛 적 테) · `touch-after-battle` / 라이브 `live-*`. 결과 `qa-local.json`·`qa-live.json`·`touch-before.json`(v6.51 라이브 기준선)·`touch-after.json`·`touch-live.json`·`battle-battle2.json`·`battle-livebattle.json`.
+- 스샷: `report/evidence/samgukji-v652/` — `local-01-faction-stars` · `local-02-step1-map` · `local-03-step1-city` · `local-04-step1-modal` · `local-05-step2-recruit` · `local-06-step3-map` · `local-07-deploy-quick` · `battle2-attack-mode`(금빛 적 테) · `touch-after-battle` / 라이브 `live-*`. 결과 `claim-live.json`·`qa-local.json`·`qa-live.json`·`touch-before.json`(v6.51 라이브 기준선)·`touch-after.json`·`touch-live.json`·`battle-battle2.json`·`battle-livebattle.json`.
 - 스크립트: `/workspace/qa_v652_local.py`(화면·별점·하이라이트·출진) · `/workspace/qa_v652_touch.py`(전장 터치 실측, 6항목) · `/workspace/qa_v652_battle.py`(전투 상호작용) · `/workspace/qa_v652_regress.py`(v6.51 회귀).
