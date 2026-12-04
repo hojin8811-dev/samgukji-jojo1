@@ -1841,12 +1841,26 @@
           const wp = screenToWorld(px, py);
           /* v6.52 — 부대를 이미 고른 채 이동·공격할 칸을 누른 것이면, 옆 부대의 그림·라벨 상자가
              겹쳐 있어도 '칸'을 먼저 본다 (한 칸 옆 부대가 잡혀 명령이 씹히던 오터치). */
-          const hitU = tileBusyFor(B ? B.sel : null, t.x, t.y) ? null : (unitLabelAt(px, py, t.x, t.y) || unitSpriteAt(px, py, t.x, t.y));
-          /* v6.12 — 캐릭터 그림(머리·몸통 위쪽)을 누르면 그 부대를 고른다.
-             예전에는 칸 좌표가 먼저라, 타일 위로 솟은 스프라이트 상단을 누르면
-             위 칸(빈 땅)으로 판정돼 헛터치가 났다. 이제 라벨 → 스프라이트 → 칸 순서다. */
-          if (hitU) onTappedUnit(hitU);
-          else onTileTap(t.x, t.y, wp.x, wp.y);
+          /* v6.52b — [공격] 중에는 '지금 때릴 수 있는 적'의 라벨·그림 상자를 아군보다 먼저 본다.
+             내 부대가 (u.x, u.y)에 있고 적이 바로 위 (u.x, u.y-1)에 있으면, 내 부대의
+             머리 위 병력 숫자·HP 바 상자(u._tap)가 적 칸 아래쪽을 덮고 있어 적을 누른
+             손가락이 '내 부대 재선택'으로 새 [공격] 모드가 꺼지던 문제. */
+          const sel0 = B ? B.sel : null;
+          const cmdNow = !!(B && sel0 && sel0.side === 'ally' && !sel0.acted && B.phase === 'ally'
+            && B.introDone && !busy && !B.over && !spectateMode && !skipMode);
+          const foeTap = (cmdNow && mode === 'attack') ? foeAtPoint(sel0, wp.x, wp.y) : null;
+          if (foeTap) {
+            onTileTap(foeTap.x, foeTap.y, wp.x, wp.y);
+          } else {
+            const hitU = tileBusyFor(sel0, t.x, t.y) ? null : (unitLabelAt(px, py, t.x, t.y) || unitSpriteAt(px, py, t.x, t.y));
+            /* v6.12 — 캐릭터 그림(머리·몸통 위쪽)을 누르면 그 부대를 고른다.
+               예전에는 칸 좌표가 먼저라, 타일 위로 솟은 스프라이트 상단을 누르면
+               위 칸(빈 땅)으로 판정돼 헛터치가 났다. 이제 라벨 → 스프라이트 → 칸 순서다.
+               v6.52b — 누른 지점(tapX·tapY)도 함께 넘겨, 내 부대 칸 위쪽을 눌렀을 때
+               '바로 위 칸' 의도(공격·이동)를 onTileTap 이 살릴 수 있게 한다. */
+            if (hitU) onTappedUnit(hitU, wp.x, wp.y);
+            else onTileTap(t.x, t.y, wp.x, wp.y);
+          }
         } else if (drag.on) {
           startInertia(drag.vx || 0, drag.vy || 0);
         }
@@ -6299,6 +6313,9 @@
       /* v6.12 — 그림 위로 살짝 여유(머리 위 0.22칸)를 두어 머리끝을 눌러도 집힌다 */
       y0: topY - TILE * 0.22, y1: by + TILE * 0.16,
     };
+    /* v6.52b — 머리끝·발끝 높이를 남긴다. 손가락이 '내 머리 위(바로 위 칸)'를 눌렀는지
+       (공격 모드의 바로 위 적·이동 모드의 바로 위 칸) 판단하는 데 쓴다. */
+    u._head = topY; u._foot = by;
     ctx.save();
     if (showNum) {
       ctx.fillStyle = dense ? 'rgba(24,19,11,0.8)' : 'rgba(24,19,11,0.86)';
@@ -10622,9 +10639,9 @@
     }
     return hit;
   }
-  function onTappedUnit(u) {
+  function onTappedUnit(u, tapX, tapY) {
     if (!u || !B || B.over) return;
-    onTileTap(u.x, u.y);
+    onTileTap(u.x, u.y, tapX, tapY);
   }
   /* v6.8a — 스프라이트 몸통 힟박스 판정 (칸 좌표가 빗나가도 그림을 누르면 집힌다).
      v6.12 — 여러 부대의 상자가 겹칠 때는 '가장 나중에 그린(아래쪽 y)' 부대를 고른다.
@@ -10661,6 +10678,36 @@
     const twp = towerAt(x, y);
     if (twp && twp.alive && u.side === towerAttackerSide() && towerInRange(u, twp)) return true;
     return false;
+  }
+
+  /* v6.52b — [공격] 중 누른 지점에 걸린 '지금 때릴 수 있는 적' (라벨 상자 우선 → 그림 상자).
+     내 부대의 라벨·스프라이트 상자가 적 칸을 덮고 있어도 적이 먼저 잡히게 하는 판정. */
+  function foeAtPoint(u, wx, wy) {
+    if (!B || !u) return null;
+    let best = null, bd = Infinity;
+    B.units.forEach((o) => {
+      if (!o.alive || o.side === u.side || !canHit(u, o)) return;
+      const inTap = !!o._tap && wx >= o._tap.x0 && wx <= o._tap.x1 && wy >= o._tap.y0 && wy <= o._tap.y1;
+      const inHit = !!o._hit && wx >= o._hit.x0 && wx <= o._hit.x1 && wy >= o._hit.y0 && wy <= o._hit.y1;
+      if (!inTap && !inHit) return;
+      const cx = ((o.rx == null ? o.x : o.rx) + 0.5) * TILE, cy = ((o.ry == null ? o.y : o.ry) + 0.5) * TILE;
+      const d = Math.hypot(cx - wx, cy - wy) + (inTap ? 0 : TILE * 0.05);
+      if (d < bd) { bd = d; best = o; }
+    });
+    return best;
+  }
+  /* v6.52b — 누른 지점에서 rad 안에 있는 '지금 때릴 수 있는 적' 중 가장 가까운 하나.
+     손가락이 내 부대 칸 위쪽·경계에 떨어졌을 때 바로 위 적을 되찾는 데 쓴다. */
+  function foeNearTap(u, tapX, tapY, rad) {
+    if (!B || !u || tapX == null || tapY == null) return null;
+    let best = null, bd = Infinity;
+    B.units.forEach((o) => {
+      if (!o.alive || o.side === u.side || !canHit(u, o)) return;
+      const cx = ((o.rx == null ? o.x : o.rx) + 0.5) * TILE, cy = ((o.ry == null ? o.y : o.ry) + 0.5) * TILE;
+      const d = Math.hypot(cx - tapX, cy - tapY);
+      if (d <= rad && d < bd) { bd = d; best = o; }
+    });
+    return best;
   }
 
   /* v6.52 — 누른 지점에서 한 칸 안(1타일)에 있는 이동 가능 칸 중 가장 가까운 곳.
@@ -10756,6 +10803,26 @@
     if (!t && towerRubbleAt(x, y)) { SK.toast('부서진 망루의 잔해입니다.'); return; }
 
     if (t && t.side === 'ally') {
+      /* v6.52b — 내 부대 칸의 위쪽(머리 위·경계)을 눌렀을 때, 그 부대를 제자리 재선택하며
+         [공격]·[이동] 모드가 풀려 '바로 위 칸' 명령이 안 찍히던 문제를 살린다. */
+      if (u && u === t && !t.acted && tapX != null && tapY != null) {
+        /* (1) [공격] — 바로 위(0.95칸) 적이 있으면 재선택 대신 그 적의 전투 예고 */
+        if (mode === 'attack' && tapY <= (t.y + 0.5) * TILE) {
+          const foe = foeNearTap(t, tapX, tapY, TILE * 0.95);
+          if (foe) { openAttackPreview(t, foe); return; }
+        }
+        /* (2) [이동] — 머리 위(칸 위쪽 0.28)를 누르면 '바로 위 한 칸' 의도로 보고 위쪽 이동 칸으로 */
+        if (mode === 'move' && tapY <= (t.y + 0.28) * TILE) {
+          const reach = B.reachCache && B.reachCache.uid === t.id ? B.reachCache.set : null;
+          let up = null;
+          if (reach && t.y - 1 >= 0 && reach.has(t.x + ',' + (t.y - 1))) up = { x: t.x, y: t.y - 1 };
+          else {
+            const sn = snapReachTile(reach, t.x, t.y, tapX, tapY);
+            if (sn && sn.y < t.y) up = sn;
+          }
+          if (up) { moveUnit(t, up.x, up.y); return; }
+        }
+      }
       if (t.acted) { selectUnit(t); return; }
       if (mode === 'attack' && u && u.side !== t.side) return;
       selectUnit(t);
