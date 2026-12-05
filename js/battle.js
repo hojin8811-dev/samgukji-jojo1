@@ -4847,8 +4847,15 @@
   }
   /* 바탕색 — 칸마다 단색을 채우면 체커보드가 되므로, 먼저 전부 같은 색으로 깔고
      그 위에 여러 칸을 가로지르는 큰 얼룩(macroWash)으로만 톤을 흔든다. */
-  const GROUND_BASE = { P: '#7c9149', D: '#c6a670', A: '#c9b489', E: '#c9b489', R: '#c6a878', V: '#c6a878', W: '#2f688e', F: '#5f7338' };
-  const GROUND_GROUP = { P: 'grass', D: 'dirt', A: 'dirt', E: 'dirt', R: 'road', V: 'road', W: 'water', F: 'forest' };
+  const GROUND_BASE = { P: '#7c9149', D: '#c6a670', A: '#c9b489', E: '#c9b489', R: '#c6a878', V: '#c6a878', W: '#2f688e', F: '#5f7338',
+    /* 전략 지형 칸도 같은 바탕색으로 먼저 깔아야 우리가 다시 칠한 풀밭과 톤이 맞는다
+       (통이미지의 밝은 풀이 그대로 남아 네모난 밝은 판처럼 보이던 문제) */
+    U: '#7c9149', J: '#7c9149', X: '#7c9149', p: '#7c9149',
+    Q: '#c6a670', Y: '#c9b489', N: '#c6a670', I: '#c6a670', Z: '#c6a670', T: '#c9b489', K: '#c9b489',
+    L: '#2f688e', O: '#2f688e' };
+  const GROUND_GROUP = { P: 'grass', D: 'dirt', A: 'dirt', E: 'dirt', R: 'road', V: 'road', W: 'water', F: 'forest',
+    U: 'grass', J: 'grass', X: 'grass', p: 'grass', Q: 'dirt', Y: 'dirt', N: 'dirt', I: 'dirt', Z: 'dirt',
+    T: 'dirt', K: 'dirt', L: 'water', O: 'water' };
   function macroWash(c) {
     const blur = { grass: ['rgba(178,200,116,A)', 'rgba(76,98,54,A)'], dirt: ['rgba(226,202,152,A)', 'rgba(154,124,78,A)'],
       road: ['rgba(238,218,176,A)', 'rgba(158,126,80,A)'], water: ['rgba(112,186,212,A)', 'rgba(10,36,60,A)'], forest: ['rgba(128,152,72,A)', 'rgba(18,38,18,A)'] };
