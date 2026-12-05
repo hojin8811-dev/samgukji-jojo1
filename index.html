@@ -251,11 +251,14 @@
       </div>
       <div class="title-bottom">
         <div class="title-actions">
-          <!-- v6.41 — 얇은 입문 바로가기 바 (v5.98 1:1 3분 입문) -->
-          <button id="btn-tutorial" class="tt-bar" type="button">
-            <svg class="tt-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-lq-check"></use></svg>
-            <span>처음이신가요? <b>3분 입문</b> 바로가기</span>
-          </button>
+          <!-- v6.41 — 얇은 입문 바로가기 바 (v5.98 1:1 3분 입문) / v6.55 — 옆에 [⚔️ 3막 캠페인] -->
+          <div class="tt-bars">
+            <button id="btn-tutorial" class="tt-bar" type="button">
+              <svg class="tt-ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-lq-check"></use></svg>
+              <span>처음이신가요? <b>3분 입문</b> 바로가기</span>
+            </button>
+            <button id="btn-campaign-p3" class="tt-bar tt-bar-act" type="button" aria-label="명장 3막 캠페인 — 5분 컷 단편 시나리오" title="명장 3막 캠페인 — 황건적 토벌 · 호로관 여포 · 적벽 화공">⚔️ <b>3막 캠페인</b></button>
+          </div>
           <!-- v6.41 — 양각 베벨 메인 버튼: 새로 시작(붉은 칠 금테) · 이어하기(어두운 금테) -->
           <button id="btn-start" class="tt-main tt-start" type="button">새로 시작</button>
           <button id="btn-continue" class="tt-main tt-continue" type="button" hidden>
@@ -877,6 +880,7 @@
 <script src="js/admin.js?v=214"></script>
 <!-- v6.54 — 🎬 오프닝 4컷(전체 화면 · 처음 한 번 자동 + 설정/가이드에서 다시 보기) · 그림 assets/opening/slide1~4.webp -->
 <script src="js/opening_v654.js?v=214"></script>
+<script src="js/campaign_v655.js?v=214"></script>
 <!-- v5.86 — 민첩(병과 agi+무력 보정) 명중·회피 · 운(매력) 상태저항·치명 · 관리자 숨은 스탯
      (전투 계산은 js/battle.js v5.86 블록, 편집 UI는 js/admin.js — admin=1 에서만) -->
 <!-- v5.85 — 관리자 전장맵·천하맵 에디터 (admin=1 에서만 동작, 일반 주소는 아무것도 만들지 않음) -->

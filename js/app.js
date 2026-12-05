@@ -12524,6 +12524,9 @@
     });
   }
   SK.openStoredTreasure = openStoredTreasure;
+  /* v6.55 — 도감·업적 창(js/campaign_v655.js)이 상세 창을 그대로 열 수 있게 내보낸다 */
+  SK.openCodexGen = openCodexGen;
+  SK.openCodexTre = openCodexTre;
 
   function openCodexGen(gid) {
     const g = SK.GEN_BY_ID[gid];
@@ -22286,6 +22289,7 @@
         <button data-m="settings">⚙ 설정 — 소리 · 진동</button>
         <button data-m="guide">📖 입문 가이드 — 자원·건물·출진 1분</button>
         <button data-m="codex">도감 · 인물·보물 수집</button>
+        <button data-m="campaign3">⚔️ 명장 3막 캠페인 — 5분 컷 단편</button>
         <button data-m="roster">장수 명부 · 보물 · 배치</button>
         <button data-m="arena">⚔️ 천하 연무장 (내 덱 코드로 1:1 대전)</button>
         <button data-m="slots">세이브 슬롯 (5칸 + 자동)</button>
@@ -22304,6 +22308,7 @@
         if (k === 'settings') { if (SK.openSettings) SK.openSettings(); }
         if (k === 'guide') SK.openIntroGuide({});
         if (k === 'codex') SK.openCodex();
+        if (k === 'campaign3') { if (SK.CampaignP3) SK.CampaignP3.open(); else SK.toast('캠페인을 아직 불러오지 못했습니다.'); }
         if (k === 'roster') SK.openRoster();
         if (k === 'arena') { if (SK.Arena) SK.Arena.open(); else SK.toast('연무장을 아직 불러오지 못했습니다.'); }
         if (k === 'help') SK.showHelp();
