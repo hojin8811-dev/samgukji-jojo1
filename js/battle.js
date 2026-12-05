@@ -31,7 +31,34 @@
 
   /* v6.11 — 전장 안에서 여는 창은 전투 중에도 그대로 떠야 한다(공격 예고·생포·일기토·결과).
      SK.modal 은 전투 중 월정산·사건 같은 '바깥 소식'을 미루므로, battleOk 를 붙인다. */
-  const battleModal = (opts) => SK.modal(Object.assign({ battleOk: true }, opts || {}));
+  /* v6.55 — **전면 광고 훅**: 전투 결과 창(본문에 result-modal)을 띄울 때 SK.Ads 에 한 판을 알린다.
+     · 본편·수성·요격·행군은 세고, 열전(story)·연무장(arena)·관리자 AI 관전(aiWatch)·튜토리얼은 세지 않는다.
+     · 한 전투에서 결과 창이 두 번 떠도(B._adsCounted) 한 번만 센다.
+     · 광고 훅이 실패해도 전투 결산·화면은 그대로 — try/catch 로 감싼다. */
+  const battleModal = (opts) => {
+    const o = Object.assign({ battleOk: true }, opts || {});
+    const r = SK.modal(o);
+    try {
+      const body = String(o.body || '');
+      if (body.indexOf('result-modal') >= 0 && SK.Ads && SK.Ads.onBattleEnd) {
+        const b = B;
+        let kind = 'campaign';
+        if (b) {
+          if (b.story) kind = 'story';
+          else if (b.arena) kind = 'arena';
+          else if (b.aiWatch) kind = 'aiwatch';
+          else if (b.defense) kind = 'defense';
+          else if (b.intercept) kind = 'intercept';
+        }
+        if (window.SKTUT && SKTUT.active) kind = 'tutorial';
+        if (!b || !b._adsCounted) {
+          if (b) b._adsCounted = true;
+          SK.Ads.onBattleEnd({ win: body.indexOf('result-modal win') >= 0, kind: kind });
+        }
+      }
+    } catch (e) { /* 광고 훅 실패가 결산을 막지 않는다 */ }
+    return r;
+  };
 
   let ctx, canvas, stage;
   let B = null;

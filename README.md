@@ -6,6 +6,20 @@
 
 > 이어서 개발할 사람·AI는 **[`HANDOFF.md`](HANDOFF.md)**(인수인계서)와 **[`HANDOFF_PROMPT.md`](HANDOFF_PROMPT.md)**(복붙용 지시서)부터 보세요.
 
+## v6.55 🛒 테스트 기간 상점 정비 · 🚫 광고 제거 패스 (?v=215)
+
+배포는 **`?v=215`** 입니다(v6.54 `?v=214` 다음 번호). 2026-12-05 사용자 확정 5건을 그대로 반영했습니다. **세이브·밸런스 수치는 그대로**입니다.
+
+| # | 바뀜 | 코드 |
+| --- | --- | --- |
+| 1 | **테스트 기간 상점 노출 제어** — 일반 유저에게 상점이 보이지 않고 **관리자 모드(`?admin=1`·표지 버전 5연타)에서만** 열립니다. `?dlc=1`·`dlcTestMode` 게이트는 걷었습니다(`DLC_PUBLIC = false` 유지) | `js/dlc.js` `isDlcOpen()` |
+| 2 | **한국 패키지 4,900원 유료 전용 · 상점 전용** — '중원 천통 자동 무료 해금'을 폐기하고, 시나리오 화면에는 **잠긴 카드도 두지 않습니다**. 상점에서 산 계정에만 `[한반도 대난투]` 카드가 열립니다 | `js/app.js` `koreaPackCardHtml`·`SK.paintScenarioList` · `js/dlc.js` `grantKoreaFree`(무동작) |
+| 3 | **여군사 1인 단품 10종(각 1,900원)** — 묶음 패스(`pass_strategist`)를 거두고 특별 10인을 한 명씩 판매합니다. 기본 2인(하연·서령)은 무료, 상점 `[🌸 여군사]` 탭. 가격 정본은 `UNIT_PRICE` 한 곳 | `js/strategists_v653.js` · `js/dlc.js` `stratGoods()` |
+| 4 | **광고 제거 패스 3,900원 + 전면 광고 훅** — 전투를 **3판 마칠 때마다 1회**, 5초 뒤 바로 건너뛸 수 있는 전면 광고. 패스 보유(과 관리자 모드)면 영구히 뜨지 않습니다. AdMob 전이라 `window.AndroidAds` 브리지 + 웹 테스트 모달로 연결해 두었습니다 | `js/ads_v655.js` · `js/battle.js` `battleModal` |
+| 5 | **Play 결제 어댑터 정리** — WebView(`AndroidBilling`)와 TWA(Digital Goods + PaymentRequest)를 한 인터페이스로: `detect/ready/products/kindOf/purchase/restore/onRestored`. 상품 48종 | `js/dlc.js` `SK.DlcBilling` |
+
+검수: 390×844 Playwright **36항목 + 실제 전투 7항목 0 FAIL**, 콘솔·4xx 0. 상세는 `HANDOFF.md` §6-59.
+
 ## v6.51 🛠️ 일기토·수련관·보물·세이브 버그 일괄 패치 (?v=209)
 
 배포는 **`?v=209`** 입니다(v6.50a `?v=208` 다음 번호). 사용자가 전달한 정적 분석 보고서(`일기토·수련관·보물·엔딩 버그 분석`)의 항목을 **실제 코드와 하나씩 대조**해, 재현되는 것만 고쳤습니다. **밸런스 수치·세이브 구조는 그대로**입니다.
