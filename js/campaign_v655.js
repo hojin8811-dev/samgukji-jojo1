@@ -252,10 +252,11 @@
       return false;
     }
     track('campaign_start', { act: act.id });
-    /* 전장 HUD 의 목표 칩은 본편 규칙('적 전멸')을 그대로 쓰므로, 이 막의 목표·턴 한도를 한 줄로 알린다 */
+    /* v6.55 — 이제 전장 목표 칩(#battle-objective)이 이 막의 실제 목표를 그대로 보여 준다
+       (battle.js 가 story 전장의 목표를 '적 전멸'로 덮지 않는다). 입장 직후 중앙 배너로 막 이름·목표만 한 번 각인. */
     setTimeout(function () {
-      if (SK.battleLive && SK.battleLive()) toast('🎯 ' + act.objective + ' · ' + act.turns + '턴 안에');
-    }, 2600);
+      if (SK.battleLive && SK.battleLive() && SK.eventBanner) SK.eventBanner(act.no + ' · ' + act.title, '🎯 ' + act.objective);
+    }, 1200);
     return true;
   }
   var pendingAct = null;
@@ -423,6 +424,8 @@
 
     sfx(win ? 'victory' : 'defeat');
     holdTour();
+    /* v6.55 — 첫 승리·기록 갱신 순간에만 가벼운 리본 파티클 */
+    if (win && SK.confetti) SK.confetti(20);
     SK.modal({
       kicker: win ? (act.no + ' · ' + act.title + ' 클리어') : (act.no + ' · 패배'),
       title: win ? (up ? '★ 기록 경신!' : '승리!') : '다시 도전하자',

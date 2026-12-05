@@ -27,3 +27,6 @@ work_shots_p1/
 # 검수 스크린샷(2단계 상용 UI·손맛 · 3단계) — 배포 대상 아님
 work_shots_p2/
 work_shots_p3/
+
+# 검수 스크린샷(v6.55 탈-웹게임 통합 검수) — 배포 대상 아님
+work_shots_v655/

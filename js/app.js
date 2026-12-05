@@ -4410,6 +4410,10 @@
   SK.openCityPicker = openCityPicker;
 
   SK.openCity = function (id) {
+    /* v6.55 — 성 입장 카드: 화면을 새로 들어올 때(지도→성 · 성↔성)만 띄운다.
+       내정·건설 뒤 같은 성을 다시 그리는 경우에는 띄우지 않는다. */
+    const wasInCity = !!document.querySelector('#screen-city.active');
+    const prevCityId = SK.cityScreenId;
     /* v5.36 — 지도에서 고르던 중에 다른 화면(성·전장 등)으로 넘어가면 선택 모드를 끈다 */
     if (mapPickCfg) endMapPick();
     const s = SK.state;
@@ -4478,6 +4482,8 @@
     SK.show('screen-city');
     bgm('domestic');
     if (SK.cityLife) SK.cityLife.start(id);
+    /* v6.55 — 성 이름·세력·대표 시설을 0.95초 스플래시로 각인 (터치 통과 · reduced-motion 이면 생략) */
+    if (SK.cityEnterSplash) SK.cityEnterSplash(id, { quiet: wasInCity && prevCityId === id });
     /* v5.46 — 1년차 1월에 처음 성으로 들어오면 입문 가이드를 한 번 띄운다 */
     maybeAutoIntro();
   };

@@ -31,7 +31,12 @@
 
   /* v6.11 — 전장 안에서 여는 창은 전투 중에도 그대로 떠야 한다(공격 예고·생포·일기토·결과).
      SK.modal 은 전투 중 월정산·사건 같은 '바깥 소식'을 미루므로, battleOk 를 붙인다. */
-  const battleModal = (opts) => SK.modal(Object.assign({ battleOk: true }, opts || {}));
+  /* v6.55 — 승리 결산 창(.result-modal win)에는 리본 파티클을 가볍게 얹는다 */
+  const battleModal = (opts) => {
+    const o = Object.assign({ battleOk: true }, opts || {});
+    if (SK.confetti && /result-modal win/.test(String(o.body || ''))) SK.confetti(18);
+    return SK.modal(o);
+  };
 
   let ctx, canvas, stage;
   let B = null;
@@ -837,9 +842,12 @@
     B.units.forEach((u) => { if (u.tier == null) u.tier = SK.tierForLv(u.lv); });
     /* v5.16 — 전장에서 마주친 적 장수를 도감에 조우로 남긴다 */
     if (!arena && !story && SK.codexMeet) SK.codexMeet(enemies.filter((u) => u.genId != null).map((u) => u.genId));
-    B.objective = defense ? SK.BATTLE_TYPES.defense.objective : def.objective;
-    /* v5.38 — 본진 점령이 즉시 승패가 아니므로 목표는 '전멸' 하나로 정리한다 */
-    if (B.sites && B.sites.length) B.objective = defense ? '성을 지켜라 — 적을 전멸시켜라' : '적 전멸';
+    /* v6.55 — 열전·캠페인은 이미 B.objective 에 이야기 목표가 들어 있다(startBattle 초입 story.objective).
+       본편 기본 목표로 덮지 않는다. */
+    if (!story) B.objective = defense ? SK.BATTLE_TYPES.defense.objective : def.objective;
+    /* v5.38 — 본진 점령이 즉시 승패가 아니므로 목표는 '전멸' 하나로 정리한다
+       v6.55 — 열전·캠페인은 이야기 목표(예: '장각을 6턴 안에 격파하라')가 이미 B.objective 에 있으므로 덮어쓰지 않는다 */
+    if (B.sites && B.sites.length && !story) B.objective = defense ? '성을 지켜라 — 적을 전멸시켜라' : '적 전멸';
     B.rewards.gold = intercept ? Math.round((intercept.troops || 2400) * 0.10 + 80) : Math.round(cityTroops * 0.16 + 320);
     B.rewards.food = intercept ? Math.round((intercept.troops || 2400) * 0.07 + 60) : Math.round(cityTroops * 0.11 + 240);
     /* v6.9 — 율도국 의적(홍길동)이 출진한 전투는 전리품이 는다 (금 +25% · 군량 +10%) */
@@ -1128,6 +1136,8 @@
       addFx({ kind: 'ring', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.5) * TILE, life: 620, color: '255,226,120' });
       feed(`${u.name} 레벨 업 — Lv.${h.lv}${promo}`, 'good');
       SK.sfx.play('levelup');
+      /* v6.55 — 레벨업도 중앙 사건 배너로 (부대 위 Lv.N! 팝과 함께 한 번만) */
+      if (!skipMode && !headlessMode) banner(`레벨 업!  Lv.${h.lv}`, 'ally');
       B.levelUps = B.levelUps || [];
       B.levelUps.push({ name: h.name, lv: h.lv, promote: !!promo, turn: B.turn });
     }
@@ -13565,6 +13575,8 @@
     /* v5.81 — A급 컷인은 한 단계 조용한 연출 (CSS #ult-cutin[data-tier="A"]) */
     el.dataset.tier = spec.tier || 'S';
     el.classList.toggle('story', !!spec.story);   // v6.15 — 열전 책략 컷인은 대사가 길다
+    /* v6.55 — 필살기는 108% 풀와이드 -3° 관통 배너(CSS .ult-cutin.wide), 특기·책략은 .minor 미니 띠 */
+    el.classList.add('wide');
     el.hidden = false;
     el.setAttribute('aria-hidden', 'false');
     el.classList.remove('show');
@@ -13573,6 +13585,7 @@
     clearTimeout(ultBanner);
     ultBanner = wait(() => {
       el.classList.remove('show');
+      el.classList.remove('wide');
       ultBanner = wait(() => { el.hidden = true; el.setAttribute('aria-hidden', 'true'); }, 220);
     }, 1350);
     /* 장수 머리 위 전용 말풍선 — 카메라가 움직여도 따라간다 */
@@ -13619,6 +13632,7 @@
     el.style.setProperty('--ult-c', o.color || '255,222,150');
     el.dataset.tier = 'P';          // A/S 필살기 전용 CSS를 타지 않게
     el.classList.remove('story');
+    el.classList.remove('wide');    // v6.55 — 필살기 풀와이드 배너 자리를 빌리지 않는다
     el.classList.add('minor');
     el.hidden = false;
     el.setAttribute('aria-hidden', 'false');
@@ -18780,7 +18794,8 @@
     if (!el) return;
     el.textContent = text;
     el.className = 'turn-banner show ' + side;
-    wait(() => { el.className = 'turn-banner ' + side; }, 1000);
+    /* v6.55 — 중앙 사건 배너 애니메이션(1.75s)과 같은 시간만큼만 둔다 */
+    wait(() => { el.className = 'turn-banner ' + side; }, 1750);
   }
 
   /* v5.89 — 인트로 종료 처리를 한 함수로 모은다 (관전·자동결산은 인트로 없이 바로 시작) */
