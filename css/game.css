@@ -13832,3 +13832,157 @@ button, .btn, .icon-btn, .round-btn, .tt-cell, .tt-main, .tt-bar, [role="button"
   #opening .op-cap p { font-size: 10.5px; line-height: 1.5; }
   #opening .op-head b { font-size: 11.5px; }
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   v6.56 — 2단계 · 상용 UI & 사운드 손맛
+   ① 누르는 손맛(80ms · 0.96) ② 카드 위계(등급 띠·배지 · 핵심 능력치 알약)
+   ③ 내정 연출(자원 카운터 롤업 · 떠오르는 +수치 · 반짝임)
+   · 눌림은 scale 개별 속성을 쓴다 — 기존 :active 의 transform(translateY)을
+     덮지 않아 성·전장처럼 이미 눌림이 있는 곳도 두 효과가 함께 산다.
+   · 고정·절대 배치 부품(지도 마커·전장 캔버스·미니맵)은 목록에서 뺐다.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ① 누르는 손맛 — 단추·카드가 80ms 에 0.96 으로 살짝 눌린다 */
+:where(.btn, button.cmd, .cmd, .icon-btn, .ct-tab, .grp-row, .build-row, .target-card,
+  .advice-row, .advice-go, .dev-card, .dom-entry, .dom-evt, .ds-chip, .fx-card, .scbn,
+  .gen-card, .hero-pick, .gen-chip, .rs-row, .rs-citychip, .rs-th, .rs-tabs button, .lg-tab,
+  .set-row, .city-step, .round-btn, .battle-speed, .dpq, .stepplus, .stepminus, .map-pill,
+  .dvl-opt, .ci-heal, .slot-card, .help-dot, .js-settings, .js-sound, .ss-slot, .rm-btn) {
+  transition: scale 80ms cubic-bezier(.2, .7, .3, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+:where(.btn, button.cmd, .cmd, .icon-btn, .ct-tab, .grp-row, .build-row, .target-card,
+  .advice-row, .advice-go, .dev-card, .dom-entry, .dom-evt, .ds-chip, .fx-card, .scbn,
+  .gen-card, .hero-pick, .gen-chip, .rs-row, .rs-citychip, .rs-th, .rs-tabs button, .lg-tab,
+  .set-row, .city-step, .round-btn, .battle-speed, .dpq, .stepplus, .stepminus, .map-pill,
+  .dvl-opt, .ci-heal, .slot-card, .help-dot, .js-settings, .js-sound, .ss-slot, .rm-btn):active {
+  scale: 0.96;
+}
+/* 자기 transition 을 이미 쓰는 부품 — 그 transition 을 살린 채 scale 만 더한다 */
+.ct-tab { transition: background 0.16s ease, color 0.16s ease, scale 80ms cubic-bezier(.2, .7, .3, 1); }
+.fx-card, .scbn { transition: transform 0.12s ease, filter 0.12s ease, scale 80ms cubic-bezier(.2, .7, .3, 1); }
+.gen-card { transition: border-color 0.14s ease, box-shadow 0.14s ease, scale 80ms cubic-bezier(.2, .7, .3, 1); }
+.map-pill { transition: transform 0.18s ease, scale 80ms cubic-bezier(.2, .7, .3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .btn:active, .cmd:active, .icon-btn:active, .gen-card:active, .hero-pick:active,
+  .target-card:active, .build-row:active, .fx-card:active, .scbn:active { scale: none; }
+}
+
+/* ② 카드 위계 — 성 장수 카드에 등급 띠 + 초상 등급 인장 */
+.gen-card[data-tier] { border-left-width: 3px; border-left-style: solid; padding-left: 6px; }
+.gen-card[data-tier="S"] { border-left-color: #c22a1d; }
+.gen-card[data-tier="A"] { border-left-color: #7c3fb4; }
+.gen-card[data-tier="B"] { border-left-color: #2f6fa8; }
+.gen-card[data-tier="C"] { border-left-color: #7d8752; }
+.gen-card[data-tier="S"] { background: linear-gradient(180deg, rgba(255, 252, 243, 0.97), rgba(246, 228, 208, 0.97)); }
+
+.gc-pt .gc-tier {
+  position: absolute; right: 1px; bottom: 1px; z-index: 2;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 12px; height: 12px; padding: 0 2px; border-radius: 4px;
+  font-family: var(--serif); font-size: 7.5px; font-weight: 900; line-height: 1;
+  letter-spacing: -0.02em; color: #fff6e2;
+  border: 1px solid rgba(255, 236, 190, 0.55);
+  box-shadow: 0 1px 2px rgba(40, 20, 0, 0.45);
+}
+.gc-pt .gc-tier.tS { background: linear-gradient(180deg, #e0453a, #a81d13); }
+.gc-pt .gc-tier.tA { background: linear-gradient(180deg, #9a5fd6, #6d2ba8); }
+.gc-pt .gc-tier.tB { background: linear-gradient(180deg, #4d94cf, #255f92); }
+.gc-pt .gc-tier.tC { background: linear-gradient(180deg, #96a06a, #636c40); }
+
+/* 성 장수 카드 — 핵심 3능력치(통·무·지)는 또렷한 알약, 정·매는 조용히 */
+#screen-city .gen-card .gc-nums { flex-wrap: wrap; overflow: visible; gap: 3px 3px; row-gap: 2px; }
+#screen-city .gen-card .gc-nums > i {
+  display: inline-flex; align-items: baseline; gap: 0; padding: 1px 4px 1.5px;
+  border-radius: 6px; border: 1px solid transparent; line-height: 1.2;
+}
+#screen-city .gen-card .gc-nums > i:nth-of-type(-n+3) {
+  background: linear-gradient(180deg, #fffaf0, #f2e2bd);
+  border-color: #d9bd85; box-shadow: inset 0 1px 0 #fffdf6;
+  color: #7a5c22; font-weight: 900;
+}
+#screen-city .gen-card .gc-nums > i:nth-of-type(-n+3) b { color: #33230a; font-size: 10.5px; }
+#screen-city .gen-card .gc-nums > i:nth-of-type(n+4) { padding-left: 1px; padding-right: 1px; opacity: 0.78; }
+#screen-city .gen-card .gc-nums > i.loy {
+  margin-left: auto; padding: 1px 4px; border-radius: 6px; opacity: 1;
+  background: rgba(120, 90, 40, 0.09); border-color: rgba(120, 90, 40, 0.16);
+}
+#screen-city .gen-card .gc-nums > i.loy b { color: #6d4f10; font-size: 10px; }
+
+/* 출진 편성 창 — 무·지·통 알약 */
+.hp-stats span {
+  display: inline-flex; align-items: baseline; gap: 1px; padding: 1px 5px;
+  border-radius: 6px; border: 1px solid rgba(150, 118, 62, 0.32);
+  background: rgba(255, 251, 240, 0.85); color: #7b6130;
+  font-weight: 800; letter-spacing: -0.01em;
+}
+.hero-pick.on .hp-stats span { border-color: rgba(71, 103, 60, 0.4); background: rgba(246, 252, 233, 0.95); color: #43602f; }
+
+/* 징병·훈련 장수 고르기 — 결과 수치를 알약으로 */
+.tc-troops b {
+  display: inline-block; padding: 1px 7px 2px; border-radius: 7px;
+  background: linear-gradient(180deg, #fff6de, #f0dcae); border: 1px solid #d8bb80;
+  color: #5a3c08; box-shadow: inset 0 1px 0 #fffdf5;
+}
+.tc-troops span { font-weight: 800; color: #7d6330; }
+
+/* 내정 막대 카드 — 값·증감을 또렷하게 (여백·대비) */
+.city-dev .dev-grid { gap: 6px; }
+.city-dev .dc-delta {
+  padding: 0 4px; border-radius: 5px; background: rgba(79, 122, 44, 0.12);
+  border: 1px solid rgba(79, 122, 44, 0.22); margin-left: 3px;
+}
+.city-dev .dc-delta.down { background: rgba(168, 68, 58, 0.12); border-color: rgba(168, 68, 58, 0.22); }
+.city-dev .dc-bar { height: 5px; }
+.dev-card { transition: border-color 0.16s ease, box-shadow 0.16s ease, scale 80ms cubic-bezier(.2, .7, .3, 1); }
+
+/* 모달 — 종이(비단) 본문의 여백·대비를 조금 더 또렷하게 */
+#modal-root .modal:not(.lq-dark) .modal-body { line-height: 1.62; }
+#modal-root .modal:not(.lq-dark) .talent-note { color: #6b5326; }
+#modal-root .modal:not(.lq-dark) .target-card + .target-card,
+#modal-root .modal:not(.lq-dark) .build-row + .build-row,
+#modal-root .modal:not(.lq-dark) .grp-row + .grp-row { margin-top: 5px; }
+#modal-root .modal h3 { letter-spacing: -0.02em; }
+#modal-root .modal-kicker { letter-spacing: 0.04em; }
+
+/* ③ 내정 연출 — 머리 자원이 굴러 오르고, +수치가 떠오른다 */
+@keyframes numRollPulse {
+  0% { filter: brightness(1); }
+  28% { filter: brightness(1.45) drop-shadow(0 0 4px rgba(255, 222, 150, 0.95)); }
+  100% { filter: brightness(1); }
+}
+.num-roll { animation: numRollPulse 460ms ease-out; }
+
+.city-juice {
+  position: fixed; z-index: 70; display: flex; flex-direction: column;
+  align-items: flex-end; gap: 3px; pointer-events: none;
+}
+.city-juice .jc {
+  display: inline-flex; align-items: baseline; gap: 2px; padding: 2px 7px 3px;
+  border-radius: 8px; font-size: 10.5px; font-weight: 900; letter-spacing: -0.01em;
+  white-space: nowrap; opacity: 0; transform: translateY(6px) scale(0.92);
+  animation: jcRise 1.1s cubic-bezier(.2, .8, .3, 1) forwards;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.city-juice .jc.up {
+  color: #4a2f04; background: linear-gradient(180deg, #ffeeb8, #f0cd7c);
+  border: 1px solid #c99a3c; box-shadow: 0 2px 6px rgba(90, 60, 10, 0.28);
+}
+.city-juice .jc.down {
+  color: #fff3ec; background: linear-gradient(180deg, #cc5a4a, #a33426);
+  border: 1px solid #8d2117; box-shadow: 0 2px 6px rgba(90, 20, 10, 0.32);
+}
+.city-juice .jc.build {
+  color: #2b1c02; background: linear-gradient(180deg, #f7e6b5, #dfbc72);
+  border: 1px solid #b98f36;
+}
+@keyframes jcRise {
+  0% { opacity: 0; transform: translateY(7px) scale(0.9); }
+  16% { opacity: 1; transform: translateY(0) scale(1); }
+  70% { opacity: 1; transform: translateY(-6px) scale(1); }
+  100% { opacity: 0; transform: translateY(-24px) scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .city-juice .jc { animation: none; opacity: 1; transform: none; }
+  .num-roll { animation: none; }
+}

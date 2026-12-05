@@ -132,6 +132,21 @@
     defeat: () => { [392, 330, 262].forEach((f, i) => tone(f, 0.32, 'sine', 0.08, { delay: i * 0.17 })); },
     turn: () => { tone(330, 0.12, 'triangle', 0.06); tone(440, 0.16, 'triangle', 0.06, { delay: 0.1 }); },
     month: () => { tone(392, 0.14, 'sine', 0.06); tone(523, 0.2, 'sine', 0.06, { delay: 0.1 }); },
+    /* v6.56 (2단계) — 손맛 3종
+       uiTap: 단추를 누를 때의 아주 짧은 틱(다른 확인음과 겹쳐도 거슬리지 않게 작게)
+       buildDone: 망치 한 방 + 오르는 두 음 (건설 완료)
+       statUp: 내정 결과 수치가 오를 때의 밝은 두 음 */
+    uiTap: () => { noise(0.022, 0.05, 2600, { q: 2.6 }); tone(1046, 0.026, 'sine', 0.04); },
+    buildDone: () => {
+      noise(0.085, 0.12, 1700, { q: 1.5 });
+      tone(330, 0.05, 'square', 0.06, { to: 264 });
+      tone(660, 0.09, 'triangle', 0.055, { delay: 0.075, to: 990 });
+      tone(990, 0.13, 'triangle', 0.045, { delay: 0.145 });
+    },
+    statUp: () => {
+      tone(784, 0.065, 'triangle', 0.05);
+      tone(1046, 0.1, 'triangle', 0.045, { delay: 0.055, to: 1175 });
+    },
     /* v6.21 — 긴급 파발 경보: 낮은 북 + 두 번 오르는 사이렌 */
     alarm: () => {
       noise(0.42, 0.15, 320, { type: 'lowpass', to: 110 });

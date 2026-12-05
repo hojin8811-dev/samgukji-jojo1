@@ -6426,6 +6426,8 @@
         { label: '취소' },
         { label: short ? '금 부족' : `짓기 (금 ${fmt(cost)})`, primary: true, onClick: () => {
           if (s.gold < cost) { SK.sfx.play('deny'); SK.toast(`금이 부족합니다. (필요 금 ${fmt(cost)})`); return; }
+          /* v6.56 — 건설도 같은 손맛(자원 롤업 + 떠오르는 수치)으로 */
+          const before = citySnap(cityId);
           s.gold -= cost;
           sl.key = k; sl.lv = 1; sl.uid = null; sl.exp = 0;
           if (k === 'workshop') sl.craft = 0;
@@ -6434,7 +6436,8 @@
           if (closeList) closeList();
           m.close();
           SK.openCity(cityId);
-          SK.sfx.play('hammer');
+          SK.sfx.play('buildDone');
+          domJuice(cityId, before, 'build', { silent: true });
           SK.toast(`${josa(def.name, 'eul')} 지었습니다 — 금 -${fmt(cost)}`);
         } },
       ],
@@ -7859,6 +7862,7 @@
         if (!actor) return;
         m.close();
         const freed = consumeDispatch(cityId, actor);
+        const before = citySnap(cityId);
         const res = CMDS.recruit.run(cityId, actor);
         if (!res || res.pending) { actor.actedThisMonth = false; return; }
         if (res.msg && /부족|상한|불가/.test(res.msg) && !res.hot) {
@@ -7867,7 +7871,7 @@
           return;
         }
         if (freed && res) res.msg += ` · ${freed} 배속을 풀고 보냈습니다`;
-        finishAction(cityId, actor, 'recruit', res);
+        finishAction(cityId, actor, 'recruit', res, before);
       };
     });
   }
@@ -7906,6 +7910,7 @@
         if (!actor) return;
         m.close();
         const freed = consumeDispatch(cityId, actor);
+        const before = citySnap(cityId);
         const res = CMDS.train.run(cityId, actor);
         if (!res || res.pending) { actor.actedThisMonth = false; return; }
         if (res.msg && /부족|없습니다/.test(res.msg) && !res.hot) {
@@ -7914,7 +7919,7 @@
           return;
         }
         if (freed) res.msg += ` · ${freed} 배속을 풀었습니다`;
-        finishAction(cityId, actor, 'train', res);
+        finishAction(cityId, actor, 'train', res, before);
       };
     });
   }
@@ -10575,8 +10580,11 @@
       const dutyText = isRes ? duty : (done ? '완료' : duty === '대기' ? '대기' : (duty.indexOf('수련') >= 0 ? '수련' : '담당'));
       const dutyTone = isRes ? 'duty' : (done ? 'done' : dutyText === '대기' ? 'ready' : dutyText === '수련' ? 'train' : 'duty');
       const cls = `${done ? 'done' : ''} ${isDuty ? 'duty' : ''} ${sel ? 'sel' : ''}`.trim();
-      return `<div class="gen-card ${cls}" data-uid="${g.uid}" role="button" tabindex="0">
-        <span class="gc-pt tf ${SK.tcls(g)}"><img src="${SK.ptSrc(g.portrait)}" alt=""></span>
+      /* v6.56 (2단계) — 등급 띠·인장: 카드 왼쪽 띠와 초상 오른쪽 아래 S/A/B/C 인장 */
+      const tierRaw = g.tier || (SK.PASSIVES && SK.PASSIVES[g.name] && SK.PASSIVES[g.name].tier) || '';
+      const tier = /^[SABC]$/.test(String(tierRaw)) ? tierRaw : '';
+      return `<div class="gen-card ${cls}" data-uid="${g.uid}" role="button" tabindex="0"${tier ? ` data-tier="${tier}"` : ''}>
+        <span class="gc-pt tf ${SK.tcls(g)}"><img src="${SK.ptSrc(g.portrait)}" alt="">${tier ? `<i class="gc-tier t${tier}" aria-label="${tier}급 장수">${tier}</i>` : ''}</span>
         <span class="gc-body">
           <span class="gc-line1">
             <b class="gc-name">${g.name}</b>
@@ -13807,13 +13815,15 @@
   function runAdvice(cityId, item) {
     if (!item) return;
     if (item.key === 'comfort') {
+      const before = citySnap(cityId);
       const res = comfortCity(cityId, SK.advisorOf(cityId));
       if (!res.ok) { SK.sfx.play('deny'); SK.toast(res.msg); return; }
       SK.save();
       SK.refreshHud();
       SK.openCity(cityId);
       floatHotspot('office', `민심 +${res.gain}`);
-      SK.sfx.play('ui');
+      SK.sfx.play('statUp');
+      domJuice(cityId, before, 'comfort', { silent: true });
       SK.toast(res.msg);
       return;
     }
@@ -13822,7 +13832,7 @@
   }
   SK.runAdvice = runAdvice;
 
-  function finishAction(cityId, actor, key, res) {
+  function finishAction(cityId, actor, key, res, before) {
     const s = SK.state;
     if (actor) {
       const was = releaseDuty(cityId, actor.uid);
@@ -13840,6 +13850,9 @@
     if (res.hotKey) { floatHotspot(res.hotKey, res.hot); sparkleAt(res.hotKey); }
     SK.sfx.play(ACTION_SFX[key] || 'ui');
     if (res.msg) SK.toast(res.msg);
+    /* v6.56 (2단계) — 내정 연출: 머리 자원이 굴러 오르고 +수치가 떠오른다.
+       before 는 명령을 돌리기 전의 성 형편(citySnap) — 없으면 조용히 넘어간다. */
+    if (before) domJuice(cityId, before, key);
     if (res.after) setTimeout(res.after, 820);
   }
 
@@ -13861,9 +13874,10 @@
       actor = (key === 'talent') ? pickTavernActor(cityId) : pickActor(cityId);
       if (!actor) return;
     }
+    const snapBefore = citySnap(cityId);
     const res = cmd.run(cityId, actor);
     if (!res || res.pending) return;
-    finishAction(cityId, actor, key, res);
+    finishAction(cityId, actor, key, res, snapBefore);
   }
 
   /* ───────────── 출진 준비 ───────────── */
@@ -23212,6 +23226,131 @@
   SK.diffOf = diffOf;
   SK.setDifficulty = (k) => { if (DIFFICULTIES[k]) chosenDiff = k; return chosenDiff; };
   SK.getDifficulty = () => chosenDiff;
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.56 (2단계) — 상용 손맛 공통 부품
+       ① 누를 때 틱음 + 짧은 진동 (위임 리스너 하나로 게임 전체 단추·카드)
+       ② 내정 연출 — 자원 카운터 롤업 · 떠오르는 +수치 칩 · 반짝임
+     · 소리는 SK.sfx 의 throttled 가 연타를 솎아 내고, 진동은 SK.vibrate 가
+       60ms 안의 같은 종류를 막는다 — 스크롤·연타에서도 거슬리지 않는다.
+     ══════════════════════════════════════════════════════════════ */
+  const TAP_SEL = 'button, .btn, .cmd, .icon-btn, .ct-tab, .grp-row, .build-row, .target-card,'
+    + '.advice-row, .advice-go, .dom-entry, .dom-evt, .ds-chip, .fx-card, .scbn,'
+    + '.gen-card, .hero-pick, .gen-chip, .rs-row, .rs-citychip, .rs-th, .lg-tab, .set-row,'
+    + '.city-step, .round-btn, .battle-speed, .dpq, .stepplus, .stepminus, .map-pill,'
+    + '.dvl-opt, .ci-heal, .slot-card, .ss-slot, .rm-btn';
+
+  function tapFeedback(e) {
+    if (!e || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const el = e.target && e.target.closest ? e.target.closest(TAP_SEL) : null;
+    if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+    /* 지도·전장처럼 끌어서 움직이는 판 위의 카드도 눌림은 그대로 준다 */
+    if (SK.sfx) SK.sfx.play('uiTap');
+    if (SK.vibrate) SK.vibrate('tap');
+  }
+  document.addEventListener('pointerdown', tapFeedback, { passive: true, capture: true });
+  /* 키보드(Enter·Space)로 누른 단추에도 같은 틱음 — click 의 detail === 0 이 키보드 */
+  document.addEventListener('click', (e) => { if (e && e.detail === 0) tapFeedback(e); }, { passive: true, capture: true });
+
+  const JUICE_LABEL = {
+    gold: '금', food: '군량', troops: '병력', pop: '인구', loyalty: '민심',
+    order: '치안', agri: '농업', comm: '상업', def: '성벽', train: '훈련도',
+  };
+  /* 많이 보여 줄 것부터 — 좁은 화면이라 앞의 네 개만 띄운다 */
+  const JUICE_ORDER = ['troops', 'gold', 'food', 'loyalty', 'order', 'agri', 'comm', 'def', 'train', 'pop'];
+
+  function citySnap(cityId) {
+    const s = SK.state;
+    const cs = s && s.cities && s.cities[cityId];
+    if (!cs) return null;
+    return {
+      gold: Math.round(s.gold || 0), food: Math.round(s.food || 0),
+      troops: Math.round(cs.troops || 0), pop: Math.round(cs.pop || 0),
+      loyalty: Math.round(cs.loyalty || 0),
+      order: Math.round(cs.order == null ? 55 : cs.order),
+      agri: Math.round(cs.agri || 0), comm: Math.round(cs.comm || 0),
+      def: Math.round(cs.def || 0),
+      train: Math.round(cs.train == null ? 50 : cs.train),
+    };
+  }
+  SK.citySnap = citySnap;
+
+  const fmtN = (v) => Math.round(Number(v) || 0).toLocaleString('ko-KR');
+  function reducedMotion() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+  /* 머리 자원 숫자가 from → to 로 굴러 올라간다 (460ms · 끝나면 정확한 값) */
+  function rollCounter(el, from, to, ms) {
+    if (!el) return;
+    if (from === to) { el.textContent = fmtN(to); return; }
+    if (reducedMotion() || !window.requestAnimationFrame) { el.textContent = fmtN(to); return; }
+    const t0 = performance.now();
+    el.classList.remove('num-roll');
+    void el.offsetWidth;
+    el.classList.add('num-roll');
+    el.textContent = fmtN(from);
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / ms);
+      const e = 1 - Math.pow(1 - p, 3);           /* ease-out cubic */
+      el.textContent = fmtN(from + (to - from) * e);
+      if (p < 1) requestAnimationFrame(step);
+      else {
+        el.textContent = fmtN(to);
+        setTimeout(() => el.classList.remove('num-roll'), 260);
+      }
+    };
+    requestAnimationFrame(step);
+  }
+
+  /* 머리 자원 상자 아래로 +수치 칩이 차례로 떠오른다 */
+  function floatJuice(deltas, key) {
+    const res = document.getElementById('city-res') || document.querySelector('.city-top .city-res');
+    const box = res ? res.getBoundingClientRect() : null;
+    const host = document.createElement('div');
+    host.className = 'city-juice';
+    host.setAttribute('aria-hidden', 'true');
+    host.style.top = Math.round((box ? box.bottom + 4 : 62)) + 'px';
+    host.style.right = Math.round(Math.max(10, box ? window.innerWidth - box.right : 10)) + 'px';
+    document.body.appendChild(host);
+    const chips = [];
+    if (key === 'build') chips.push({ cls: 'build', text: '🔨 건설 완료' });
+    deltas.forEach((d) => {
+      chips.push({
+        cls: d.v > 0 ? 'up' : 'down',
+        text: (d.v > 0 ? '+' : '−') + JUICE_LABEL[d.k] + ' ' + fmtN(Math.abs(d.v)),
+      });
+    });
+    chips.forEach((c, i) => {
+      const el = document.createElement('span');
+      el.className = 'jc ' + c.cls;
+      el.textContent = c.text;
+      el.style.animationDelay = (i * 70) + 'ms';
+      host.appendChild(el);
+    });
+    setTimeout(() => host.remove(), 1250 + chips.length * 70);
+  }
+
+  /* 내정 명령 하나를 끝낸 직후 — before(성 형편)와 지금을 견줘 연출한다.
+     opts.silent: 명령 쪽에서 이미 결과음을 냈으면 소리는 겹치지 않게 생략 */
+  function domJuice(cityId, before, key, opts) {
+    try {
+      if (!before) return;
+      const after = citySnap(cityId);
+      if (!after) return;
+      const deltas = JUICE_ORDER.map((k) => ({ k: k, v: after[k] - before[k] })).filter((x) => x.v !== 0);
+      if (!deltas.length) return;
+      rollCounter(document.getElementById('city-gold'), before.gold, after.gold, 460);
+      rollCounter(document.getElementById('city-food'), before.food, after.food, 460);
+      rollCounter(document.getElementById('city-troops'), before.troops, after.troops, 460);
+      floatJuice(deltas.slice(0, 4), key);
+      /* 확인음 뒤 200ms — 결과가 '보상'처럼 한 박자 늦게 올라온다 */
+      if (SK.sfx && !(opts && opts.silent)) {
+        const up = deltas.some((x) => x.v > 0);
+        setTimeout(() => { try { SK.sfx.play(up ? 'statUp' : 'ui'); } catch (e) { /* ignore */ } }, 200);
+      }
+    } catch (e) { /* 연출 실패가 내정 결과를 막지 않는다 */ }
+  }
+  SK.domJuice = domJuice;
 
   document.addEventListener('DOMContentLoaded', () => {
     /* v5.9 — 표지 화면의 테마 (첫 터치에서 소리가 열린다) */
