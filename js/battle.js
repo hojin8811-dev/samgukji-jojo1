@@ -2640,29 +2640,47 @@
     });
     return spots;
   }
+  /* 빛무리는 한 번만 그려 두고 매 프레임 그림만 얹는다 (매 프레임 그라디언트 생성은 비싸다) */
+  let torchGlowCv = null;
+  function torchGlowSprite() {
+    if (torchGlowCv) return torchGlowCv;
+    const cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 128;
+    const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+    gr.addColorStop(0, 'rgba(255,214,140,0.92)');
+    gr.addColorStop(0.35, 'rgba(255,180,88,0.42)');
+    gr.addColorStop(0.7, 'rgba(255,156,66,0.16)');
+    gr.addColorStop(1, 'rgba(255,150,60,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
+    torchGlowCv = cv;
+    return cv;
+  }
   function drawGateTorches() {
     if (!ctx || !B || !B.tiles) return;
-    /* 성벽이 있는 전장에서만 (성문 칸이 G) */
-    if (!B.tiles.some((r) => r.indexOf('G') >= 0)) return;
+    /* 성벽이 있는 전장에서만 (성문 칸이 G) — 판정은 전장마다 한 번만 */
+    if (B._hasGate == null) B._hasGate = B.tiles.some((r) => r.indexOf('G') >= 0);
+    if (!B._hasGate) return;
     const t = performance.now() / 1000;
-    const spots = TORCH_OFFS.length && TORCH_OFFS._key === (B.tiles.length + ':' + B.type) ? TORCH_OFFS : (function () {
+    /* 같은 전장(B) 안에서는 화로 자리를 다시 계산하지 않는다 */
+    if (TORCH_OFFS._b !== B) {
       const sp = gateTorchSpots();
       TORCH_OFFS.length = 0;
       sp.forEach((p2) => TORCH_OFFS.push(p2));
-      TORCH_OFFS._key = B.tiles.length + ':' + B.type;
-      return TORCH_OFFS;
-    })();
+      TORCH_OFFS._b = B;
+    }
+    const spots = TORCH_OFFS;
     spots.forEach((p2, i) => {
       const fl = 0.82 + 0.18 * Math.sin(t * 9.1 + i * 2.3) + 0.08 * Math.sin(t * 17.7 + i);
       const px = p2.x, py = p2.y;
       ctx.save();
-      /* 빛무리 */
-      const glow = ctx.createRadialGradient(px, py - 16, 2, px, py - 16, 60 * fl);
-      glow.addColorStop(0, `rgba(255,200,110,${(0.42 * fl).toFixed(3)})`);
-      glow.addColorStop(0.55, `rgba(255,160,70,${(0.12 * fl).toFixed(3)})`);
-      glow.addColorStop(1, 'rgba(255,150,60,0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(px, py - 16, 60 * fl, 0, Math.PI * 2); ctx.fill();
+      /* 빛무리 — 미리 구운 스프라이트를 깜빡임에 맞춰 얹는다 */
+      const sp = torchGlowSprite();
+      const gh = 60 * fl;
+      ctx.globalAlpha = 0.75;
+      ctx.drawImage(sp, px - gh, py - 16 - gh, gh * 2, gh * 2);
+      ctx.globalAlpha = 1;
       /* 화로 받침 */
       ctx.strokeStyle = '#4a3a26';
       ctx.lineWidth = 2;
