@@ -224,16 +224,32 @@
   }
   function breathOf(u) {
     const sp = Math.max(1, autoSpeed || 1);
-    const ph = performance.now() / 1000 * (1.45 + 0.16 * Math.log2(sp)) + unitPhase(u);
-    const sy = 1 + 0.03 * Math.sin(ph) + 0.006 * Math.sin(ph * 2.1);   // 0.964 ~ 1.036
-    const sx = 1 - (sy - 1) * 0.55;
-    return { sx, sy };
+    const ph = performance.now() / 1000 * (1.42 + 0.15 * Math.log2(sp)) + unitPhase(u);
+    /* v6.55 — 숨결을 조금 더 또렷하게: 들이쉬며 어깨가 오르고(위로 4.2%) 내쉬며 천천히 내려온다.
+       2.1배 파동을 조금 섞어, 기계적인 사인 곡선처럼 보이지 않게 한다.
+       (배속이 오르면 호흡도 조금 빨라지되 진폭은 그대로 — 빨리 감기에서도 부자연스럽지 않게) */
+    const sy = 1 + 0.042 * Math.sin(ph) + 0.008 * Math.sin(ph * 2.1);   // 0.950 ~ 1.050
+    const sx = 1 - (sy - 1) * 0.52;
+    /* v6.55 — 아주 살짝 좌우로 무게를 옮긴다 (몸 0.5px · 0.008rad). 여러 부대가 서 있어도 딱딱하지 않게 */
+    const sway = Math.sin(ph * 0.62 + 1.1) * 0.5;
+    const rot = Math.sin(ph * 0.62) * 0.008;
+    return { sx, sy, sway, rot };
   }
   /* 대기 호흡 + 공격/시전 자세를 한 값으로 — drawUnit 이 발밑을 축으로 적용한다 */
   function unitMotionOf(u) {
     const br = breathOf(u);
-    let sx = br.sx, sy = br.sy, rot = 0, lift = 0;
+    let sx = br.sx, sy = br.sy, rot = br.rot || 0, lift = 0, sway = br.sway || 0;
     const pose = u && u.pose;
+    /* v6.55 — 걷는 동안의 통통 튀는 보폭. updateAnims 가 칸마다 u.hop(0~1)을 넣는다.
+       발밑은 그대로 두고 몸만 떠오르며, 앞으로 살짝 숙여 종종걸음처럼 보이게 한다. */
+    const hop = clamp(Number(u && u.hop) || 0, 0, 1);
+    if (hop > 0) {
+      lift += hop * TILE * 0.11;
+      sy *= 1 + hop * 0.04;
+      sx *= 1 - hop * 0.03;
+      rot += (u.face || 1) * hop * 0.06;
+      sway += hop * 1.1 * (u.face || 1);
+    }
     if (pose && pose.kind === 'lunge') {
       /* 뒤로 살짝 젖혔다가(0~30%) 앞으로 팍 내려치고(30~50%) 천천히 돌아온다(50~100%) */
       const p = clamp(pose.p, 0, 1);
@@ -245,6 +261,8 @@
       sy *= squash;
       sx *= 1 + (1 - squash) * 0.4;
       lift = Math.max(0, tilt) * TILE * 0.05;
+      /* v6.55 — 돌진하는 동안 살짝 떠서 미끄러진다 (발이 땅에 끌리는 느낌을 지운다) */
+      lift += Math.sin(clamp(pose.p, 0, 1) * Math.PI) * TILE * 0.045;
     } else if (pose && pose.kind === 'recoil') {
       /* 궁·노·포차 발사 반동: 뒤로 살짝 젖혀졌다 돌아온다 */
       const q = Math.sin(clamp(pose.p, 0, 1) * Math.PI);
@@ -258,7 +276,7 @@
       sy *= 1 + 0.045 * q;
       sx *= 1 - 0.02 * q;
     }
-    return { sx, sy, rot, lift };
+    return { sx, sy, rot, lift, sway };
   }
 
   /* 세력 우두머리를 전장 지휘관으로 — 이름·초상화·병과 */
@@ -1930,7 +1948,14 @@
        이제 전장의 시계가 배속만큼 빨리 흐른다 — 보행·돌진·타격·이펙트·진동이 모두 ÷배속.
        피해 숫자는 ×4에서도 읽히도록 배속을 2배까지만 적용한다(fdt). */
     const spd = headlessMode ? 16 : (autoSpeed || 1) / 2;
-    const sdt = specPaused ? 0 : dt * timeScale * spd;
+    let sdt = specPaused ? 0 : dt * timeScale * spd;
+    /* v6.55 — 히트스톱(역경직): 묵직한 한 방에서 연출 시계만 45~60ms 늦춘다.
+       로직(wait 예약)은 실시간이라 그대로 흐르고, 화면의 움직임만 멈칫한다.
+       완전히 0으로 두면 앱이 멈춘 것처럼 보여 0.06배로만 늦춘다. */
+    if (hitStopT > 0 && !specPaused) {
+      hitStopT = Math.max(0, hitStopT - dt);
+      sdt *= 0.06;
+    }
     const fdt = specPaused ? 0 : dt * timeScale * Math.min(2, spd);
     updateFx(sdt, fdt);
     updateAnims(sdt);
@@ -6201,8 +6226,9 @@
         ctx.shadowBlur = 6 + tier * 4;
       }
       /* v6.49 — 호흡·공격 자세는 발밑(bx,by)을 축으로 건다. 라벨·그림자는 그대로 */
-      if (mot.rot || Math.abs(mot.sx - 1) > 0.0005 || Math.abs(mot.sy - 1) > 0.0005) {
+      if (mot.rot || mot.sway || Math.abs(mot.sx - 1) > 0.0005 || Math.abs(mot.sy - 1) > 0.0005) {
         ctx.translate(bx, by);
+        if (mot.sway) ctx.translate(mot.sway, 0);   // v6.55 — 무게 이동·걸음 흔들림
         if (mot.rot) ctx.rotate(mot.rot);
         ctx.scale(mot.sx, mot.sy);
         ctx.translate(-bx, -by);
@@ -6474,9 +6500,29 @@
   /* ───────────── 이펙트 ───────────── */
   function addFx(o) { fx.push(Object.assign({ t: 0, life: 420 }, o)); }
   /* v5.27 — opts.back: 유닛 뒤(스프라이트·병력 라벨 아래)에 깔리는 글자. 고유특기 이름처럼
-     길게 떠 있는 문구가 부대 병력 라벨을 덮지 않게 한다. */
+     길게 떠 있는 문구가 부대 병력 라벨을 덮지 않게 한다.
+     v6.55 — opts.kind / opts.label: 숫자의 종류(치명타·계략·회복·반격·필살기)와 작은 제목.
+     따로 주지 않으면 글자에서 짐작한다(기존 호출부를 고치지 않아도 된다). */
   function addFloat(x, y, text, color, opts) {
-    floats.push({ x, y, text, color, life: 950, t: 0, back: !!(opts && opts.back) });
+    const o = opts || {};
+    let kind = o.kind || '';
+    if (!kind && typeof text === 'string') {
+      if (/치명|회심/.test(text)) kind = 'crit';
+      else if (text.charAt(0) === '+') kind = 'heal';
+      else if (/반격/.test(text)) kind = 'counter';
+    }
+    /* v6.55 — 같은 자리에 숫자가 거둠거둠 쌓이면 서로 엎어지지 않게 위로 올려 놓는다 */
+    let lift = 0;
+    if (!o.back) {
+      let near = 0;
+      for (let i = 0; i < floats.length; i++) {
+        const f = floats[i];
+        if (f.back || f.say) continue;
+        if (Math.abs(f.x - x) < 20 && Math.abs(f.y - y) < 30) near += 1;
+      }
+      lift = Math.min(4, near) * 16;
+    }
+    floats.push({ x, y, text, color, life: 950, t: 0, back: !!o.back, kind, label: o.label || '', lift });
   }
   /* v5.98 — 안내 말풍선: 부대/칸 위에 둥근 말풍선 한 줄을 띄운다.
      (빈 타일을 눌렀을 때 "거긴 아무도 없는데?!" 처럼 조작 안내를 숫자와 구분해 보여 준다) */
@@ -6700,19 +6746,40 @@
           ctx.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * 0.5, 3.5 * (1 - p) + 1, 0, Math.PI * 2);
           ctx.fill();
         }
+      } else if (f.kind === 'puff') {
+        /* v6.55 — 걸음마다 발밑에서 뒤로 사라지는 작은 흙먼지 (dust 보다 가볍고 짧다) */
+        const q = Math.min(1, p * 1.2);
+        const dx = (f.dx || 0) * q, dy = (f.dy || 0) * q;
+        for (let i = 0; i < 3; i++) {
+          const rr = TILE * (0.05 + 0.07 * q) * (1 - i * 0.2);
+          ctx.fillStyle = `rgba(226,211,178,${(0.36 - i * 0.08) * (1 - q)})`;
+          ctx.beginPath();
+          ctx.arc(f.x + dx + (i - 1) * TILE * 0.055, f.y + dy - q * TILE * 0.02 * (i + 1), rr, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else if (f.kind === 'proj') {
         const ease = p * p * (3 - 2 * p);
         const x = f.x + (f.tx - f.x) * ease;
         const y = f.y + (f.ty - f.y) * ease - Math.sin(p * Math.PI) * TILE * (f.arc || 0.12) * 4;
         const ang = Math.atan2(f.ty - f.y, f.tx - f.x);
-        // 궤적 잔상
-        const trail = f.sub === 'rock' ? 34 : 26;
-        ctx.strokeStyle = `rgba(255,236,190,${0.16 + 0.24 * (1 - p)})`;
-        ctx.lineWidth = f.sub === 'rock' ? 4 : 2.4;
-        ctx.beginPath();
-        ctx.moveTo(x - Math.cos(ang) * trail, y - Math.sin(ang) * trail);
-        ctx.lineTo(x, y);
-        ctx.stroke();
+        /* v6.55 — 빛나는 꽁지: 화살·노·돌이 지나간 자리에 3토막 잔상이 남아 점점 엷어진다 */
+        const trail = f.sub === 'rock' ? 46 : 38;
+        const glow = f.sub === 'rock' ? '255,206,140' : (f.sub === 'bolt' ? '200,235,255' : '255,240,190');
+        ctx.lineCap = 'round';
+        for (let ti = 0; ti < 3; ti++) {
+          const a0 = trail * (ti / 3), a1 = trail * ((ti + 1) / 3);
+          ctx.strokeStyle = `rgba(${glow},${(0.10 + 0.20 * (1 - ti * 0.55)) * (0.55 + 0.45 * (1 - p))})`;
+          ctx.lineWidth = (f.sub === 'rock' ? 5 : 3.2) * (1 - ti * 0.26);
+          ctx.beginPath();
+          ctx.moveTo(x - Math.cos(ang) * a1, y - Math.sin(ang) * a1);
+          ctx.lineTo(x - Math.cos(ang) * a0, y - Math.sin(ang) * a0);
+          ctx.stroke();
+        }
+        /* 꽁지 끝의 잔불 */
+        if (f.sub !== 'rock') {
+          ctx.fillStyle = `rgba(${glow},${0.18 * (1 - p)})`;
+          ctx.beginPath(); ctx.arc(x - Math.cos(ang) * trail * 0.92, y - Math.sin(ang) * trail * 0.92, 2.6, 0, Math.PI * 2); ctx.fill();
+        }
         // 밝은 테두리 + 본체
         if (f.sub === 'rock') {
           ctx.fillStyle = 'rgba(30,22,10,0.55)';
@@ -7349,7 +7416,7 @@
       /* v5.97 — 난전에서 숫자가 서로 겹치지 않게 부대마다 높이를 조금씩 어긋나게 띄우고
          글자를 조금 줄인다 (17px → 15px). 판독은 아래 부대 카드가 정확한 값을 맡는다. */
       const jit = f.hold ? 0 : (((f.x * 7 + f.y * 13) % 5) - 2) * 5;
-      const sx = f.x * cam.s + cam.x, sy = f.y * cam.s + cam.y - (f.hold ? 0 : p * 38) + jit;
+      const sx = f.x * cam.s + cam.x, sy = f.y * cam.s + cam.y - (f.hold ? 0 : p * 38) + jit - (f.lift || 0);
       ctx.save();
       /* v5.98 — 말풍선(조작 안내)은 읽을 시간을 준다: 75%까지 그대로 있다가 짧게 사라진다 */
       ctx.globalAlpha = f.say ? (p < 0.75 ? 1 : Math.max(0, 1 - (p - 0.75) / 0.25)) : 1 - p * 0.85;
@@ -7385,6 +7452,50 @@
       }
       /* v5.26 — 고유 특기 이름(「…」)은 숫자보다 작게 그린다. 17px 고정이라 전장 한가운데를 크게 가렸다 */
       const isName = f.text.indexOf('「') >= 0;
+      /* v6.55 — 타격 숫자: 톡 튀어오르는 팝 스케일 + 종류별 서체·색
+         치명타는 크게 기울어 금빛, 계략·필살기는 푸른 광, 회복은 초록 광, 반격은 보랏빛. */
+      if (!isName && f.text.length <= 10) {
+        const kind = f.kind || '';
+        let size = 15;
+        if (kind === 'crit') size = 19;
+        else if (kind === 'ult') size = 18;
+        else if (kind === 'skill' || kind === 'heal') size = 17;
+        else if (kind === 'counter') size = 16;
+        /* 0~20% 사이에서 1 → 1.45 → 1 로 튀는 팝 */
+        const q = Math.min(1, p / 0.20);
+        const pop = q >= 1 ? 1 : 1 + 0.48 * Math.sin(q * Math.PI * 1.25) * (1 - q * 0.42);
+        ctx.globalAlpha = p < 0.72 ? 1 : Math.max(0, 1 - (p - 0.72) / 0.28);
+        ctx.translate(sx, sy);
+        if (kind === 'crit') ctx.rotate(-0.05);
+        ctx.scale(pop, pop);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (kind === 'heal') { ctx.shadowColor = 'rgba(120,236,160,0.75)'; ctx.shadowBlur = 9; }
+        else if (kind === 'skill') { ctx.shadowColor = 'rgba(120,180,255,0.65)'; ctx.shadowBlur = 8; }
+        else if (kind === 'ult') { ctx.shadowColor = 'rgba(255,214,120,0.75)'; ctx.shadowBlur = 9; }
+        else if (kind === 'crit') { ctx.shadowColor = 'rgba(255,140,50,0.8)'; ctx.shadowBlur = 11; }
+        ctx.font = `900 ${size}px "Noto Serif CJK KR", serif`;
+        ctx.lineWidth = kind === 'crit' ? 6.5 : 5;
+        ctx.strokeStyle = 'rgba(26,14,6,0.94)';
+        ctx.strokeText(f.text, 0, 0);
+        ctx.fillStyle = f.color || '#fff2c8';
+        ctx.fillText(f.text, 0, 0);
+        if (f.label) {
+          ctx.shadowBlur = 0;
+          ctx.font = `900 ${kind === 'crit' ? 9.5 : 9}px "Noto Serif CJK KR", serif`;
+          ctx.lineWidth = 3.4;
+          ctx.strokeStyle = 'rgba(26,14,6,0.92)';
+          const ly = -size * 0.94;
+          ctx.strokeText(f.label, 0, ly);
+          ctx.fillStyle = kind === 'crit' ? '#ffdf7a'
+            : kind === 'heal' ? '#c8ffd6'
+              : kind === 'ult' ? '#ffe6a8'
+                : kind === 'counter' ? '#d9c6ff' : '#bfe8ff';
+          ctx.fillText(f.label, 0, ly);
+        }
+        ctx.restore();
+        return;
+      }
       ctx.font = isName ? 'bold 11.5px "Noto Serif CJK KR", serif' : 'bold 15px "Noto Serif CJK KR", serif';
       ctx.textAlign = 'center';
       ctx.lineWidth = 4.5;
@@ -7484,6 +7595,12 @@
         while (a.t >= a.dur && a.i < a.path.length && stepped < 40) {
           const s = a.path[a.i];
           a.t -= a.dur;
+          /* v6.55 — 발밑 흙먼지: 한 칸 옮길 때마다 빠져나온 자리에 작은 먼지 한 줌 (뒤로 흩어진다) */
+          if (!a.u.aboard) {
+            const ox = a.u.x, oy = a.u.y;
+            addFx({ kind: 'puff', x: (ox + 0.5) * TILE, y: (oy + 0.94) * TILE, life: 330,
+              dx: (ox - s[0]) * TILE * 0.26, dy: -TILE * 0.05 });
+          }
           a.u.x = s[0]; a.u.y = s[1];
           a.u.rx = a.u.x; a.u.ry = a.u.y;
           syncBoat(a.u);
@@ -7495,6 +7612,7 @@
         }
         if (a.i >= a.path.length) {
           a.u.rx = a.u.x; a.u.ry = a.u.y;
+          a.u.hop = 0;
           anims.splice(k, 1);
           addFx({ kind: 'dust', x: (a.u.x + 0.5) * TILE, y: (a.u.y + 0.9) * TILE, life: 430 });
           a.done();
@@ -7507,6 +7625,8 @@
         const p = Math.min(1, a.t / a.dur);
         a.u.rx = from.x + (seg[0] - from.x) * p;
         a.u.ry = from.y + (seg[1] - from.y) * p;
+        /* v6.55 — 한 칸마다 한 번 통통: 칸의 중간에서 정점(0→1→0). 조각배는 물 위라 튀지 않는다 */
+        a.u.hop = a.u.aboard ? 0 : Math.abs(Math.sin(p * Math.PI));
         if (a.cam) followCam(a.u);
       } else if (a.kind === 'lunge') {
         /* v6.49 — 뒤로 살짝 젖혔다가 앞으로 팍 내려치는 궤적 (예전엔 앞뒤 대칭 sin) */
@@ -7542,6 +7662,8 @@
     if (!B) return;
     B.units.forEach((u) => {
       if (u.rx == null) { u.rx = u.x; u.ry = u.y; }
+      /* v6.55 — 걷기가 어중간하게 끊겨도(전투 종료·후퇴 등) 몸이 붕 뜬 채 남지 않게 조금씩 내려놓는다 */
+      if (u.hop) u.hop = Math.max(0, u.hop - dt / 120);
       if (u.flash > 0) u.flash = Math.max(0, u.flash - dt / 280);
       if (u.shake > 0) u.shake = Math.max(0, u.shake - dt);
       /* v6.6 — 넉백은 프레임 시간에 맞춰 스프링처럼 원위치로 (배속이 높으면 빨리 돌아온다) */
@@ -7568,18 +7690,24 @@
 
   /* v6.49 — 돌진 궤적: 뒤로 20% 젖힘 → 앞으로 80% 돌진 → 천천히 복귀 */
   function lungeK(p) {
-    if (p < 0.30) return -0.20 * (p / 0.30);
-    if (p < 0.50) return -0.20 + 1.00 * ((p - 0.30) / 0.20);
-    const q = (p - 0.50) / 0.50;
-    return 0.80 * (1 - q) * (1 - q);
+    if (p < 0.26) return -0.18 * (p / 0.26);
+    if (p < 0.46) return -0.18 + 1.00 * ((p - 0.26) / 0.20);
+    if (p < 0.52) return 0.82;
+    const q = (p - 0.52) / 0.48;
+    return 0.82 * (1 - q) * (1 - q);
   }
   function lunge(a, d, cb) {
     if (!a || !d) { cb(); return; }
     a.rx = a.x; a.ry = a.y;
     a.animPose = 'attack';
     const dir = Math.sign(d.x - a.x) || (a.face || 1);
-    anims.push({ kind: 'lunge', u: a, t: 0, dur: 320, ax: a.x, ay: a.y, dir,
-      dx: dir * 0.46, dy: Math.sign(d.y - a.y) * 0.46, done: cb });
+    /* v6.55 — 대상 쪽으로 실제로 미끄러져 들어간다: 정확히 대상 방향으로 0.44칸 (35~45% 규칙)
+       예전에는 x·y를 각각 0.46칸 밀어 대각에서 0.65칸까지 튀어나갔다. */
+    let vx = d.x - a.x, vy = d.y - a.y;
+    const len = Math.hypot(vx, vy);
+    if (!len) { vx = dir; vy = 0; } else { vx /= len; vy /= len; }
+    anims.push({ kind: 'lunge', u: a, t: 0, dur: 300, ax: a.x, ay: a.y, dir,
+      dx: vx * 0.44, dy: vy * 0.44, done: cb });
   }
   /* v6.49 — 자리 이동 없는 자세 연출 (책략 시전·발사 반동). 같은 부대의 이전 자세 연출은 걷어낸다 */
   function setPose(u, kind, dur, dir) {
@@ -7727,6 +7855,27 @@
   }
 
   function shakeScreen(amp) { shakeAmp = amp || 5; shakeT = 240; }
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.55 — 히트스톱(역경직) · 미니 컷인
+     · 히트스톱: 치명타·큰 피해·필살기가 꽂히는 순간 전장의 연출 시계를 45~60ms 멈칫시킨다.
+       로직 예약(wait)은 실시간이라 턴 처리·판정은 그대로 흐른다 — 화면만 '탁' 하고 끊긴다.
+       ×2·×3·×4에서는 짧아진다(배속이 높을수록 멈칫이 쌓여 뚝뚝 끊겨 보이기 때문).
+     · 같은 순간에 여러 대가 꽂히면 한 번만, 110ms 안의 중복은 버린다.
+     ══════════════════════════════════════════════════════════════ */
+  let hitStopT = 0, lastHitStopAt = 0;
+  function hitStop(ms) {
+    if (headlessMode || skipMode || specPaused || !B || B.over) return false;
+    const now = performance.now();
+    if (now - lastHitStopAt < 110) return false;
+    lastHitStopAt = now;
+    const sp = Math.max(1, autoSpeed || 1);
+    const d = Math.round((ms || 52) / (1 + 0.45 * (sp - 1)));
+    if (d < 12) return false;
+    hitStopT = Math.max(hitStopT, d);
+    return true;
+  }
+  SK.battleHitStop = hitStop;
 
   /* ══════════════════════════════════════════════════════════════
      v5.30 — 조조전식 일기토 컷인
@@ -9301,21 +9450,28 @@
     if (opts && opts.counterHit) return;
     const id = vpid(a);
     if (!id) return;
+    /* v6.55 — 고유 특기가 실제로 터진 순간에만 미니 컷인 (초상 + 「특기」) */
+    const vpTitle = (a.passive && a.passive.title) || '고유 특기';
+    const vpLine = String((a.passive && (a.passive.effect || a.passive.desc)) || '').replace(/<[^>]*>/g, '');
+    const vpSay = () => { if (showSideCutin(a, vpTitle, { kicker: '고유 특기', color: '255,214,140', line: vpLine })) SK.sfx.play('skill'); };
     if (id === 'venom' && Math.random() < vpv(a, 'chance')) {
       if (ailApply(d, 'poison', null, vpv(a, 'turns'))) {
         d.ailDot = d.ailDot || {};
         d.ailDot.poison = Math.max(vpv(a, 'dot'), d.ailDot.poison || 0);
+        vpSay();
       }
     }
     if (id === 'pyro' && Math.random() < vpv(a, 'chance')) {
       if (ailApply(d, 'burn', null, vpv(a, 'turns'))) {
         d.ailDot = d.ailDot || {};
         d.ailDot.burn = Math.max(vpv(a, 'dot'), d.ailDot.burn || 0);
+        vpSay();
       }
     }
     if (id === 'awe' && d.alive) {
       moraleShift(d, -vpv(a, 'morale') * (crit ? 2 : 1));
       addFloat((rxOf(d) + 0.5) * TILE, (ryOf(d) + 0.18) * TILE, '위압!', '#ffcf8a');
+      vpSay();
     }
     if (id === 'swiftblade') {
       a.buffs.evade = { v: Math.max(vpv(a, 'evade'), (a.buffs.evade && a.buffs.evade.t > 0 && a.buffs.evade.v) || 0), t: 1 };
@@ -9350,6 +9506,10 @@
         addFx({ kind: 'heal', x: (rxOf(o) + 0.5) * TILE, y: (ryOf(o) + 0.5) * TILE, life: 520 });
       });
       addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.08) * TILE, `「${(u.passive && u.passive.title) || '군의술'}」`, '#9ef0b8', { back: true });
+      /* v6.55 — 군의술·의장이 실제로 병력을 채웠을 때만 미니 컷인 (턴마다 울리지 않게 회복이 있었을 때) */
+      if (u.vpHealN === 1 || (u.vpHealN > 1 && Math.random() < 0.5)) {
+        showSideCutin(u, (u.passive && u.passive.title) || '군의술', { kicker: '고유 특기', color: '150,235,180' });
+      }
     }
   }
   function classCrit(u) {
@@ -9806,6 +9966,14 @@
     const cd = Math.max(0, Number(sk && sk.cd) || 0);
     const k = skillKeyOf(sk);
     if (cd > 0 && k) { u.scd = u.scd || {}; u.scd[k] = cd; }
+    /* v6.55 — 책략이 펼쳐지는 순간, 초상 + 기술 이름이 살짝 지나간다 (터치를 막지 않는 배너) */
+    if (u && sk) {
+      showSideCutin(u, sk.name, {
+        kicker: u.side === 'ally' ? '아군 책략' : '적군 책략',
+        color: '170,205,255',
+        line: String(sk.desc || '').replace(/<[^>]*>/g, ''),
+      });
+    }
     return true;
   }
   SK.skCdLeft = skCdLeft;
@@ -10171,12 +10339,19 @@
     return moved;
   }
 
-  function impactAt(d, color, from, crit) {
+  function impactAt(d, color, from, crit, heavy) {
     addFx({ kind: 'burst', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.5) * TILE, life: 430, color });
     /* v5.30 — 타격감: 맞은 자리에서 튀는 불티와 짧은 화면 진동
        v6.6 — 크리티컬은 불티를 한 번 더 크게, 넉백도 세게 */
     addFx({ kind: 'spark', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.42) * TILE, life: crit ? 320 : 260, color });
-    knockback(d, hitDirOf(d, from), crit ? 1.45 : 1);
+    /* v6.55 — 맞는 순간 하얀 충격 고리 한 줄 + 무거운 한 방은 역경직·진동 */
+    addFx({ kind: 'ring', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.5) * TILE, life: 240, color: crit ? '255,240,190' : '255,255,255' });
+    if (crit || heavy) {
+      hitStop(crit ? 58 : 46);
+      /* 폰 손맛: 내 부대가 때린 무거운 한 방에만 짧게 (미지원 기기는 SK.vibrate가 걸러 낸다) */
+      if (from && from.side === 'ally' && SK.vibrate) SK.vibrate(crit ? 'crit' : 'tap');
+    }
+    knockback(d, hitDirOf(d, from), crit ? 1.45 : (heavy ? 1.2 : 1));
     d.flash = 1;
     d.shake = crit ? 300 : 240;
     shakeScreen(crit ? 3.4 : 2.6);
@@ -10345,7 +10520,7 @@
   }
   SK.battleFateOf = fateLabelOf;
 
-  function applyDamage(a, d, dmg, crit, bond) {
+  function applyDamage(a, d, dmg, crit, bond, tag) {
     const wasAlive = d.hp > 0;
     /* v5.82 — 전위 「악래의 방패」: 가리기(cover) 중인 장수가 인접 아군이 받는 피해의 40%를 대신 받는다 */
     if (d && d.alive && dmg > 0 && B && B.units) {
@@ -10430,6 +10605,7 @@
             .sort((x, y) => manh(a.x, a.y, x.x, x.y) - manh(a.x, a.y, y.x, y.y))[0];
           if (!other) return;
           feed(`${a.name}의 특기 「${(a.passive && a.passive.title) || '연격'}」 — ${other.name}을(를) 한 번 더 칩니다`, a.side === 'ally' ? 'good' : 'bad');
+          showSideCutin(a, (a.passive && a.passive.title) || '연격', { kicker: '고유 특기', color: '255,206,140', line: '적을 쓰러뜨리고 한 번 더' });
           attackUnit(a, other, { mult: 1, noStrike: true });
         }, 460);
       }
@@ -10444,6 +10620,7 @@
           wait(() => {
             if (!B || B.over || !a.alive || !other.alive) return;
             feed(`${a.name}의 고유 특기 「${(a.passive && a.passive.title) || '추격'}」 — ${other.name}을(를) 한 번 더 칩니다`, a.side === 'ally' ? 'good' : 'bad');
+            showSideCutin(a, (a.passive && a.passive.title) || '추격', { kicker: '고유 특기', color: '255,196,130', line: '추격' });
             addFloat((rxOf(a) + 0.5) * TILE, (ryOf(a) + 0.1) * TILE, '추격!', '#ffe08a', { back: true });
             attackUnit(a, other, { mult: 1, noStrike: true, counterHit: true });
           }, 420);
@@ -10471,8 +10648,12 @@
         feed(`${a.name}의 고유 특기 「${pk.title}」 — 적을 쓰러뜨리고 기세가 올랐다 (공격 +${Math.round(pv * 100)}% · 2턴)`, 'good');
       }
     }
-    addFloat((rxOf(d) + 0.5) * TILE, (ryOf(d) + 0.4) * TILE, (crit ? '회심! ' : '') + dmg,
-      crit ? '#ffd166' : (bond ? '#ffd0c0' : '#ffe9d0'));
+    addFloat((rxOf(d) + 0.5) * TILE, (ryOf(d) + 0.4) * TILE, String(dmg),
+      crit ? '#ffd166' : (bond ? '#ffd0c0' : (tag === 'counter' ? '#e6d2ff' : '#ffe9d0')),
+      crit ? { kind: 'crit', label: '치명타!!' }
+        : tag === 'counter' ? { kind: 'counter', label: '반격!' }
+          : tag === 'ult' ? { kind: 'ult', label: '필살기' }
+            : { kind: 'dmg' });
     if (crit) {
       /* v5.30 — 크리티컬은 숫자·번쩍임·진동으로 확실히 구분된다 */
       critFlash();
@@ -10522,7 +10703,7 @@
         if (onDone) onDone();
         return;
       }
-      applyDamage(a, d, res.dmg, res.crit, bond);
+      applyDamage(a, d, res.dmg, res.crit, bond, opts && opts.counterHit ? 'counter' : null);
       /* v6.10c — 흡혈: 책략·병과 패시브(블라드)가 피해의 일부를 공격자 병력으로 돌려받는다.
          반격(counterHit)에는 붙지 않아 한 번의 타격에 두 번 회복되지 않는다. */
       const steal = ((opts && !opts.counterHit && opts.lifesteal) || 0) + (opts && opts.counterHit ? 0 : classSteal(a));
@@ -10543,10 +10724,11 @@
       if (d.alive) onHitAil(a, d, kind, opts);
       /* v5.82 — 고유 특기 적중 효과 (독공·화공·위압·쾌검) */
       if (d.alive) vpOnHit(a, d, res.crit, opts);
-      impactAt(d, bond ? '255,140,110' : '255,214,120', a, res.crit);
+      impactAt(d, bond ? '255,140,110' : '255,214,120', a, res.crit, !!(d.maxHp && res.dmg >= d.maxHp * 0.12));
       if (kind !== 'melee') addFx({ kind: 'ring', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.55) * TILE, life: 350 });
       if (opts && opts.onDamage) opts.onDamage(res.dmg, res.crit);
-      SK.sfx.play('hit');
+      /* v6.55 — 한 방의 무게에 맞는 소리: 치명타는 쨍한 금속음, 큰 피해는 낮은 울림 */
+      SK.sfx.play(res.crit ? 'crit' : (d.maxHp && res.dmg >= d.maxHp * 0.12 ? 'heavy' : 'hit'));
       if (onDone) onDone();
     };
     /* v5.52 — 근접 공격에서 확률(무력 가중 2~7%)로 1:1 일기토 미니게임. 일기토가 끝난 뒤에야
@@ -12135,7 +12317,7 @@
             t.hp = Math.max(0, t.hp - dmg);
             addMagicDamage(u, t, dmg);
             t.flash = 1; t.shake = 240;
-            addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.4) * TILE, String(dmg), '#ffb36a');
+            addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.4) * TILE, String(dmg), '#ffb36a', { kind: 'skill', label: '계략!' });
             if (t.hp <= 0) downUnit(t);
             else skillAilApply(u, t, sk);   // v5.31 — 낙뢰(기절)·독무술(중독)·천벌폭풍
             /* v5.60 — 지진술 같은 '적 방어 -N%' 광역 약화 */
@@ -12165,7 +12347,7 @@
         target.hp = Math.max(0, target.hp - dmg);
         addMagicDamage(u, target, dmg);
         target.flash = 1; target.shake = 240;
-        addFloat((x + 0.5) * TILE, (y + 0.4) * TILE, '화계 ' + dmg, '#ffb36a');
+        addFloat((x + 0.5) * TILE, (y + 0.4) * TILE, String(dmg), '#ffb36a', { kind: 'skill', label: '화계!' });
         fireSpreadFrom(u, target, sk, 'magic');
         /* v6.20 — 화공이 닿은 자리 옆 기름통 폭발 · 군량고/봉화대 화공 */
         if (B && !B.over) { oilReaction(u, target); if (target.alive) burnObjReaction(u, target, sk); }
@@ -12388,6 +12570,11 @@
   function showUltCutin(u, spec) {
     const el = $('#ult-cutin');
     if (!el) return;
+    /* v6.55 — 미니 컷인(고유 특기·책략)이 떠 있으면 그 자리를 비켜 준다 */
+    if (el.classList.contains('minor')) {
+      el.classList.remove('minor');
+      clearTimeout(sideCutinT);
+    }
     const img = $('#ult-img');
     if (img) { img.src = `${SK.ptSrc(u.portrait)}`; img.alt = u.name; SK.paintTier(img.parentElement, ptTier(u)); }
     const side = $('#ult-side');
@@ -12415,6 +12602,66 @@
       side: u.side, t: 0, life: 1750 };
     addFx({ kind: 'tint', life: 480, color: spec.c || '255,220,140' });
   }
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.55 — 고유 특기 · 책략 미니 컷인
+     · 필살기 컷인(#ult-cutin)을 같은 틀 그대로 작게 빌려 쓴다 (초상 + 이름 + 기술 이름).
+     · 0.7초 남짓, 톡 하고 왼쪽에서 들어왔다가 사라진다. 터치를 막지 않는다(pointer-events:none).
+     · ×4 에서는 340ms까지 짧아져 템포를 깨지 않는다. 필살기 컷인이 떠 있으면 양보한다.
+     · 한 번에 하나, 최소 간격(×1 2.2초)을 두어 난전에서 배너가 화면을 덮지 않게 한다.
+     ══════════════════════════════════════════════════════════════ */
+  let sideCutinT = null, sideCutinAt = 0;
+  function showSideCutin(u, title, opts, force) {
+    if (!u || !title) return false;
+    if (headlessMode || skipMode || !B || B.over) return false;
+    const el = $('#ult-cutin');
+    if (!el) return false;
+    /* 필살기 컷인이 떠 있으면 양보 (필살기 연출이 훨씬 중요하다) */
+    if (el.classList.contains('show') && !el.classList.contains('minor')) return false;
+    const sp = Math.max(1, autoSpeed || 1);
+    const now = performance.now();
+    if (!force) {
+      const gap = Math.max(650, Math.round(2200 / sp));
+      if (now - sideCutinAt < gap) return false;
+    }
+    sideCutinAt = now;
+    const o = opts || {};
+    const img = $('#ult-img');
+    if (img) {
+      img.src = `${SK.ptSrc(u.portrait)}`;
+      img.alt = u.name;
+      if (SK.paintTier && img.parentElement) SK.paintTier(img.parentElement, ptTier(u));
+    }
+    const side = $('#ult-side');
+    if (side) { side.textContent = o.kicker || '고유 특기'; side.className = 'ult-side ' + (u.side || 'ally'); }
+    const nm = $('#ult-caster'), sk = $('#ult-skill'), q = $('#ult-line');
+    if (nm) nm.textContent = u.name;
+    if (sk) sk.textContent = `「${title}」`;
+    if (q) q.textContent = o.line || '';
+    el.style.setProperty('--ult-c', o.color || '255,222,150');
+    el.dataset.tier = 'P';          // A/S 필살기 전용 CSS를 타지 않게
+    el.classList.remove('story');
+    el.classList.add('minor');
+    el.hidden = false;
+    el.setAttribute('aria-hidden', 'false');
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+    clearTimeout(sideCutinT);
+    const hold = Math.max(300, Math.round(760 * 2 / sp));
+    sideCutinT = setTimeout(() => {
+      if (!el.classList.contains('minor')) return;   // 그 사이 필살기 컷인이 나갔으면 건드리지 않는다
+      el.classList.remove('show');
+      sideCutinT = setTimeout(() => {
+        if (!el.classList.contains('minor')) return;
+        el.hidden = true;
+        el.setAttribute('aria-hidden', 'true');
+        el.classList.remove('minor');
+      }, 180);
+    }, hold);
+    return true;
+  }
+  SK.battleSideCutin = showSideCutin;
 
   /* ── 이펙트: 장수마다 다른 16종 ─────────────────────────────────────── */
   function ultVfx(u, spec, tgt) {
@@ -12566,7 +12813,7 @@
     t.hp = Math.max(0, t.hp - dmg);
     addMagicDamage(u, t, dmg);
     t.flash = 1; t.shake = 240;
-    addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.45) * TILE, String(dmg), '#ffb36a');
+    addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.45) * TILE, String(dmg), '#ffb36a', { kind: 'ult', label: '필살기' });
     if (t.hp <= 0) downUnit(t);
     return dmg;
   }
@@ -15380,7 +15627,7 @@
           * (1 - Math.min(0.5, Math.max(-0.5, fxPct(target, 'magicTaken')))) * dmgK()));
         target.hp = Math.max(0, target.hp - dmg);
         addMagicDamage(e, target, dmg);
-        addFloat((rxOf(target) + 0.5) * TILE, (ryOf(target) + 0.4) * TILE, '화계 ' + dmg, '#ffb36a');
+        addFloat((rxOf(target) + 0.5) * TILE, (ryOf(target) + 0.4) * TILE, String(dmg), '#ffb36a', { kind: 'skill', label: '화계!' });
         addFx({ kind: 'fire', x: (rxOf(target) + 0.5) * TILE, y: (ryOf(target) + 0.55) * TILE, life: 700 });
         fireSpreadFrom(e, target, SK.SKILLS.hwagye, 'magic');
         impactAt(target, '255,150,90', e);
@@ -19203,6 +19450,40 @@
       floatY(name) {
         const u = B && B.units.find((o) => o.name === name);
         return u ? { feet: (ryOf(u) + 1) * TILE, cam: cam.s } : null;
+      },
+      /* v6.55 — 미니 컷인·히트스톱·피해 팝 검수 훅 */
+      sideCutin(name, title) {
+        const u = B && B.units.find((o) => o.name === name && o.alive);
+        if (!u) return null;
+        const ok = showSideCutin(u, title || (u.passive && u.passive.title) || '고유 특기',
+          { kicker: '고유 특기', color: '255,214,140', line: '검수' }, true);
+        const el = $('#ult-cutin');
+        return { ok: ok, hidden: el ? el.hidden : null, minor: el ? el.classList.contains('minor') : null,
+          show: el ? el.classList.contains('show') : null };
+      },
+      banner() {
+        const el = $('#ult-cutin');
+        if (!el) return null;
+        return { hidden: el.hidden, minor: el.classList.contains('minor'), show: el.classList.contains('show'),
+          caster: ($('#ult-caster') || {}).textContent, skill: ($('#ult-skill') || {}).textContent,
+          side: ($('#ult-side') || {}).textContent };
+      },
+      hitStopTest(ms) { hitStop(ms || 50); return Math.round(hitStopT); },
+      get hitStopNow() { return Math.round(hitStopT); },
+      fxList() { return fx.map((f) => ({ kind: f.kind, sub: f.sub || null, p: Math.round((f.t / f.life) * 100) / 100 })); },
+      /* v6.55 — 원거리 궤적(화살·노·돌) 검수: 두 부대 사이에 한 발 날려 본다 */
+      proj(aName, dName, sub) {
+        const a = B && B.units.find((o) => o.alive && o.name === aName);
+        const d = B && B.units.find((o) => o.alive && o.name === dName);
+        if (!a || !d) return false;
+        launchProjectile(a, d, sub || 'arrow', () => { });
+        return true;
+      },
+      popup(name, text, kind, label) {
+        const u = B && B.units.find((o) => o.name === name && o.alive);
+        if (!u) return null;
+        addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.4) * TILE, text || '999', '#ffd166', { kind: kind || 'crit', label: label || '치명타!!' });
+        return floats.length;
       },
       /* v5.27 — 보조 부대가 이번 턴 설 수 있는 성 안 칸 (안전 후방 판단 검증용) */
       defTiles(name) {

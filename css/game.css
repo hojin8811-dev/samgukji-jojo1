@@ -828,6 +828,21 @@ b { font-weight: 700; }
   display: flex; justify-content: center; opacity: 0; transform: translateY(-10px) scale(0.94);
   transition: opacity 0.18s ease-out, transform 0.24s cubic-bezier(.2,.9,.3,1.2); }
 .ult-cutin.show { opacity: 1; transform: translateY(0) scale(1); }
+/* v6.55 — 고유 특기·책략 미니 컷인: 같은 배너 틀을 작게 빌려 쓴다.
+   왼쪽에서 톡 들어와 0.7초 남짓 머물다 사라지고, 터치는 그대로 통과한다(pointer-events: none). */
+.ult-cutin.minor { top: 12%; justify-content: flex-start; padding-left: 8px;
+  transform: translateX(-16px) scale(0.94); transition: opacity 0.14s ease-out, transform 0.2s cubic-bezier(.2,.9,.3,1.2); }
+.ult-cutin.minor.show { transform: none; }
+.ult-cutin.minor .ult-band { gap: 7px; padding: 5px 10px 5px 5px; max-width: 88%; border-radius: 10px;
+  border-width: 1.2px; background: linear-gradient(100deg, rgba(32,24,11,0.94), rgba(18,14,8,0.9));
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.42),
+    0 0 14px rgba(var(--ult-c, 255, 220, 140), 0.36), inset 0 1px 0 rgba(255, 244, 210, 0.18); }
+.ult-cutin.minor .ult-face { width: 30px; height: 30px; border-radius: 7px; border-width: 1.2px; }
+.ult-cutin.minor .ult-lines { line-height: 1.12; }
+.ult-cutin.minor .ult-lines .ult-side { font-size: 7.5px; letter-spacing: 0.05em; }
+.ult-cutin.minor .ult-lines b { font-size: 10.5px; }
+.ult-cutin.minor .ult-lines strong { font-size: 13px; text-shadow: 0 0 9px rgba(var(--ult-c, 255, 220, 140), 0.5), 0 1px 0 #2a1c08; }
+.ult-cutin.minor .ult-lines span#ult-line { font-size: 8.5px; max-width: 176px; margin-top: 0; }
 .ult-band { display: flex; align-items: center; gap: 9px; max-width: 92%;
   padding: 8px 12px 8px 8px; border-radius: 12px;
   background: linear-gradient(100deg, rgba(38, 26, 10, 0.95), rgba(22, 16, 8, 0.92) 62%, rgba(48, 32, 12, 0.9));
