@@ -3352,6 +3352,18 @@ v6.48 ⑨가 **같은 자리를 그대로 다시 고르는 것**만 막았는데
 
 - 스크립트: `/workspace/work/qa_v656_merge.py`(기본·관리자) · `qa_v656_merge2.py`(가격·초보·전투 훅) · `qa_v656_merge3.py`(실전 승리) · `qa_v656_novice.py`(3단계 문구) — 결과 JSON `work/shots_v656_merge/qa_report_v656_merge*.json`, 스샷 같은 폴더 `w844_*`·`w680_*`.
 
+### ③-1 라이브 배포 확인 (GitHub Pages · `https://hojin8811-dev.github.io/samgukji-jojo1/?v=216`)
+
+| 항목 | 390×844 | 390×680 |
+| --- | --- | --- |
+| 응답 HTTP 상태 · 표지 `v6.56`(aria `버전 v6.56`) | **200 / O** | **200 / O** |
+| 로드된 모듈 — `SK.Ads`·`SK.DLC`·`SK.dlcJoinPicker`·`SK.cityEnterSplash`·`SK.CampaignP3` | **O** | **O** |
+| 새 판 — 지도 87거점 · 상점 `isOpen` false · 지도 상점 pill hidden · 가로 넘침 0 | **O** | **O** |
+| 콘솔 error / pageerror / HTTP 4xx・5xx | **0 / 0 / 0** | **0 / 0 / 0** |
+| 라이브 정적 파일 — `js/ads_v655.js`·`js/campaign_v655.js` 200 · `manifest.webmanifest` ?v=216 · `css/game.css` 에 v6.56·v6.55 블록 공존 | **O** | — |
+
+- 푸시 뒤 라이브가 v6.55 → v6.56 으로 바뀌는 데 약 1분(폴링 4회차). 스크립트 `/workspace/work/qa_live_v656.py` · 결과 `work/shots_v656_merge/qa_live_v656.json`.
+
 ### ④ 남은 것
 
 - **AdMob SDK 실연결**은 그대로 네이티브 담당 몫(`window.AndroidAds.showInterstitial`). 병합으로 달라진 것 없음.
