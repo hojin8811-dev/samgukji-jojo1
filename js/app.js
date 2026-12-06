@@ -3349,13 +3349,13 @@
   }
 
   /* v6.14 — 한국 패키지 캠페인 카드 · 진입 (시나리오 화면)
-     v6.44 — 무료 출시: 가격 표기를 걷고 '중원 천통 시 무료 해금' 조건으로 바꿨다.
-     (중원을 통일하면 js/dlc.js grantKoreaFree 가 계정에 영구 해금한다) */
+     v6.55 — **유료 전용 · 상점 전용** (사용자 확정 2026-12-05):
+     시나리오 화면에는 잠긴 카드조차 두지 않고, 상점에서 산 계정에만 [한반도 대난투]가 열린다. */
   function koreaCampaign() { return SK.KOREA_CAMPAIGN || null; }
   function koreaPackOwned() { return !!(SK.DLC && SK.DLC.hasKorea && SK.DLC.hasKorea()); }
   SK.koreaCampaign = koreaCampaign;
   SK.koreaPackOwned = koreaPackOwned;
-  /* 중원(본토) 거점 중 내가 가진 수 — 무료 해금까지 얼마나 남았는지 */
+  /* 중원(본토) 거점 중 내가 가진 수 — (v6.55부터 무료 해금 조건은 쓰지 않는다. 옛 검수용으로 남둔다) */
   function koreaFreeProgress() {
     const s = SK.state;
     if (!s || !s.cities) return null;
@@ -3369,38 +3369,26 @@
     const j = koreaCampaign();
     if (!j) return '';
     const owned = koreaPackOwned();
-    return `<button class="scbn pack${owned ? ' on' : ' locked'}" id="sc-pack-korea" type="button">
+    /* v6.55 — 잠긴 카드는 시나리오 화면에 두지 않는다(사용자 확정 2026-12-05).
+       한국 패키지는 상점에서만 팔고, 산 계정에만 [한반도 대난투] 카드가 열린다.
+       (관리자 모드는 상품을 전부 보유로 보므로 그대로 보인다) */
+    if (!owned) return '';
+    return `<button class="scbn pack on" id="sc-pack-korea" type="button">
         <span class="scbn-art pack-art"><span class="pk-flag">韓</span></span>
         <span class="scbn-body">
-          <span class="scbn-year">한국 패키지${owned ? ' · 보유' : ''}</span>
+          <span class="scbn-year">한국 패키지 · 보유</span>
           <span class="scbn-name">한반도 대난투</span>
           <span class="scbn-sub">한반도 전용 지도 · 한국 세력 스타팅</span>
-          <span class="scbn-meta">${owned ? '한반도 통일 → 중원 중국 보스전' : '🔒 중원 천통 달성 시 무료 해금'}</span>
+          <span class="scbn-meta">한반도 통일 → 중원 중국 보스전</span>
         </span>
         <span class="scbn-go" aria-hidden="true">›</span>
       </button>`;
   }
+  /* v6.55 — 잠긴 카드가 없어졌으니 '미보유' 안내 창은 상점으로 보낸다 */
   function openPackKoreaShop() {
-    const owned = koreaPackOwned();
-    const pg = koreaFreeProgress();
-    const pgTxt = pg
-      ? `<p class="pki-progress">지금 내 중원 거점 <b>${pg.mine} / ${pg.total}</b>${pg.mine >= pg.total ? ' — 다음 달부터 한국 보스가 침공합니다' : ''}</p>`
-      : '';
-    SK.modal({
-      kicker: '한국 패키지 · ' + (owned ? '보유' : '무료 해금'),
-      title: '한반도에서 시작하는 캠페인',
-      body: `<div class="pack-korea-intro"><span class="pki-seal">韓</span>
-        <p class="modal-p">한반도 전용 지도에서 <b>고구려 · 백제 · 신라 · 고려 · 조선</b> 중 하나로 시작합니다.
-        다섯 왕조 모두 <b>수도 한 성</b>만 쥐고 출발하고, 나머지 한반도는 <b>공백지(재야)</b> — 1턴부터 빈 땅을 넓혀 나갑니다.
-        한반도를 통일하고 서진해 <b>업 · 평원</b> 두 관문을 차지하면 <b>중국 보스전</b>이 열리고,
-        그 보스(조조 · 사마의 · 여포 · 제갈량)까지 격파하면 최종 천하통일입니다.</p>
-        <ul class="pki-list">
-          <li>기본판(중원)은 <b>무료 그대로</b> — 중원을 통일하면 <b>한국 보스가 침공</b>하는 엔드 콘텐츠도 무료입니다.</li>
-          <li>이 패키지는 방향이 반대인 캠페인을 더합니다. 한국 영웅 33명 · 보물 · 시너지는 잠그지 않습니다.</li>
-          <li><b>중원(본토)을 천하통일하면 이 캠페인이 자동으로 무료 해금</b>됩니다 — 결제 없이 열립니다.</li>
-        </ul>${pgTxt}</div>`,
-      actions: [{ label: '닫기', primary: true }],
-    });
+    if (koreaPackOwned()) { openKoreaCampaign(); return; }
+    SK.toast('한국 패키지는 상점 [🎁 편의·후원]에서 4,900원 단품으로 판매합니다.');
+    if (SK.DLC && SK.DLC.openShop) { try { SK.DLC.openShop('goods'); } catch (e) { /* ignore */ } }
   }
   function openKoreaCampaign() {
     const j = koreaCampaign();
@@ -3412,36 +3400,7 @@
 
   function openScenarioPicker() {
     if (!SK.HIST.length) { beginScenario(null, null); return; }
-    const list = $('#scenario-list');
-    /* v5.18 — 1막만 플레이 가능한 카드로 열고, 나머지 막은 준비중 카드 3장 */
-    const open = SK.HIST.find((sc) => Number(sc.year) === OPEN_SCENARIO_YEAR) || SK.HIST[0];
-    if (list) {
-      const act1 = open ? `<button class="scbn" data-sc="${open.id}" style="--ac:${SC_BADGE[open.year] || '#7a2b26'}">
-        <span class="scbn-art"><img src="assets/scenarios/scen_${open.year}.webp" alt="" /></span>
-        <span class="scbn-body">
-          <span class="scbn-year">${actOf(open)}</span>
-          <span class="scbn-name">${open.title}</span>
-          ${open.subtitle ? `<span class="scbn-sub">${open.subtitle}</span>` : ''}
-          <span class="scbn-meta">${scenarioLine(open)}</span>
-        </span>
-        <span class="scbn-go" aria-hidden="true">›</span>
-      </button>` : '';
-      list.innerHTML = act1 + koreaPackCardHtml() + storyCard() + SOON_ACTS.map(soonCard).join('');
-      list.scrollTop = 0;
-      const btn = list.querySelector('.scbn[data-sc]');
-      if (btn) btn.onclick = () => openFactionPicker(open);
-      const pkBtn = list.querySelector('#sc-pack-korea');
-      if (pkBtn) pkBtn.onclick = () => openKoreaCampaign();
-      /* v6.25 — 2막 카드 = 열전 《엄백호전》 입구 (스토리 대기실) */
-      const stBtn = list.querySelector('#sc-story-yan');
-      if (stBtn) stBtn.onclick = () => {
-        if (SK.StoryYan && SK.StoryYan.open) SK.StoryYan.open();
-        else SK.toast('열전을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
-      };
-      list.querySelectorAll('.scbn[data-soon]').forEach((b) => {
-        b.onclick = () => SK.toast(`${b.dataset.soon}은 새 컨텐츠 준비중입니다. 곧 업데이트됩니다!`);
-      });
-    }
+    paintScenarioList();
     SK.show('screen-scenario');
     /* v6.13 — 계승(2회차) 배지 */
     paintCarryBanner();
@@ -3451,6 +3410,40 @@
     if (back) back.onclick = () => { if (SK.state) SK.showMap(); else SK.show('screen-title'); };
   }
   SK.openScenarioPicker = openScenarioPicker;
+  /* v6.55 — 시나리오 카드 목록만 다시 그린다. 상점에서 한국 패키지를 해금하면(구매·테스트)
+     이 함수가 바로 불려 [한반도 대난투] 카드가 화면에 나타난다. 화면이 안 열려 있으면 아무것도 안 한다. */
+  function paintScenarioList() {
+    if (!SK.HIST.length) return;
+    const list = $('#scenario-list');
+    if (!list) return;
+    /* v5.18 — 1막만 플레이 가능한 카드로 열고, 나머지 막은 준비중 카드 3장 */
+    const open = SK.HIST.find((sc) => Number(sc.year) === OPEN_SCENARIO_YEAR) || SK.HIST[0];
+    const act1 = open ? `<button class="scbn" data-sc="${open.id}" style="--ac:${SC_BADGE[open.year] || '#7a2b26'}">
+      <span class="scbn-art"><img src="assets/scenarios/scen_${open.year}.webp" alt="" /></span>
+      <span class="scbn-body">
+        <span class="scbn-year">${actOf(open)}</span>
+        <span class="scbn-name">${open.title}</span>
+        ${open.subtitle ? `<span class="scbn-sub">${open.subtitle}</span>` : ''}
+        <span class="scbn-meta">${scenarioLine(open)}</span>
+      </span>
+      <span class="scbn-go" aria-hidden="true">›</span>
+    </button>` : '';
+    list.innerHTML = act1 + koreaPackCardHtml() + storyCard() + SOON_ACTS.map(soonCard).join('');
+    const btn = list.querySelector('.scbn[data-sc]');
+    if (btn) btn.onclick = () => openFactionPicker(open);
+    const pkBtn = list.querySelector('#sc-pack-korea');
+    if (pkBtn) pkBtn.onclick = () => openKoreaCampaign();
+    /* v6.25 — 2막 카드 = 열전 《엄백호전》 입구 (스토리 대기실) */
+    const stBtn = list.querySelector('#sc-story-yan');
+    if (stBtn) stBtn.onclick = () => {
+      if (SK.StoryYan && SK.StoryYan.open) SK.StoryYan.open();
+      else SK.toast('열전을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
+    };
+    list.querySelectorAll('.scbn[data-soon]').forEach((b) => {
+      b.onclick = () => SK.toast(`${b.dataset.soon}은 새 컨텐츠 준비중입니다. 곧 업데이트됩니다!`);
+    });
+  }
+  SK.paintScenarioList = paintScenarioList;
 
   /* v5.3 — 세력 선택은 모달이 아니라 시나리오 화면과 같은 먹·나무결·금테 전용 화면(#screen-faction)이다 */
   /* v6.4a — 시나리오 한 줄 소개는 귀엽고 코믹한 톤 (거친 표현만 순화) */
@@ -14961,7 +14954,7 @@
         <ul class="psn-list">
           <li><b>중원을 모두 통일</b>하면 <b>한국 보스 세력이 침공</b>하며 이 땅이 열립니다.</li>
           <li>한국 보스까지 격파하면 최종 천하통일입니다.</li>
-          <li>한반도에서 시작하고 싶다면 <b>한국 패키지</b>(중원 천통 시 무료 해금) 캠페인을 고르세요.</li>
+          <li>한반도에서 시작하고 싶다면 상점의 <b>한국 패키지</b>(4,900원 · [한반도 대난투])를 구매하세요.</li>
         </ul></div>`,
       actions: [{ label: '닫기', primary: true }],
     });
@@ -15650,11 +15643,7 @@
     }
     if (side === 'korea') s.koreaBoss = { at: s.turn || 1, fid };
     else s.chinaBoss = { at: s.turn || 1, fid };
-    /* v6.44 — 중원(본토) 천통 순간, 한국 패키지를 무료로 해금한다.
-       (Play 무료 출시 원칙 — 판매하지 않고 조건 달성으로 연다. 안내는 아래 보스 창에서 한다) */
-    if (side === 'korea' && campaignModeOf(s) === MODE_JUNGWON && SK.DLC && SK.DLC.grantKoreaFree) {
-      try { SK.DLC.grantKoreaFree({ silent: true }); } catch (e) { /* ignore */ }
-    }
+    /* v6.55 — 한국 패키지는 유료 전용이다. 중원 천통 자동 해금은 거둠(사용자 확정 2026-12-05). */
     const mark = side === 'korea' ? s.koreaBoss : s.chinaBoss;
     sealClear();
     const per = cfg.perCity || {};
@@ -15940,8 +15929,7 @@
           <li>정예 장수 — <b>${eliteTxt}</b> <em>(${eliteList.length}명, 전원 Lv.${lv})</em></li>
           <li>이 세력까지 격파하면 <b>최종 천하통일</b>입니다 (후일담 크레딧 · 2회차 천하 대란).</li>
         </ul>
-        <p class="bo-foot">한국 패키지(중원 천통 시 무료 해금) 캠페인은 반대 방향으로 진행됩니다 — 한반도에서 시작해 중원 보스를 부릅니다.</p>
-        ${(side === 'korea' && campaignModeOf(s) === MODE_JUNGWON) ? '<p class="bo-free">🏆 중원 천통 기념 — 『한국 패키지 · 한반도 대난투』 캠페인이 <b>무료로 열렸습니다</b>. [새로 시작] → [한반도 대난투]에서 고구려·백제·신라·고려·조선으로 시작해 보세요.</p>' : ''}
+        <p class="bo-foot">한국 패키지([한반도 대난투], 상점 4,900원)는 반대 방향으로 진행됩니다 — 한반도에서 시작해 중원 보스를 부릅니다.</p>
       </div>`,
       actions: [{ label: '맞서 싸운다', primary: true, onClick: () => { if (SK.showMap) SK.showMap(); } }],
     });
@@ -16233,8 +16221,7 @@
     if (ownedCount(s) < SK.CITY_LIST.length) return false;
     const wasUnified = !!s.unified;
     s.unified = true;
-    /* v6.44 — 중원 천통도 한국 패키지 무료 해금 조건 (이미 해금이면 그대로) */
-    if (SK.DLC && SK.DLC.grantKoreaFree) { try { SK.DLC.grantKoreaFree({ silent: true }); } catch (e) { /* ignore */ } }
+    /* v6.55 — 중원 천통으로 한국 패키지를 열어 주지 않는다(유료 전용). 기본판의 한국 보스 침공은 그대로 무료. */
     try { SK.save(); } catch (e) { /* ignore */ }
     /* v5.66a — GA4: 처음 천하통일을 이뤘을 때만 한 번 (강제 재호출은 세지 않는다) */
     if (!wasUnified) {

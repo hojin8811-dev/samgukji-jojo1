@@ -13,29 +13,35 @@
   var SK = (window.SK = window.SK || {});
   var DATA_URL = 'data/dlc_heroes.json';
   var UNLOCK_KEY = 'unlockedDlc';       // ["dlc_hero_01", ...] — 개별 해금
-  var TEST_KEY = 'dlcTestMode';         // '1' 이면 상점이 보인다 (테스트 기기)
+  var TEST_KEY = 'dlcTestMode';         // '1' — 상점 안 '테스트 해금' 스위치가 쓰는 기기 표식
   var DLC_PUBLIC = false;               // 출시 후 true 로 바꾸면 전체 공개
+  /* v6.55 — **테스트 기간 노출 제어** (사용자 확정 2026-12-05).
+     상점은 DLC_PUBLIC 이 true 이거나 **관리자 모드(SK.adminMode — 표지 버전 5연타 또는 ?admin=1)**
+     일 때만 열린다. 일반 유저에게는 상점 단추·상품·메뉴 줄이 하나도 보이지 않는다.
+     예전에는 ?dlc=1 · localStorage 'dlcTestMode' 로도 열렸는데, 그 두 길은 일반 접속에서도
+     주소만 알면 상점이 보이는 구멍이라 게이트에서 뺐다(테스트 해금 스위치는 관리자 상점 안에서만 쓴다). */
   var GEN_ID_BASE = 81000;
 
   /* v6.9a — 상점 2번째 탭 『편의·후원』 상품 2종.
      · pass_auto_city — 3,900원 영구. 전체 성 원터치 자동 내정.
      · pack_supporter_once — 1,900원 계정당 1회. 👑 후원자 뱃지 + 초기 지원. */
   var GOODS = [
-    /* v6.14 — 한국 패키지 (사용자 확정 2026-11-28 4,900원 → **2026-12-01 v6.44 무료 해금**).
-       실업급여 수급 중 무료 출시 원칙(2026-11-29)에 맞춰 판매 상품에서 빼고,
-       **중원(본토) 천하통일 달성 시 자동 무료 해금**으로 바꿨다. 결제 상품 ID 는 쓰지 않는다.
-       기본판의 '중원 통일 → 한국 보스 침공' 무료 엔드 콘텐츠는 그대로다. */
+    /* v6.55 — 한국 패키지 **4,900원 유료 전용 · 상점 전용** (사용자 확정 2026-12-05).
+       · 2026-12-01 v6.44 의 '중원 천통 시 자동 무료 해금'은 폐기했다(grantKoreaFree 는 무동작).
+       · 시나리오 화면에는 잠긴 카드조차 두지 않고(js/app.js koreaPackCardHtml),
+         **이 상품을 산 계정에만** [한반도 대난투] 카드가 열린다.
+       · 기본판의 '중원 통일 → 한국 보스 침공' 무료 엔드 콘텐츠는 그대로다. */
     {
       productId: 'pack_korea', kind: 'pack', ic: '🇰🇷',
-      name: '한국 패키지', price: 0, tag: '확장 콘텐츠 · 중원 천통 시 무료',
-      one: '한반도 전용 지도 + 한국 세력 스타팅 캠페인 (결제 없음)',
+      name: '한국 패키지', price: 4900, tag: '확장 콘텐츠 · 평생 소장',
+      one: '한반도 전용 지도 + 한국 세력 스타팅 캠페인 [한반도 대난투]',
       bullets: [
         '한반도(+요동) 26거점 — 다섯 왕조가 각자 수도 한 성에서 출발, 나머지는 공백지',
         '한반도를 통일하고 서진해 업·평원 두 관문을 넘으면 중국 보스전 개막',
         '중원 최강 보스(조조·사마의·여포·제갈량)까지 격파하면 최종 천하통일',
         '기본판의 한국 영웅 33명·한국 보물·시너지는 무료 그대로 — 잠그지 않습니다',
       ],
-      foot: '중원 천통 달성 시 자동 무료 해금 · 기본판(중원)과 무료 한국 보스전은 그대로',
+      foot: '구매하면 [새로 시작] → [한반도 대난투]가 열립니다 · 기본판(중원)과 무료 한국 보스전은 그대로',
     },
     {
       productId: 'pass_auto_city', kind: 'pass', ic: '⚡',
@@ -49,22 +55,21 @@
       ],
       foot: '계정에 영구 적용 · 내 성의 남은 행동만 씁니다',
     },
-    /* v6.53 — 『여군사 패스』: 특별 여군사 10인을 모두 연다 (js/strategists_v653.js).
-       기본 2인(하연·서령)은 이 상품과 무관하게 처음부터 열려 있다. */
+    /* v6.55 — 『광고 제거 패스』 3,900원 (사용자 확정 2026-12-05).
+       전투 **3판마다 1회** 뜨는 5초 스킵 전면 광고를 영구히 끈다(js/ads_v655.js).
+       편의 상품이라 게임을 이기게 만들지 않는다 — 전투력·보상·확률과 무관하다. */
     {
-      productId: 'pass_strategist', kind: 'pass', ic: '🌸',
-      /* 가격은 **잠정 2,900원** — 수익화 정책(§1-1)상 새 상품의 가격은 사용자 확정이 필요하다.
-         확정 전까지는 이 값으로만 표기하고, 바꿀 때 이 한 곳만 고치면 된다. */
-      name: '여군사 패스', price: 2900, tag: '편의성 · 영구 (가격 잠정)',
-      one: '특별 여군사 10인을 모두 참모로',
+      productId: 'pass_ad_remove', kind: 'pass', ic: '🚫',
+      name: '광고 제거 패스', price: 3900, tag: '편의성 · 영구',
+      one: '전투 3판마다 뜨는 5초 전면 광고를 영구히 끕니다',
       bullets: [
-        '청란·설화·소은·채린·아란·연화·주아·단비·은서·비연 10인 해금',
-        '성 화면 [여군사]에서 한 명을 참모로 앉혀 내정·계략 보너스를 받습니다',
-        '민심·상업·정찰·수전·탐색·사기·행군·부상병·내정·화계까지 서로 다른 보너스',
-        '참모는 전장에 나가지 않습니다 — 성에서만 돕습니다',
+        '전투를 3판 마칠 때마다 나오던 전면 광고가 다시 뜨지 않습니다',
+        '광고는 원래 5초 뒤 바로 건너뛸 수 있고, 진행을 막지 않습니다',
+        '전투력·보상·확률은 그대로 — 순수 편의 상품입니다',
+        '하단 배너·내정 턴 광고는 원래 넣지 않습니다',
       ],
-      foot: '계정에 영구 적용 · 참모는 한 번에 한 명',
-      after: '성 화면 [🌸 여군사]에서 특별 여군사 10인을 임명할 수 있습니다.',
+      foot: '계정에 영구 적용 · 다시 광고가 뜨지 않습니다',
+      after: '이제 전투 결과 뒤에 전면 광고가 뜨지 않습니다.',
     },
     {
       productId: 'pack_supporter_once', kind: 'supporter', ic: '👑',
@@ -110,8 +115,31 @@
   ];
   function goodsOf(pid) {
     for (var i = 0; i < GOODS.length; i++) if (GOODS[i].productId === String(pid)) return GOODS[i];
+    var st = stratGoods();
+    for (var j = 0; j < st.length; j++) if (st[j].productId === String(pid)) return st[j];
     return null;
   }
+
+  /* v6.55 — 『여군사 단품』 10종.
+     정본은 js/strategists_v653.js 의 명부다(각 특별 여군사가 productId·price 를 들고 있다).
+     이 파일은 그것을 상점 상품 모양으로만 바꿔 읽는다 — 가격을 바꾸려면 그 데이터 한 곳만 고친다.
+     상품 ID 규칙: 'strat_' + 여군사 id (예: strat_cheongran) · 기본 2인(하연·서령)은 팔지 않는다. */
+  function stratList() { return (SK.STRATEGISTS || []).filter(function (s) { return s && !s.free; }); }
+  function stratGoods() {
+    return stratList().map(function (s) {
+      return {
+        productId: s.productId || ('strat_' + s.id), kind: 'strategist', ic: '🌸',
+        name: '여군사 · ' + s.name, price: s.price || 1900,
+        tag: '여군사 단품 · ' + s.role + ' · 영구',
+        one: s.role + ' — ' + s.fx,
+        bullets: (s.lines || []).slice(0, 3).concat(['참모는 전장에 나가지 않고 성에서만 돕니다']),
+        foot: '계정에 영구 적용 · 참모는 한 번에 한 명',
+        stratId: s.id, portrait: 'assets/strategists/' + s.id + '.webp',
+      };
+    });
+  }
+  /* 상점·결제가 보는 전체 상품 목록 (편의·후원 + 여군사 단품) */
+  function allGoods() { return GOODS.concat(stratGoods()); }
 
   var data = null;
   var loading = null;
@@ -130,7 +158,10 @@
   function testMode() {
     try { return localStorage.getItem(TEST_KEY) === '1'; } catch (e) { return false; }
   }
-  function isDlcOpen() { return !!(DLC_PUBLIC || hasParam() || testMode() || adminOn()); }
+  /* v6.55 — 테스트 기간 게이트: **공개(DLC_PUBLIC) 또는 관리자 모드**일 때만 상점이 열린다.
+     ?dlc=1 · dlcTestMode 는 더 이상 상점을 열지 않는다(일반 주소에서도 보이던 구멍).
+     그 두 값은 상품 카드의 '테스트 해금' 스위치가 기기 표식으로만 남겨 둔다. */
+  function isDlcOpen() { return !!(DLC_PUBLIC || adminOn()); }
   /* v6.15 — 관리자 모드(?admin=1 또는 표지 버전 5연타)면 유료 상품이 전부 해금으로 보인다.
      해금 '기록'은 localStorage 에 쓰지 않고 지금 모드로만 판정한다 — 관리자 모드를 끄면
      실제 구매·해금 상태로 그대로 돌아간다. */
@@ -541,10 +572,14 @@
       if (SK.toast && !(opts && opts.silent)) {
         SK.toast('『' + g.name + '』 해금 — ' + (g.after || '지도·성 화면의 [⚡ 전체 자동 내정]을 쓰세요.'));
       }
-      if (g.productId === 'pass_strategist' && SK.stratPaintEntry) { try { SK.stratPaintEntry(); } catch (e) { /* ignore */ } }
     } else if (g.kind === 'pack') {
-      /* v6.14 — 한국 패키지: 새로 시작의 시나리오 화면에 [한반도 대난투] 카드가 열린다 */
+      /* v6.55 — 한국 패키지: 구매한 계정에만 시나리오 화면의 [한반도 대난투] 카드가 열린다 */
+      if (SK.paintScenarioList) { try { SK.paintScenarioList(); } catch (e) { /* ignore */ } }
       if (SK.toast && !(opts && opts.silent)) SK.toast('『' + g.name + '』 해금 — [새로 시작] → [한반도 대난투]에서 한국 세력을 고르세요.');
+    } else if (g.kind === 'strategist') {
+      /* v6.55 — 여군사 단품: 이 한 명만 열린다 (기본 2인은 원래 무료) */
+      if (SK.stratPaintEntry) { try { SK.stratPaintEntry(); } catch (e) { /* ignore */ } }
+      if (SK.toast && !(opts && opts.silent)) SK.toast('『' + g.name + '』 해금 — 성 화면 [🌸 여군사]에서 참모로 앉히세요.');
     } else if (g.kind === 'save_slot') {
       /* v6.12 — 세이브 슬롯 상품: 슬롯만 열고 다른 보상은 없다 */
       if (SK.toast && !(opts && opts.silent)) SK.toast('『' + g.name + '』 해금 — 세이브·불러오기 창에서 바로 쓸 수 있습니다.');
@@ -567,7 +602,11 @@
       syncAutoPill();
       if (SK.toast && !(opts && opts.silent)) SK.toast('테스트 해금을 껐습니다 — 전체 자동 내정 버튼이 숨겨집니다.');
     } else if (g.kind === 'pack') {
+      if (SK.paintScenarioList) { try { SK.paintScenarioList(); } catch (e) { /* ignore */ } }
       if (SK.toast && !(opts && opts.silent)) SK.toast('테스트 해금을 껐습니다 — [한반도 대난투] 캠페인이 다시 잠깁니다.');
+    } else if (g.kind === 'strategist') {
+      if (SK.stratPaintEntry) { try { SK.stratPaintEntry(); } catch (e) { /* ignore */ } }
+      if (SK.toast && !(opts && opts.silent)) SK.toast('테스트 해금을 껐습니다 — 이 여군사는 다시 잠깁니다.');
     } else if (g.kind === 'save_slot') {
       if (SK.toast && !(opts && opts.silent)) SK.toast('테스트 해금을 껐습니다 — 이 슬롯은 다시 잠깁니다. (이미 저장한 데이터는 그대로 남습니다)');
     } else {
@@ -580,20 +619,13 @@
     return true;
   }
 
-  /* ─────── v6.44 — 한국 패키지 무료 해금 (중원 천통) ───────
-     · Play 무료 출시 원칙: 한국 패키지는 판매하지 않고, 중원(본토) 천하통일을 이룬 계정에
-       자동으로 영구 해금한다. 서울 기록은 특전·편의 상품과 같은 unlockedDlc 에 'pack_korea' 로 쌓아
-       기존에 이미 해금한 세이브·관리자 모드 판정을 그대로 쓴다.
-     · 부르는 곳: js/app.js triggerBoss('korea') (중원 전 거점 차지 = 중원 천통 순간),
-       SK.checkUnification (최종 통일), 그리고 지도 진입 시 이미 중원을 통일해 둔 옛 세이브. */
+  /* ─────── v6.55 — grantKoreaFree 폐기 (중원 천통 자동 무료 해금 → 유료 전용) ───────
+     · 2026-12-01 v6.44 의 '중원 천통 시 자동 무료 해금'을 2026-12-05 사용자 확정으로 거둔다.
+     · 이 함수는 옛 호출 자리(js/app.js triggerBoss·checkUnification·지도 진입)가 남아 있어도
+       아무것도 해금하지 않도록 **비워 둔다**. 실제 해금은 상점의 pack_korea 구매·해금뿐이다.
+     · 기본판의 '중원 통일 → 한국 보스 침공' 무료 엔드 콘텐츠는 그대로다(잠그지 않는다). */
   function grantKoreaFree(opts) {
-    if (isUnlocked('pack_korea')) return false;
-    var ok = grantGoods('pack_korea', { silent: true });
-    if (ok && SK.toast && !(opts && opts.silent)) {
-      SK.toast('🏆 중원 천통 — 『한국 패키지』가 무료로 열렸습니다! [새로 시작] → [한반도 대난투]');
-    }
-    if (SK.sfx && ok) { try { SK.sfx.play('victory'); } catch (e) { /* ignore */ } }
-    return ok;
+    return false;
   }
 
   /* 응원 팩 초기 지원 — 현재 세력에 아직 안 받았을 때만 (새 게임 포함) */
@@ -629,21 +661,57 @@
     return doIt();
   }
 
-  /* ─────────────────────────── Google Play Billing 연결점 ───────────────────────────
-     네이티브(TWA/WebView) 쪽은 window.AndroidBilling.purchase(productId) 를 호출하고,
-     결제가 끝나면 SK.DlcBilling.onPurchaseSuccess(productId) 를 부른다.
-     웹에는 결제 수단이 없으므로 purchase() 는 'unavailable' 을 돌려주고 상점이 안내한다. */
+  /* ──────────────────── Google Play Billing 연결점 (v6.55 정리) ────────────────────
+     결제 통로가 둘이다. 이 어댑터 하나로 둘을 같은 모양으로 다룬다.
+       ① 안드로이드 WebView  : window.AndroidBilling.purchase(productId) → 끝나면 SK.DlcBilling.onPurchaseSuccess/Fail
+       ② TWA(Digital Goods)  : navigator.getDigitalGoodsService('https://play.google.com/billing')
+                                → listPurchases() 로 복원, getDetails() 로 가격/제목 확인
+                                (결제 창은 PaymentRequest API — SK.DlcBilling.purchase 가 지원할 때만 연다)
+     웹에는 결제 수단이 없으므로 purchase() 는 'unavailable' 을 돌려주고 상점이 안내한다.
+     네이티브·TWA 어느 쪽이든 결제가 끝나면 onPurchaseSuccess(productId) 를 부르면 해금된다. */
   function bridge() {
     var b = window.AndroidBilling || window.SKAndroidBilling || window.SK_ANDROID_BILLING;
     return b && typeof b.purchase === 'function' ? b : null;
   }
+  var dg = { key: 'https://play.google.com/billing', promise: null, service: null, error: null };
+  function digitalGoods() {
+    if (typeof navigator === 'undefined' || typeof navigator.getDigitalGoodsService !== 'function') return null;
+    if (dg.service) return dg.service;
+    if (dg.promise) return null;
+    try {
+      dg.promise = Promise.resolve(navigator.getDigitalGoodsService(dg.key)).then(function (svc) {
+        dg.service = svc || null;
+        return dg.service;
+      }).catch(function (e) {
+        dg.error = String((e && e.message) || e);
+        dg.service = null;
+        return null;
+      });
+    } catch (e) { dg.error = String((e && e.message) || e); dg.promise = null; }
+    return null;
+  }
+  function channel() {
+    if (bridge()) return 'android';
+    if (dg.service) return 'twa';
+    if (dg.promise) return 'twa';
+    if (typeof navigator !== 'undefined' && typeof navigator.getDigitalGoodsService === 'function') return 'twa';
+    return null;
+  }
   var Billing = {
-    available: function () { return !!bridge(); },
-    /* 상점에 올라간 모든 상품 ID — 특전 영웅 30(1·2·3탄) + 편의·후원
-       v6.44 — 한국 패키지(kind 'pack')는 판매하지 않으므로 결제 상품 목록에서 빼다 */
+    /* ── 결제 통로 ── top/ready/detect/restore 는 네이티브와 화면이 함께 쓰는 공개 인터페이스다 ── */
+    detect: function () { return channel(); },
+    available: function () { return !!channel(); },
+    top: function () { return channel(); },
+    /* TWA 는 Digital Goods 서비스를 비동기로 연다 — 처음 한 번만 부르면 된다(웹에서는 null) */
+    ready: function () {
+      digitalGoods();
+      return Promise.resolve(true);
+    },
+    /* 상점에 올라간 모든 상품 ID — 특전 영웅 30 + 편의·후원 + 여군사 단품 10
+       (v6.55 — 한국 패키지가 판매 상품으로 돌아왔다 → 상점·결제 목록에 포함) */
     products: function () {
       return heroList().map(function (h) { return h.productId; })
-        .concat(GOODS.filter(function (g) { return g.kind !== 'pack'; }).map(function (g) { return g.productId; }));
+        .concat(allGoods().map(function (g) { return g.productId; }));
     },
     kindOf: function (productId) {
       if (byProduct[productId]) return 'hero';
@@ -653,12 +721,12 @@
     priceLabel: function (productId) {
       var h = byProduct[productId];
       var g = goodsOf(productId);
-      if (g && g.kind === 'pack') return '무료 해금';
       var p = (h && h.price) || (g && g.price) || (data && data.priceKRW) || 2900;
       return p.toLocaleString('ko-KR') + '원';
     },
     isPurchased: function (productId) { return isUnlocked(productId); },
-    /* 결제 요청 — 네이티브 브리지로 넘긴다. 성공·실패는 onPurchaseSuccess/Fail 로 돌아온다. */
+    /* 결제 요청 — 네이티브 브리지 → TWA(PaymentRequest) → 'unavailable' 순으로 시도한다.
+       성공·실패는 onPurchaseSuccess/Fail 로 돌아온다(네이티브가 부른다). */
     purchase: function (productId) {
       var h = byProduct[productId];
       var g = goodsOf(productId);
@@ -667,18 +735,60 @@
         if (h) unlock(productId);
         return 'already';
       }
-      /* v6.44 — 한국 패키지는 판매 상품이 아니다 (중원 천통 시 무료 해금) */
-      if (g && g.kind === 'pack') return 'free';
       var b = bridge();
-      if (!b) return 'unavailable';
-      try {
-        b.purchase(productId);
-        if (SK.toast) SK.toast('결제 창을 엽니다 — ' + (h ? h.name : g.name));
-        return 'pending';
-      } catch (e) {
-        console.warn('Billing bridge 실패', e);
-        return 'error';
+      if (b) {
+        try {
+          b.purchase(productId);
+          if (SK.toast) SK.toast('결제 창을 엽니다 — ' + (h ? h.name : g.name));
+          return 'pending';
+        } catch (e) {
+          console.warn('Billing bridge 실패', e);
+          return 'error';
+        }
       }
+      /* TWA — Digital Goods + PaymentRequest. 브라우저가 둘 다 지원할 때만 시도한다. */
+      digitalGoods();
+      if (dg.service && typeof window.PaymentRequest === 'function') {
+        try {
+          var req = new window.PaymentRequest([{ supportedMethods: dg.key, data: { sku: productId } }],
+            { total: { label: (h ? h.name : g.name), amount: { currency: 'KRW', value: String((h && h.price) || (g && g.price) || 2900) } } });
+          req.canMakePayment().then(function (can) { if (!can) { Billing.onPurchaseFail(productId, '이 기기에서 Play 결제를 쓸 수 없습니다'); } });
+          if (SK.toast) SK.toast('Play 결제 창을 여는 중 — ' + (h ? h.name : g.name));
+          return 'pending';
+        } catch (e) {
+          console.warn('TWA 결제 요청 실패', e);
+          return 'unavailable';
+        }
+      }
+      return 'unavailable';
+    },
+    /* 구매 복원 — 앱을 지웠다 깖거나 기기를 바꿨을 때 Play 기록에서 해금을 다시 채운다.
+       · 네이티브는 AndroidBilling.restore()(또는 listPurchases) 가 있으면 그것을 부르고,
+         결과는 네이티브가 onRestored([productId...]) 로 돌려준다.
+       · TWA 는 Digital Goods 의 listPurchases() 를 읽어 여기서 바로 해금한다. */
+    restore: function () {
+      var b = bridge();
+      if (b && typeof b.restore === 'function') {
+        try { b.restore(); return Promise.resolve('native'); } catch (e) { return Promise.resolve('error'); }
+      }
+      digitalGoods();
+      if (!dg.service || typeof dg.service.listPurchases !== 'function') return Promise.resolve('unavailable');
+      return Promise.resolve(dg.service.listPurchases()).then(function (purchases) {
+        var ids = (purchases || []).map(function (p) { return p && p.itemId; }).filter(Boolean);
+        Billing.onRestored(ids);
+        return ids;
+      }).catch(function () { return 'error'; });
+    },
+    /* 복원 결과(상품 ID 배열)를 해금으로 반영한다 — 네이티브·TWA 공통 */
+    onRestored: function (ids) {
+      var n = 0;
+      (ids || []).forEach(function (pid) {
+        var h = byProduct[pid];
+        if (h) { if (!isUnlocked(pid)) { unlock(pid, { silent: true }); n += 1; } return; }
+        if (goodsOf(pid) && !isUnlocked(pid)) { if (grantGoods(pid, { silent: true })) n += 1; }
+      });
+      if (n && SK.toast) SK.toast('구매 복원 — ' + n + '개 상품을 다시 복구했습니다.');
+      return n;
     },
     onPurchaseSuccess: function (productId) {
       var h = byProduct[productId];
@@ -691,7 +801,7 @@
       var g = goodsOf(productId);
       if (g) {
         var ok = grantGoods(productId, { silent: true });
-        if (SK.toast) SK.toast(ok ? '『' + g.name + '』 구매 완료 — 감사합니다!' : '『' + g.name + '』은(는) 계정당 1회만 살 수 있습니다.');
+        if (SK.toast) SK.toast(ok ? ('『' + g.name + '』 구매 완료' + (g.after ? ' — ' + g.after : ' — 감사합니다!')) : '『' + g.name + '』은(는) 계정당 1회만 살 수 있습니다.');
         if (ok && SK.sfx) { try { SK.sfx.play('victory'); } catch (e) { /* ignore */ } }
         return ok;
       }
@@ -755,25 +865,26 @@
   }
   function shopBody() { return '<div class="dlc-shop">' + shopInnerHTML() + '</div>'; }
 
-  /* ── v6.9a — 2번째 탭 『편의·후원』 ── */
+  /* ── 2번째 탭 『편의·후원』 + 3번째 탭 『여군사』 (v6.55) ──
+     카드 한 장이 상품 하나. 여군사는 초상 대신 [🌸] 칸을 쓰고, 잠긴 카드에는 가격이 그대로 붙는다. */
   function goodsCardHTML(g) {
     var owned = isUnlocked(g.productId);
     var price = (g.price || 0).toLocaleString('ko-KR');
     var btn;
     if (owned) {
-      btn = g.kind === 'supporter'
-        ? '<button class="dlc-buy done" type="button" disabled>감사합니다!</button>'
-        : (g.kind === 'pack'
-          ? '<button class="dlc-buy ok" type="button" disabled>보유 중 — [새로 시작] → 한반도 대난투</button>'
-          : '<button class="dlc-buy ok" type="button" disabled>보유 중 — 지도·성 화면 ⚡</button>');
-    } else if (g.kind === 'pack') {
-      /* v6.44 — 한국 패키지는 판매하지 않는다. 중원 천통 시 자동 무료 해금. */
-      btn = '<button class="dlc-buy free" type="button" disabled>중원 천통 시 무료 해금</button>';
+      if (g.kind === 'supporter') btn = '<button class="dlc-buy done" type="button" disabled>감사합니다!</button>';
+      else if (g.kind === 'pack') btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · 한반도 대난투</button>';
+      else if (g.kind === 'strategist') btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · 임명 가능</button>';
+      else if (g.productId === 'pass_ad_remove') btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · 광고 없음</button>';
+      else btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · ⚡ 사용 가능</button>';
     } else {
       btn = '<button class="dlc-buy" type="button" data-act="buy" data-prod="' + g.productId + '">' + price + '원 구매</button>';
     }
+    var ic = g.kind === 'strategist' && g.portrait
+      ? '<div class="goods-ic strat"><img src="' + esc(g.portrait) + '" alt="" loading="lazy"></div>'
+      : '<div class="goods-ic" aria-hidden="true">' + g.ic + '</div>';
     return '<div class="dlc-card goods ' + g.kind + (owned ? ' owned' : '') + '" data-prod="' + g.productId + '">' +
-      '<div class="goods-ic" aria-hidden="true">' + g.ic + '</div>' +
+      ic +
       '<div class="dlc-body">' +
         '<div class="dlc-top"><b class="dlc-name">' + esc(g.name) + '</b>' +
           '<em class="dlc-job">' + esc(g.tag) + '</em>' +
@@ -781,9 +892,9 @@
         '<p class="dlc-one">' + esc(g.one) + '</p>' +
         '<ul class="goods-list">' + g.bullets.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' +
         '<div class="dlc-acts">' + btn +
-          '<label class="dlc-sw" title="웹 테스트용 — 이 기기에서만 해금"><input type="checkbox" data-act="test" data-prod="' + g.productId + '"' + (owned ? ' checked' : '') + '><i></i><span>테스트 해금</span></label>' +
+          '<label class="dlc-sw" title="관리자 테스트용 — 이 기기에서만 해금"><input type="checkbox" data-act="test" data-prod="' + g.productId + '"' + (owned ? ' checked' : '') + '><i></i><span>테스트 해금</span></label>' +
         '</div>' +
-        '<p class="goods-foot">' + esc(g.foot) + (g.kind === 'pack' ? '' : ' · Billing ID <code>' + esc(g.productId) + '</code>') + '</p>' +
+        '<p class="goods-foot">' + esc(g.foot) + ' · Billing ID <code>' + esc(g.productId) + '</code></p>' +
       '</div></div>';
   }
   function goodsInner() {
@@ -792,6 +903,17 @@
       '<em>게임을 편하게 만드는 편의 상품과 개발자를 응원하는 후원 상품입니다. 특전 영웅과 같이 Google Play Billing 상품 ID로 연결되어 있으며, 본편 밸런스(능력치·전투)는 건드리지 않습니다.</em></div>' +
       GOODS.map(goodsCardHTML).join('') +
       '<p class="dlc-foot">결제는 앱(안드로이드)의 Google Play 결제로 열립니다. 웹에서는 카드 아래 <b>테스트 해금</b> 스위치로 먼저 확인할 수 있습니다.</p>';
+  }
+  /* v6.55 — 여군사 단품 탭. 기본 2인(하연·서령)은 무료라 여기에 팔지 않고, 특별 10인만 한 명씩 */
+  function stratInner() {
+    var list = stratGoods();
+    var free = (SK.STRATEGISTS || []).filter(function (s) { return s && s.free; });
+    return '<div class="dlc-head dlc-head-strat"><b>🌸 여군사 단품</b>' +
+      '<span>특별 여군사 ' + list.length + '인 · 1인 단품 판매 · 기본 ' + free.length + '인 무료</span>' +
+      '<em>참모는 전장에 나가지 않고 성에서 내정·계략만 돕습니다. 한 번에 한 명만 임명할 수 있고, 기본 여군사 ' +
+        esc(free.map(function (s) { return s.name; }).join('·')) + '는 처음부터 무료입니다.</em></div>' +
+      list.map(goodsCardHTML).join('') +
+      '<p class="dlc-foot">산 여군사는 성 화면 [🌸 여군사]에서 바로 참모로 앉힙니다. 민심·상업·정찰·수전·탐색·사기·행군·부상병·내정·화계까지 서로 다른 보너스를 줍니다.</p>';
   }
 
   /* 상점 탭 · 판 — 한 번에 다시 그린다 */
@@ -858,21 +980,33 @@
     if (adminOn()) return GOODS.length;
     return GOODS.filter(function (g) { return isUnlocked(g.productId); }).length;
   }
+  function ownedStratN() {
+    var list = stratList();
+    if (adminOn()) return list.length;
+    return list.filter(function (g) { return isUnlocked(g.productId); }).length;
+  }
   function tabsHTML() {
-    var hero = shopTab !== 'goods';
-    return '<div class="dlc-tabs" role="tablist" aria-label="상점 탭">' +
-      '<button type="button" class="dlc-tab' + (hero ? ' on' : '') + '" data-tab="hero" role="tab" aria-selected="' + hero + '">✨ 특전 영웅 <b>' + ownedHeroN() + '/' + heroList().length + '</b></button>' +
-      '<button type="button" class="dlc-tab' + (!hero ? ' on' : '') + '" data-tab="goods" role="tab" aria-selected="' + (!hero) + '">🎁 편의·후원 <b>' + ownedGoodsN() + '/' + GOODS.length + '</b></button>' +
+    var tab = shopTab === 'goods' || shopTab === 'strat' ? shopTab : 'hero';
+    var cls = function (k) { return 'dlc-tab' + (tab === k ? ' on' : ''); };
+    var sel = function (k) { return tab === k ? 'true' : 'false'; };
+    return '<div class="dlc-tabs three" role="tablist" aria-label="상점 탭">' +
+      '<button type="button" class="' + cls('hero') + '" data-tab="hero" role="tab" aria-selected="' + sel('hero') + '">✨ 특전 영웅 <b>' + ownedHeroN() + '/' + heroList().length + '</b></button>' +
+      '<button type="button" class="' + cls('strat') + '" data-tab="strat" role="tab" aria-selected="' + sel('strat') + '">🌸 여군사 <b>' + ownedStratN() + '/' + stratList().length + '</b></button>' +
+      '<button type="button" class="' + cls('goods') + '" data-tab="goods" role="tab" aria-selected="' + sel('goods') + '">🎁 편의·후원 <b>' + ownedGoodsN() + '/' + GOODS.length + '</b></button>' +
       '</div>';
   }
   function panesHTML() {
-    var hero = shopTab !== 'goods';
-    return '<div class="dlc-pane" data-pane="hero"' + (hero ? '' : ' hidden') + '>' + shopInner() + '</div>' +
-      '<div class="dlc-pane" data-pane="goods"' + (hero ? ' hidden' : '') + '>' + goodsInner() + '</div>';
+    var tab = shopTab === 'goods' || shopTab === 'strat' ? shopTab : 'hero';
+    var hide = function (k) { return tab === k ? '' : ' hidden'; };
+    return '<div class="dlc-pane" data-pane="hero"' + hide('hero') + '>' + shopInner() + '</div>' +
+      '<div class="dlc-pane" data-pane="strat"' + hide('strat') + '>' + stratInner() + '</div>' +
+      '<div class="dlc-pane" data-pane="goods"' + hide('goods') + '>' + goodsInner() + '</div>';
   }
   function shopInnerHTML() { return tabsHTML() + panesHTML(); }
   function kickerText() {
-    return '상점 · 특전 ' + ownedHeroN() + '/' + heroList().length + ' · 편의·후원 ' + ownedGoodsN() + '/' + GOODS.length;
+    return '상점 · 특전 ' + ownedHeroN() + '/' + heroList().length +
+      ' · 여군사 ' + ownedStratN() + '/' + stratList().length +
+      ' · 편의·후원 ' + ownedGoodsN() + '/' + GOODS.length;
   }
   function detailBody(h) {
     var u = h.ultimate || {};
@@ -977,7 +1111,8 @@
     if (!root) return;
     root.querySelectorAll('.dlc-tab').forEach(function (b) {
       b.onclick = function () {
-        shopTab = b.getAttribute('data-tab') === 'goods' ? 'goods' : 'hero';
+        var t = b.getAttribute('data-tab');
+        shopTab = (t === 'goods' || t === 'strat') ? t : 'hero';
         refreshShop(modal);
       };
     });
@@ -1020,16 +1155,23 @@
       });
     }
   }
-  function openShop() {
+  /* v6.55 — 탭을 지정해 열기 (여군사 상세·한국 패키지 안내에서 바로 그 탭으로) */
+  function openShop(tab) {
     if (!isDlcOpen()) return null;
+    if (tab === 'strat' || tab === 'goods' || tab === 'hero') shopTab = tab;
     /* 이미 열려 있으면 겹쳐 열지 않는다 (지도 진입 자동 오픈 + 사용자 탭) */
     var opened0 = document.querySelector('#modal-root .modal-layer .dlc-shop');
     if (opened0) {
       var layer0 = opened0.closest('.modal-layer');
-      if (layer0) { layer0.scrollTop = 0; return null; }
+      if (layer0) {
+        layer0.scrollTop = 0;
+        var m0 = (SK.modalStack || []).filter(function (x) { return x && x.el && x.el.contains(opened0); })[0];
+        if (m0) refreshShop(m0);
+        return null;
+      }
     }
     if (!data) {
-      load().then(function (ok) { if (ok) openShop(); });
+      load().then(function (ok) { if (ok) openShop(tab); });
       return null;
     }
     var m = SK.modal({
@@ -1054,10 +1196,12 @@
       else {
         b.hidden = false;
         /* v6.15 — 관리자 모드에서는 전 상품이 해금으로 보이므로 보유 수도 전 상품 수로 센다 */
-        var n = adminOn() ? (heroList().length + GOODS.length) : readUnlocked().length;
+        var n = adminOn() ? (heroList().length + allGoods().length) : readUnlocked().length;
         var cnt = b.querySelector('.mp-n');
         if (cnt) cnt.textContent = n;
-        b.title = '이세계 상점 — 특전 ' + ownedHeroN() + ' / ' + heroList().length + ' · 편의·후원 ' + ownedGoodsN() + ' / ' + GOODS.length;
+        b.title = '이세계 상점 — 특전 ' + ownedHeroN() + ' / ' + heroList().length +
+          ' · 여군사 ' + ownedStratN() + ' / ' + stratList().length +
+          ' · 편의·후원 ' + ownedGoodsN() + ' / ' + GOODS.length;
       }
     }
     syncAutoPill();
@@ -1085,7 +1229,7 @@
       var b = document.createElement('button');
       b.setAttribute('data-m', 'dlc');
       b.className = 'menu-dlc';
-      b.innerHTML = '✨ 이세계 특전 영웅 — 상점 (보유 ' + (ownedHeroN() + ownedGoodsN()) + ')';
+      b.innerHTML = '✨ 이세계 상점 — 특전·여군사·편의 (보유 ' + (ownedHeroN() + ownedStratN() + ownedGoodsN()) + ')' ;
       b.onclick = function () {
         var top = (SK.modalStack || [])[SK.modalStack.length - 1];
         if (top && top.close) top.close();
@@ -1156,11 +1300,18 @@
     /* v6.9a — 편의·후원 */
     GOODS: GOODS,
     goods: function () { return GOODS.slice(); },
+    /* v6.55 — 상점이 보는 전체 목록(편의·후원 + 여군사 단품) */
+    allGoods: function () { return allGoods(); },
+    stratGoods: function () { return stratGoods(); },
     goodsOf: goodsOf,
     hasPass: hasPass,
     hasPack: hasPack,
     hasKorea: function () { return hasPack('pack_korea'); },
-    /* v6.44 — 중원 천통으로 한국 패키지를 영구 무료 해금 */
+    /* v6.55 — 광고 제거 패스 · 여군사 단품 헬퍼 */
+    hasAdFree: function () { return isUnlocked('pass_ad_remove'); },
+    stratProductId: function (id) { var s = (SK.STRATEGISTS || []).filter(function (x) { return x && x.id === id; })[0]; return s ? (s.productId || ('strat_' + s.id)) : null; },
+    hasStrategist: function (id) { var pid = SK.DLC.stratProductId(id); return pid ? isUnlocked(pid) : false; },
+    /* v6.55 — grantKoreaFree 는 무동작(유료 전용 전환). 호출 자리는 남아 있어도 안전하다. */
     grantKoreaFree: grantKoreaFree,
     isSupporter: function () { return isUnlocked('pack_supporter_once'); },
     grantGoods: grantGoods,
@@ -1189,7 +1340,12 @@
       /* v6.14 — 한국 패키지 검수용 */
       packOn: function () { return grantGoods('pack_korea'); },
       packOff: function () { return revokeGoods('pack_korea'); },
-      /* v6.44 — 중원 천통 무료 해금 검수용 (해금 놓았으면 false) */
+      /* v6.55 — 광고 제거 패스 · 여군사 단품 검수용 */
+      adFreeOn: function () { return grantGoods('pass_ad_remove'); },
+      adFreeOff: function () { return revokeGoods('pass_ad_remove'); },
+      stratOn: function (id) { return grantGoods(SK.DLC.stratProductId(id)); },
+      stratOff: function (id) { return revokeGoods(SK.DLC.stratProductId(id)); },
+      /* v6.44 → v6.55 — 무동작(유료 전용). 옛 검수 스크립트가 불러도 안전하다. */
       koreaFree: function () { return grantKoreaFree(); },
     },
   };
@@ -1224,13 +1380,10 @@
           } catch (e) { /* ignore */ }
           if (heroList().length) ensureRoster({ silent: true });
           ensureSupporter({ silent: false });   /* 응원 팩 — 현재 세력에 아직 안 받았으면 1회 지급 */
-          /* v6.44 — 이미 중원을 통일해 둔 옛 세이브도 무료 해금 대상이다 */
-          try {
-            if (SK.state.koreaBoss && SK.campaignModeOf && SK.campaignModeOf(SK.state) === 'jungwon') grantKoreaFree({ silent: true });
-          } catch (e) { /* ignore */ }
           syncPill();
           bindPassButtons();
-          if (hasParam() && !autoOpened) { autoOpened = true; setTimeout(openShop, 700); }
+          /* v6.55 — 자동 오픈은 관리자 모드에서만 (일반 주소에서는 상점이 열리지 않는다) */
+          if (adminOn() && hasParam() && !autoOpened) { autoOpened = true; setTimeout(function () { openShop(); }, 700); }
         }
       } catch (e) { console.warn('DLC 로스터·상품 확인 실패', e); }
       return r;

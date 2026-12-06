@@ -5,7 +5,9 @@
  *  · 903명 장수 풀(SK.GENERALS)과 완전히 별도다 — 출진·주점·적 AI 어디에도 나오지 않고
  *    전장에 서지도 않는다. 오직 '성의 참모 자리' 하나만 쓴다.
  *  · 기본 2인은 처음부터 열려 있다: 하연(세금·군량 +5%) · 서령(징병·훈련 +5%)
- *  · 특별 10인은 『여군사 패스(pass_strategist)』로 열린다(관리자 모드에서는 전원 해금).
+ *  · 특별 10인은 **1인 단품 판매**(v6.55 — 묶음 『여군사 패스』를 거두고 단품으로 바꿈).
+ *    상품 ID 'strat_<id>' (예: strat_cheongran) · 가격은 아래 UNIT_PRICE 한 곳에서 정한다.
+ *    관리자 모드에서는 전원 해금.
  *
  *  수치가 실제로 도는 자리(모두 이 파일의 SK.stratPct 하나를 읽는다):
  *    gold        — js/app.js cityTaxOf (세수) · citySlotMul(시장·공방)
@@ -31,7 +33,9 @@
   'use strict';
   var SK = g.SK || (g.SK = {});
   var DIR = 'assets/strategists/';
-  var PASS_ID = 'pass_strategist';
+  var PASS_ID = 'pass_strategist';   /* v6.55 — 더 이상 팔지 않는다. 테스트 기간에 묶음 패스를 해금했던
+                                          기기 기록만 전원 해금으로 인정한다(옛 검수 데이터 보호) */
+  var UNIT_PRICE = 1900;             /* v6.55 — 특별 여군사 1인 단품 가격 정본 (여기 한 곳만 고치면 상점·결제가 함께 바뀜) */
 
   /* ───────────── 명부 ─────────────
      keys — 위 머리말의 키와 값(퍼센트 포인트). desc 는 상세 창에 줄 단위로 적는다. */
@@ -134,25 +138,48 @@
     },
   ];
   var BY_ID = {};
-  LIST.forEach(function (s) { BY_ID[s.id] = s; });
+  LIST.forEach(function (s) {
+    BY_ID[s.id] = s;
+    /* v6.55 — 특별 10인은 1인 단품 상품을 갖는다 (기본 2인은 무료라 상품 없음) */
+    if (!s.free) {
+      s.productId = s.productId || ('strat_' + s.id);
+      if (s.price == null) s.price = UNIT_PRICE;
+    }
+  });
   SK.STRATEGISTS = LIST;
   SK.STRATEGIST_BY_ID = BY_ID;
   SK.STRATEGIST_PASS = PASS_ID;
+  SK.STRATEGIST_PRICE = UNIT_PRICE;
+  SK.stratProductId = function (id) { var s = BY_ID[id]; return s && !s.free ? s.productId : null; };
+  SK.stratPrice = function (id) { var s = BY_ID[id]; return s && !s.free ? s.price : 0; };
 
   /* ───────────── 해금 · 임명 상태 ───────────── */
-  function passOn() {
+  /* v6.55 — 단품 해금 판정: 이 한 명의 상품(strat_<id>)을 샀는지만 본다.
+     관리자 모드는 전원, 테스트 기간의 옛 묶음 패스 기록(pass_strategist)은 10인 전원으로 인정한다. */
+  function owned(id) {
+    if (SK.adminMode === true) return true;              /* 관리자 모드 — 전원 해금 */
+    var d = BY_ID[id];
+    if (!d) return false;
+    if (d.free) return true;
     try {
-      if (SK.adminMode === true) return true;              /* 관리자 모드 — 전원 해금 */
-      if (SK.DLC && typeof SK.DLC.hasPass === 'function') return !!SK.DLC.hasPass(PASS_ID);
+      if (SK.DLC && typeof SK.DLC.isUnlocked === 'function') {
+        if (SK.DLC.isUnlocked(d.productId || ('strat_' + id))) return true;
+        if (SK.DLC.isUnlocked(PASS_ID)) return true;      /* 옛 묶음 패스 기록(테스트 기기) */
+      }
     } catch (e) { /* 상점이 아직 안 떴으면 잠금으로 본다 */ }
     return false;
   }
   function unlocked(def) {
     if (!def) return false;
-    if (def.free) return true;
-    return passOn();
+    return owned(def.id);
   }
   SK.stratUnlocked = function (id) { return unlocked(BY_ID[id]); };
+  /* 목록 창 바닥줄 — 몇 명 중 몇 명을 샀는지 */
+  function ownedN() {
+    if (SK.adminMode === true) return LIST.length;
+    return LIST.filter(function (s) { return owned(s.id); }).length;
+  }
+  SK.stratOwnedN = ownedN;
 
   function ensure(s) {
     s = s || SK.state;
@@ -215,7 +242,19 @@
     var o = ensure(s);
     var d = BY_ID[id];
     if (!s || !o || !d) return false;
-    if (!unlocked(d)) { if (SK.toast) SK.toast('『여군사 패스』를 보유해야 임명할 수 있습니다.'); return false; }
+    if (!unlocked(d)) {
+      var pid = d.productId || ('strat_' + d.id);
+      if (!storeOpen()) {
+        if (SK.toast) SK.toast('『' + d.name + '』는 출시 준비 중입니다 — 특별 여군사 단품은 상점이 열릴 때 판매합니다.');
+        return false;
+      }
+      if (SK.toast) SK.toast('『' + d.name + '』는 ' + (d.price || 1900).toLocaleString('ko-KR') + '원 단품입니다 — 상점 [🌸 여군사]에서 구매하세요.');
+      if (SK.DlcBilling && SK.DlcBilling.purchase) {
+        var r = SK.DlcBilling.purchase(pid);
+        if (r === 'unavailable' && SK.DLC && SK.DLC.openShop) { try { SK.DLC.openShop('strat'); } catch (e) { /* ignore */ } }
+      }
+      return false;
+    }
     var before = o.active;
     o.active = d.id;
     if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
@@ -259,17 +298,24 @@
   SK.stratPaintEntry = paintEntry;
 
   /* ───────────── 목록 창 ───────────── */
+  /* v6.55 — 상점이 닫힌 기간(일반 유저)에는 가격 대신 '준비 중' 배지를 단다.
+     테스트 기간에는 상점 자체가 관리자 모드에서만 열리므로, 일반 유저에게 결제로 이어지는
+     문이 열려 있지 않다 — 눌렀을 때 막다른 길이 되지 않도록 문구를 나눈다. */
+  function storeOpen() {
+    try { return !!(SK.DLC && typeof SK.DLC.isOpen === 'function' && SK.DLC.isOpen()); } catch (e) { return false; }
+  }
   function cardHtml(d) {
     var o = ensure();
     var on = o && o.active === d.id;
     var open = unlocked(d);
+    var badge = storeOpen() ? ((d.price || 1900).toLocaleString('ko-KR') + '원') : '준비 중';
     return '<button type="button" class="strat-card' + (on ? ' on' : '') + (open ? '' : ' lock') + '" data-sid="' + d.id + '">' +
       '<span class="strat-th"><img src="' + DIR + d.id + '.webp" alt="" loading="lazy">' +
         (open ? '' : '<i class="strat-lock" aria-hidden="true">🔒</i>') + '</span>' +
       '<b>' + d.name + ' <i>' + (d.free ? '기본' : '특별') + '</i></b>' +
       '<span class="strat-role">' + d.role + '</span>' +
       '<em class="strat-fx">' + d.fx + '</em>' +
-      (on ? '<u class="strat-badge">임명 중</u>' : (open ? '' : '<u class="strat-badge lock">패스</u>')) +
+      (on ? '<u class="strat-badge">임명 중</u>' : (open ? '' : '<u class="strat-badge lock">' + badge + '</u>')) +
       '</button>';
   }
 
@@ -288,10 +334,10 @@
           '</span>' +
           (d ? '<button type="button" class="strat-mini" data-act="unequip">해제</button>' : '') +
         '</div>' +
-        '<p class="strat-note">참모는 <b>전장에 나가지 않습니다</b>. 성에 남아 내정·계략만 돕고, <b>한 번에 한 명</b>만 임명할 수 있습니다. 특별 여군사 10인은 『여군사 패스』로 열립니다.</p>' +
+        '<p class="strat-note">참모는 <b>전장에 나가지 않습니다</b>. 성에 남아 내정·계략만 돕고, <b>한 번에 한 명</b>만 임명할 수 있습니다. 특별 여군사 10인은 <b>1인 단품</b>이며, 하연·서령 두 명은 처음부터 무료입니다.</p>' +
         '<div class="strat-foot">' +
           '<button type="button" class="strat-tour-btn" data-act="tour">📖 여군사 전신 튜토리얼 다시 보기</button>' +
-          '<span class="strat-foot-n">' + (passOn() ? '여군사 패스 보유 — 특별 10인 해금' : '특별 10인 잠김 · 상점에서 여군사 패스') + '</span>' +
+          '<span class="strat-foot-n">' + (ownedN() === LIST.length ? '여군사 ' + LIST.length + '인 모두 해금' : ('여군사 ' + ownedN() + '/' + LIST.length + ' 해금 · ' + (storeOpen() ? '상점 [🌸 여군사]' : '특별 10인 출시 준비 중'))) + '</span>' +
         '</div>' +
         '<div class="strat-grid">' + LIST.map(cardHtml).join('') + '</div>' +
       '</div>';
@@ -335,10 +381,19 @@
     /* 목록 창이 뒤에 겹쳐 두 겹이 되지 않게 먼저 닫는다 ([목록]으로 돌아온다) */
     if (parent && parent.close) { try { parent.close(); } catch (e) { /* ignore */ } }
     var acts = [];
-    if (!open) {
-      acts.push({ label: '여군사 패스 안내', primary: true, onClick: function () {
-        if (SK.toast) SK.toast('『여군사 패스』는 상점 [편의·후원]에서 해금합니다. (관리자 모드에서는 전원 열립니다)');
-        if (SK.DLC && SK.DLC.openShop) { try { SK.DLC.openShop(); } catch (e) { /* ignore */ } }
+    if (!open && !storeOpen()) {
+      acts.push({ label: '출시 준비 중', primary: true, onClick: function () {
+        if (SK.toast) SK.toast('특별 여군사 단품은 상점이 열릴 때 판매합니다.');
+      } });
+    } else if (!open) {
+      var price = (d.price || 1900).toLocaleString('ko-KR');
+      acts.push({ label: price + '원 단품 구매', primary: true, onClick: function () {
+        var pid = d.productId || ('strat_' + d.id);
+        var r = (SK.DlcBilling && SK.DlcBilling.purchase) ? SK.DlcBilling.purchase(pid) : 'unavailable';
+        if (r === 'unavailable') {
+          if (SK.toast) SK.toast('웹에서는 바로 결제할 수 없습니다 — 상점 [🌸 여군사]의 테스트 해금으로 확인하세요.');
+          if (SK.DLC && SK.DLC.openShop) { try { SK.DLC.openShop('strat'); } catch (e) { /* ignore */ } }
+        }
       } });
     } else if (on) {
       acts.push({ label: '임명 해제', onClick: function () { unequip(); openPanel(); } });
