@@ -14654,3 +14654,191 @@ body.p3-on #strat-tour { display: none !important; }
 }
 .yan-perk-list i { margin-left: auto; font-style: normal; font-size: 10.5px; font-weight: 700; color: #7c6636; }
 .yan-perk-note { margin: 0; font-size: 10.5px; line-height: 1.55; color: #6b5427; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   v6.60 — 「1:1 격돌 무대」 (Clash Stage)
+   · 전장(board) 위에 겹쳐 뜨는 조조전식 1:1 컷 연출. 배경은 그 자리 지형.
+   · 왼쪽 = 우리 편, 오른쪽 = 상대. 공격한 쪽이 파고들고, 맞은 쪽이 피격·방어
+     포즈로 바뀐다. 병력 게이지는 실제 값으로 흘러내린다.
+   · 연출만 담당한다 — 턴·판정·피해는 엔진 몫. 탭하면 즉시 닫힌다.
+   ═══════════════════════════════════════════════════════════════════ */
+.clash-stage {
+  --cs-t: 1;   /* 연출 배율 — 검수용으로 붙잡을 때만 키운다 */
+  position: absolute; inset: 0; z-index: 7; overflow: hidden; pointer-events: none;
+  background: #120c05; border-radius: inherit;
+  opacity: 0; transition: opacity 0.14s ease-out;
+}
+.clash-stage[hidden] { display: none; }
+.clash-stage.show { opacity: 1; pointer-events: auto; }
+.clash-stage.out { opacity: 0; transition-duration: 0.18s; }
+
+.cs-bg { position: absolute; inset: -2%; background-size: cover; background-position: center 44%;
+  transform: scale(1.04); filter: saturate(1.04) brightness(0.9); }
+.cs-bg::after { content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 44%, rgba(0, 0, 0, 0) 30%, rgba(10, 6, 2, 0.46) 74%, rgba(6, 4, 1, 0.8) 100%); }
+.cs-lines { position: absolute; inset: 0; opacity: 0.35; pointer-events: none;
+  background: repeating-linear-gradient(97deg, rgba(255, 244, 214, 0.13) 0 1.5px, rgba(255, 244, 214, 0) 1.5px 34px);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 28%, #000 82%);
+  mask-image: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 28%, #000 82%);
+  animation: csLines 1.1s linear infinite; }
+@keyframes csLines { from { background-position: 0 0; } to { background-position: 340px 0; } }
+
+/* ── 위쪽 명패·병력 게이지 ── */
+.cs-hud { position: absolute; left: 0; right: 0; top: 5px; z-index: 3;
+  display: grid; grid-template-columns: 1fr 26px 1fr; gap: 4px; align-items: start; padding: 0 7px; }
+.cs-side { position: relative; min-width: 0; padding: 4px 7px 5px; border-radius: 9px;
+  background: linear-gradient(180deg, rgba(24, 17, 8, 0.9), rgba(18, 12, 5, 0.66));
+  border: 1px solid rgba(227, 189, 99, 0.46); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); }
+.cs-side.b { text-align: right; }
+.cs-name { display: block; font-family: var(--serif); font-size: 12.5px; font-weight: 900; line-height: 1.15;
+  color: #ffe9bd; text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-cls { display: block; font-size: 8.5px; font-weight: 700; color: #cbb68a; letter-spacing: 0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-hp { display: block; height: 6px; margin-top: 4px; border-radius: 4px; overflow: hidden;
+  background: rgba(0, 0, 0, 0.62); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6); }
+.cs-side.b .cs-hp { transform: scaleX(-1); }
+.cs-hp i { display: block; height: 100%; width: 100%; border-radius: 4px;
+  transition: width 0.34s cubic-bezier(0.2, 0.9, 0.2, 1); }
+.cs-side.a .cs-hp i { background: linear-gradient(90deg, #4d95e8, #9fd6ff); }
+.cs-side.b .cs-hp i { background: linear-gradient(90deg, #d94b3c, #ff9c7c); }
+.cs-hp i.low { filter: saturate(1.25) brightness(1.08); box-shadow: 0 0 8px rgba(255, 120, 90, 0.85); }
+.cs-hp-txt { display: block; margin-top: 2px; font-size: 8px; font-style: normal; font-weight: 800; color: #e7d6b0; }
+.cs-vs { align-self: center; text-align: center; font-size: 15px; color: #ffd166;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95); }
+
+/* ── 무대(두 장수) ── */
+.cs-field { position: absolute; left: 0; right: 0; bottom: 0; height: 68%; z-index: 2; }
+.cs-unit { position: absolute; bottom: 4%; width: 48%; max-width: 196px; will-change: transform; }
+.cs-unit.a { left: 0.5%; }
+.cs-unit.b { right: 0.5%; transform: scaleX(-1); }
+.cs-unit img { display: block; width: 100%; height: auto;
+  filter: drop-shadow(0 10px 13px rgba(0, 0, 0, 0.72)); transform-origin: 50% 100%; }
+.cs-unit.a img { animation: csIdleA 3.2s ease-in-out infinite; }
+.cs-unit.b img { animation: csIdleB 3.2s ease-in-out infinite; }
+@keyframes csIdleA { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-2.5%) } }
+@keyframes csIdleB { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-2.5%) } }
+.cs-field.shake { animation: csShake 0.26s linear; }
+@keyframes csShake {
+  0% { transform: translate(0, 0) } 18% { transform: translate(-5px, 2px) }
+  36% { transform: translate(4px, -2px) } 54% { transform: translate(-3px, 1px) }
+  72% { transform: translate(2px, -1px) } 100% { transform: translate(0, 0) }
+}
+/* 예비동작 — 뒤로 살짝 젖힌다 */
+.cs-unit.wind img { animation: csWind 0.28s ease-out both; }
+@keyframes csWind { from { transform: translateX(0) rotate(0deg) } to { transform: translateX(-9%) rotate(-3.5deg) } }
+/* 파고들기 — 상대 쪽으로 파고들며 내려친다 */
+.cs-unit.strike img { animation: csStrike calc(0.42s * var(--cs-t)) cubic-bezier(0.18, 0.9, 0.28, 1) both; }
+@keyframes csStrike {
+  0% { transform: translateX(-9%) rotate(-3.5deg) scale(1) }
+  38% { transform: translateX(17%) rotate(5deg) scale(1.04) }
+  62% { transform: translateX(13%) rotate(3deg) scale(1.02) }
+  100% { transform: translateX(9%) rotate(1deg) scale(1) }
+}
+/* 맞는 자세 — 맞은 쪽으로 밀리며 부르르 떤다 */
+.cs-unit img.hit { animation: csHitR calc(0.52s * var(--cs-t)) cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes csHitR {
+  0% { transform: translateX(0) rotate(0deg) }
+  14% { transform: translateX(8%) rotate(7deg) }
+  34% { transform: translateX(4%) rotate(-4deg) }
+  54% { transform: translateX(6%) rotate(3deg) }
+  74% { transform: translateX(2%) rotate(-1.5deg) }
+  100% { transform: translateX(3%) rotate(0deg) }
+}
+/* 방어 자세 — 밀리지 않고 버틴다 */
+.cs-unit img.guard { animation: csGuardR calc(0.46s * var(--cs-t)) ease-out both; }
+@keyframes csGuardR {
+  0% { transform: translateX(0) rotate(0deg) }
+  25% { transform: translateX(3%) rotate(-2deg) }
+  55% { transform: translateX(1.5%) rotate(0.5deg) }
+  100% { transform: translateX(1%) rotate(0deg) }
+}
+
+/* ── 궤적·타격광 ── */
+.cs-slash { position: absolute; left: 50%; top: 43%; width: 136%; height: 44px; opacity: 0;
+  transform: translate(-50%, -50%) rotate(-17deg);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.08) 24%,
+    rgba(255, 255, 255, 0.92) 45%, #ffffff 50%, rgba(255, 248, 214, 0.95) 55%,
+    rgba(255, 240, 180, 0.35) 64%, rgba(255, 240, 180, 0) 78%);
+  border-radius: 50%;
+  box-shadow: 0 0 26px 8px rgba(255, 244, 196, 0.55), 0 0 64px 18px rgba(255, 214, 120, 0.28);
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.95));
+  pointer-events: none; }
+.cs-slash.on { animation: csSlash calc(0.34s * var(--cs-t)) cubic-bezier(0.15, 0.9, 0.3, 1) both; }
+@keyframes csSlash {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-17deg) scaleX(0.12) scaleY(1.5) }
+  22% { opacity: 1; transform: translate(-50%, -50%) rotate(-17deg) scaleX(1.05) scaleY(1) }
+  58% { opacity: 0.85; transform: translate(-50%, -50%) rotate(-17deg) scaleX(1) scaleY(0.7) }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(-17deg) scaleX(1) scaleY(0.35) }
+}
+.cs-impact { position: absolute; left: 50%; top: 44%; width: 62%; height: 62%; opacity: 0;
+  transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 240, 0.95) 0%, rgba(255, 226, 150, 0.6) 32%, rgba(255, 200, 90, 0) 68%); }
+.cs-impact.on { animation: csImpact calc(0.3s * var(--cs-t)) ease-out both; }
+@keyframes csImpact {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.28) }
+  45% { opacity: 0.8; transform: translate(-50%, -50%) scale(0.92) }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.16) }
+}
+
+/* ── 피해 숫자·대사 ── */
+.cs-dmg { position: absolute; z-index: 4; font-family: var(--serif); font-weight: 900; font-size: 23px;
+  color: #ffd76a; text-shadow: 0 2px 0 #521d06, 0 5px 12px rgba(0, 0, 0, 0.9); opacity: 0; white-space: nowrap; }
+.cs-dmg.l { left: 12%; top: 22%; }
+.cs-dmg.r { right: 12%; top: 22%; text-align: right; }
+.cs-dmg.crit { color: #fff0a8; font-size: 27px; }
+.cs-dmg.on { animation: csDmg calc(0.64s * var(--cs-t)) cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes csDmg {
+  0% { opacity: 0; transform: translateY(10px) scale(0.7) }
+  22% { opacity: 1; transform: translateY(-2px) scale(1.14) }
+  45% { transform: translateY(-6px) scale(1) }
+  100% { opacity: 0; transform: translateY(-24px) scale(0.98) }
+}
+.cs-bark { position: absolute; z-index: 5; max-width: 54%; padding: 3px 9px; border-radius: 10px;
+  font-size: 11px; font-weight: 900; line-height: 1.35; color: #2a1c08; opacity: 0;
+  background: rgba(255, 249, 230, 0.96); border: 1px solid rgba(120, 86, 30, 0.5);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.5); }
+.cs-bark::after { content: ''; position: absolute; bottom: -6px; width: 0; height: 0;
+  border: 6px solid transparent; border-top-color: rgba(255, 249, 230, 0.96); border-bottom: 0; }
+.cs-bark.l { left: 6%; top: 9%; }
+.cs-bark.l::after { left: 22%; }
+.cs-bark.r { right: 6%; top: 9%; }
+.cs-bark.r::after { right: 22%; }
+.cs-bark.on { animation: csBark calc(0.5s * var(--cs-t)) ease-out both; }
+@keyframes csBark {
+  0% { opacity: 0; transform: scale(0.6) translateY(6px) }
+  30% { opacity: 1; transform: scale(1.06) translateY(0) }
+  75% { opacity: 1; transform: scale(1) }
+  100% { opacity: 0; transform: scale(1) translateY(-3px) }
+}
+
+/* ── 아래 띠·건너뛰기 ── */
+.cs-foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 7px 6px; pointer-events: none; }
+.cs-kicker { font-size: 8.5px; font-weight: 900; letter-spacing: 0.14em; color: #ffe0a4;
+  padding: 2px 8px; border-radius: 7px; background: rgba(30, 18, 6, 0.72);
+  border: 1px solid rgba(227, 189, 99, 0.5); text-shadow: 0 1px 3px #000; }
+.cs-skip { pointer-events: auto; font-size: 9.5px; font-weight: 800; color: #2a1b06;
+  padding: 3px 9px; border-radius: 8px; border: 1px solid #ffe0a0;
+  background: linear-gradient(180deg, #ffe4a4, #dcb05c); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45); }
+.cs-skip:active { transform: translateY(1px); }
+
+/* 1:1 토글 칩 — 전장 오른쪽 아래 확대 버튼 줄 맨 위 */
+.clash-toggle { font-size: 9px; font-weight: 900; letter-spacing: -0.02em; color: #ffe9bd;
+  border-color: rgba(227, 189, 99, 0.7); }
+.clash-toggle.auto { opacity: 0.86; }
+.clash-toggle.always { color: #22180a; background: linear-gradient(180deg, #ffd98a, #d8a53c);
+  border-color: #ffe9b8; box-shadow: 0 0 10px rgba(255, 208, 110, 0.55); }
+.clash-toggle.off { opacity: 0.42; text-decoration: line-through; }
+
+/* 짧은 화면(390×680)에서는 명패·숫자를 조금 줄여 무대를 가리지 않는다 */
+@media (max-height: 720px) {
+  .cs-name { font-size: 11.5px; }
+  .cs-cls { font-size: 8px; }
+  .cs-dmg { font-size: 20px; }
+  .cs-dmg.crit { font-size: 24px; }
+  .cs-field { height: 66%; }
+  .cs-slash { height: 34px; }
+  .cs-unit { width: 44%; max-width: 168px; }
+  .cs-bark { font-size: 10px; }
+}

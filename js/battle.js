@@ -206,9 +206,72 @@
     const j = SK.JOB_UNIT && SK.JOB_UNIT[k];
     return j || k;
   }
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.60 — 네 자세 포즈 세트 (공격 attack · 피격 hit · 방어 guard · 시전 cast)
+     · assets/units/poses/{key}_{pose}.webp — 대기 SD 와 같은 256×256 투명 그림.
+     · 주인공 5인(유비·관우·장비·조운·여포)은 **그 장수의 전용 SD(top100)에만** 건다.
+       (같은 장수라도 병과 공용 SD 로 나오는 판에서는 직업 포즈를 쓴다)
+     · 병과 4종(보병·기병·궁병·책사)은 그 병과 공용 SD(job_*)에만 건다.
+     · ★사용자 지시(2026-12-06): 전용 SD 를 쓰는 다른 장수는 공격·피격 순간에
+       병과 병사 그림으로 '변신'하면 안 된다. 전용 포즈가 없으면 제 SD 그대로 두고
+       격돌 무대·궤적·히트 플래시로만 손맛을 낸다.
+     ══════════════════════════════════════════════════════════════ */
+  const POSE_KEYS = ['attack', 'hit', 'guard', 'cast'];
+  function poseFiles(base) {
+    const o = {};
+    POSE_KEYS.forEach(function (p) { o[p] = base + '_' + p + '.webp'; });
+    return o;
+  }
+  /* 이름이 아니라 '그 장수의 전용 SD 경로'로 묶는다 — 다른 장수가 같은 그림을 쓰면
+     이름이 달라도 같은 포즈를 받고, 이름만 같고 그림이 다른 판에서는 받지 않는다. */
+  const HERO_POSE_SETS = [
+    { unit: 'assets/units/top100/2.webp', set: poseFiles('assets/units/poses/liubei') },    // 유비
+    { unit: 'assets/units/top100/21.webp', set: poseFiles('assets/units/poses/guanyu') },   // 관우
+    { unit: 'assets/units/top100/22.webp', set: poseFiles('assets/units/poses/zhangfei') }, // 장비
+    { unit: 'assets/units/top100/23.webp', set: poseFiles('assets/units/poses/zhaoyun') },  // 조운
+    { unit: 'assets/units/top100/51.webp', set: poseFiles('assets/units/poses/lvbu') },     // 여포
+  ];
+  const JOB_POSE_SETS = {
+    sword: poseFiles('assets/units/poses/sword'),          // 보병(검병)
+    cavalry: poseFiles('assets/units/poses/cavalry'),      // 기병
+    archer: poseFiles('assets/units/poses/archer'),        // 궁병
+    strategist: poseFiles('assets/units/poses/strategist'),// 책사
+  };
+  /* 전용 SD(그림 경로) 를 쓰는 부대인가 — top100/ dlc/ korea/ story/ 등 */
+  function isUniqueSdUnit(u) {
+    if (!u) return false;
+    const unit = String(u.unit || '');
+    if (!unit) return false;
+    if (unit.indexOf('/') >= 0) return true;
+    if (SK.JOB_UNIT && SK.JOB_UNIT[unit]) return false;
+    if (SK.CLASS_UNIT && SK.CLASS_UNIT[unit]) return false;
+    if (SK.CLASSES && SK.CLASSES[unit]) return false;
+    return true;      // 낯선 키 = 전용 그림으로 본다
+  }
+  function heroPoseSetOf(u) {
+    if (!u) return null;
+    const unit = String(u.unit || '');
+    if (!unit) return null;
+    for (let i = 0; i < HERO_POSE_SETS.length; i++) {
+      if (HERO_POSE_SETS[i].unit === unit) return HERO_POSE_SETS[i].set;
+    }
+    return null;
+  }
+  function jobPoseSetOf(u) {
+    if (!u) return null;
+    const job = attackJobKey(u.unit) || attackJobKey(u.cls);
+    return (job && JOB_POSE_SETS[job]) ? JOB_POSE_SETS[job] : null;
+  }
   function attackSpriteEntry(u) {
     if (!u) return null;
+    if (u.poseSprites) return u.poseSprites;
     if (u.attackSprite || u.castSprite) return { attack: u.attackSprite, cast: u.castSprite };
+    const hero = heroPoseSetOf(u);
+    if (hero) return hero;
+    if (isUniqueSdUnit(u)) return null;      /* 전용 SD 는 직업 그림으로 바꾸지 않는다 */
+    const job = jobPoseSetOf(u);
+    if (job) return job;
     const map = SK.ATTACK_SPRITES || {};
     const a = map[u.unit] || map[u.cls]
       || map[attackJobKey(u.unit)] || map[attackJobKey(u.cls)];
@@ -218,10 +281,33 @@
   function attackImgOf(u, pose) {
     const e = attackSpriteEntry(u);
     if (!e) return null;
-    const src = (pose === 'cast') ? (e.cast || e.attack) : e.attack;
+    let src = null;
+    if (pose === 'cast') src = e.cast || e.attack || null;   /* 시전 그림이 없으면 예전처럼 공격 그림 */
+    else if (pose === 'hit' || pose === 'guard') src = e[pose] || null;   /* 피격·방어는 그 자세가 있을 때만 */
+    else src = e.attack || null;
     if (!src) return null;
     const im = loadImg(src);
     return (im.complete && im.naturalWidth) ? im : null;
+  }
+  /* 자세 그림의 '경로' — 아직 로드되지 않았어도 경로는 알 수 있다 (무대 <img>가 직접 받아 온다) */
+  function poseSrcOf(u, pose) {
+    const e = attackSpriteEntry(u);
+    if (!e) return null;
+    if (pose === 'cast') return e.cast || e.attack || null;
+    if (pose === 'hit' || pose === 'guard') return e[pose] || null;
+    return e.attack || null;
+  }
+  /* v6.60 — 전투 시작 때 이 전장에 나온 부대의 포즈를 미리 받아 둔다 (첫 공격에 그림이 비지 않게) */
+  function preloadPoses(units) {
+    const seen = {};
+    (units || []).forEach(function (u) {
+      const e = attackSpriteEntry(u);
+      if (!e) return;
+      POSE_KEYS.forEach(function (p) {
+        const src = e[p] || (p === 'cast' ? e.attack : null);
+        if (src && !seen[src]) { seen[src] = 1; loadImg(src); }
+      });
+    });
   }
 
   function unitImgFor(u) {
@@ -308,6 +394,12 @@
       sx *= 1 + 0.06 * q;
       sway += (pose.dir || 1) * q * 2.4;
       lift = 0;
+    } else if (pose && pose.kind === 'guard') {
+      /* v6.60 — 방어 자세는 몸을 낮추고 살짝 뒤로 젖힌 채 버틴다 (밀리지 않는다) */
+      const q = Math.sin(clamp(pose.p, 0, 1) * Math.PI);
+      rot = -0.055 * q * (pose.dir || 1);
+      sx *= 1 + 0.022 * q;
+      sy *= 1 - 0.030 * q;
     } else if (pose && pose.kind === 'cast') {
       /* 책략 시전: 몸이 살짝 떠오르며 위로 뻗는다 */
       const q = Math.sin(clamp(pose.p, 0, 1) * Math.PI);
@@ -925,6 +1017,8 @@
        내정 지원(v6.46)이 이미 깐 기름통·함정을 세고, 판당 합계 2개를 넘지 않게 채운다. */
     try { mainStrategySetup(B, opts, { siege: isSiege || type === 'fortress' }); } catch (e) { if (window.console) console.warn('[v6.47] 전략 변수 배치', e); }
     if (!headlessMode) SK.show('screen-battle');
+    /* v6.60 — 격돌 무대 준비: 무대 DOM과 1:1 토글을 만들고, 이 전장 부대의 포즈 그림을 미리 받아 둔다 */
+    if (!headlessMode) { ensureClashDom(); preloadPoses(B.units); }
     if (window.JojoBGM) {
       try { JojoBGM.play(isSiege || type === 'fortress' ? 'battle_siege' : 'battle_field'); } catch (e) { /* ignore */ }
     }
@@ -2692,6 +2786,8 @@
 
   function draw() {
     if (!ctx) return;
+    /* v6.60 — 부대가 늘어나면 그 부대들의 포즈 그림을 미리 받아 둔다 (첫 타격에 그림이 비지 않게) */
+    if (B && (!B._poseN || B._poseN !== B.units.length)) { B._poseN = B.units.length; preloadPoses(B.units); }
     const w = canvas.width / dpr, h = canvas.height / dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
@@ -8764,6 +8860,9 @@
           if (a.pose === 'cast' && a.u.animPose === 'cast') a.u.animPose = null;
           /* v6.50 — 궁·노·포차 발사 반동 끝나면 공격 포즈를 원복 (근접 돌진과 같은 규칙) */
           if (a.pose === 'recoil' && a.u.animPose === 'attack') a.u.animPose = null;
+          /* v6.60 — 피격·방어 포즈도 연출이 끝나면 제 SD 로 돌아온다 */
+          if (a.pose === 'stagger' && a.u.animPose === 'hit') a.u.animPose = null;
+          if (a.pose === 'guard' && a.u.animPose === 'guard') a.u.animPose = null;
           anims.splice(k, 1);
           if (a.done) a.done();
         }
@@ -8831,6 +8930,8 @@
     }
     if (kind === 'cast') u.animPose = 'cast';
     else if (kind === 'recoil') u.animPose = 'attack';   /* v6.50 — 사격 자세도 공격 포즈로 */
+    else if (kind === 'stagger') u.animPose = 'hit';     /* v6.60 — 맞는 순간 피격 포즈 */
+    else if (kind === 'guard') u.animPose = 'guard';     /* v6.60 — 막아내는 순간 방어 포즈 */
     anims.push({ kind: 'pose', pose: kind, u, t: 0, dur: dur || 360, dir: dir || u.face || 1 });
   }
 
@@ -9624,6 +9725,308 @@
   function dwait(fn, ms) {
     if (duelFast) return dtimer(fn, 0);
     return dtimer(fn, Math.max(90, Math.round(ms * dsp())));
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.60 — 조조전식 「1:1 격돌 무대」 (Clash Stage)
+     · ×1 배속에서는 타격이 들어올 때마다, ×2 배속에서는 보스·네임드·숙적의
+       '한 판의 큰 장면'만 무대를 연다. ×3 이상은 무대 없이 전장 연출만 (빠른 자동전투).
+     · 무대는 연출만 맡는다 — 피해·턴·판정은 엔진이 이미 낸 그대로 쓰고,
+       무대가 전투 진행을 붙잡지 않는다(탭하면 즉시 닫힌다).
+     · 왼쪽은 늘 우리 편, 오른쪽은 상대. 공격하는 쪽이 상대에게 파고들고,
+       맞는 쪽은 피격(hit)·막아냄(guard) 포즈로 바뀐다.
+     · 배경은 그 자리 지형(평야·숲·성문·다리)에 맞춰 바뀐다.
+     ══════════════════════════════════════════════════════════════ */
+  let clashEls = null;
+  let clash = null;
+  let clashPref = null;      // null = 자동(×1 매 타격 · ×2 보스/네임드) · true = 항상 · false = 끔
+  let clashSeq = 0;
+  let clashFrozen = false;   /* 검수용: 무대를 닫지 않고 붙잡아 둔다 (SKBattle.debug.clashFreeze) */
+  const CLASH_BARK_ATK = ['받아라!', '한 수 갑니다!', '뚫는다!', '정면으로!', '이리 오너라!'];
+  const CLASH_BARK_HIT = ['크헉!', '으윽—', '이런…!', '제법이군!', '버텨라!'];
+  const CLASH_BARK_BLOCK = ['막아낸다!', '그 정도로!', '방패를 들어라!', '흠—'];
+  const clashPick = (list) => list[Math.floor(Math.random() * list.length)];
+
+  function clashPrefLoad() {
+    try {
+      const v = localStorage.getItem('sk_clash_stage');
+      if (v === '0') clashPref = false;
+      else if (v === '1') clashPref = true;
+    } catch (e) { /* 저장이 막힌 브라우저 */ }
+  }
+  function clashPrefSave() {
+    try {
+      localStorage.setItem('sk_clash_stage', clashPref === false ? '0' : (clashPref === true ? '1' : ''));
+    } catch (e) { /* ignore */ }
+  }
+  clashPrefLoad();
+
+  /* 지금 이 타격에 무대를 열 것인가 */
+  function clashAllowed(a, d, opts) {
+    if (!a || !d || !B || B.over) return false;
+    if (headlessMode || skipMode) return false;          // 자동결산·건너뛰기에는 열지 않는다
+    if (typeof document === 'undefined') return false;
+    if (clashPref === false) return false;
+    if (clashPref === true) return true;
+    const sp = Math.max(1, autoSpeed || 1);
+    if (sp <= 1) return true;                            // ×1 — 매 타격
+    if (sp > 2) return false;                            // ×3 이상 — 전장 연출만
+    return !!(a.boss || d.boss || (opts && opts.rival)
+      || (namedUnit(a) && namedUnit(d)) || (a.uid && d.uid));   // ×2 — 큰 장면만
+  }
+
+  function clashBackdropOf(a, d) {
+    if (!B || !B.tiles) return 'plains';
+    const at = (x, y) => ((B.tiles[y] || [])[x] || '');
+    const dt = at(d.x, d.y), atk = at(a.x, a.y);
+    if (dt === 'F' || atk === 'F') return 'forest';
+    if (B.type === 'naval' || dt === 'W' || dt === 'B' || atk === 'B') return 'bridge';
+    if ((B._hasGate || (B.gates && B.gates.length)) && gateIntact()) return 'gate';
+    return 'plains';
+  }
+
+  /* 부대의 그림 — 포즈가 있으면 그 자세, 없으면 제 SD 그대로 */
+  function clashSpriteOf(u, pose) {
+    if (!u) return '';
+    const posed = pose ? poseSrcOf(u, pose) : null;
+    if (posed) return posed;
+    const key = u.unit || CLASS_UNIT[u.cls] || 'bobyung';
+    return SK.unitSrc(key);
+  }
+  function clashClsName(u) {
+    return ((SK.CLASSES && SK.CLASSES[u.cls]) || {}).name || '장수';
+  }
+
+  function ensureClashDom() {
+    if (clashEls && document.body.contains(clashEls.root)) return clashEls;
+    const stage = document.getElementById('battle-stage');
+    if (!stage) return null;
+    const root = document.createElement('div');
+    root.id = 'clash-stage';
+    root.className = 'clash-stage';
+    root.hidden = true;
+    root.setAttribute('aria-hidden', 'true');
+    root.innerHTML = `
+      <div class="cs-bg" id="cs-bg"></div>
+      <div class="cs-lines"></div>
+      <div class="cs-hud">
+        <div class="cs-side a">
+          <b class="cs-name" id="cs-name-l">아군</b>
+          <span class="cs-cls" id="cs-cls-l">병과</span>
+          <span class="cs-hp"><i id="cs-hp-l"></i></span>
+          <em class="cs-hp-txt" id="cs-hpt-l"></em>
+        </div>
+        <div class="cs-vs">⚔</div>
+        <div class="cs-side b">
+          <b class="cs-name" id="cs-name-r">적군</b>
+          <span class="cs-cls" id="cs-cls-r">병과</span>
+          <span class="cs-hp"><i id="cs-hp-r"></i></span>
+          <em class="cs-hp-txt" id="cs-hpt-r"></em>
+        </div>
+      </div>
+      <div class="cs-field" id="cs-field">
+        <div class="cs-unit a"><img class="cs-sp" id="cs-sp-l" alt="" /></div>
+        <div class="cs-unit b"><img class="cs-sp" id="cs-sp-r" alt="" /></div>
+        <div class="cs-slash" id="cs-slash"></div>
+        <div class="cs-impact" id="cs-impact"></div>
+        <span class="cs-dmg l" id="cs-dmg-l"></span>
+        <span class="cs-dmg r" id="cs-dmg-r"></span>
+        <span class="cs-bark l" id="cs-bark-l"></span>
+        <span class="cs-bark r" id="cs-bark-r"></span>
+      </div>
+      <div class="cs-foot">
+        <span class="cs-kicker" id="cs-kicker">1:1 격돌</span>
+        <button type="button" class="cs-skip" id="cs-skip">건너뛰기 ▸</button>
+      </div>`;
+    stage.appendChild(root);
+    const q = (s) => root.querySelector(s);
+    clashEls = {
+      root, bg: q('#cs-bg'), field: q('#cs-field'),
+      nameL: q('#cs-name-l'), nameR: q('#cs-name-r'),
+      clsL: q('#cs-cls-l'), clsR: q('#cs-cls-r'),
+      hpL: q('#cs-hp-l'), hpR: q('#cs-hp-r'),
+      hpTxtL: q('#cs-hpt-l'), hpTxtR: q('#cs-hpt-r'),
+      wL: q('.cs-unit.a'), wR: q('.cs-unit.b'),
+      spL: q('#cs-sp-l'), spR: q('#cs-sp-r'),
+      slash: q('#cs-slash'), impact: q('#cs-impact'),
+      dmgL: q('#cs-dmg-l'), dmgR: q('#cs-dmg-r'),
+      barkL: q('#cs-bark-l'), barkR: q('#cs-bark-r'),
+      kicker: q('#cs-kicker'), skip: q('#cs-skip'),
+    };
+    /* 탭 = 즉시 닫기 (연출이 전투를 붙잡지 않는다) */
+    root.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); clashClose(); });
+    clashEls.skip.addEventListener('click', (e) => { e.stopPropagation(); clashClose(); });
+    clashPaintToggle();
+    return clashEls;
+  }
+
+  /* 전장 오른쪽 아래(확대 버튼 줄)에 1:1 무대 켜기/끄기 칩 */
+  function clashPaintToggle() {
+    const zoom = document.querySelector('.battle-zoom');
+    if (!zoom) return;
+    let b = document.getElementById('btn-clash-stage');
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'btn-clash-stage';
+      b.type = 'button';
+      b.className = 'round-btn small clash-toggle';
+      b.textContent = '1:1';
+      b.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        clashPref = (clashPref === null) ? true : (clashPref === true ? false : null);
+        clashPrefSave();
+        clashPaintToggle();
+        if (SK.sfx) SK.sfx.play('ui');
+        const msg = clashPref === true ? '격돌 무대 — 항상 (배속과 무관하게 매 타격)'
+          : clashPref === false ? '격돌 무대 — 끔 (전장 연출만)'
+            : '격돌 무대 — 자동 (×1 매 타격 · ×2 보스·네임드)';
+        if (SK.toast) SK.toast(msg);
+      });
+      zoom.insertBefore(b, zoom.firstChild);
+    }
+    b.classList.toggle('auto', clashPref === null);
+    b.classList.toggle('always', clashPref === true);
+    b.classList.toggle('off', clashPref === false);
+    b.title = clashPref === true ? '1:1 격돌 무대 — 항상 켜짐 (누르면 끔)'
+      : clashPref === false ? '1:1 격돌 무대 — 꺼짐 (누르면 자동)'
+        : '1:1 격돌 무대 — 자동: ×1 매 타격 · ×2 보스·네임드 (누르면 항상)';
+    b.setAttribute('aria-label', b.title);
+  }
+
+  function clashResetFx() {
+    const e = clashEls;
+    if (!e) return;
+    [e.wL, e.wR].forEach((w) => { if (w) w.classList.remove('wind', 'strike', 'recoil'); });
+    [e.spL, e.spR].forEach((im) => { if (im) im.classList.remove('hit', 'guard'); });
+    [e.slash, e.impact].forEach((n) => { if (n) n.classList.remove('on'); });
+    [e.dmgL, e.dmgR, e.barkL, e.barkR].forEach((n) => { if (n) { n.classList.remove('on'); n.textContent = ''; } });
+    if (e.field) e.field.classList.remove('shake');
+  }
+
+  function clashOpen(a, d, opts) {
+    if (!clashAllowed(a, d, opts)) return false;
+    const els = ensureClashDom();
+    if (!els || !a || !d) return false;
+    clashClose(true);
+    clashResetFx();
+    clashSeq += 1;
+    const id = clashSeq;
+    const left = (a.side === 'ally') ? a : d;
+    const right = (left === a) ? d : a;
+    const atkIsLeft = (left === a);
+    const T = 1 / Math.max(1, autoSpeed || 1);
+    clash = {
+      id, a, d, left, right, atkIsLeft,
+      hpL0: Math.max(0, left.hp), hpR0: Math.max(0, right.hp),
+      impacted: false, done: false, timers: [],
+    };
+    const at = (ms, fn) => {
+      const t = setTimeout(() => {
+        if (clash && clash.id === id && !clash.done) { try { fn(); } catch (err) { /* ignore */ } }
+      }, ms);
+      clash.timers.push(t);
+      return t;
+    };
+    els.bg.style.backgroundImage = `url("assets/battle/clash_${clashBackdropOf(a, d)}.webp")`;
+    els.nameL.textContent = left.name || '아군';
+    els.nameR.textContent = right.name || '적군';
+    els.clsL.textContent = `아군 · ${clashClsName(left)}`;
+    els.clsR.textContent = `적군 · ${clashClsName(right)}`;
+    els.hpL.style.width = Math.max(0, Math.min(100, clash.hpL0 / Math.max(1, left.maxHp) * 100)) + '%';
+    els.hpR.style.width = Math.max(0, Math.min(100, clash.hpR0 / Math.max(1, right.maxHp) * 100)) + '%';
+    els.hpTxtL.textContent = `${Math.round(clash.hpL0)} / ${Math.round(left.maxHp)}`;
+    els.hpTxtR.textContent = `${Math.round(clash.hpR0)} / ${Math.round(right.maxHp)}`;
+    els.spL.src = clashSpriteOf(left, atkIsLeft ? 'attack' : null);
+    els.spR.src = clashSpriteOf(right, atkIsLeft ? null : 'attack');
+    els.kicker.textContent = (opts && opts.rival) ? '숙적 · 1:1 격돌' : '1:1 격돌';
+    els.root.hidden = false;
+    els.root.classList.remove('out');
+    /* 리플로우를 한 번 태워야 다음 프레임의 show 애니메이션이 산다 */
+    void els.root.offsetWidth;
+    els.root.classList.add('show');
+    /* ① 예비동작 → ② 파고들기 (게임 쪽 돌진 리듬과 같은 박자: 300ms + 70ms 타격) */
+    const atkW = atkIsLeft ? els.wL : els.wR;
+    at(40 * T, () => { atkW.classList.add('wind'); });
+    at(300 * T, () => {
+      atkW.classList.remove('wind');
+      atkW.classList.add('strike');
+      const bark = atkIsLeft ? els.barkL : els.barkR;
+      bark.textContent = clashPick(CLASH_BARK_ATK);
+      bark.classList.add('on');
+    });
+    /* 타격이 끝내 안 들어오면(회피·전투 종료) 무대가 남지 않게 스스로 닫는다 */
+    at(2100 * T, () => { if (!clashFrozen && (!clash || !clash.impacted)) clashClose(); });
+    return true;
+  }
+
+  /* 맞는 순간 — 엔진이 피해를 넣은 직후 impactAt 이 부른다 */
+  function clashImpact(d, crit, evaded) {
+    const c = clash;
+    if (!c || c.done || !clashEls) return;
+    if (d !== c.left && d !== c.right) return;
+    if (c.impacted) return;
+    c.impacted = true;
+    const els = clashEls;
+    const isRight = (d === c.right);
+    const img = isRight ? els.spR : els.spL;
+    const bar = isRight ? els.hpR : els.hpL;
+    const txt = isRight ? els.hpTxtR : els.hpTxtL;
+    const dmgEl = isRight ? els.dmgR : els.dmgL;
+    const barkEl = isRight ? els.barkR : els.barkL;
+    const hp0 = isRight ? c.hpR0 : c.hpL0;
+    const T = 1 / Math.max(1, autoSpeed || 1);
+    /* 자세 — 맞으면 피격, 받아넘기면 방어 */
+    const pose = evaded ? 'guard' : 'hit';
+    img.src = clashSpriteOf(d, pose);
+    img.classList.add(evaded ? 'guard' : 'hit');
+    /* 병력 게이지는 실제 값으로 (CSS 전환이 흘러내린다) */
+    const pct = Math.max(0, d.hp) / Math.max(1, d.maxHp) * 100;
+    bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    txt.textContent = `${Math.max(0, Math.round(d.hp))} / ${Math.round(d.maxHp)}`;
+    bar.classList.toggle('low', pct <= 30);
+    /* 피해 숫자 */
+    const dealt = Math.max(0, Math.round(hp0 - Math.max(0, d.hp)));
+    dmgEl.textContent = evaded ? '회피!' : ('−' + dealt + (crit ? '!' : ''));
+    dmgEl.classList.remove('on'); void dmgEl.offsetWidth; dmgEl.classList.add('on');
+    dmgEl.classList.toggle('crit', !!crit && !evaded);
+    /* 궤적·타격광 — 회피면 궤적만 스치고 광은 작게 */
+    if (clashFrozen) els.root.style.setProperty('--cs-t', '5');   /* 검수용: 연출을 늘여 찍는다 */
+    const sl = els.slash, im = els.impact, field = els.field;
+    sl.classList.remove('on'); void sl.offsetWidth; sl.classList.add('on');
+    if (!evaded) { im.classList.remove('on'); void im.offsetWidth; im.classList.add('on'); }
+    field.classList.remove('shake'); void field.offsetWidth; field.classList.add('shake');
+    /* 대사 */
+    barkEl.textContent = evaded ? clashPick(CLASH_BARK_BLOCK) : clashPick(CLASH_BARK_HIT);
+    barkEl.classList.remove('on'); void barkEl.offsetWidth; barkEl.classList.add('on');
+    /* 여운을 남기고 닫는다 */
+    if (clashFrozen) return;      /* 검수용으로 붙잡아 둔 무대는 자동으로 닫지 않는다 */
+    const hold = (evaded ? 560 : (crit ? 820 : 700)) * T;
+    const t = setTimeout(() => {
+      if (clash && clash.id === c.id && !clash.done) clashClose();
+    }, hold);
+    c.timers.push(t);
+  }
+
+  function clashClose(silent) {
+    const c = clash;
+    if (c) {
+      c.done = true;
+      (c.timers || []).forEach((t) => clearTimeout(t));
+    }
+    clash = null;
+    if (!clashEls) return;
+    if (silent) {
+      clashEls.root.hidden = true;
+      clashEls.root.classList.remove('show', 'out');
+      return;
+    }
+    clashEls.root.classList.add('out');
+    clashEls.root.style.removeProperty('--cs-t');
+    setTimeout(() => {
+      if (clash || !clashEls) return;      // 그 사이 새 무대가 열렸으면 건드리지 않는다
+      clashEls.root.hidden = true;
+      clashEls.root.classList.remove('show', 'out');
+    }, 190);
   }
 
   function ensureDuelDom() {
@@ -11463,7 +11866,7 @@
     return moved;
   }
 
-  function impactAt(d, color, from, crit, heavy) {
+  function impactAt(d, color, from, crit, heavy, dmg) {
     addFx({ kind: 'burst', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.5) * TILE, life: 430, color });
     /* v5.30 — 타격감: 맞은 자리에서 튀는 불티와 짧은 화면 진동
        v6.6 — 크리티컬은 불티를 한 번 더 크게, 넉백도 세게 */
@@ -11477,11 +11880,18 @@
     }
     const hd = hitDirOf(d, from);
     knockback(d, hd, crit ? 1.45 : (heavy ? 1.2 : 1));
-    /* v6.56 — 맞은 부대가 뒤로 젖혀졌다 돌아오는 몸놀림 (한 방의 무게) */
-    if (d && d.alive) setPose(d, 'stagger', crit ? 300 : 240, hd.x >= 0 ? 1 : -1);
+    /* v6.56 — 맞은 부대가 뒤로 젖혀졌다 돌아오는 몸놀림 (한 방의 무게)
+       v6.60 — 방패병이거나 피해가 얇으면 '피격' 대신 '방어(막아냄)' 자세로 버틴다 */
+    if (d && d.alive) {
+      const light = (dmg != null && d.maxHp && dmg > 0 && dmg <= d.maxHp * 0.06);
+      const guarded = !crit && light;
+      setPose(d, guarded ? 'guard' : 'stagger', guarded ? 280 : (crit ? 300 : 240), hd.x >= 0 ? 1 : -1);
+    }
     d.flash = 1;
     d.shake = crit ? 300 : 240;
     shakeScreen(crit ? 3.4 : 2.6);
+    /* v6.60 — 1:1 격돌 무대가 열려 있으면 맞는 순간을 그 무대에도 찍는다 */
+    clashImpact(d, crit);
   }
 
   /* v5.30 — 크리티컬 한 방: 화면 가장자리 금빛 번쩍임 + 더 큰 진동 */
@@ -11821,6 +12231,10 @@
       if (dodged) {
         addFloat((rxOf(d) + 0.5) * TILE, (ryOf(d) + 0.4) * TILE, '회피!', '#9fd8ff');
         SK.sfx.play('deny');
+        /* v6.60 — 빗나가도 허공을 치지 않게: 피하는 쪽은 방어 자세로 받아넘기고,
+           격돌 무대에는 '회피' 장면을 찍는다 */
+        if (d && d.alive) setPose(d, 'guard', 300, Math.sign(rxOf(d) - rxOf(a)) || (d.face || 1));
+        clashImpact(d, false, true);
         /* v5.86 — 검증용: 회피도 lastHits에 남긴다 (누가 누구를 몇 % 명중으로 빗나갔는지) */
         if (B) {
           B.lastHits = B.lastHits || [];
@@ -11851,7 +12265,7 @@
       if (d.alive) onHitAil(a, d, kind, opts);
       /* v5.82 — 고유 특기 적중 효과 (독공·화공·위압·쾌검) */
       if (d.alive) vpOnHit(a, d, res.crit, opts);
-      impactAt(d, bond ? '255,140,110' : '255,214,120', a, res.crit, !!(d.maxHp && res.dmg >= d.maxHp * 0.12));
+      impactAt(d, bond ? '255,140,110' : '255,214,120', a, res.crit, !!(d.maxHp && res.dmg >= d.maxHp * 0.12), res.dmg);
       if (kind !== 'melee') addFx({ kind: 'ring', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.55) * TILE, life: 350 });
       if (opts && opts.onDamage) opts.onDamage(res.dmg, res.crit);
       /* v6.55 — 한 방의 무게에 맞는 소리: 치명타는 쨍한 금속음, 큰 피해는 낮은 울림 */
@@ -11862,6 +12276,8 @@
        원래 공격(돌진 → 피해)이 이어진다. 일기토에서 쓰러진 부대는 공격하지 못한다. */
     const swing = () => {
       if (!B || !a.alive || !d.alive) { if (onDone) onDone(); return; }
+      /* v6.60 — 1:1 격돌 무대: ×1 이면 매 타격, ×2 이상은 보스·네임드·숙적의 큰 장면만 */
+      clashOpen(a, d, { kind, rival: !!bond });
       if (kind === 'melee') {
         lunge(a, d, () => {
           /* v6.49 — 병과별 타격 궤적: 검·도·무투는 호선 내려베기, 창·기병·군주는 직선 찌르기 섬광 */
@@ -18917,6 +19333,8 @@
     /* v5.52 — 일기토 창이 떠 있는 채로 전장을 닫지 않는다 */
     if (duel) { duel.done = null; duel = null; }
     if (duelEls) { duelEls.root.hidden = true; duelEls.root.classList.remove('show', 'out'); }
+    /* v6.60 — 격돌 무대도 함께 걷는다 */
+    clashClose(true);
     falls.length = 0;
     /* v6.30 — 검수용: 끝난 전투의 턴 수·잔존·누적 피해를 남긴다 (전투 길이·밸런스 측정)
        headless(자동결산) 측정에서 전장이 닫히기 전에 한 번 받아 두는 용도다. */
@@ -19859,6 +20277,45 @@
           animPose: u.animPose || null,
           attackSprite: posed ? (posed.getAttribute('src') || posed.src) : null,
         };
+      },
+      /* v6.60 — 포즈 세트·격돌 무대 검수 훅 */
+      poseProbe(spec) {
+        spec = spec || {};
+        const u = { name: spec.name || '검수', unit: spec.unit || null, cls: spec.cls || 'bobyung' };
+        const out = { unique: isUniqueSdUnit(u), hero: !!heroPoseSetOf(u), job: !!jobPoseSetOf(u), srcs: {} };
+        ['attack', 'hit', 'guard', 'cast'].forEach((p) => { out.srcs[p] = poseSrcOf(u, p); });
+        return out;
+      },
+      clashInfo() {
+        const e = clashEls;
+        return {
+          pref: clashPref === null ? 'auto' : (clashPref ? 'always' : 'off'),
+          open: !!(e && e.root && !e.root.hidden),
+          active: !!clash,
+          a: clash ? clash.a.name : null,
+          d: clash ? clash.d.name : null,
+          impacted: !!(clash && clash.impacted),
+          spL: e ? (e.spL.getAttribute('src') || '') : '',
+          spR: e ? (e.spR.getAttribute('src') || '') : '',
+          hpL: e ? e.hpL.style.width : '',
+          hpR: e ? e.hpR.style.width : '',
+          dmgL: e ? e.dmgL.textContent : '',
+          dmgR: e ? e.dmgR.textContent : '',
+          barkL: e ? e.barkL.textContent : '',
+          barkR: e ? e.barkR.textContent : '',
+          bg: e ? e.bg.style.backgroundImage : '',
+          toggle: !!document.getElementById('btn-clash-stage'),
+        };
+      },
+      clashFreeze(v) {
+        clashFrozen = !!v;
+        if (!clashFrozen && clashEls) clashEls.root.style.removeProperty('--cs-t');
+        return clashFrozen;
+      },
+      clashForce(v) {
+        clashPref = (v === 'always') ? true : (v === 'off' ? false : null);
+        clashPaintToggle();
+        return clashPref === null ? 'auto' : (clashPref ? 'always' : 'off');
       },
       setGagForce(v) { gagForce = (v == null ? null : Number(v)); return gagForce; },
       killSide(side, n) {
