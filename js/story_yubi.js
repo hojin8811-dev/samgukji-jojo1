@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   js/story_yubi.js — 열전 《🌾 유비전》 (v6.59 — 제2부 6~10화까지 10화 공개)
+   js/story_yubi.js — 열전 《🌾 유비전》 (v6.60 — 제3부 11~15화까지 15화 공개)
    · 조조전식 시나리오 캠페인. 총 60화 = 12장 × 5화, 5화씩 순차 업데이트.
      v6.57 첫 묶음 = 제1장 1~5화(도원결의 → 호뢰관).
    · 구조·연출·성장·상점·지도·연표는 엄백호전(js/story_yan.js)과 같은 엔진을
@@ -25,7 +25,7 @@
   var SAVE_VER = 1;             // v6.57 — 유비전 첫 판 (새 저장 키라 옛 기록이 없다)
   var SAVE_VER_REFORM = 0;
   /* 지금 유저가 출진할 수 있는 마지막 화 번호. 5화씩 묶음을 더할 때 이 한 줄만 올린다. */
-  var PUBLIC_PART_END = 10;   /* v6.59 — 제2부(6~10화 · 반동탁 연합) 공개 */
+  var PUBLIC_PART_END = 15;   /* v6.60 — 제3부(11~15화 · 군웅할거) 공개 */
   var BTN_ID = 'btn-story-yubi';
   var LV_CAP = 12;
   /* 출진 상한. 화(무대)마다 data 의 maxDeploy 가 그 화의 상한이고, 없으면 이 값.
@@ -408,6 +408,7 @@
       implemented: (ser ? ser.implemented : (list.length || 5)),
       partEnd: (ser && ser.partEnd) || 5,
       part2End: (ser && ser.part2End) || 60,
+      part3End: (ser && ser.part3End) || 60,
       total: (ser && ser.total) || 60,
       batch: 5,
       /* 다음 묶음(6~10화)이 준비 중이라는 것을 카드가 읽는다 */
@@ -544,7 +545,7 @@
     var s = readSave();
     return !!(s[chId] && s[chId].clear);
   }
-  /* v6.37 — 제2부 공개 판정. 관리자 모드(?admin=1·?story=1·5연타)에서는 11~20화도 열린다. */
+  /* v6.37 — 다음 부 공개 판정. 관리자 모드(?admin=1·?story=1·5연타)에서는 공개 범위 밖 화도 열린다. */
   function chapterOpenToUser(ch) {
     if (!ch) return false;
     var end = Number(PUBLIC_PART_END) || 5;
@@ -590,6 +591,8 @@
       partEnd: Number(s.partEnd) || n,
       part2: s.part2 || '제2부',
       part2End: Number(s.part2End) || all,
+      part3: s.part3 || '제3부',
+      part3End: Number(s.part3End) || all,
       implemented: all,
       released: n,
       nextNo: nextNo,
@@ -617,7 +620,7 @@
   /* 순차 해금 — 앞선 화(무대가 있는 화)를 모두 클리어해야 다음 화가 열린다 */
   function unlockedOf(ch) {
     if (!ch || !ch.stage) return false;
-    /* v6.37 — 관리자 모드에서는 제2부(11~20화)의 출판 잠금이 자동으로 풀린다 */
+    /* v6.37 — 관리자 모드에서는 후속 부(공개 범위 밖 화)의 출판 잠금이 자동으로 풀린다 */
     if (adminOn() && Number(ch.no) > (Number(PUBLIC_PART_END) || 5)) return true;
     var list = playableChapters();
     for (var i = 0; i < list.length; i++) {
@@ -705,7 +708,9 @@
     if (badge) {
       /* v6.24 — '10화로 끝'이 아니라 '1부 5 / 10 · 총 50화' 로 보이게 */
       var ser = seriesInfo();
-      var partTxt = ser.implemented > ser.partEnd ? '제1~2부' : ser.part;
+      /* v6.60 — 3부까지 구현되면 '제1~3부' (series.part3End) */
+      var partTxt = (ser.part3End && ser.implemented >= ser.part3End) ? '제1~3부'
+        : (ser.implemented > ser.partEnd ? '제1~2부' : ser.part);
       badge.textContent = partTxt + ' ' + clearCount() + '/' + ser.released + ' · 총 ' + ser.total + '화';
       badge.title = '열전 클리어 기록 — ' + ser.part + ' ' + clearCount() + ' / ' + ser.released
         + (ser.released < ser.implemented ? ' (관리자 선행 ' + ser.implemented + '화)' : '')
@@ -801,7 +806,7 @@
     var shown = (data.chapters || []).filter(function (c) { return !!c.stage || (Number(c.no) || 0) <= aheadEnd; });
     var listHtml = shown.map(function (c) {
       var playable = !!c.stage;
-      /* v6.37 — 제2부(11~20화)는 출시 전 일반 유저에게 잠금. 관리자 모드에서는 열린다 */
+      /* v6.37 — 제4부(16~20화)는 출시 전 일반 유저에게 잠금. 관리자 모드에서는 열린다 */
       var soon = playable && !chapterOpenToUser(c);
       var cleared = playable && clearedOf(c.id);
       var rec = cleared ? (readSave()[c.id] || {}) : null;
@@ -840,7 +845,7 @@
         + '</div>'
         + '<p class="sy-ch-era">' + (era ? esc(era.year + ' · ' + era.title) : '') + coinTxt + '</p>'
         + '<p class="sy-ch-act">' + esc(c.act || '') + ' · ' + esc(c.where || '') + ' · ' + (c.turns ? c.turns + '턴' : '—') + '</p>'
-        + (c.gimmick ? '<p class="sy-ch-gim">⚙ ' + esc(c.gimmick) + ' · 작전 ' + (c.plans || []).length + '가지</p>' : '')
+        + (c.gimmick ? '<p class="sy-ch-gim">⚙ ' + esc(c.gimmick) + ((c.plans && c.plans.length) ? ' · 작전 ' + c.plans.length + '가지' : '') + '</p>' : '')
         + '<p class="sy-ch-teaser">' + esc(c.teaser || '') + '</p>'
         + rwTxt + recTxt
         + btn
@@ -1198,7 +1203,7 @@
     flashPin(chId);
     if (!ch.stage) { if (SK.toast) SK.toast('제' + ((ch.no || 0) + 1) + '화는 다음 업데이트에서 이어집니다.'); return; }
     if (!chapterOpenToUser(ch)) {
-      if (SK.toast) SK.toast('🔒 제2부(11~20화)는 다음 업데이트에서 열립니다 — 제1부의 기록은 그대로 이어집니다.');
+      if (SK.toast) SK.toast('🔒 제4부(16~20화)는 다음 업데이트에서 열립니다 — 제1~3부의 기록은 그대로 이어집니다.');
       return;
     }
     if (!unlockedOf(ch) && !devOpen) { if (SK.toast) SK.toast('앞 화를 먼저 클리어하면 열립니다.'); return; }
@@ -1691,7 +1696,7 @@
       if (!ok) { if (SK.toast) SK.toast('열전 데이터를 불러오지 못했습니다.'); return; }
       var ch = chapterOf(chId);
       if (!ch || !ch.stage) { if (SK.toast) SK.toast('아직 준비 중인 화입니다.'); return; }
-      if (!chapterOpenToUser(ch)) { if (SK.toast) SK.toast('🔒 제2부(11~20화)는 다음 업데이트에서 열립니다.'); return; }
+      if (!chapterOpenToUser(ch)) { if (SK.toast) SK.toast('🔒 제4부(16~20화)는 다음 업데이트에서 열립니다.'); return; }
       if (!unlockedOf(ch) && !devOpen) { if (SK.toast) SK.toast('앞 화를 먼저 클리어하면 열립니다.'); return; }
       refreshHeroes();
       chapterNow = ch;
@@ -1734,7 +1739,8 @@
         e2 = pool.filter(function (u) { return u.name === L.who; })[0];
       }
       e2 = e2 || {};
-      return { name: L.who, portrait: e2.portrait || (SK.CLASS_PORTRAIT && SK.CLASS_PORTRAIT[e2.cls || 'sanjeok']) || 'gen_sanjeok' };
+      /* v6.60 — 적 편성에 없는 아군 조연(공융·도겸 같은 NPC)도 병과 그림으로 말한다 */
+      return { name: L.who, portrait: L.portrait || e2.portrait || (SK.CLASS_PORTRAIT && SK.CLASS_PORTRAIT[L.cls || e2.cls || 'sanjeok']) || 'gen_sanjeok' };
     }
     var c = (data.cast || {})[L.cast];
     if (!c) return { name: '?', portrait: null };
