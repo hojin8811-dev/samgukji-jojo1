@@ -14875,15 +14875,16 @@ body.p3-on #strat-tour { display: none !important; }
 }
 
 .battle-settle {
-  position: absolute; left: 50%; transform: translateX(-50%); bottom: 9px; z-index: 3;
-  display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px 5px 10px;
+  /* 토스트·전장 변수 안내(하단 중앙)와 겹치지 않게 왼쪽 아래, 조작 안내 문구 위에 둔다 */
+  position: absolute; left: 8px; bottom: 40px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 11px 5px 9px;
   border-radius: 12px; font-family: var(--sans); font-size: 10.5px; font-weight: 900; letter-spacing: -0.02em;
   color: #2c1a05; background: linear-gradient(180deg, #ffe9ad, #ddb058);
   border: 1px solid #8a6323;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 .battle-settle span { font-size: 12px; line-height: 1; }
-.battle-settle:active { transform: translateX(-50%) translateY(1px); filter: brightness(1.06); }
+.battle-settle:active { transform: translateY(1px); filter: brightness(1.06); }
 .battle-settle.hot {
   background: linear-gradient(180deg, #ffd873, #e09a2c); border-color: #8a5a12;
   animation: settleHot 1.7s ease-in-out infinite;
@@ -14896,4 +14897,4 @@ body.p3-on #strat-tour { display: none !important; }
 .battle-stage.dueling .battle-settle { opacity: 0; pointer-events: none; }
 #screen-battle.spectating .battle-settle, #screen-battle.spec-skip .battle-settle { display: none; }
 /* 안내 문구와 겹치지 않게 안내 폭을 살짝 줄인다 */
-.battle-stage:not(.tip-off) .battle-tip { max-width: 50%; }
+.battle-stage:not(.tip-off) .battle-tip { max-width: 46%; }
