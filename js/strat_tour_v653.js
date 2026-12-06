@@ -33,6 +33,12 @@
  *  ⑥ 3단계는 **출진(이웃 성 공략)이 아니라 내정으로 기반 다지기**다 — 사용자 지시
  *     "출전은 튜토리얼에서 빼, 초반에 망하겠어". 시장·농원을 짓거나 증축해 살림을 키운다.
  *     (초반 병력으로 성을 공략하라는 안내가 새 유저의 판을 말아먹던 문제)
+ *
+ *  ── v6.58 (3단계를 '가벼운 내정·훈련 1회'로) ─────────────────────────
+ *   사용자 제보: 영안은 시작부터 시설 칸이 6/6(공터 0)이라 "시장·농원 건설/증축"을 시키면
+ *   초반 자금으로 비싼 증축을 강요받았다. 그래서 3단계를 **가볍게 한 번**으로 바꾼다:
+ *   [내정] 탭의 [군사 조언 · 내정 실행]에서 **개간·상업·백성 위로·훈련** 중 하나를 실행하면
+ *   완료(main s.domDone +1). 시설 건설·증축은 더 이상 요구하지 않는다.
  * ===================================================================== */
 (function (g) {
   'use strict';
@@ -62,11 +68,11 @@
     },
     {
       k: '3 / 3 · 내정',
-      t: '내정으로 기반을 다져요',
-      b: '성 화면 <b>[시설 관리]</b> → <b>[내성 시설 보기]</b>에서 공터에 <b>시장</b>이나 <b>농원</b>을 짓거나, 지은 건물을 <b>증축</b>해 수입을 늘리세요. 탄탄한 살림이 곧 병력입니다.',
-      doneT: '내정 기반 — 3단계 완료!',
-      mapHint: '지도에서 <b>내 성</b>을 눌러 <b>[시설 관리]</b>로 들어가세요.',
-      city: ['.city-commands .cmd[data-grp="facility"]', '.grp-row[data-k="build"]', '.build-row[data-k="market"]'],
+      t: '가벼운 내정을 한 번 해요',
+      b: '성 화면 <b>[내정]</b> 탭의 <b>[군사 조언 · 내정 실행]</b>에서 <b>개간·상업·백성 위로</b> 중 하나를 하거나, <b>[군사] → [훈련]</b>을 한 번 하면 3단계 완료! 시설을 새로 짓거나 비싸게 증축하지 않아도 됩니다.',
+      doneT: '내정 첫걸음 — 3단계 완료!',
+      mapHint: '지도에서 <b>내 성</b>을 눌러 <b>[내정]</b> 탭으로 들어가세요.',
+      city: ['#btn-dom-advice', '#city-tabs .ct-tab[data-tab="domestic"]', '.city-commands .cmd[data-grp="military"]'],
     },
   ];
 
@@ -122,7 +128,8 @@
     }, 0);
   }
   function cityCount(s) { return myCities(s).length; }
-  /* 경제 시설 점수 — 시장·농원의 개수 + 레벨 합. 새로 짓거나 증축하면 1 이상 오른다 */
+  /* 경제 시설 점수 — 시장·농원의 개수 + 레벨 합. (v6.58부터 3단계 판정에는 쓰지 않고,
+     옛 세이브의 e0 기준값만 그대로 보존한다) */
   function ecoScore(s) {
     var n = 0;
     myCities(s).forEach(function (c) {
@@ -132,6 +139,11 @@
       });
     });
     return n;
+  }
+  /* v6.58 — 가벼운 내정·훈련 실행 횟수 (js/app.js domMark 가 +1) */
+  function domDone(s) {
+    if (SK.domDoneOf) { try { return SK.domDoneOf(s); } catch (e) { /* fall through */ } }
+    return Number(s && s.domDone) || 0;
   }
   function curCityId(s) {
     var id = s && s.lastCity;
@@ -156,6 +168,8 @@
     if (b.c0 == null) b.c0 = cityCount(s);
     /* v6.56 — 내정(경제 시설) 기준값. 옛 세이브는 처음 볼 때 한 번 찍는다 */
     if (b.e0 == null) b.e0 = ecoScore(s);
+    /* v6.58 — 가벼운 내정·훈련 기준값 */
+    if (b.d0 == null) b.d0 = domDone(s);
     if (b.m0 == null) b.m0 = (s && s.turn) || 1;
     return b;
   }
@@ -164,7 +178,7 @@
     var b = baseOf(s);
     if (i === 0) return heroCount(s) >= b.h0 + 1;          /* 인재 1명 등용 */
     if (i === 1) return troopSum(s) >= b.t0 + 1000;        /* 병사 1,000명 */
-    if (i === 2) return ecoScore(s) >= b.e0 + 1;           /* 시장·농원 건설/증축 (v6.56 — 출진 아님) */
+    if (i === 2) return domDone(s) >= (Number(b.d0) || 0) + 1;  /* v6.58 — 가벼운 내정·훈련 1회 */
     return false;
   }
   function step1Phase(s) {
@@ -263,7 +277,12 @@
       var sels = citySelectors(step, s);
       for (var i = 0; i < sels.length; i++) {
         var el = document.querySelector(sels[i]);
-        if (el) return { el: el, where: 'city' };
+        /* v6.58 — 다른 탭에 가려 화면에 없는 버튼은 건너뛴다(0×0).
+           그러면 마지막 후보(탭 버튼)가 잡혀 '내정 탭을 누르세요'로 안내된다. */
+        if (el) {
+          var rr = el.getBoundingClientRect();
+          if (rr && rr.width > 1 && rr.height > 1) return { el: el, where: 'city' };
+        }
       }
       /* 성 화면인데 명령줄이 안 보이면(창이 떠 있으면) 목표 없음 — 창을 닫으라고 안내 */
       return null;
@@ -415,7 +434,7 @@
       if (done) {
         hint = '';
       } else if (!rect) {
-        hint = inCity ? '명령줄이 보이지 않아요 — 열린 창을 닫으면 [시설 관리]·[군사]가 보입니다.'
+        hint = inCity ? '명령줄이 보이지 않아요 — 열린 창을 닫고 [내정] 탭을 보세요.'
           : (st.mapHint || '지도에서 내 성을 눌러 들어가세요.');
       } else if (tgt && tgt.where === 'map' && st.mapHint) {
         hint = st.mapHint;
@@ -526,7 +545,7 @@
       return {
         active: active, hidden: !!(root && root.hidden), step: stepIdx + 1, phase: (stepIdx === 0) ? step1Phase(s) : '',
         done: [0, 1, 2].map(function (i) { return stepDone(i, s); }),
-        base: b, heroes: heroCount(s), troops: troopSum(s), cities: cityCount(s),
+        base: b, heroes: heroCount(s), troops: troopSum(s), cities: cityCount(s), dom: domDone(s), eco: ecoScore(s),
         windowOpen: windowOpen(), inBattle: inBattle(),
       };
     },

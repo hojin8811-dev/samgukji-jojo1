@@ -1,6 +1,17 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-11-30 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=195`
+기준: 2026-12-06 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=218`
+
+## ✅ v6.58 — 🌸 여군사 전신 넘기기 · 전투 스탯 5종 · 초보 3단계 개편 · 🐯 엄백호전 S급 특전 (2026-12-06 · `?v=218`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 여군사 창 | 3열 얼굴 격자 → **한 명씩 전신 슬라이드**(‹ › · 스와이프 · 12점 점프 · 임명/해제 버튼이 현재 인물에) | `js/strategists_v653.js` · `css/game.css` |
+| 초보 3단계 | 시장·농원 건설/증축 → **개간·상업·백성 위로·훈련 1회**(`s.domDone`, 기준 `b.d0`) · 안내 링은 [군사 조언·내정 실행] | `js/strat_tour_v653.js` · `js/novice_v639.js` · `js/app.js` |
+| 전투 스탯 5종 | 장수 상세 [능력치] 에 **공격·방어·정신·치명%·회피%** — `makeAlly`·`magicDef`·`critChanceOf`·`evadeRateOf` 와 같은 식 | `js/battle.js` `SK.combatStatsOf` · `js/app.js` `.lg-cbt` |
+| 엄백호전 특전 | 1부(1~10화) 완주 → 본판 **엄백호·엄여·우번 S급**(tier 잠금 + S급 최소 능력치) · 지도 진입 안내 창 · 2막 카드 리본 | `js/yan_perk_v658.js`(신규) · `js/story_yan.js` |
+
+검수: 390×844·390×680 Chromium 콘솔 0 · 페이지 에러 0 · HTTP 4xx 0 · 가로 넘침 0 · QuickJS 8/8. 상세 `HANDOFF.md` §6-63.
 
 ## ✅ v6.41 — 🏯 옻칠 목판(탈-웹게임) UI 전면 개편 · 장수 상세 3탭 (2026-11-30 · `?v=195`)
 

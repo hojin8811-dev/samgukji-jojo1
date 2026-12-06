@@ -14479,3 +14479,178 @@ body.p3-on #strat-tour { display: none !important; }
   background: linear-gradient(180deg, #443a2c, #2f2820);
 }
 .sk-ad-note { margin: 9px 0 0; font-size: 9.5px; line-height: 1.5; color: #a3906a; word-break: keep-all; }
+
+/* ═══════════════════════════════════════════════════════════════
+   v6.58 — 🌸 여군사 전신 넘기기(슬라이드) 창
+   · 3열 얼굴 격자를 걷어내고 한 번에 한 명씩 전신 일러스트를 크게 보여 준다.
+   · ‹ › 화살표(좌우 가장자리) · 좌우 스와이프(34px) · 12점 인디케이터로 넘긴다.
+   · 임명/해제·구매는 창 아래 고정 버튼(modal-actions)이 지금 보고 있는 사람에게 걸린다.
+   · 390×844 · 390×680 에서 전신·이름·보너스·튜토리얼 버튼이 잘리지 않게 세로 예산을 맞췄다.
+   ═══════════════════════════════════════════════════════════════ */
+.strat-car { display: flex; flex-direction: column; gap: 6px; }
+.strat-car .sc-bar {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
+  font-size: 9.5px; font-weight: 800; letter-spacing: .02em; color: #cbb072;
+}
+.strat-car .sc-now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strat-car .sc-now b { color: #ffe6ac; font-family: var(--serif); font-size: 11.5px; }
+.strat-car .sc-now b.none { color: #b7a37a; }
+.strat-car .sc-owned { flex: 0 0 auto; color: #bfa878; font-size: 9px; }
+
+/* 전신 무대 */
+.strat-car .sc-stage {
+  position: relative; height: clamp(220px, 46vh, 380px); border-radius: 12px; overflow: hidden;
+  border: 1px solid rgba(200, 160, 88, 0.5);
+  background:
+    radial-gradient(70% 52% at 50% 26%, rgba(255, 224, 158, 0.22), transparent 70%),
+    radial-gradient(120% 90% at 50% 100%, #4a3718 0%, #241b0d 58%, #14100a 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 232, 180, 0.08), inset 0 -18px 26px rgba(0, 0, 0, 0.45);
+  touch-action: pan-y;
+  user-select: none; -webkit-user-select: none;
+}
+.strat-car .sc-pic { position: absolute; inset: 4px 0 0; }
+/* 전신 그림은 무대를 꽉 채우는 상자 안에서 contain — 비율이 달라도(292×496 / 527×1024)
+   잘리지 않고 발밑이 무대 아래에 붙는다. (position:absolute inset:0 이라 % 높이 계산 문제가 없다) */
+.strat-car .sc-pic img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; object-position: bottom center; display: block;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55));
+  -webkit-user-drag: none;
+}
+.strat-car .sc-stage.lock .sc-pic img { filter: grayscale(.55) brightness(.76) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55)); }
+.strat-car .sc-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
+  width: 34px; height: 56px; display: grid; place-items: center;
+  font-size: 22px; font-weight: 900; line-height: 1; color: #ffe8b4;
+  border-radius: 10px; border: 1px solid rgba(214, 173, 92, 0.55);
+  background: linear-gradient(180deg, rgba(52, 38, 18, 0.72), rgba(20, 15, 7, 0.82));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 236, 190, 0.16);
+}
+.strat-car .sc-nav.prev { left: 5px; }
+.strat-car .sc-nav.next { right: 5px; }
+.strat-car .sc-nav:active { transform: translateY(-50%) scale(.94); }
+.strat-car .sc-idx {
+  position: absolute; right: 7px; top: 7px; z-index: 2;
+  padding: 2px 9px; border-radius: 9px; font-size: 9.5px; font-weight: 900; letter-spacing: .06em;
+  color: #ffe9bd; background: rgba(18, 12, 5, 0.66); border: 1px solid rgba(214, 173, 92, 0.42);
+}
+.strat-car .sc-flag {
+  position: absolute; left: 7px; top: 7px; z-index: 2;
+  padding: 2px 7px; border-radius: 8px; font-size: 9px; font-weight: 900;
+  color: #efe1c2; background: rgba(24, 17, 8, 0.72); border: 1px solid rgba(214, 173, 92, 0.45);
+}
+.strat-car .sc-flag.on {
+  color: #2c1a06; border-color: #f3d68f;
+  background: linear-gradient(180deg, #ffe7aa, #dfb260);
+  box-shadow: 0 2px 8px rgba(255, 214, 120, 0.35);
+}
+.strat-car .sc-flag.lock { color: #e7d6b4; background: rgba(58, 42, 20, 0.86); }
+
+/* 이름 · 역할 · 보너스 */
+.strat-car .sc-info { display: flex; flex-direction: column; gap: 2px; }
+.strat-car .sc-name-row { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+.strat-car .sc-name { font-family: var(--serif); font-size: 19px; line-height: 1.15; color: #fff2d2; letter-spacing: .01em; }
+.strat-car .sc-hanja { font-size: 10px; font-weight: 700; color: #c9ae7c; }
+.strat-car .sc-tier {
+  margin-left: auto; flex: 0 0 auto; padding: 1px 7px; border-radius: 8px;
+  font-style: normal; font-size: 9px; font-weight: 900; letter-spacing: .04em;
+  color: #2c1a06; background: linear-gradient(180deg, #f3dfae, #cfa95e);
+}
+.strat-car .sc-tier.free { background: linear-gradient(180deg, #d8e6c0, #a8c07f); }
+.strat-car .sc-role { margin: 0; font-size: 10.5px; font-weight: 800; color: #f0d79a; }
+.strat-car .sc-lines {
+  margin: 3px 0 0; padding: 0; list-style: none;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 3px 6px;
+}
+.strat-car .sc-lines li {
+  position: relative; padding: 3px 6px 3px 13px; border-radius: 8px;
+  font-size: 10px; font-weight: 800; line-height: 1.35; color: #f4e3bb;
+  background: rgba(58, 42, 20, 0.55); border: 1px solid rgba(160, 122, 60, 0.35);
+  word-break: keep-all;
+}
+.strat-car .sc-lines li::before {
+  content: '◆'; position: absolute; left: 5px; top: 3px; font-size: 7px; color: #d9b060;
+}
+
+/* 12점 인디케이터 */
+.strat-car .sc-dots { display: flex; justify-content: center; align-items: center; gap: 2px; padding: 1px 0 0; }
+.strat-car .sc-dot {
+  width: 18px; height: 18px; padding: 0; border: 0; background: none; display: grid; place-items: center;
+}
+.strat-car .sc-dot::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%;
+  background: #6c5836; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3);
+  transition: transform .12s, background .12s;
+}
+.strat-car .sc-dot.has::before { background: #b99a5c; }
+.strat-car .sc-dot.on::before { background: #8fbf6a; }
+.strat-car .sc-dot.cur::before {
+  background: #ffe7aa; transform: scale(1.5);
+  box-shadow: 0 0 6px rgba(255, 220, 140, 0.8);
+}
+.strat-car .strat-tour-btn { margin-top: 2px; }
+@media (max-height: 720px) {
+  .strat-car .sc-stage { height: clamp(172px, 30vh, 250px); }
+  .strat-car .sc-name { font-size: 17px; }
+  .strat-car .sc-lines li { font-size: 9.5px; padding: 2px 5px 2px 12px; }
+}
+
+/* ── v6.58 — 장수 상세 [능력치] 탭의 전투 스탯 5종 ── */
+.lg-cbt {
+  margin: 2px 0 9px; padding: 8px 8px 7px; border-radius: 9px;
+  border: 1px solid rgba(201, 162, 85, 0.42);
+  background:
+    repeating-linear-gradient(90deg, rgba(126, 96, 54, 0.06) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, rgba(58, 44, 24, 0.62), rgba(30, 23, 13, 0.7));
+}
+.lg-cbt-h { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.lg-cbt-h span { font-family: var(--serif); font-size: 12.5px; font-weight: 800; color: #ffe6ac; letter-spacing: .02em; }
+.lg-cbt-h em { font-style: normal; font-size: 8.5px; font-weight: 700; color: #b7a37a; }
+.lg-cbt-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.lg-cbt-g > div {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 1px 4px;
+  border-radius: 7px; background: rgba(18, 13, 6, 0.42); border: 1px solid rgba(160, 122, 60, 0.3);
+}
+.lg-cbt-g span { font-size: 8.5px; font-weight: 800; color: #cdb684; letter-spacing: .02em; }
+.lg-cbt-g b { font-size: 14px; font-weight: 900; color: #ffe6ac; line-height: 1.05; letter-spacing: -0.01em; }
+.lg-cbt-g b i { font-style: normal; font-size: 9px; font-weight: 800; color: #d9bd82; margin-left: 1px; }
+.lg-cbt .lg-note { margin: 6px 0 0; font-size: 9px; line-height: 1.5; }
+.lg-cbt .lg-note b { color: #ffe0a0; }
+@media (max-width: 370px) {
+  .lg-cbt-g b { font-size: 12.5px; }
+  .lg-cbt-g span { font-size: 8px; }
+}
+
+/* ── v6.58 — 시나리오 2막 카드의 특전 리본 (엄백호전 클리어 → 본판 S급) ──
+   본문(.scbn-body 40%)이 이미 4줄이라 글자를 더 넣으면 카드 밖으로 나간다.
+   그래서 작품 위 왼쪽 아래 모서리에 작은 금빛 리본으로 붙인다. */
+.scbn-perk {
+  position: absolute; left: 8px; bottom: 8px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 3px; max-width: 58%;
+  padding: 2px 7px; border-radius: 8px; white-space: nowrap;
+  font-size: 8.5px; font-weight: 900; letter-spacing: -0.01em;
+  color: #ffe9bd; background: linear-gradient(180deg, rgba(58, 42, 18, 0.9), rgba(26, 18, 7, 0.92));
+  border: 1px solid rgba(214, 173, 92, 0.6); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.scbn-perk.on {
+  color: #2c1a06; border-color: #f3d68f;
+  background: linear-gradient(180deg, #ffe7aa, #dfb260);
+  box-shadow: 0 2px 8px rgba(255, 214, 120, 0.35);
+}
+
+/* ── v6.58 — 엄백호전 클리어 특전 안내 창 ── */
+.yan-perk { display: flex; flex-direction: column; gap: 6px; }
+.yan-perk-lead { margin: 0; font-size: 12px; line-height: 1.6; color: #3b2614; }
+.yan-perk-list { list-style: none; margin: 2px 0; padding: 0; display: grid; gap: 5px; }
+.yan-perk-list li {
+  display: flex; align-items: center; gap: 7px; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid #d8ab52; background: linear-gradient(100deg, #fbf0d6, #efd9ab);
+}
+.yan-perk-list b { font-family: var(--serif); font-size: 15px; color: #4a3208; }
+.yan-perk-list em {
+  font-style: normal; padding: 1.5px 7px; border-radius: 7px;
+  font-size: 10px; font-weight: 900; color: #fff2d4;
+  background: linear-gradient(180deg, #b03a2c, #7d221a);
+}
+.yan-perk-list i { margin-left: auto; font-style: normal; font-size: 10.5px; font-weight: 700; color: #7c6636; }
+.yan-perk-note { margin: 0; font-size: 10.5px; line-height: 1.55; color: #6b5427; }

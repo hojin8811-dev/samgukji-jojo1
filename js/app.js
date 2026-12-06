@@ -2718,6 +2718,9 @@
     if (SK.maybeSurrenderOffer) setTimeout(() => SK.maybeSurrenderOffer(), 1400);
     /* v6.21 — 열전 완주 특전(5화·10화) 미지급분이 있으면 지도에서 지급 */
     setTimeout(() => { try { if (SK.checkStoryGift) SK.checkStoryGift(); } catch (e) { /* ignore */ } }, 820);
+    /* v6.58 — 엄백호전 클리어 특전(본판 S급 엄백호·엄여·우번)을 지도에서 맞춘다.
+       열전 특전 창(820ms) 뒤에 오도록 늦게 부르고, 창이 떠 있으면 js/yan_perk_v658.js 가 미룬다. */
+    setTimeout(() => { try { if (SK.YanPerk && SK.YanPerk.check) SK.YanPerk.check(); } catch (e) { /* ignore */ } }, 1560);
   };
 
   /* ══════════════════════════════════════════════════════════════
@@ -3299,6 +3302,14 @@
     const meta = admin
       ? `클리어 ${clear}/${end} · 관리자 선행 (제2부 포함)`
       : `클리어 ${clear}/${partEnd} · ${partEnd + 1}화(제2부)부터 준비 중`;
+    /* v6.58 — 본판 S급 특전 리본 (사용자: "엄백오전을 깨면 본판 에스급 엄백호, 엄여, 우번까지") */
+    let perkOn = false;
+    try { perkOn = !!(SK.YanPerk && SK.YanPerk.isCleared && SK.YanPerk.isCleared()); } catch (e) { perkOn = false; }
+    const perkLine = `<span class="scbn-perk${perkOn ? ' on' : ''}" title="${perkOn
+      ? '엄백호전 완주 기록 — 본판에서 엄백호·엄여·우번이 S급으로 시작합니다'
+      : '엄백호전 제1부(1~10화)를 완주하면 본판에서 엄백호·엄여·우번이 S급으로 시작합니다'}">${perkOn
+      ? '🏆 S급 특전 해금'
+      : '🏆 1부 완주 → S급 특전'}</span>`;
     return `<button class="scbn story" id="sc-story-yan" data-story="1" type="button" style="--ac:#2b3f6b">
         <span class="scbn-art"><img src="assets/scenarios/scen_200.webp" alt="" /></span>
         <span class="scbn-new" aria-hidden="true">${admin ? 'DEV' : 'NEW'}</span>
@@ -3308,6 +3319,7 @@
           <span class="scbn-sub">${sub}</span>
           <span class="scbn-meta">${meta}</span>
         </span>
+        ${perkLine}
         <span class="scbn-go" aria-hidden="true">›</span>
       </button>`;
   }
@@ -5151,7 +5163,25 @@
     }).join('');
     const expPct = Math.min(100, Math.round((g.exp || 0) / SK.expNeed(g.lv) * 100));
     const capParts = SK.troopCapParts(g);
+    /* v6.58 — 조조전식 전투 스탯 5종 (공격·방어·정신·치명·회피).
+       js/battle.js 의 실제 전투 식 그대로 계산한 파생 능력치다 — 레벨·승급·관직·기술·충성·보물이
+       얼마나 세게 만드는지가 숫자로 보인다. 지형·사기·버프는 전장에서만 정해지므로 빠진다. */
+    let cbt = null;
+    try { cbt = SK.combatStatsOf ? SK.combatStatsOf(g) : null; } catch (e) { cbt = null; }
+    const cbtHtml = cbt ? `
+      <div class="lg-cbt">
+        <div class="lg-cbt-h"><span>전투 능력</span><em>전장 기준 · 지형·사기 제외</em></div>
+        <div class="lg-cbt-g">
+          <div><span>공격</span><b>${cbt.atk}</b></div>
+          <div><span>방어</span><b>${cbt.def}</b></div>
+          <div><span>정신</span><b>${cbt.spirit}</b></div>
+          <div><span>치명</span><b>${cbt.critPct}<i>%</i></b></div>
+          <div><span>회피</span><b>${cbt.evadePct}<i>%</i></b></div>
+        </div>
+        <p class="lg-note">Lv·승급·관직·기술·충성·보물을 모두 반영했습니다. <b>공격</b>은 한 방의 무게, <b>방어</b>는 받는 피해를 깎는 힘, <b>정신</b>은 계략 피해를 줄이는 힘입니다. <b>치명·회피</b>는 훈련도 ${Math.round(cbt.train)}·매력·병과·보물까지 포함한 확률입니다.</p>
+      </div>` : '';
     const statPane = `
+      ${cbtHtml}
       <div class="lg-kv">
         <div><span>출진 병력</span><b>최소 ${fmt(SK.MIN_UNIT_TROOPS || 2000)} · 기본 ${fmt(SK.DEPLOY_BASE)}</b></div>
         <div><span>지휘 상한</span><b>${SK.troopCapOf(g).toLocaleString('ko-KR')}명</b></div>
@@ -10787,6 +10817,8 @@
     const gain = comfortGain(actor);
     s.gold -= 100;
     cs.loyalty = clamp(cs.loyalty + gain, 0, 100);
+    /* v6.58 — 백성 위로도 '가벼운 내정 1회'로 센다 (초보 3단계) */
+    domMark('comfort', cityId);
     return { ok: true, gain, msg: `백성을 위로했습니다 — 민심 +${gain}` };
   }
   SK.comfortCity = comfortCity;
@@ -13891,6 +13923,20 @@
   }
   SK.runAdvice = runAdvice;
 
+  /* v6.58 — 초보 3단계(가벼운 내정·훈련 1회) 판정용 카운터.
+     개간·상업·성벽 보수·징병·훈련·백성 위로 중 하나를 실제로 마치면 +1.
+     영지의 시설 칸이 처음부터 꽉 차 있어(공터 0) '시장·농원 건설/증축'을 시키면
+     비싼 증축을 강요하던 3단계를 가벼운 행동 한 번으로 바꾸기 위한 값이다.
+     세이브에는 s.domDone 하나만 더한다(옛 세이브는 없음 → 0부터). */
+  function domMark(key, cityId) {
+    const s = SK.state;
+    if (!s) return;
+    s.domDone = (Number(s.domDone) || 0) + 1;
+    s.domDoneAt = { key: key || '', city: cityId || '', turn: s.turn || 1 };
+  }
+  SK.domMark = domMark;
+  SK.domDoneOf = function (s) { return Number((s || SK.state || {}).domDone) || 0; };
+
   function finishAction(cityId, actor, key, res, before) {
     const s = SK.state;
     if (actor) {
@@ -13901,7 +13947,7 @@
       cityActorUid = null;
     }
     /* v5.87b — 내정을 끝낸 자리에 명성 +45 (v5.86까지는 내정으로 명성이 붙지 않았다) */
-    if (res && !res.pending) fameAdd('domestic', { key, cityId });
+    if (res && !res.pending) { fameAdd('domestic', { key, cityId }); domMark(key, cityId); }
     SK.save();
     SK.refreshHud();
     if (document.querySelector('#screen-city.active')) SK.openCity(cityId);

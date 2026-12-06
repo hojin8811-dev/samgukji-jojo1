@@ -1242,6 +1242,60 @@
   }
   SK.allyTrain = allyTrain;
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.58 — 장수 상세용 전투 스탯 5종 (조조전식)
+     성 화면(전장 밖)에서도 **실제 전투와 같은 식**으로 계산한 파생 능력치를 보여 준다.
+       · 공격 — makeAlly 의 atk (병과 기본 + 무력·보물 무력 + 레벨·승급 + 관직·기술·충성·세트)
+       · 방어 — makeAlly 의 def (통솔 기준)
+       · 정신 — magicDef 식(지력 0.62 · 통솔 0.34 · 레벨 2 · 병과 책략방어 배율). 계략 피해를 덜 받는 힘
+       · 치명 — critChanceOf 식에서 지형(복병·산지) 항만 뺀 확률(%)
+       · 회피 — evadeRateOf 식 (%, 상한 40)
+     전장에서만 정해지는 지형·사기·버프·상태이상은 빼고, **레벨·보물이 얼마나 세게 만드는가**를
+     그대로 보여 주는 값이다(전투 예고 창의 수치와 같은 눈금).
+     ══════════════════════════════════════════════════════════════ */
+  SK.combatStatsOf = function (h) {
+    if (!h || !h.cls) return null;
+    const C = SK.CLASSES[h.cls] || {};
+    const eq = (SK.equipBonus ? SK.equipBonus(h) : null) || { war: 0, leadership: 0, intel: 0 };
+    const tfx = (SK.heroTreasureFx ? SK.heroTreasureFx(h) : null) || null;
+    const lv = Math.max(1, Number(h.lv) || 1);
+    const wu = Number(h.wu) || 60, tong = Number(h.tong) || 60, ji = Number(h.ji) || 60;
+    const techAtk = 1 + ((SK.techPct ? SK.techPct('atkPct') : 0) / 100);
+    const techDef = 1 + ((SK.techPct ? SK.techPct('defPct') : 0) / 100);
+    const loy = clamp(Number(h.loyal == null ? 100 : h.loyal) || 0, 0, 100);
+    const loyMul = 0.86 + loy * 0.0014;
+    const passive = (SK.PASSIVES && SK.PASSIVES[h.name]) || null;
+    const pMul = (passive && passive.trigger === 'passive' && !passive.v582) ? 1 + (Number(passive.valuePct) || 0) / 200 : 1;
+    const lvMul = 1 + LV_GROW * (lv - 1);
+    const offB = (SK.officeWarBonus ? SK.officeWarBonus(h) : null) || { atk: 0, def: 0 };
+    const setB = (SK.treasureSetBonus ? SK.treasureSetBonus() : null) || { atk: 0, def: 0 };
+    const atkFlat = (Number(C.atk) || 0) + (wu + (eq.war || 0) - 60) * 0.17;
+    const defFlat = (Number(C.def) || 0) + (tong + (eq.leadership || 0) - 60) * 0.09;
+    /* 보물 능력치를 더한 실제 전장 능력치 (makeAlly 의 u.wu·u.ji·u.tong 과 같은 값) */
+    const wuE = wu + (eq.war || 0);
+    const tongE = tong + (eq.leadership || 0);
+    const jiE = ji + (eq.intel || 0) + (Number(C.ji) || 0);
+    const tierMul = 1 + 0.06 * (SK.tierForLv ? SK.tierForLv(lv) : 0);
+    const atk = atkFlat * tierMul * lvMul * techAtk * pMul * loyMul * (1 + (offB.atk || 0)) * (1 + (setB.atk || 0));
+    const def = defFlat * tierMul * lvMul * techDef * pMul * loyMul * (1 + (offB.def || 0)) * (1 + (setB.def || 0));
+    /* 정신 — magicDef(u) 에서 병력 비율·지형 항(1)을 뺀 값 */
+    const spirit = (jiE * 0.62 + tongE * 0.34 + lv * 2) * magicDefMul({ cls: h.cls });
+    const u = {
+      cls: h.cls, genId: h.genId, wu: wuE, lv: lv, cha: h.cha, tfx: tfx,
+      train: (SK.allyTrain ? SK.allyTrain(h.city, h) : 50),
+    };
+    const crit = 0.05 + (wuE - 60) * 0.0011 + (h.cls === 'sanjeok' ? 0.06 : 0)
+      + trainCritBonus(u) + (classHiddenOf(u).critPct || 0) / 100 + charmCritOf(u) + extraCritOf(u)
+      + (tfx && tfx.crit ? tfx.crit / 100 : 0);
+    const eva = evadeRateOf(u);
+    const r1 = (v) => Math.round(v * 10) / 10;
+    return {
+      atk: r1(atk), def: r1(def), spirit: r1(spirit),
+      critPct: Math.round(crit * 1000) / 10, evadePct: Math.round(eva * 1000) / 10,
+      lv: lv, train: trainValOf(u), tier: SK.tierForLv ? SK.tierForLv(lv) : 0,
+    };
+  };
+
   function makeRegiment(spec, i) {
     const C = SK.CLASSES[spec.cls];
     const lv = 3;

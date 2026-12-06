@@ -25,10 +25,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <title>삼국지-꼬마영웅 난타전</title>
 <link rel="manifest" href="manifest.webmanifest" />
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=217" />
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=218" />
 <meta name="apple-mobile-web-app-title" content="삼국지-꼬마영웅 난타전" />
-<link rel="stylesheet" href="css/game.css?v=217" />
-<link rel="icon" type="image/png" href="assets/icons/icon-192.png?v=217" />
+<link rel="stylesheet" href="css/game.css?v=218" />
+<link rel="icon" type="image/png" href="assets/icons/icon-192.png?v=218" />
 </head>
 <body>
 <!-- ═══ 그림 아이콘 모음 (한자 대신 쓰는 인라인 SVG) ═══ -->
@@ -227,7 +227,7 @@
 
     <!-- v6.41 — 좌상단 버전 배지(3초 5연타 = 관리자) · 우상단 소리·설정 원형 아이콘(SVG) -->
     <div class="tt-top">
-      <p class="tt-ver" id="title-ver" role="button" aria-label="버전 v6.57">v6.57</p>
+      <p class="tt-ver" id="title-ver" role="button" aria-label="버전 v6.58">v6.58</p>
       <div class="tt-tools">
         <button class="tt-icon js-sound" type="button" aria-label="소리" title="소리">
           <svg class="tt-ic tt-ic-on" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-lq-sound"></use></svg>
@@ -920,63 +920,65 @@
   window.addEventListener('error', function (e) { window.__errs.push(String((e && e.message) || e)); });
   window.addEventListener('unhandledrejection', function (e) { window.__errs.push('rejection: ' + String(e && e.reason)); });
 </script>
-<script src="js/mapgeo.js?v=217"></script>
-<script src="js/patch_v642c.js?v=217"></script>
+<script src="js/mapgeo.js?v=218"></script>
+<script src="js/patch_v642c.js?v=218"></script>
 <!-- v6.44 — 표지 일러스트가 하단 패널에 가리지 않게 패널 높이를 재서 그림을 밀어 올린다 -->
-<script src="js/patch_v644.js?v=217"></script>
-<script src="js/mapmask.js?v=217"></script>
-<script src="js/city_geo.js?v=217"></script>
-<script src="js/data.js?v=217"></script>
-<script src="js/comedy_v64b.js?v=217"></script>
-<script src="js/ult_v582.js?v=217"></script>
-<script src="js/patch_v584.js?v=217"></script>
-<script src="js/bgm.js?v=217"></script>
-<script src="js/sfx.js?v=217"></script>
-<script src="js/app.js?v=217"></script>
-<script src="js/dlc.js?v=217"></script>
+<script src="js/patch_v644.js?v=218"></script>
+<script src="js/mapmask.js?v=218"></script>
+<script src="js/city_geo.js?v=218"></script>
+<script src="js/data.js?v=218"></script>
+<script src="js/comedy_v64b.js?v=218"></script>
+<script src="js/ult_v582.js?v=218"></script>
+<script src="js/patch_v584.js?v=218"></script>
+<script src="js/bgm.js?v=218"></script>
+<script src="js/sfx.js?v=218"></script>
+<script src="js/app.js?v=218"></script>
+<script src="js/dlc.js?v=218"></script>
 <!-- v6.55 — 📺 전면 광고 훅(전투 3판마다 1회 · 5초 뒤 스킵 · 광고 제거 패스) -->
-<script src="js/ads_v655.js?v=217"></script>
-<script src="js/coupon.js?v=217"></script>
-<script src="js/cheer.js?v=217"></script>
-<script src="js/map.js?v=217"></script>
-<script src="js/battle.js?v=217"></script>
+<script src="js/ads_v655.js?v=218"></script>
+<script src="js/coupon.js?v=218"></script>
+<script src="js/cheer.js?v=218"></script>
+<script src="js/map.js?v=218"></script>
+<script src="js/battle.js?v=218"></script>
 <!-- v6.46 — 성안 돌발 사건(딜레마) 12종 · 내정 → 전투 직결 지원 (사기·공성·성문·화약·함정) -->
-<script src="js/domestic_v646.js?v=217"></script>
+<script src="js/domestic_v646.js?v=218"></script>
 <!-- v6.35 — 🔥 긴급 목표 배너(보스 침공·남만 반란): js/app.js SK.paintBossQuestBanner · css/game.css #boss-quest-banner
      v6.34 — 🗣️ 관리자 모드 설전(v6.9+v6.9b) 해금: js/app.js SK.isDebateUnlocked · js/battle.js debateOffer
      ① 전장 문관 설전 5+1 커맨드 ② 탐색 랜덤 인카운터(매력 80+ 10% 설전 · 무력 80+ 5% 일기토)
      둘 다 관리자 모드(?admin=1 또는 표지 버전 5연타)에서만 열린다. 출시 후 1차 업데이트에 DEBATE_PUBLIC = true -->
 <!-- v6.32 — 진동 손맛(SK.vibrate) · 설정(⚙ 소리·진동) · 내 전적(명예의 전당, samgukji-jojo-hof-v1) -->
-<script src="js/patch_v632.js?v=217"></script>
+<script src="js/patch_v632.js?v=218"></script>
 <!-- v6.40 — 🌱 초보 3단계 퀘스트(새 게임 본편 전용 · 지도 상단 배너) + 초반 3개월 군량 부족 탈영 유예 -->
-<script src="js/novice_v639.js?v=217"></script>
-<script src="js/strategists_v653.js?v=217"></script>
-<script src="js/strat_tour_v653.js?v=217"></script>
-<script src="js/tutorial.js?v=217"></script>
-<script src="js/expedition.js?v=217"></script>
-<script src="js/story_yan.js?v=217"></script>
+<script src="js/novice_v639.js?v=218"></script>
+<script src="js/strategists_v653.js?v=218"></script>
+<script src="js/strat_tour_v653.js?v=218"></script>
+<script src="js/tutorial.js?v=218"></script>
+<script src="js/expedition.js?v=218"></script>
+<script src="js/story_yan.js?v=218"></script>
+<!-- v6.58 — 🐯 엄백호전 클리어 특전: 본판 S급 엄백호·엄여·우번 (열전 기록 → 장수 명부 S급 고정) -->
+<script src="js/yan_perk_v658.js?v=218"></script>
 <!-- v6.57 — 열전 《유비전》 (3막) 무대 지도 + 엔진: 엄백호전과 저장·화면이 분리되어 있다 -->
-<script src="js/story_yubi_maps.js?v=217"></script>
-<script src="js/story_yubi.js?v=217"></script>
-<script src="js/arena.js?v=217"></script>
-<script src="js/backguard.js?v=217"></script>
-<script src="js/admin.js?v=217"></script>
+<script src="js/story_yubi_maps.js?v=218"></script>
+<script src="js/story_yubi.js?v=218"></script>
+<script src="js/arena.js?v=218"></script>
+<script src="js/backguard.js?v=218"></script>
+<script src="js/admin.js?v=218"></script>
 <!-- v6.54 — 🎬 오프닝 4컷(전체 화면 · 처음 한 번 자동 + 설정/가이드에서 다시 보기) · 그림 assets/opening/slide1~4.webp -->
-<script src="js/opening_v654.js?v=217"></script>
-<script src="js/campaign_v655.js?v=217"></script>
+<script src="js/opening_v654.js?v=218"></script>
+<script src="js/campaign_v655.js?v=218"></script>
 <!-- v6.55 — 탈-웹게임 연출 레이어: 성 입장 카드 · 중앙 사건 배너 · 승리 confetti (CSS v6.55 블록과 한 쌍) -->
-<script src="js/native_v657.js?v=217"></script>
+<script src="js/native_v657.js?v=218"></script>
 <!-- v5.86 — 민첩(병과 agi+무력 보정) 명중·회피 · 운(매력) 상태저항·치명 · 관리자 숨은 스탯
      (전투 계산은 js/battle.js v5.86 블록, 편집 UI는 js/admin.js — admin=1 에서만) -->
 <!-- v5.85 — 관리자 전장맵·천하맵 에디터 (admin=1 에서만 동작, 일반 주소는 아무것도 만들지 않음) -->
 <!-- v5.86a — 전장맵 [💾 내 맵 저장] 슬롯: 여러 새 맵 보관·불러오기·삭제 (같은 관리자 파일 안, admin=1 에서만) -->
 <!-- v5.86b — 커스텀(에디터) 전장은 통이미지 대신 칠한 타일(강물·다리·성벽·성문…)을 그대로 직접 렌더링
      (battle.js v5.86b B.customTilesRender · 정식 12종 전장은 battle_*.webp 그대로) -->
-<script src="js/patch_v585_map_editor.js?v=217"></script>
+<script src="js/patch_v585_map_editor.js?v=218"></script>
 <script>/* v5.50 — 통과(cache-free) 서비스 워커 등록: 크롬 '앱 설치'(주소창 없는 standalone) 요건 */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js?v=217').catch(function () { /* 설치 환경 아니면 조용히 넘어간다 */ });
+      navigator.serviceWorker.register('./sw.js?v=218').catch(function () { /* 설치 환경 아니면 조용히 넘어간다 */ });
     });
   }
 </script>

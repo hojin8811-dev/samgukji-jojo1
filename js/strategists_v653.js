@@ -28,6 +28,13 @@
  *
  *  세이브: s.strategists = { active: 'hayeon', tour: 0 }. 이 필드가 없는 옛 세이브는
  *  하연을 임명한 것으로 읽는다(수치·구조 그대로 — 이관 코드 없음).
+ *
+ *  ── v6.58 (전신 넘기기 창) ──────────────────────────────────────────
+ *   사용자: "사진들이 다 깨지네.. 전신으로 넘기면서 보게 하는게 좋을듯"
+ *   · 3열 얼굴 격자 → **한 명씩 전신 일러스트 슬라이드**(‹ › · 좌우 스와이프 · 12점 점프).
+ *   · 이름·기본/특별·임명 중 배지·역할·보너스가 전신 아래에 붙고, 임명/해제/구매는
+ *     창 아래 고정 버튼이 '지금 보고 있는 사람'에게 걸린다.
+ *   · 튜토리얼 다시 보기 버튼은 본문 맨 아래 전체 폭 — 잘리지 않는다.
  * ===================================================================== */
 (function (g) {
   'use strict';
@@ -297,117 +304,197 @@
   }
   SK.stratPaintEntry = paintEntry;
 
-  /* ───────────── 목록 창 ───────────── */
+  /* ───────────── 전신 넘기기 창 (v6.58) ───────────── */
   /* v6.55 — 상점이 닫힌 기간(일반 유저)에는 가격 대신 '준비 중' 배지를 단다.
      테스트 기간에는 상점 자체가 관리자 모드에서만 열리므로, 일반 유저에게 결제로 이어지는
      문이 열려 있지 않다 — 눌렀을 때 막다른 길이 되지 않도록 문구를 나눈다. */
   function storeOpen() {
     try { return !!(SK.DLC && typeof SK.DLC.isOpen === 'function' && SK.DLC.isOpen()); } catch (e) { return false; }
   }
-  function cardHtml(d) {
-    var o = ensure();
-    var on = o && o.active === d.id;
-    var open = unlocked(d);
-    var badge = storeOpen() ? ((d.price || 1900).toLocaleString('ko-KR') + '원') : '준비 중';
-    return '<button type="button" class="strat-card' + (on ? ' on' : '') + (open ? '' : ' lock') + '" data-sid="' + d.id + '">' +
-      '<span class="strat-th"><img src="' + DIR + d.id + '.webp" alt="" loading="lazy">' +
-        (open ? '' : '<i class="strat-lock" aria-hidden="true">🔒</i>') + '</span>' +
-      '<b>' + d.name + ' <i>' + (d.free ? '기본' : '특별') + '</i></b>' +
-      '<span class="strat-role">' + d.role + '</span>' +
-      '<em class="strat-fx">' + d.fx + '</em>' +
-      (on ? '<u class="strat-badge">임명 중</u>' : (open ? '' : '<u class="strat-badge lock">' + badge + '</u>')) +
-      '</button>';
+  /* v6.58 — 전신 넘기기(슬라이드) 창
+     사용자: "사진들이 다 깨지네.. 전신으로 넘기면서 보게 하는게 좋을듯"
+     ▸ 예전 3열 얼굴 격자는 256px 초상에서 얼굴만 잘라 105px 칸에 넣어 뭉개졌고,
+       맨 위 [다시 보기] 버튼도 잘렸다. 이제 **한 번에 한 명**씩 전신 일러스트(…_full.png)를
+       크게 띄우고 ‹ › 화살표 · 좌우 스와이프 · 12점 인디케이터로 넘긴다.
+     ▸ 임명/해제·구매는 창 아래 고정 버튼(modal-actions)이 지금 보고 있는 사람에게 그대로 걸린다
+       — 넘겨 보기만 하고, 마음에 드는 사람이 나왔을 때 한 번 누르면 된다. */
+  var carIdx = 0;
+  function badgeOf(d) { return storeOpen() ? ((d.price || 1900).toLocaleString('ko-KR') + '원') : '준비 중'; }
+  function idxOf(id) { for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return i; return -1; }
+  function clampIdx(i) { i = Number(i) || 0; return Math.max(0, Math.min(LIST.length - 1, i)); }
+  function ctaLabel(d, on, open) {
+    if (on) return '임명 해제';
+    if (open) return '참모로 임명하기';
+    return storeOpen() ? (badgeOf(d) + ' 단품 구매') : '출시 준비 중';
   }
 
-  function openPanel() {
+  function carHtml() {
+    return '<div class="strat-car">' +
+        '<div class="sc-bar">' +
+          '<span class="sc-now"></span>' +
+          '<span class="sc-owned"></span>' +
+        '</div>' +
+        '<div class="sc-stage" id="sc-stage">' +
+          '<div class="sc-pic"><img id="sc-pic" src="' + DIR + (LIST[carIdx] || LIST[0]).id + '_full.png" alt="" draggable="false"></div>' +
+          '<button type="button" class="sc-nav prev" data-act="prev" aria-label="이전 여군사">‹</button>' +
+          '<button type="button" class="sc-nav next" data-act="next" aria-label="다음 여군사">›</button>' +
+          '<span class="sc-idx" id="sc-idx"></span>' +
+          '<span class="sc-flag" id="sc-flag"></span>' +
+        '</div>' +
+        '<div class="sc-info">' +
+          '<div class="sc-name-row"><b class="sc-name" id="sc-name"></b><small class="sc-hanja" id="sc-hanja"></small><em class="sc-tier" id="sc-tier"></em></div>' +
+          '<p class="sc-role" id="sc-role"></p>' +
+          '<ul class="sc-lines" id="sc-lines"></ul>' +
+        '</div>' +
+        '<div class="sc-dots" id="sc-dots" aria-label="여군사 빠른 이동">' + LIST.map(function (x, i) {
+          return '<button type="button" class="sc-dot" data-dot="' + i + '" aria-label="' + (i + 1) + '번 ' + x.name + '"></button>';
+        }).join('') + '</div>' +
+        '<button type="button" class="strat-tour-btn" data-act="tour">📖 여군사 전신 튜토리얼 다시 보기</button>' +
+      '</div>';
+  }
+
+  /* 지금 보고 있는 한 명을 화면에 그린다 (넘길 때마다 부른다) */
+  function paintCar(m) {
+    if (!m || !m.el) return;
+    var d = LIST[carIdx];
+    if (!d) return;
+    var o = ensure();
+    var on = !!(o && o.active === d.id);
+    var open = unlocked(d);
+    var q = function (sel) { return m.el.querySelector(sel); };
+    var pic = q('#sc-pic');
+    var src = DIR + d.id + '_full.png';
+    if (pic && pic.getAttribute('src') !== src) {
+      pic.setAttribute('src', src);
+      pic.setAttribute('alt', d.name + ' 전신');
+    }
+    var stage = q('#sc-stage');
+    if (stage) stage.classList.toggle('lock', !open);
+    var idx = q('#sc-idx');
+    if (idx) idx.textContent = (carIdx + 1) + ' / ' + LIST.length;
+    var flag = q('#sc-flag');
+    if (flag) {
+      flag.textContent = on ? '임명 중' : (open ? (d.free ? '기본' : '특별') : '🔒 ' + badgeOf(d));
+      flag.className = 'sc-flag' + (on ? ' on' : (open ? '' : ' lock'));
+    }
+    var nm = q('#sc-name'); if (nm) nm.textContent = d.name;
+    var hj = q('#sc-hanja'); if (hj) hj.textContent = d.hanja;
+    var tier = q('#sc-tier');
+    if (tier) { tier.textContent = d.free ? '기본' : '특별'; tier.className = 'sc-tier' + (d.free ? ' free' : ''); }
+    var role = q('#sc-role'); if (role) role.textContent = d.role + ' · ' + d.fx;
+    var lines = q('#sc-lines');
+    if (lines) lines.innerHTML = d.lines.map(function (t) { return '<li>' + t + '</li>'; }).join('');
+    var now = q('.sc-now');
+    if (now) {
+      var act = activeDef();
+      now.innerHTML = act ? ('지금 참모 · <b>' + act.name + '</b>') : '지금 참모 · <b class="none">없음</b>';
+    }
+    var owned = q('.sc-owned');
+    if (owned) owned.textContent = ownedN() === LIST.length ? ('여군사 ' + LIST.length + '인 모두 해금') : ('여군사 ' + ownedN() + '/' + LIST.length + ' 해금');
+    m.el.querySelectorAll('.sc-dot').forEach(function (b, i) {
+      var x = LIST[i];
+      var has = unlocked(x);
+      b.className = 'sc-dot' + (i === carIdx ? ' cur' : '') + (has ? ' has' : '') + (o && o.active === x.id ? ' on' : '');
+      b.setAttribute('aria-current', i === carIdx ? 'true' : 'false');
+    });
+    /* 창 아래 고정 버튼 = 지금 보고 있는 사람에 대한 동작 */
+    var btn = m.el.querySelector('.modal-actions .btn');
+    if (btn) btn.textContent = ctaLabel(d, on, open);
+  }
+
+  function slideTo(m, i) {
+    carIdx = clampIdx(i);
+    paintCar(m);
+    if (SK.sfx) { try { SK.sfx.play('tap'); } catch (e) { /* ignore */ } }
+  }
+
+  /* 넘겨 보고 있는 사람에게 임명·해제·구매를 건다 */
+  function actCurrent(m) {
+    var d = LIST[carIdx];
+    if (!d) return;
+    var o = ensure();
+    var on = !!(o && o.active === d.id);
+    if (on) {
+      unequip();
+      paintCar(m);
+      return;
+    }
+    if (unlocked(d)) {
+      equip(d.id);
+      paintCar(m);
+      return;
+    }
+    /* 잠긴 여군사 — 상점이 열려 있으면 그 자리에서 단품 구매 흐름으로 */
+    if (!storeOpen()) {
+      if (SK.toast) SK.toast('특별 여군사 단품은 상점이 열릴 때 판매합니다.');
+      return;
+    }
+    var pid = d.productId || ('strat_' + d.id);
+    var r = (SK.DlcBilling && SK.DlcBilling.purchase) ? SK.DlcBilling.purchase(pid) : 'unavailable';
+    if (r === 'unavailable') {
+      if (SK.toast) SK.toast('웹에서는 바로 결제할 수 없습니다 — 상점 [🌸 여군사]의 테스트 해금으로 확인하세요.');
+      if (SK.DLC && SK.DLC.openShop) { try { SK.DLC.openShop('strat'); } catch (e) { /* ignore */ } }
+    }
+    paintCar(m);
+  }
+
+  function openPanel(startId) {
     var o = ensure();
     if (!o) { if (SK.toast) SK.toast('아직 판이 열리지 않았습니다.'); return null; }
-    var d = activeDef();
-    var body =
-      '<div class="strat-wrap">' +
-        '<div class="strat-now' + (d ? '' : ' empty') + '">' +
-          '<span class="strat-now-th"><img src="' + DIR + (d ? d.id : 'hayeon') + '.webp" alt=""></span>' +
-          '<span class="strat-now-tx">' +
-            '<small>지금 참모</small>' +
-            '<b>' + (d ? d.name + ' <i>' + d.role + '</i>' : '아무도 임명하지 않았습니다') + '</b>' +
-            '<em>' + (d ? d.fx : '카드를 눌러 한 명을 임명하세요') + '</em>' +
-          '</span>' +
-          (d ? '<button type="button" class="strat-mini" data-act="unequip">해제</button>' : '') +
-        '</div>' +
-        '<p class="strat-note">참모는 <b>전장에 나가지 않습니다</b>. 성에 남아 내정·계략만 돕고, <b>한 번에 한 명</b>만 임명할 수 있습니다. 특별 여군사 10인은 <b>1인 단품</b>이며, 하연·서령 두 명은 처음부터 무료입니다.</p>' +
-        '<div class="strat-foot">' +
-          '<button type="button" class="strat-tour-btn" data-act="tour">📖 여군사 전신 튜토리얼 다시 보기</button>' +
-          '<span class="strat-foot-n">' + (ownedN() === LIST.length ? '여군사 ' + LIST.length + '인 모두 해금' : ('여군사 ' + ownedN() + '/' + LIST.length + ' 해금 · ' + (storeOpen() ? '상점 [🌸 여군사]' : '특별 10인 출시 준비 중'))) + '</span>' +
-        '</div>' +
-        '<div class="strat-grid">' + LIST.map(cardHtml).join('') + '</div>' +
-      '</div>';
+    if (startId) { var i0 = idxOf(startId); if (i0 >= 0) carIdx = i0; }
+    /* 처음 열 때는 임명 중인 사람부터 (없으면 처음 사람) */
+    if (!startId) {
+      var ai = o.active ? idxOf(o.active) : -1;
+      if (ai >= 0 && carIdx === 0) carIdx = ai;
+    }
+    carIdx = clampIdx(carIdx);
     var m = SK.modal({
-      kicker: '🌸 여군사', title: '누구를 참모로 앉힐까', body: body, wide: true, dark: true,
+      kicker: '🌸 여군사', title: '누구를 참모로 앉힐까', body: carHtml(), wide: true, dark: true,
       cls: 'strat-modal',
-      actions: [{ label: '닫기' }],
+      actions: [
+        { label: '참모로 임명하기', primary: true, keepOpen: true, onClick: function () { actCurrent(m); } },
+        { label: '닫기', ghost: true },
+      ],
     });
     if (!m || !m.el) return m;
-    m.el.querySelectorAll('.strat-card[data-sid]').forEach(function (b) {
-      b.onclick = function () { openDetail(b.dataset.sid, m); };
+    paintCar(m);
+    var prev = m.el.querySelector('.sc-nav.prev');
+    var next = m.el.querySelector('.sc-nav.next');
+    if (prev) prev.onclick = function () { slideTo(m, carIdx - 1 < 0 ? LIST.length - 1 : carIdx - 1); };
+    if (next) next.onclick = function () { slideTo(m, carIdx + 1 > LIST.length - 1 ? 0 : carIdx + 1); };
+    m.el.querySelectorAll('.sc-dot').forEach(function (b) {
+      b.onclick = function () { slideTo(m, Number(b.dataset.dot)); };
     });
-    var un = m.el.querySelector('[data-act="unequip"]');
-    if (un) un.onclick = function () { unequip(); m.close(); openPanel(); };
     var tb = m.el.querySelector('[data-act="tour"]');
     if (tb) tb.onclick = function () {
       m.close();
       if (SK.stratTour && SK.stratTour.open) SK.stratTour.open(true);
     };
+    /* 좌우 스와이프 — 손가락을 34px 넘게 밀면 다음/이전 (세로 스크롤은 그대로) */
+    var stage = m.el.querySelector('#sc-stage');
+    if (stage) {
+      var sx = null, sy = null;
+      stage.addEventListener('pointerdown', function (e) { sx = e.clientX; sy = e.clientY; });
+      stage.addEventListener('pointerup', function (e) {
+        if (sx == null) return;
+        var dx = e.clientX - sx, dy = e.clientY - sy;
+        sx = null; sy = null;
+        if (Math.abs(dx) < 34 || Math.abs(dx) < Math.abs(dy)) return;
+        slideTo(m, carIdx + (dx < 0 ? 1 : -1));
+      });
+      stage.addEventListener('pointercancel', function () { sx = null; sy = null; });
+    }
     return m;
   }
   SK.stratOpen = openPanel;
 
+  /* 옛 이름 — 상세 창은 이제 전신 넘기기 창의 그 자리다 */
   function openDetail(id, parent) {
-    var d = BY_ID[id];
-    if (!d) return null;
-    var o = ensure();
-    var on = o && o.active === d.id;
-    var open = unlocked(d);
-    var body =
-      '<div class="strat-detail">' +
-        '<div class="strat-art"><img src="' + DIR + d.id + '_full.png" alt="' + d.name + ' 전신"></div>' +
-        '<div class="strat-info">' +
-          '<p class="strat-dk">' + (d.free ? '기본 여군사' : '특별 여군사') + ' · ' + d.role + '</p>' +
-          '<h4 class="strat-dn">' + d.name + ' <small>' + d.hanja + '</small></h4>' +
-          '<ul class="strat-lines">' + d.lines.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
-          '<p class="strat-desc">' + d.desc + '</p>' +
-          '<p class="strat-quote">' + d.quote + '</p>' +
-        '</div>' +
-      '</div>';
-    /* 목록 창이 뒤에 겹쳐 두 겹이 되지 않게 먼저 닫는다 ([목록]으로 돌아온다) */
+    var i = idxOf(id);
+    if (i < 0) return null;
+    carIdx = i;
     if (parent && parent.close) { try { parent.close(); } catch (e) { /* ignore */ } }
-    var acts = [];
-    if (!open && !storeOpen()) {
-      acts.push({ label: '출시 준비 중', primary: true, onClick: function () {
-        if (SK.toast) SK.toast('특별 여군사 단품은 상점이 열릴 때 판매합니다.');
-      } });
-    } else if (!open) {
-      var price = (d.price || 1900).toLocaleString('ko-KR');
-      acts.push({ label: price + '원 단품 구매', primary: true, onClick: function () {
-        var pid = d.productId || ('strat_' + d.id);
-        var r = (SK.DlcBilling && SK.DlcBilling.purchase) ? SK.DlcBilling.purchase(pid) : 'unavailable';
-        if (r === 'unavailable') {
-          if (SK.toast) SK.toast('웹에서는 바로 결제할 수 없습니다 — 상점 [🌸 여군사]의 테스트 해금으로 확인하세요.');
-          if (SK.DLC && SK.DLC.openShop) { try { SK.DLC.openShop('strat'); } catch (e) { /* ignore */ } }
-        }
-      } });
-    } else if (on) {
-      acts.push({ label: '임명 해제', onClick: function () { unequip(); openPanel(); } });
-    } else {
-      acts.push({ label: '이 사람을 참모로', primary: true, onClick: function () {
-        equip(d.id); openPanel();
-      } });
-    }
-    acts.push({ label: '목록', ghost: true, onClick: function () { openPanel(); } });
-    var m = SK.modal({
-      kicker: '🌸 여군사 · ' + d.role, title: d.name, body: body, wide: true, dark: true, cls: 'strat-modal',
-      actions: acts,
-    });
-    return m;
+    return openPanel(id);
   }
   SK.stratDetail = openDetail;
 
