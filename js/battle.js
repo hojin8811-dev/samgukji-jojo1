@@ -1472,6 +1472,13 @@
      type:'story'에서는 언제나 1화(__yan01)의 본진을 본다. 열전은 화마다
      무대가 달라서, 이 전투의 meta(본진·마을)에서 자리를 직접 만든다.
      ══════════════════════════════════════════════════════════════ */
+  /* v6.57 — 이 열전 전투를 받을 모듈(엄백호전 · 유비전). story.moduleId 로 고른다.
+     moduleId 가 없으면 예전처럼 엄백호전이 받는다(기존 호출 100% 그대로). */
+  function storyMod() {
+    const id = B && B.story && B.story.moduleId;
+    return (id && SK.storyModules && SK.storyModules[id]) || SK.StoryYan || null;
+  }
+
   function storyAllySlots(meta, cols, rows, story) {
     let base = (meta && meta.allyBase) || { x: Math.floor(cols / 2), y: rows - 2 };
     /* v6.20 — '샛길 우회' 같은 작전을 고르면 아군이 다른 자리에서 시작한다 */
@@ -12206,8 +12213,8 @@
       objPhase();            // v6.0 — 군량고·무기고도 밟으면 점령
       tactPhase();           // v6.20 — 함정·봉화대 (걸음을 옮길 때마다 확인)
       /* v6.20 — 열전: 매복 구역에 들어섰는지 열전 모듈이 본다 */
-      if (B.story && SK.StoryYan && SK.StoryYan.battleMove) {
-        try { SK.StoryYan.battleMove(B, u); } catch (e) { /* 연출 실패가 전투를 멈추지 않게 */ }
+      if (B.story && storyMod() && storyMod().battleMove) {
+        try { storyMod().battleMove(B, u); } catch (e) { /* 연출 실패가 전투를 멈추지 않게 */ }
       }
       finishCheck();
     } });
@@ -16347,8 +16354,8 @@
         B.units.forEach((u) => { if (u.side === 'ally' && u.alive) vpTurnStart(u); });
         classAuraPhase('ally');
         /* v6.15 — 열전 이벤트 확인 (마을 구원 → 우번 합류 · 두목 조우 컷인) */
-        if (B.story && SK.StoryYan && SK.StoryYan.battleTick) {
-          try { SK.StoryYan.battleTick(B); } catch (e) { /* 열전 연출 실패가 전투를 멈추지 않게 */ }
+        if (B.story && storyMod() && storyMod().battleTick) {
+          try { storyMod().battleTick(B); } catch (e) { /* 열전 연출 실패가 전투를 멈추지 않게 */ }
           if (!B || B.over) return;
         }
         banner('아군 페이즈', 'ally');
@@ -18153,7 +18160,10 @@
         mp: Math.max(0, Math.round(u.mp || 0)), maxMp: Math.round(u.maxMp || 0), alive: !!u.alive })),
     };
     closeBattle();
-    if (SK.StoryYan && SK.StoryYan.battleEnd) SK.StoryYan.battleEnd(report, st);
+    /* v6.57 — 열전이 둘(엄백호전·유비전)이므로 story.moduleId 로 모듈을 고른다.
+       moduleId 가 없으면(옛 호출) 그대로 엄백호전이 받는다. */
+    var sm = (st && st.moduleId && SK.storyModules && SK.storyModules[st.moduleId]) || SK.StoryYan;
+    if (sm && sm.battleEnd) sm.battleEnd(report, st);
   }
 
   function arenaFinish(win) {
@@ -19586,6 +19596,14 @@
         secretOpen: !!B.secretOpen, planId: B.planId || null, lastBoom: B.lastBoom || null, lastTrap: B.lastTrap || null } : null;
     },
     storyMorale(u, n, why) { if (B && u && u.alive) { moraleShift(u, Number(n) || 0, why || '마을 구원'); return u.morale; } return null; },
+    /* v6.57 — 열전 목표 달성(거점 점령·N턴 사수)을 그 자리에서 승리로 결산한다.
+       유비전(js/story_yubi.js goalTick)만 부른다. 엄백호전은 이 함수를 쓰지 않는다. */
+    storyWin(reason) {
+      if (!B || !B.story || B.over) return false;
+      B.winReason = reason || '목표 달성';
+      storyFinish(true);
+      return true;
+    },
     storyInfo() {
       if (!B || !B.story) return null;
       return { name: B.name, turn: B.turn, turnLimit: B.turnLimit || 0, objective: B.objective,

@@ -1,0 +1,4733 @@
+{
+ "id": "yubi",
+ "title": "유비전",
+ "subtitle": "짚신 장인의 천하 열전",
+ "tagline": "유비전 1~15화 → 길 위의 객사 → 유장전 16~60화. 세 형제의 60화 대장정",
+ "cast": {
+  "liubei": {
+   "name": "유비",
+   "uid": "story_liubei",
+   "cls": "gunwoong",
+   "role": "군주 · 짚신 장인 · 도원의 맏형",
+   "lv": 3,
+   "troops": 240,
+   "stat": {
+    "tong": 75,
+    "wu": 73,
+    "ji": 74,
+    "pol": 78,
+    "cha": 99
+   },
+   "portrait": "assets/portraits/v579/2.webp",
+   "unit": "assets/units/top100/2.webp",
+   "passive": {
+    "title": "인의의 짚신",
+    "summary": "주변 2칸 아군 공 +8% · 방 +10% · HP 절반 이하면 방어 +12% (짚신은 튼튼하다)",
+    "fx": {
+     "aura": {
+      "atk": 0.08,
+      "def": 0.1,
+      "r": 2
+     },
+     "lowHpDef": 0.12
+    }
+   },
+   "skills": [
+    "yb_inui"
+   ],
+   "leavesAfter": "yubi_15"
+  },
+  "guanyu": {
+   "name": "관우",
+   "uid": "story_guanyu",
+   "cls": "gibi",
+   "role": "기병 · 긴 수염의 미염공",
+   "lv": 4,
+   "troops": 260,
+   "stat": {
+    "tong": 95,
+    "wu": 97,
+    "ji": 75,
+    "pol": 62,
+    "cha": 93
+   },
+   "portrait": "assets/portraits/v579/21.webp",
+   "unit": "assets/units/top100/21.webp",
+   "passive": {
+    "title": "미염공의 위엄",
+    "summary": "측면·배후 공격 피해 +30% · 치명타 +8%p (수염이 바람을 가른다)",
+    "fx": {
+     "flank": 0.3,
+     "crit": 0.08
+    }
+   },
+   "skills": [
+    "yb_cheongryong"
+   ]
+  },
+  "zhangfei": {
+   "name": "장비",
+   "uid": "story_zhangfei",
+   "cls": "changbyung",
+   "role": "창병 · 먹보 대장 · 도원의 막내",
+   "lv": 3,
+   "troops": 260,
+   "stat": {
+    "tong": 85,
+    "wu": 98,
+    "ji": 30,
+    "pol": 22,
+    "cha": 45
+   },
+   "portrait": "assets/portraits/v579/22.webp",
+   "unit": "assets/units/top100/22.webp",
+   "passive": {
+    "title": "고기 한 점의 힘",
+    "summary": "공격 +10% · 적 부대 격파 시 사기 +12 (밥심으로 싸운다)",
+    "fx": {
+     "atk": 0.1,
+     "killMorale": 12
+    }
+   },
+   "skills": [
+    "yb_goheum"
+   ]
+  },
+  "jianyong": {
+   "name": "간옹",
+   "uid": "story_jianyong",
+   "cls": "chaeksa",
+   "role": "책사 · 행상 · 계산이 빠른 혀",
+   "lv": 2,
+   "troops": 160,
+   "stat": {
+    "tong": 38,
+    "wu": 32,
+    "ji": 74,
+    "pol": 78,
+    "cha": 79
+   },
+   "portrait": "assets/story/yubi/merchant.webp",
+   "unit": "assets/units/job_strategist.webp",
+   "passive": {
+    "title": "어디서든 장사꾼",
+    "summary": "회피 +8%p · 책략 피해 +10% (값을 매기면 발이 빨라진다)",
+    "fx": {
+     "evade": 0.08,
+     "magic": 0.1
+    }
+   },
+   "skills": [
+    "yb_heungjeong"
+   ],
+   "joinAfter": "yubi_01"
+  },
+  "yuzhang": {
+   "name": "유장",
+   "uid": "story_yuzhang",
+   "cls": "gunwoong",
+   "role": "군주 · 익주목 · 유언의 아들",
+   "lv": 4,
+   "troops": 250,
+   "stat": {
+    "tong": 41,
+    "wu": 28,
+    "ji": 56,
+    "pol": 68,
+    "cha": 71
+   },
+   "portrait": "assets/portraits/v589a/165.webp",
+   "unit": "gunwoong",
+   "passive": {
+    "title": "익주의 인장",
+    "summary": "주변 2칸 아군 사기 +10 · 방어 +8% (인장은 무겁고, 밥은 가볍다)",
+    "fx": {
+     "aura": {
+      "atk": 0.05,
+      "def": 0.08,
+      "r": 2
+     }
+    }
+   },
+   "skills": [
+    "yb_injang"
+   ],
+   "joinAfter": "yubi_17"
+  },
+  "zhaoyun": {
+   "name": "조운",
+   "uid": "story_zhaoyun",
+   "cls": "gibi",
+   "role": "기병 · 장판파의 창",
+   "lv": 5,
+   "troops": 280,
+   "stat": {
+    "tong": 91,
+    "wu": 96,
+    "ji": 76,
+    "pol": 65,
+    "cha": 81
+   },
+   "portrait": "assets/portraits/v579/23.webp",
+   "unit": "assets/units/top100/23.webp",
+   "passive": {
+    "title": "상산의 백룡",
+    "summary": "HP 절반 이하에서 반격 +20% · 회피 +10%p (아이를 안고도 빠르다)",
+    "fx": {
+     "lowHpCounter": 0.2,
+     "evade": 0.1
+    }
+   },
+   "skills": [
+    "yb_changryong"
+   ],
+   "joinAfter": "yubi_10"
+  },
+  "zhugeliang": {
+   "name": "제갈량",
+   "uid": "story_zhugeliang",
+   "cls": "chaeksa",
+   "role": "책사 · 와룡 · 팩트 폭력",
+   "lv": 6,
+   "troops": 200,
+   "stat": {
+    "tong": 92,
+    "wu": 38,
+    "ji": 100,
+    "pol": 95,
+    "cha": 92
+   },
+   "portrait": "assets/portraits/v579/26.webp",
+   "unit": "assets/units/top100/26.webp",
+   "passive": {
+    "title": "와룡의 부채",
+    "summary": "책략 피해 +25% · 매 턴 MP +3 · 아군 책략 방어 +10%",
+    "fx": {
+     "magic": 0.25,
+     "mpRegen": 3
+    }
+   },
+   "skills": [
+    "yb_paljin"
+   ],
+   "joinAfter": "yubi_25"
+  },
+  "pangtong": {
+   "name": "방통",
+   "uid": "story_pangtong",
+   "cls": "dosa",
+   "role": "도사 · 봉추 · 낙성의 비",
+   "lv": 5,
+   "troops": 190,
+   "stat": {
+    "tong": 78,
+    "wu": 34,
+    "ji": 97,
+    "pol": 85,
+    "cha": 63
+   },
+   "portrait": "assets/portraits/v579/27.webp",
+   "unit": "assets/units/top100/27.webp",
+   "passive": {
+    "title": "봉추의 연환",
+    "summary": "적 전체 사기 −8 · 책략 피해 +18% (못생겼다고 무시하면 진다)",
+    "fx": {
+     "magic": 0.18,
+     "killMorale": 6
+    }
+   },
+   "skills": [
+    "yb_yeonhwan"
+   ],
+   "joinAfter": "yubi_36"
+  },
+  "huangzhong": {
+   "name": "황충",
+   "uid": "story_huangzhong",
+   "cls": "gunggi",
+   "role": "궁기 · 정군산의 노장",
+   "lv": 5,
+   "troops": 240,
+   "stat": {
+    "tong": 87,
+    "wu": 95,
+    "ji": 60,
+    "pol": 52,
+    "cha": 75
+   },
+   "portrait": "assets/portraits/v579/25.webp",
+   "unit": "assets/units/top100/25.webp",
+   "passive": {
+    "title": "노장의 활",
+    "summary": "원거리 공격 +18% · 고지대에서 치명 +10%p",
+    "fx": {
+     "atk": 0.06,
+     "critTerrain": 0.1
+    }
+   },
+   "skills": [
+    "yb_baekbal"
+   ],
+   "joinAfter": "yubi_34"
+  },
+  "machao": {
+   "name": "마초",
+   "uid": "story_machao",
+   "cls": "gibi",
+   "role": "기병 · 서량의 백마",
+   "lv": 5,
+   "troops": 270,
+   "stat": {
+    "tong": 88,
+    "wu": 97,
+    "ji": 44,
+    "pol": 26,
+    "cha": 82
+   },
+   "portrait": "assets/portraits/v579/24.webp",
+   "unit": "assets/units/top100/24.webp",
+   "passive": {
+    "title": "서량의 백마",
+    "summary": "돌격 첫 턴 공격 +20% · 기병에게 받는 피해 −12%",
+    "fx": {
+     "atk": 0.08,
+     "def": 0.06
+    }
+   },
+   "skills": [
+    "yb_seoryang"
+   ],
+   "joinAfter": "yubi_39"
+  },
+  "weiyan": {
+   "name": "위연",
+   "uid": "story_weiyan",
+   "cls": "geombyung",
+   "role": "검병 · 반골의 검",
+   "lv": 5,
+   "troops": 250,
+   "stat": {
+    "tong": 85,
+    "wu": 92,
+    "ji": 69,
+    "pol": 48,
+    "cha": 55
+   },
+   "portrait": "assets/portraits/v579/30.webp",
+   "unit": "assets/units/top100/30.webp",
+   "passive": {
+    "title": "반골의 검",
+    "summary": "적에게 둘러싸일수록 공격 +6% (최대 +24%)",
+    "fx": {
+     "atk": 0.08,
+     "lowHpCounter": 0.12
+    }
+   },
+   "skills": [
+    "yb_banpa"
+   ],
+   "joinAfter": "yubi_40"
+  },
+  "fazheng": {
+   "name": "법정",
+   "uid": "story_fazheng",
+   "cls": "chaeksa",
+   "role": "책사 · 익주의 책략가",
+   "lv": 4,
+   "troops": 180,
+   "stat": {
+    "tong": 76,
+    "wu": 47,
+    "ji": 94,
+    "pol": 79,
+    "cha": 51
+   },
+   "portrait": "assets/portraits/v579/28.webp",
+   "unit": "assets/units/top100/28.webp",
+   "passive": {
+    "title": "법정의 독설",
+    "summary": "적 사기 −10 · 책략 피해 +15% (말이 칼보다 아프다)",
+    "fx": {
+     "magic": 0.15
+    }
+   },
+   "skills": [
+    "yb_dokseol"
+   ],
+   "joinAfter": "yubi_40"
+  },
+  "liru": {
+   "name": "이루",
+   "uid": "story_liru",
+   "cls": "chaeksa",
+   "role": "책사 · 유장의 옛 신하",
+   "lv": 3,
+   "troops": 160,
+   "stat": {
+    "tong": 52,
+    "wu": 30,
+    "ji": 80,
+    "pol": 74,
+    "cha": 60
+   },
+   "portrait": "gen_chaeksa",
+   "unit": "assets/units/job_strategist.webp",
+   "passive": {
+    "title": "익주의 계산",
+    "summary": "아군 사기 +6 · 회피 +6%p",
+    "fx": {
+     "aura": {
+      "atk": 0.04,
+      "def": 0.06,
+      "r": 2
+     }
+    }
+   },
+   "skills": [
+    "yb_gyesan"
+   ],
+   "joinAfter": "yubi_40"
+  }
+ },
+ "skills": {
+  "yb_inui": {
+   "name": "인의의 깃발",
+   "mp": 16,
+   "kind": "buffAreaAllies",
+   "radius": 3,
+   "atk": 0.1,
+   "def": 0.1,
+   "morale": 14,
+   "turns": 3,
+   "healPct": 0.08,
+   "desc": "주변 3칸 아군 전원 공·방 +10% · 사기 +14 · HP 8% 회복 (3턴)",
+   "storyCutin": {
+    "q": "짚신은 튼튼해야 오래 신지. 우리 마음도 그렇게 가자!",
+    "c": "255,214,140",
+    "v": "royal_aura"
+   }
+  },
+  "yb_cheongryong": {
+   "name": "청룡언월도",
+   "mp": 12,
+   "kind": "power",
+   "range": 1,
+   "power": 1.75,
+   "defPierce": 0.3,
+   "crit": 12,
+   "desc": "방어 30%를 무시하는 175% 일도 · 치명 +12%p (수염이 바람을 가른다)",
+   "storyCutin": {
+    "q": "이 수염이 흐트러지기 전에, 목을 내놓아라.",
+    "c": "120,220,160",
+    "v": "slash_crimson"
+   }
+  },
+  "yb_goheum": {
+   "name": "장판교의 고함",
+   "mp": 10,
+   "kind": "debuffAtk",
+   "range": 3,
+   "radius": 2,
+   "amt": 0.22,
+   "turns": 2,
+   "desc": "사거리 3 · 2칸 범위 적 공격 −22% (2턴) — 고함이면 충분하다",
+   "storyCutin": {
+    "q": "내 이름은 장비! 밥도! 창도! 다 내 거다!",
+    "c": "255,160,120",
+    "v": "roar"
+   }
+  },
+  "yb_heungjeong": {
+   "name": "간옹의 흥정",
+   "mp": 8,
+   "kind": "debuffDef",
+   "range": 3,
+   "radius": 1,
+   "amt": 0.2,
+   "turns": 2,
+   "desc": "사거리 3 · 적 방어 −20% (2턴) — \"그 병력, 반값에 사겠네\"",
+   "storyCutin": {
+    "q": "그 병력, 반값에 사겠네. 안 팔면 내가 더 싸게 부를 걸세.",
+    "c": "200,190,255",
+    "v": "spell"
+   }
+  },
+  "yb_changryong": {
+   "name": "창룡출해",
+   "mp": 14,
+   "kind": "powerArea",
+   "range": 1,
+   "radius": 1,
+   "power": 1.35,
+   "defPierce": 0.15,
+   "desc": "주변 1칸을 함께 베는 135% 연격 — 적진 한가운데서도 아이는 지킨다",
+   "storyCutin": {
+    "q": "적진 한가운데라도, 이 아이는 내가 안고 나간다!",
+    "c": "150,200,255",
+    "v": "slash_blue"
+   }
+  },
+  "yb_paljin": {
+   "name": "팔진도",
+   "mp": 20,
+   "kind": "magicArea",
+   "range": 4,
+   "radius": 2,
+   "power": 1.15,
+   "turns": 2,
+   "desc": "사거리 4 · 2칸 범위 책략 피해 115% — 바람이 어디로 부는지 계산해 두었습니다",
+   "storyCutin": {
+    "q": "바람은 제가 빌리겠습니다. 형님은 밥이나 드세요.",
+    "c": "180,200,255",
+    "v": "spell"
+   }
+  },
+  "yb_yeonhwan": {
+   "name": "연환계",
+   "mp": 14,
+   "kind": "magic",
+   "range": 3,
+   "power": 1.35,
+   "desc": "사거리 3 책략 피해 135% · 적 사기 −10",
+   "storyCutin": {
+    "q": "못생긴 얼굴에도 쓸 데는 있지. 예를 들어, 배신.",
+    "c": "190,170,255",
+    "v": "spell"
+   }
+  },
+  "yb_baekbal": {
+   "name": "백발백중",
+   "mp": 10,
+   "kind": "power",
+   "range": 3,
+   "power": 1.55,
+   "defPierce": 0.2,
+   "desc": "사거리 3 155% 저격 — 늙은 활이지만 눈은 아직 젊다",
+   "storyCutin": {
+    "q": "늙은 활이라고? 눈은 아직 스물이야.",
+    "c": "255,230,150",
+    "v": "arrow"
+   }
+  },
+  "yb_seoryang": {
+   "name": "서량 철기",
+   "mp": 12,
+   "kind": "power",
+   "range": 2,
+   "power": 1.6,
+   "desc": "돌격 160% 강타 — 백마가 길을 만든다",
+   "storyCutin": {
+    "q": "길이 없으면 내가 만든다. 말발굽으로.",
+    "c": "255,200,140",
+    "v": "slash_crimson"
+   }
+  },
+  "yb_banpa": {
+   "name": "반골의 일격",
+   "mp": 10,
+   "kind": "power",
+   "range": 1,
+   "power": 1.7,
+   "crit": 15,
+   "desc": "170% 강타 · 치명 +15%p — 뒤통수를 노리는 검",
+   "storyCutin": {
+    "q": "앞만 보고 살면 등이 아프지. 내가 뒤를 맡지.",
+    "c": "200,160,255",
+    "v": "slash_crimson"
+   }
+  },
+  "yb_dokseol": {
+   "name": "법정의 독설",
+   "mp": 9,
+   "kind": "debuffAtk",
+   "range": 3,
+   "radius": 1,
+   "amt": 0.18,
+   "turns": 2,
+   "desc": "사거리 3 · 적 공격 −18% (2턴) — 말이 칼보다 아프다",
+   "storyCutin": {
+    "q": "그 얼굴로 싸우면 이기겠나? …농담이야, 반은 진담.",
+    "c": "210,190,255",
+    "v": "spell"
+   }
+  },
+  "yb_injang": {
+   "name": "익주의 인장",
+   "mp": 10,
+   "kind": "buffAreaAllies",
+   "radius": 2,
+   "atk": 0.06,
+   "def": 0.1,
+   "morale": 10,
+   "turns": 2,
+   "desc": "주변 2칸 아군 공 +6% · 방 +10% · 사기 +10 (2턴) — 인장 하나로 성 하나를 지킨다",
+   "storyCutin": {
+    "q": "이 인장은 형님이 남긴 것이다. 무겁지만 들 수 있겠다.",
+    "c": "255,214,140",
+    "v": "royal_aura"
+   }
+  },
+  "yb_gyesan": {
+   "name": "익주의 계산",
+   "mp": 8,
+   "kind": "buffSelf",
+   "turns": 3,
+   "atk": 0.1,
+   "def": 0.12,
+   "desc": "자신 공 +10% · 방 +12% (3턴) — 숫자는 배신하지 않는다",
+   "storyCutin": {
+    "q": "이 전투, 계산해 보니 우리가 이깁니다.",
+    "c": "200,220,180",
+    "v": "spell"
+   }
+  }
+ },
+ "treasures": {
+  "yb_maehwa": {
+   "name": "매화의 술잔",
+   "type": "문물",
+   "grade": "희귀",
+   "statBonus": {
+    "charm": 2,
+    "leadership": 1
+   },
+   "fx": {
+    "killMorale": 5
+   },
+   "effect": "매력 +2 · 통솔 +1 · 적 부대 격파 시 사기 +5",
+   "from": "제1화 클리어"
+  },
+  "yb_jipsin": {
+   "name": "짚신 한 켤레",
+   "type": "문물",
+   "grade": "희귀",
+   "statBonus": {
+    "leadership": 2
+   },
+   "fx": {
+    "evade": 0.04
+   },
+   "effect": "통솔 +2 · 회피 +4%p · 신발은 튼튼해야 오래 간다",
+   "from": "제2화 클리어"
+  },
+  "yb_buk": {
+   "name": "광종성의 북",
+   "type": "병법서·보물",
+   "grade": "희귀",
+   "statBonus": {
+    "leadership": 2,
+    "intel": 1
+   },
+   "fx": {
+    "mpRegen": 1
+   },
+   "effect": "통솔 +2 · 지력 +1 · 매 턴 MP +1",
+   "from": "제3화 클리어"
+  },
+  "yb_gonjang": {
+   "name": "안희현의 곤장",
+   "type": "문물",
+   "grade": "희귀",
+   "statBonus": {
+    "war": 3
+   },
+   "fx": {
+    "lowHpCounter": 0.1
+   },
+   "effect": "무력 +3 · HP 절반 이하에서 반격 +10%p",
+   "from": "제4화 클리어"
+  },
+  "yb_cheongryong": {
+   "name": "청룡언월도의 천",
+   "type": "병법서·보물",
+   "grade": "영웅",
+   "statBonus": {
+    "war": 4,
+    "leadership": 1
+   },
+   "fx": {
+    "crit": 0.06
+   },
+   "effect": "무력 +4 · 통솔 +1 · 치명타 +6%p",
+   "from": "제5화 클리어"
+  },
+  "yb_item_rice": {
+   "name": "주먹밥 보급",
+   "type": "군량",
+   "grade": "일반",
+   "effect": "다음 출진 아군 전원 HP +12% · 사기 +5",
+   "from": "도원 상점"
+  },
+  "yb_item_wine": {
+   "name": "매화주",
+   "type": "군량",
+   "grade": "일반",
+   "effect": "다음 출진 아군 전원 사기 +10",
+   "from": "도원 상점"
+  },
+  "yb_sword": {
+   "name": "낡은 창",
+   "type": "상점 장비",
+   "grade": "일반",
+   "statBonus": {
+    "war": 3
+   },
+   "fx": {
+    "atk": 0.04
+   },
+   "effect": "무력 +3 · 공격력 +4%",
+   "from": "도원 상점"
+  },
+  "yb_armor": {
+   "name": "베잠방이",
+   "type": "상점 장비",
+   "grade": "희귀",
+   "statBonus": {
+    "leadership": 3
+   },
+   "fx": {
+    "def": 0.06
+   },
+   "effect": "통솔 +3 · 방어 +6%",
+   "from": "도원 상점"
+  },
+  "yb_manual": {
+   "name": "짚신 장인의 병법서",
+   "type": "상점 장비",
+   "grade": "희귀",
+   "statBonus": {
+    "intel": 3
+   },
+   "fx": {
+    "magic": 0.08
+   },
+   "effect": "지력 +3 · 책략 위력 +8%",
+   "from": "도원 상점"
+  },
+  "yb_binyeo": {
+   "name": "매화 비녀",
+   "type": "상점 장비",
+   "grade": "희귀",
+   "statBonus": {
+    "charm": 3
+   },
+   "fx": {
+    "evade": 0.04
+   },
+   "effect": "매력 +3 · 회피 +4%p",
+   "from": "도원 상점"
+  }
+ },
+ "chapters": [
+  {
+   "id": "yubi_01",
+   "no": 1,
+   "label": "제1화",
+   "act": "제1부 · 도원과 황건",
+   "title": "도원의 매화, 세 형제가 된다",
+   "where": "탁군 · 매화언덕",
+   "turns": 15,
+   "objective": "마적 두목 곽걸을 격파하라 (또는 적 전멸) · 15턴",
+   "teaser": "매화나무 아래에서 셋이 형제가 되었다. 마적 두목 곽걸이 마을 곡식 여덟 수레를 싣고 도망친다.",
+   "era": "ch1",
+   "gimmick": "매화숲 매복 · 기름통 · 샛길",
+   "compass": "내 본진(남서) → 매화숲 → 개울 여울·부교 → 북동 마적 목책 · ⬅ 왼쪽이 서쪽 ｜ 오른쪽이 동쪽 ｜ 위쪽이 북쪽",
+   "brief": [
+    "매화나무 아래에서 셋이 술잔을 나눴습니다. 다음 날 아침, 마적 두목 곽걸이 마을 곡식 여덟 수레를 싣고 달아났습니다.",
+    "유비·관우·장비 셋이서 출진합니다. 매화숲이 시야를 가리니, 먼저 숲 밖 길을 잡으세요.",
+    "2턴째, 매화나무 아래에서 행상 간옹이 말을 겁니다. 곡식이 어디로 갔는지 그는 이미 셈해 두었습니다.",
+    "⚙ 이번 전장: 매화숲 매복 · 기름통 · 샛길 — 출진 전에 작전을 하나 고르세요."
+   ],
+   "intro": [
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "짚신을 아홉 켤레 꼬매고 나서야 알았네. 세상이 어지러운 건 발이 아니라 마음 때문이라는 걸."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "형님! 그 짚신 팔면 고기 세 근인데요! 왜 자꾸 발에 신어요?"
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "장비, 형님의 신발은 백성의 발이 먼저다. …허나 내 수염도 오늘은 유난히 윤이 나는구나."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "관우야, 그 수염은 아침에 네 번 말았잖아."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "다섯 번입니다, 형님."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "그럼 나는 밥을 다섯 그릇 먹었어요! …아, 두 그릇이었나."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "곽걸이 곡식 여덟 수레를 매화숲으로 실어 갔다지. 매화는 태우지 말게. 그건 내가 좋아하는 꽃이라."
+    }
+   ],
+   "joinEvent": {
+    "morale": 10,
+    "mp": 8,
+    "lines": [
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "어서 오시게, 세 형제 나리들. 마적에게 곡식을 털린 건 이 마을도 처음이야."
+     },
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "당신은?"
+     },
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "간옹이라 하네. 장사하는 사람이지. 곡식이 어디로 가는지도 알고, 어디로 가야 하는지도 알지."
+     },
+     {
+      "cast": "zhangfei",
+      "side": "ally",
+      "text": "그럼 왜 안 도와줬어요!"
+     },
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "도와주려면 값을 셈해야 하거든. …농담일세. 곡식 여덟 수레면 내 몫도 여덟 수레라서 그런 것일세."
+     },
+     {
+      "cast": "guanyu",
+      "side": "ally",
+      "text": "이 사람, 눈이 돈 모양이다."
+     },
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "정확하군. 그래서 곡식 냄새도 정확하지. 곽걸은 지금 북쪽 목책 안에서 술을 마시고 있네."
+     },
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "간옹, 오늘부터 우리 식구다. 밥은 내가 책임지지."
+     },
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "…그 말, 값이 얼마인지 아나? 이 시대에 제일 비싼 말일세."
+     }
+    ]
+   },
+   "bossEvent": {
+    "lines": [
+     {
+      "cast": "boss",
+      "side": "enemy",
+      "text": "이게 누구야. 짚신 장인하고, 수염 미인하고, 고기 대장이잖아?"
+     },
+     {
+      "cast": "guanyu",
+      "side": "ally",
+      "text": "미인이라니. …그 말, 나쁘지 않군."
+     },
+     {
+      "cast": "zhangfei",
+      "side": "ally",
+      "text": "고기 대장! 그것도 나쁘지 않은데요!"
+     },
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "둘 다 칭찬이 아니야. 곽걸, 곡식 여덟 수레 내놓게."
+     },
+     {
+      "cast": "boss",
+      "side": "enemy",
+      "text": "곡식? 이미 내 배 속이야. 대신 네 매화숲을 태워 주지 — 겨울까지 따뜻하게."
+     },
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "주군, 저자의 뒤에 군량고가 있습니다. 기름통을 터뜨리면 술병이 먼저 넘어집니다."
+     }
+    ]
+   },
+   "outro": [
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "곡식은 되찾았네. 여덟 수레 중 일곱 수레 반은… 장비가 먹은 것 같고."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "반 수레는 아니에요! 한 자루만 먹었어요!"
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "그 한 자루가 마을 한 끼일세. …이제 내 몫부터 셈하지."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "오늘 셋이 처음으로 등을 맞대고 싸웠다. 나쁘지 않았다."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "매화나무 아래에서 맹세한 그대로다. 같은 날 태어나지 못했으니, 같은 날 죽자고."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "죽는 건 아직이요! 밥 열 그릇만 더 먹고요!"
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "…그 맹세에 밥이 들어가면 안 되는데, 장비야."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "괜찮아. 우리 맹세는 밥도 나누는 거니까."
+    }
+   ],
+   "plans": [
+    {
+     "id": "head",
+     "name": "매화길 정면 돌파",
+     "icon": "⚔️",
+     "desc": "매화숲을 가로질러 곧장 목책으로 간다. 가장 빠르지만 숲 복병을 정면에서 맞는다.",
+     "effects": {},
+     "dir": "⇢ 정면 · 매화숲"
+    },
+    {
+     "id": "fire",
+     "name": "장비의 성화 화공",
+     "icon": "🔥",
+     "desc": "동쪽 갈대밭에 먼저 불을 놓는다. 복병이 혼란에 빠진 채 드러나고, 기름통 하나가 먼저 터진다. (매화는 안 탄다)",
+     "effects": {
+      "fire": [
+       [
+        10,
+        6
+       ]
+      ],
+      "oil": [
+       [
+        7,
+        13
+       ]
+      ],
+      "enemyMorale": -4
+     },
+     "dir": "➡ 동쪽 · 갈대밭"
+    },
+    {
+     "id": "flank",
+     "name": "간옹의 샛길",
+     "icon": "🥾",
+     "desc": "개울 동쪽 숨은 길로 목책 뒤에 붙는다. 아군 전원이 샛길로 시작하고 복병을 미리 읽어 낸다.",
+     "effects": {
+      "secret": true,
+      "base": [
+       15,
+       13
+      ],
+      "ambush": "known"
+     },
+     "dir": "➡ 동쪽 · 숨은 길"
+    }
+   ],
+   "duels": [
+    {
+     "foe": "마적 창병 · 돌쇠",
+     "cast": "zhangfei",
+     "dist": 2,
+     "kind": "talk",
+     "kicker": "전장 인접 · 장비의 인사",
+     "lines": [
+      {
+       "cast": "zhangfei",
+       "side": "ally",
+       "text": "너, 이름이 돌쇠라고? 나는 장비다. 밥비는 아니고 장비."
+      },
+      {
+       "who": "마적 창병 · 돌쇠",
+       "side": "enemy",
+       "text": "돌쇠라고? 내가 돌쇠인데?"
+      },
+      {
+       "cast": "zhangfei",
+       "side": "ally",
+       "text": "그럼 우리 둘 다 돌이네! 돌은 단단해서 좋아!"
+      },
+      {
+       "who": "마적 창병 · 돌쇠",
+       "side": "enemy",
+       "text": "…너, 싸우기 전에 친해지면 안 되는 거 알아?"
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "exp": 220,
+    "treasure": "yb_maehwa",
+    "to": "liubei",
+    "coin": 240
+   },
+   "next": {
+    "title": "제2화 · 밀짚신 부대, 계양으로",
+    "text": "곡식은 돌아왔지만 황건 잔당은 계양까지 흘러들었다. 간옹이 지도 대신 셈을 들고 따라온다."
+   },
+   "tutorial": {
+    "title": "첫 출진 — 전장 사용법",
+    "learn": [
+     {
+      "ic": "👣",
+      "t": "이동·공격",
+      "x": "파란 칸으로 이동, 붉게 빛나는 적을 눌러 공격"
+     },
+     {
+      "ic": "⚡",
+      "t": "책략·필살기",
+      "x": "MP를 쓰는 책략, 전투당 1회 필살기"
+     },
+     {
+      "ic": "🛢",
+      "t": "기름통",
+      "x": "터뜨리면 주변 2칸 큰 피해 + 적 혼란 2턴"
+     },
+     {
+      "ic": "🕳",
+      "t": "함정",
+      "x": "밟으면 이동 중단 — 간옹이 미리 간파"
+     },
+     {
+      "ic": "🏚",
+      "t": "마을",
+      "x": "점령하면 사기·MP·회복, 위에 서면 방어 +20%"
+     },
+     {
+      "ic": "🌸",
+      "t": "매화숲",
+      "x": "숲은 시야를 가린다 — 매화는 태우지 말 것(유비가 슬퍼한다)"
+     }
+    ],
+    "tips": {
+     "move": {
+      "ic": "👣",
+      "t": "이동 · 공격 · 대기",
+      "x": "파란 칸을 눌러 걸어가고, 붉게 빛나는 적을 눌러 공격합니다. 움직인 뒤에는 [대기]로 턴을 넘기세요."
+     },
+     "flow": {
+      "ic": "▶",
+      "t": "턴 종료 · 자동 · 배속",
+      "x": "[턴 종료]로 남은 부대를 넘기고, [자동]은 AI가 대신 싸웁니다. 우상단 ×1은 배속 — ×2~×4로 빠르게 볼 수 있습니다."
+     },
+     "skill": {
+      "ic": "✦",
+      "t": "책략 — MP를 씁니다",
+      "x": "[책략]을 누르고 범위 공격·회복 대상을 고릅니다. MP는 마을·군량고에서도 회복됩니다."
+     },
+     "ult": {
+      "ic": "⚡",
+      "t": "필살기 — 전투당 1회",
+      "x": "S급 장수만 쓸 수 있고 판마다 한 번뿐입니다. 아껴 두었다가 두목에게 쓰세요."
+     },
+     "oil": {
+      "ic": "🛢",
+      "t": "기름통 폭발!",
+      "x": "주변 2칸 큰 피해 + 적 혼란 2턴. 적을 이 자리로 유인해 터뜨리는 것이 이 전장의 핵심입니다."
+     },
+     "trap": {
+      "ic": "🕳",
+      "t": "함정",
+      "x": "밟으면 이동이 끊기고 피해를 입습니다. 간옹이 3칸 안에 오면 미리 간파해 걷어 냅니다."
+     },
+     "granary": {
+      "ic": "🌾",
+      "t": "군량고 점령!",
+      "x": "아군 전원 병력 8% 회복 · 적 사기 −25 · 적 공·방 −10%(3턴)."
+     },
+     "village": {
+      "ic": "🏚",
+      "t": "마을 점령!",
+      "x": "점령 즉시 사기 +10 · MP +8 · 회복. 마을 위에 서 있으면 방어 +20%에 매 턴 회복이 붙습니다."
+     },
+     "ambush": {
+      "ic": "👁",
+      "t": "숲 복병!",
+      "x": "숨은 복병이 튀어나왔습니다. 책사(간옹)를 앞세우면 미리 읽고, 불을 놓으면 스스로 드러납니다."
+     }
+    }
+   },
+   "stage": "yubi_01",
+   "maxDeploy": 6
+  },
+  {
+   "id": "yubi_02",
+   "no": 2,
+   "label": "제2화",
+   "act": "제1부 · 도원과 황건",
+   "title": "밀짚신 부대, 계양으로",
+   "where": "계양 들판 · 황건 진지",
+   "turns": 10,
+   "objective": "10턴 안에 황건 소두목 장우를 격파하라 · 제한 턴",
+   "teaser": "황건 잔당이 계양의 곡식 수레를 세웠다. 관우가 수염을 묶고, 장비가 밥통을 들고 나선다.",
+   "era": "ch1",
+   "gimmick": "제한 턴 · 갈대밭 화공 · 봉화대 증원",
+   "compass": "내 본진(남) → 중앙 길 → 갈대밭 → 북쪽 황건 목책 · 봉화대는 북동 · ⬅ 서쪽 ｜ 동쪽 ➡",
+   "brief": [
+    "황건 잔당이 계양의 곡식 수레를 세우고 목책을 쳤습니다. 마을 사람들의 겨울 양식이 그 안에 있습니다.",
+    "10턴 안에 소두목 장우를 잡아야 합니다. 질질 끌면 황건 증원대가 봉화대를 타고 들어옵니다.",
+    "갈대밭은 불에 잘 탑니다. 장비의 성화로 복병을 먼저 드러내세요. 간옹은 갈대밭의 사람 냄새를 읽습니다.",
+    "⚙ 이번 전장: 제한 턴 · 갈대밭 화공 · 봉화대 증원 — 작전을 하나 고르세요."
+   ],
+   "intro": [
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "계양까지 왔네. 곡식 수레가 목책 안에 세워져 있군. 저게 다 마을 겨울 양식일세."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "겨울 양식! 그럼 여름 양식은 어디 있어요?"
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "…네 배 속에 있었지, 아마."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "수염이 자꾸 갈대에 걸리는군. 오늘은 두 번 묶겠다."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "관우, 두 번 묶으면 더 걸린다. 한 번만 묶게."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "…형님 말씀이 옳습니다. 한 번만 묶지요."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "10턴 안에 끝내야 하네. 소두목 장우가 봉화대를 들고 있으니, 오래 끌면 증원이 온다."
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "봉화대는 내가 값을 매겨 두었네. 태우는 값보다 끄는 값이 싸지."
+    }
+   ],
+   "villageEvent": {
+    "morale": 8,
+    "mp": 6,
+    "lines": [
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "이 마을엔 노인과 아이만 남았군. 곡식 수레를 세운 건 우리가 아니야."
+     },
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "여기 마을 사람들이 길을 알려 주더군. 북쪽 목책 뒤에 황건 군량고가 하나 더 있다네."
+     },
+     {
+      "cast": "guanyu",
+      "side": "ally",
+      "text": "군량고를 끊으면 적의 다리가 풀린다."
+     },
+     {
+      "cast": "zhangfei",
+      "side": "ally",
+      "text": "군량고! 그럼 거기 밥이 있다는 거예요?"
+     },
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "장비, 이번엔 군량고부터 지켜야 한다. 먹는 건 그다음이야."
+     }
+    ]
+   },
+   "bossEvent": {
+    "lines": [
+     {
+      "cast": "boss",
+      "side": "enemy",
+      "text": "짚신 장인네 부대가 여기까지 왔어? 계양은 우리 밥그릇이야."
+     },
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "남의 밥그릇에 손을 대면, 밥값을 받아야지."
+     },
+     {
+      "cast": "boss",
+      "side": "enemy",
+      "text": "밥값? 그럼 네 신발이나 내놔라. 그거 팔면 우리도 밥 먹는다."
+     },
+     {
+      "cast": "zhangfei",
+      "side": "ally",
+      "text": "형님 신발은 안 돼요! 그건 형님이 아홉 켤레나 꼬맨 거예요!"
+     },
+     {
+      "cast": "guanyu",
+      "side": "ally",
+      "text": "장비, 그 말은 형님께 더 실례다."
+     },
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "주군, 저자의 목책은 얇습니다. 갈대밭에 불을 놓으면 연기가 목책을 넘어갑니다."
+     }
+    ]
+   },
+   "outro": [
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "10턴 안에 끝났네. 겨울 양식도 지켰고."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "저, 근데요… 곡식 자루 하나가 터져 있었어요. 그래서 제가 그 자루만 처리했어요."
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "한 자루 값은 내가 장부에 적어 두겠네. 나중에 네 월급에서 빼지."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "월급이 있었어요?!"
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "없다. 그래서 네가 매일 밥을 먹는 것이다."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "장우는 잡았지만 황건은 아직 남았어. 광종성에 대두목 정원지가 들어앉았다지."
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "광종성은 성벽이 두껍습니다. 대신 성문이 하나뿐이지. 하나면 값이 싸네."
+    }
+   ],
+   "plans": [
+    {
+     "id": "head",
+     "name": "목책 정면 돌파",
+     "icon": "⚔️",
+     "desc": "중앙 길로 곧장 목책을 두드린다. 10턴 제한이라 가장 빠르지만 복병과 정면으로 만난다.",
+     "effects": {},
+     "dir": "⇢ 정면 · 중앙 길"
+    },
+    {
+     "id": "beacon",
+     "name": "간옹의 봉화대 사보타주",
+     "icon": "🏮",
+     "desc": "간옹이 봉화대에 먼저 붙어 불씨를 감춘다. 시작부터 적 증원이 끊기고 적 전체 사기 −18.",
+     "effects": {
+      "beacon": "off",
+      "enemyMorale": -18
+     },
+     "dir": "↗ 북동 · 봉화대"
+    },
+    {
+     "id": "fire",
+     "name": "관우의 갈대밭 화공",
+     "icon": "🔥",
+     "desc": "관우가 갈대밭에 불을 놓는다. 복병이 혼란에 빠진 채 드러나고 적 사기 −6.",
+     "effects": {
+      "fire": [
+       [
+        5,
+        9
+       ]
+      ],
+      "ambush": "known",
+      "enemyMorale": -6
+     },
+     "dir": "➡ 동쪽 · 갈대밭"
+    }
+   ],
+   "duels": [
+    {
+     "foe": "황건 기병 · 곡식호송",
+     "cast": "guanyu",
+     "dist": 2,
+     "kind": "duel",
+     "hp": 0.04,
+     "foeHp": 0.1,
+     "morale": 6,
+     "foeMorale": -8,
+     "kicker": "전장 인접 · 관우의 일도",
+     "lines": [
+      {
+       "cast": "guanyu",
+       "side": "ally",
+       "text": "이 수레, 어디로 가는 길이냐."
+      },
+      {
+       "who": "황건 기병 · 곡식호송",
+       "side": "enemy",
+       "text": "어, 어디로… 그, 계양으로…"
+      },
+      {
+       "cast": "guanyu",
+       "side": "ally",
+       "text": "그 길은 내가 이미 막았다. 돌아가라."
+      },
+      {
+       "who": "황건 기병 · 곡식호송",
+       "side": "enemy",
+       "text": "수염이… 수염이 무서워…!"
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "exp": 260,
+    "treasure": "yb_jipsin",
+    "to": "zhangfei",
+    "coin": 270
+   },
+   "next": {
+    "title": "제3화 · 광종성의 불똥",
+    "text": "황건 대두목 정원지가 광종성에 들어앉아 마을을 협박한다. 성문은 하나, 안에는 마당이 하나."
+   },
+   "stage": "yubi_02",
+   "maxDeploy": 6
+  },
+  {
+   "id": "yubi_03",
+   "no": 3,
+   "label": "제3화",
+   "act": "제1부 · 도원과 황건",
+   "title": "광종성의 불똥",
+   "where": "광종성 · 성문과 마당",
+   "turns": 12,
+   "objective": "성문 안쪽 마당을 점령하라 (또는 대두목 격파) · 12턴",
+   "teaser": "황건 대두목 정원지가 광종성에 들어앉아 마을을 협박한다. 성문을 열고 마당을 밟아야 한다.",
+   "era": "ch1",
+   "gimmick": "성문 점령 · 성벽 궁수 · 함정",
+   "compass": "내 본진(남안) → 부교·여울 → 성문(북) → 안쪽 마당(점령 지점) · ⬅ 서쪽 ｜ 동쪽 ➡",
+   "brief": [
+    "황건 대두목 정원지가 광종성에 들어앉아 마을을 협박합니다. 성문은 하나, 그 안의 마당이 이 싸움의 목표입니다.",
+    "성문만 뚫고 마당을 밟으면 승리입니다. 두목을 잡아도 되지만, 성벽 위 궁수가 계속 쏘아 댑니다.",
+    "강을 먼저 건너야 합니다. 부교 두 곳과 여울 하나, 함정이 진입로에 깔려 있습니다.",
+    "⚙ 이번 전장: 성문 점령 · 성벽 궁수 · 함정 — 작전을 하나 고르세요."
+   ],
+   "intro": [
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "광종성입니다. 성문이 하나뿐이라 값이 싸지… 만, 성벽 위에 궁수가 둘 있습니다."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "성벽 위의 활은 창보다 성가시다. 내가 먼저 성문을 열지."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "나는 문을 부수면 돼요? 문 부수는 건 자신 있어요!"
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "문을 부수면 성 안 사람들이 다친다. 문은 열고, 마당을 밟는 거야."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "열고 밟는다… 알겠어요! 부수지 않고 밟기!"
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "진입로에 함정이 깔려 있네. 내가 앞에서 셈해 보지."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "정원지는 마을 사람들을 성 안에 잡아 두었다지. 마당을 밟되, 불은 놓지 말게."
+    }
+   ],
+   "villageEvent": {
+    "morale": 10,
+    "mp": 8,
+    "lines": [
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "성 안에 마을 사람들이 잡혀 있나?"
+     },
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "정원지가 곡식을 성 안으로 옮기며 사람도 함께 옮겼습니다. 마당에 모아 두었지요."
+     },
+     {
+      "cast": "guanyu",
+      "side": "ally",
+      "text": "그럼 마당을 먼저 밟아야 한다. 사람부터."
+     },
+     {
+      "cast": "zhangfei",
+      "side": "ally",
+      "text": "사람부터! 그리고 밥!"
+     },
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "사람부터다, 장비야. 밥은 그다음."
+     }
+    ]
+   },
+   "bossEvent": {
+    "lines": [
+     {
+      "cast": "boss",
+      "side": "enemy",
+      "text": "성문을 열고 들어왔다고? 여긴 내 성이다!"
+     },
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "성은 원래 마을 사람들 것이다. 네가 빌린 거지."
+     },
+     {
+      "cast": "boss",
+      "side": "enemy",
+      "text": "빌린 성은 갚지 않아도 된다고 배웠는데?"
+     },
+     {
+      "cast": "guanyu",
+      "side": "ally",
+      "text": "그건 네가 잘못 배운 것이다."
+     },
+     {
+      "cast": "zhangfei",
+      "side": "ally",
+      "text": "나도 잘못 배운 게 있어요! 밥은 세 그릇까지인 줄 알았는데 다섯 그릇도 되더라고요!"
+     },
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "주군, 성문 안쪽 마당이 비어 있습니다. 지금 밟으면 이 싸움은 끝납니다."
+     }
+    ]
+   },
+   "outro": [
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "마당을 밟았다. 성 안 사람들도 무사하고."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "형님! 성 안에 밥이 이만큼 있어요! 이거 다 우리 거예요?"
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "마을 사람들 몫이 여덟, 우리 몫이 둘. 장비 몫은… 하나도 없네."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "왜요!"
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "아까 마당에서 이미 먹었잖나."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "…그건 내가 봤다. 장비, 네 입에 밥알이 붙어 있다."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "정원지는 잡았고 곡식도 돌아왔네. 이제 안희현으로 가야지."
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "안희현이라… 조정에서 현위를 하나 내렸습니다. 값은 싸고 책임은 무겁지."
+    }
+   ],
+   "plans": [
+    {
+     "id": "head",
+     "name": "부교 정면 돌격",
+     "icon": "⚔️",
+     "desc": "중앙 부교로 곧장 건너 성문을 두드린다. 가장 빠르지만 성벽 궁수 두 명을 정면에서 맞는다.",
+     "effects": {},
+     "dir": "⇢ 정면 · 부교"
+    },
+    {
+     "id": "oil",
+     "name": "장비의 성문 박치기",
+     "icon": "🛢",
+     "desc": "성문 앞 기름통을 먼저 터뜨린다. 문지기 방패병이 혼란에 빠지고 적 사기 −5. (문은 부수지 않는다)",
+     "effects": {
+      "oil": [
+       [
+        8,
+        9
+       ]
+      ],
+      "enemyMorale": -5
+     },
+     "dir": "➡ 성문 앞 · 기름통"
+    },
+    {
+     "id": "back",
+     "name": "간옹의 뒷문",
+     "icon": "🥾",
+     "desc": "동쪽 숨은 틈으로 성 안 후미에 붙는다. 아군 전원이 샛길로 시작하고 함정을 밟지 않는다.",
+     "effects": {
+      "secret": true,
+      "base": [
+       16,
+       13
+      ],
+      "traps": "off"
+     },
+     "dir": "➡ 동쪽 · 숨은 틈"
+    }
+   ],
+   "reward": {
+    "exp": 300,
+    "treasure": "yb_buk",
+    "to": "liubei",
+    "coin": 300
+   },
+   "next": {
+    "title": "제4화 · 안희현의 곤장",
+    "text": "유비가 안희현 현위가 되자마자 감독관 독우가 곤장을 들고 왔다. 곡식 창고를 8턴 지켜 내자."
+   },
+   "stage": "yubi_03",
+   "maxDeploy": 6
+  },
+  {
+   "id": "yubi_04",
+   "no": 4,
+   "label": "제4화",
+   "act": "제1부 · 도원과 황건",
+   "title": "안희현의 곤장",
+   "where": "안희현 · 관아와 곡식 창고",
+   "turns": 8,
+   "objective": "8턴을 버텨라 — 곡식 창고를 지켜 내라",
+   "teaser": "유비가 안희현 현위가 되자 감독관 독우가 곤장부터 들고 왔다. 곡식 창고를 8턴 지켜 내자.",
+   "era": "ch1",
+   "gimmick": "N턴 사수 · 물량 공세 · 군량고 방어",
+   "compass": "내 본진(남) · 곡식 창고는 중앙 뒤 → 적은 북쪽에서 남으로 내려온다 · ⬅ 서쪽 ｜ 동쪽 ➡",
+   "brief": [
+    "유비가 안희현 현위가 되자 감독관 독우가 곤장을 들고 왔습니다. 이유는 딱 하나, 「선물을 안 바쳤다」입니다.",
+    "유비는 곤장을 맞으면서도 곡식 창고를 내주지 않습니다. 오늘의 목표는 격파가 아니라 「8턴 사수」입니다.",
+    "적은 세 방향에서 밀려옵니다. 곡식 창고 앞을 비우면 그대로 끝입니다. 마을을 점령해 회복하며 버티세요.",
+    "⚙ 이번 전장: N턴 사수 · 물량 공세 · 군량고 방어 — 작전을 하나 고르세요."
+   ],
+   "intro": [
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "주군, 조정에서 온다는 감독관이 벌써 곡식 창고를 세고 있습니다. 현위님 몫은 없다더군요."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "…내 몫은 없어도 된다. 마을 사람 몫이 남으면."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "형님, 등에 곤장 자국이 열두 개입니다."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "열세 개다. 하나는 내가 셌어."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "형님을 때렸어요?! 누가요?! 그 사람 어디 있어요!"
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "독우라는 사람입니다. 직접 나서지 않고 심복 장포를 보냈지요. 곡식 창고를 털러 옵니다."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "오늘은 이기는 싸움이 아니다. 버티는 싸움이다. 여덟 턴만 버티자."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "여덟 턴. 수염이 흐트러지지 않는 동안은 됩니다."
+    }
+   ],
+   "villageEvent": {
+    "morale": 12,
+    "mp": 10,
+    "lines": [
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "마을 사람들, 창고 문을 등지고 서 있으면 된다. 싸움은 우리가 한다."
+     },
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "현위님이 곡식을 지키려고 곤장을 맞았다는 소문이 벌써 돌았습니다. 마을이 들썩이네요."
+     },
+     {
+      "cast": "zhangfei",
+      "side": "ally",
+      "text": "형님! 마을 아주머니가 떡을 주셨어요! 이건 제 월급이에요!"
+     },
+     {
+      "cast": "guanyu",
+      "side": "ally",
+      "text": "그건 마을 사람들의 마음이다, 장비야."
+     },
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "장비, 그 떡은 반으로 나눠서 창고 지키는 사람들에게 줘."
+     }
+    ]
+   },
+   "bossEvent": {
+    "lines": [
+     {
+      "cast": "boss",
+      "side": "enemy",
+      "text": "현위 나리, 독우님이 곤장을 아껴 두셨습니다. 곡식만 넘기면 안 맞아도 됩니다."
+     },
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "곤장은 이미 열세 개 맞았네. 남은 곤장은 농민 몫이지."
+     },
+     {
+      "cast": "boss",
+      "side": "enemy",
+      "text": "고집이 세시군요. 그럼 곡식 창고째로 불태우겠습니다."
+     },
+     {
+      "cast": "guanyu",
+      "side": "ally",
+      "text": "불은 이미 우리 쪽에 있지. …간옹, 기름통 어디에 두었나."
+     },
+     {
+      "cast": "zhangfei",
+      "side": "ally",
+      "text": "저기요! 제가 지키고 있어요! 안 터뜨렸어요!"
+     }
+    ]
+   },
+   "outro": [
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "여덟 턴을 버텼다. 곡식 창고가 아직 서 있어."
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "독우는 성문 밖으로 도망갔습니다. 곤장 두 개를 들고 갔더군요."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "형님, 그 곤장은 제가 나중에 회수해 오겠습니다."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "저도 갈래요! 곤장으로 곤장을 때려 주겠어요!"
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "그만두게. 우리가 그 사람을 쫓아가면, 우리가 곤장을 든 사람이 된다."
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "…주군, 그 말씀 값이 참 비쌉니다. 이번엔 제가 외상으로 외워 두지요."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "안희현은 이걸로 끝났네. 이제 황건의 마지막 불이 남았어 — 하곡양이다."
+    }
+   ],
+   "plans": [
+    {
+     "id": "hold",
+     "name": "창고 앞 결사 방어",
+     "icon": "🛡",
+     "desc": "곡식 창고 앞 길목에 그대로 선다. 가장 안전하지만 적이 세 방향에서 동시에 온다.",
+     "effects": {},
+     "dir": "⇢ 중앙 · 창고 앞"
+    },
+    {
+     "id": "oil",
+     "name": "장비의 기름통 지뢰",
+     "icon": "🛢",
+     "desc": "동쪽 진입로 기름통을 먼저 터뜨린다. 첫 물결이 혼란에 빠지고 적 사기 −6.",
+     "effects": {
+      "oil": [
+       [
+        11,
+        10
+       ]
+      ],
+      "enemyMorale": -6
+     },
+     "dir": "➡ 동쪽 · 진입로"
+    },
+    {
+     "id": "scout",
+     "name": "간옹의 성문 셈",
+     "icon": "🧭",
+     "desc": "간옹이 함정과 복병 자리를 미리 걷어 낸다. 함정이 사라지고 복병이 혼란에 빠진 채 드러난다.",
+     "effects": {
+      "traps": "off",
+      "ambush": "known",
+      "enemyMorale": -4
+     },
+     "dir": "⬅ 서쪽 · 마을길"
+    }
+   ],
+   "reward": {
+    "exp": 340,
+    "treasure": "yb_gonjang",
+    "to": "zhangfei",
+    "coin": 320
+   },
+   "next": {
+    "title": "제5화 · 하곡양의 마지막 밤",
+    "text": "황건의 마지막 밤. 장각은 이미 죽고, 두 동생 장량·장보가 마지막 횃불을 모은다."
+   },
+   "stage": "yubi_04",
+   "maxDeploy": 6
+  },
+  {
+   "id": "yubi_05",
+   "no": 5,
+   "label": "제5화",
+   "act": "제1부 · 도원과 황건",
+   "title": "하곡양의 마지막 밤",
+   "where": "하곡양 · 황건 본진",
+   "turns": 12,
+   "objective": "12턴 안에 황건 총대장 장량을 격파하라 · 보스전",
+   "teaser": "황건의 마지막 밤. 장각은 이미 죽고, 두 동생 장량·장보가 마지막 불을 지른다.",
+   "era": "ch1",
+   "gimmick": "보스전 · 밤 진지 · 화공",
+   "compass": "내 본진(남) → 갈대밭 → 황건 목책 → 본진의 장량 · ⬅ 서쪽 ｜ 동쪽 ➡",
+   "brief": [
+    "황건의 마지막 밤입니다. 장각은 이미 죽었고, 두 동생 장량·장보가 본진에 마지막 횃불을 모았습니다.",
+    "이번 목표는 오직 하나 — 12턴 안에 총대장 장량을 격파하는 것입니다.",
+    "밤이라 시야가 짧습니다. 갈대밭에 불이 옮겨 붙으니, 화공은 먼저 쓰는 쪽이 이깁니다.",
+    "⚙ 이번 전장: 보스전 · 밤 진지 · 화공 — 작전을 하나 고르세요."
+   ],
+   "intro": [
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "하곡양입니다. 장각은 죽었지만 두 동생이 아직 횃불을 들고 있네요."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "황건의 마지막 밤이라… 수염이 밤바람에 흐트러지는군."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "형님! 저기 불이 이만큼 있어요! 저걸 다 끄면 밥은 어디서 구해요?"
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "장비, 밥은 우리가 지킨 마을에 있다. 저 불을 끄면 마을이 산다."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "…그럼 끄는 거예요! 밥 때문에 끄는 거예요!"
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "갈대밭에 기름 냄새가 납니다. 저들은 우리를 태울 셈이지요."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "12턴. 밤이 끝나기 전에 끝내자. 관우, 장량은 맡기겠네."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "형님, 이 수염이 아직 흐트러지지 않았습니다."
+    }
+   ],
+   "villageEvent": {
+    "morale": 12,
+    "mp": 8,
+    "lines": [
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "이 마을 사람들은 아직 성 안에 있나?"
+     },
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "장량이 마을 사람을 목책 안에 모아 두었습니다. 불을 지르면 먼저 타는 건 그쪽입니다."
+     },
+     {
+      "cast": "guanyu",
+      "side": "ally",
+      "text": "그렇다면 불은 우리가 먼저 지른다. 갈대밭에만."
+     },
+     {
+      "cast": "zhangfei",
+      "side": "ally",
+      "text": "갈대만 태우는 거예요? 밥은 안 태우는 거예요?"
+     },
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "밥은 안 태운다. 약속한다."
+     }
+    ]
+   },
+   "bossEvent": {
+    "lines": [
+     {
+      "cast": "boss",
+      "side": "enemy",
+      "text": "황건의 마지막 밤에 웬 짚신 장인인가. 형님은 이미 하늘로 갔다."
+     },
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "그 형님이 남긴 불로 마을을 태우는 게 네 마지막 밤이냐."
+     },
+     {
+      "cast": "boss",
+      "side": "enemy",
+      "text": "마지막 밤이면 밝아야지! 너희도 함께 타서 밝혀 주마!"
+     },
+     {
+      "cast": "guanyu",
+      "side": "ally",
+      "text": "불은 밝히는 데 쓰는 것이다. 태우는 데 쓰는 게 아니다."
+     },
+     {
+      "cast": "zhangfei",
+      "side": "ally",
+      "text": "맞아요! 나도 불은 밥 데울 때만 써요!"
+     },
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "주군, 저자의 뒤에 군량고가 있습니다. 기름통을 터뜨리면 횃불이 먼저 떨어집니다."
+     }
+    ]
+   },
+   "outro": [
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "장량이 쓰러졌다. 황건의 마지막 밤이 끝났어."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "형님, 이 수염은 아직 흐트러지지 않았습니다."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "불 다 껐어요! 그런데… 배고파요."
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "마을 창고에 곡식이 남아 있습니다. 오늘은 다 같이 먹지요. 제가 셈해 두었습니다."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "황건은 끝났지만 천하는 아직 어지럽네. 낙양에서는 동탁이 날뛰고 있다지."
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "그 소식은 내일 값이 오릅니다. 오늘은 밥부터 드시지요."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "…형님, 이제 우리 셋이 천하에 이름을 알린 셈입니다."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "이름보다 밥이 먼저다, 관우야. 앉아라. 오늘은 내가 짓겠다."
+    }
+   ],
+   "plans": [
+    {
+     "id": "head",
+     "name": "목책 정면 돌파",
+     "icon": "⚔️",
+     "desc": "중앙 길로 곧장 목책을 두드린다. 가장 빠르지만 갈대밭 복병과 정면으로 만난다.",
+     "effects": {},
+     "dir": "⇢ 정면 · 중앙 길"
+    },
+    {
+     "id": "fire",
+     "name": "간옹의 역화공",
+     "icon": "🔥",
+     "desc": "적보다 먼저 갈대밭에 불을 놓는다. 복병이 혼란에 빠진 채 드러나고, 기름통이 먼저 터진다.",
+     "effects": {
+      "fire": [
+       [
+        6,
+        8
+       ]
+      ],
+      "oil": [
+       [
+        8,
+        9
+       ]
+      ],
+      "ambush": "known",
+      "enemyMorale": -6
+     },
+     "dir": "➡ 서쪽 · 갈대밭"
+    },
+    {
+     "id": "back",
+     "name": "관우의 숨은 길",
+     "icon": "🐎",
+     "desc": "동쪽 갈대 너머로 돌아 황건 본진 후미에 붙는다. 아군 전원이 샛길로 시작하고 적 사기 −8.",
+     "effects": {
+      "secret": true,
+      "base": [
+       15,
+       13
+      ],
+      "enemyMorale": -8
+     },
+     "dir": "➡ 동쪽 · 숨은 길"
+    }
+   ],
+   "choice": {
+    "title": "제1장의 마지막 밤 — 누구의 손으로 불을 끌까",
+    "desc": "황건의 마지막 횃불 앞에서 세 형제가 결정을 내립니다. 어느 쪽을 골라도 승리하지만, 결말의 문장이 달라집니다.",
+    "red": {
+     "icon": "🔴",
+     "label": "관우에게 맡긴다",
+     "desc": "관우 단독 돌파 — 관우 사기 +15 · 적 사기 −6 · 군자금 +250",
+     "effects": {
+      "allyMorale": 15,
+      "enemyMorale": -6
+     },
+     "coin": 250,
+     "ending": "관우의 창이 마지막 횃불을 껐다. 세 형제의 이름은 그날 천하에 한 줄로 적혔다."
+    },
+    "blue": {
+     "icon": "🔵",
+     "label": "셋이 함께 나선다",
+     "desc": "삼인 합동 돌파 — 아군 사기 +10 · 적 사기 −10 · 군자금 +150",
+     "effects": {
+      "allyMorale": 10,
+      "enemyMorale": -10
+     },
+     "coin": 150,
+     "ending": "세 사람이 나란히 횃불을 밟았다. 형제의 불은 혼자 끄는 것이 아니었다."
+    }
+   },
+   "duels": [
+    {
+     "foe": "황건 총대장 장량",
+     "cast": "guanyu",
+     "dist": 2,
+     "kind": "duel",
+     "hp": 0.06,
+     "foeHp": 0.18,
+     "morale": 10,
+     "foeMorale": -16,
+     "kicker": "황건의 마지막 밤 · 관우 × 장량",
+     "lines": [
+      {
+       "cast": "guanyu",
+       "side": "ally",
+       "text": "장량. 그 횃불, 내려놓아라."
+      },
+      {
+       "who": "황건 총대장 장량",
+       "side": "enemy",
+       "text": "이 불은 형님이 남긴 불이다! 못 내려놓는다!"
+      },
+      {
+       "cast": "guanyu",
+       "side": "ally",
+       "text": "그럼 내가 꺼 주지. 수염은 그을리지 마라."
+      },
+      {
+       "cast": "zhangfei",
+       "side": "ally",
+       "text": "관우 형! 뒤는 제가 막을게요!"
+      },
+      {
+       "cast": "guanyu",
+       "side": "ally",
+       "text": "…장비, 이번에도 지금이 내 인생에서 가장 멋진 순간이다."
+      }
+     ]
+    }
+   ],
+   "reward": {
+    "exp": 420,
+    "treasure": "yb_cheongryong",
+    "to": "guanyu",
+    "coin": 380,
+    "title": "제1장 완결"
+   },
+   "next": {
+    "title": "제2장 · 반동탁 연합 (제6화부터)",
+    "text": "황건이 꺼지자 낙양에서 동탁이 날뛴다. 사수관의 화웅, 호로관의 여포 — 제2장은 다음 묶음(제6~10화)에서 이어집니다."
+   },
+   "finale": {
+    "label": "제1장 완결 엔딩",
+    "kicker": "제1장 완결 · 5화 / 총 60화",
+    "title": "황건의 마지막 밤이 끝났다 — 제1장 완결",
+    "text": "탁군의 매화나무 아래에서 시작해 하곡양의 마지막 횃불까지 — 세 형제는 이제 천하에 이름을 알렸습니다. 관우의 수염은 여전히 흐트러지지 않았고, 장비의 밥그릇은 여전히 비어 있습니다.",
+    "thanks": "제1장 1~5화를 끝까지 함께해 주셔서 감사합니다. 다음 묶음(제6~10화 · 반동탁 연합)은 5화씩 순차 업데이트로 이어집니다. 레벨·보물·등용은 그대로 이어집니다."
+   },
+   "stage": "yubi_05",
+   "maxDeploy": 6
+  },
+  {
+   "id": "yubi_06",
+   "no": 6,
+   "label": "제6화",
+   "act": "제2부 · 반동탁 연합",
+   "title": "사수관의 북소리",
+   "where": "사수관 · 관문 앞",
+   "turns": 14,
+   "objective": "사수관 앞에서 화웅의 선봉을 꺾어라",
+   "teaser": "연합군의 북은 크고 발은 느리다. 유비의 세 사람만이 관문 앞에 먼저 도착한다.",
+   "era": "ch2",
+   "gimmick": "관문 공성 · 증원"
+  },
+  {
+   "id": "yubi_07",
+   "no": 7,
+   "label": "제7화",
+   "act": "제2부 · 반동탁 연합",
+   "title": "낙양의 재",
+   "where": "낙양 · 불탄 거리",
+   "turns": 14,
+   "objective": "동탁군 추격대를 격파하라",
+   "teaser": "동탁이 낙양을 태우고 떠났다. 재 위에서 유비는 처음으로 황실의 냄새를 맡는다.",
+   "era": "ch2",
+   "gimmick": "화재 지형 · 매복"
+  },
+  {
+   "id": "yubi_08",
+   "no": 8,
+   "label": "제8화",
+   "act": "제2부 · 반동탁 연합",
+   "title": "형양의 다리",
+   "where": "형양 · 부교와 여울",
+   "turns": 14,
+   "objective": "부교를 지켜 추격대를 막아라",
+   "teaser": "쫓는 자와 쫓기는 자가 다리 하나에서 만난다. 관우의 수염이 바람에 흐른다.",
+   "era": "ch2",
+   "gimmick": "부교 차단 · 화공"
+  },
+  {
+   "id": "yubi_09",
+   "no": 9,
+   "label": "제9화",
+   "act": "제2부 · 반동탁 연합",
+   "title": "호로관 삼영전",
+   "where": "호로관 · 관문과 협곡",
+   "turns": 18,
+   "objective": "여포와 겨뤄 관문을 지켜라",
+   "teaser": "여포가 관문 앞에 선다. 세 영웅이 나란히 창을 든다 — 관우의 수염이 처음으로 흔들린다.",
+   "era": "ch2",
+   "gimmick": "보스전 · 협곡 · 기병"
+  },
+  {
+   "id": "yubi_10",
+   "no": 10,
+   "label": "제10화",
+   "act": "제2부 · 반동탁 연합",
+   "title": "평원의 깃발",
+   "where": "평원국 · 들판과 목책",
+   "turns": 16,
+   "objective": "평원 들판을 지켜라",
+   "teaser": "평원상 유비의 첫 성. 곡식 창고보다 백성의 밥그릇이 먼저다.",
+   "era": "ch2",
+   "gimmick": "거점 방어 · 군량고"
+  },
+  {
+   "id": "yubi_11",
+   "no": 11,
+   "label": "제11화",
+   "act": "제3부 · 군웅할거",
+   "title": "북해의 구원",
+   "where": "북해 · 성 아래",
+   "turns": 16,
+   "objective": "북해의 포위를 풀어라",
+   "teaser": "공융이 도움을 청한다. 황건 잔당이 북해를 에워쌌다 — 태사자의 창이 먼저 도착한다.",
+   "era": "ch3",
+   "gimmick": "구원전 · 성 아래"
+  },
+  {
+   "id": "yubi_12",
+   "no": 12,
+   "label": "제12화",
+   "act": "제3부 · 군웅할거",
+   "title": "서주로 가는 길",
+   "where": "서주 · 북쪽 들판",
+   "turns": 16,
+   "objective": "서주 들판의 백성을 지켜라",
+   "teaser": "조조의 군대가 서주 밭을 태운다. 도겸이 아니라 서주 백성이 먼저 손을 내민다.",
+   "era": "ch3",
+   "gimmick": "행군 · 매복"
+  },
+  {
+   "id": "yubi_13",
+   "no": 13,
+   "label": "제13화",
+   "act": "제3부 · 군웅할거",
+   "title": "서주의 갈림길",
+   "where": "서주성 · 성문 앞",
+   "turns": 18,
+   "objective": "서주성 앞에서 결단하라",
+   "teaser": "도겸이 성문을 열고 서주를 맡긴다. 유비는 문 앞에서 오래 서 있다 — 빌린 성은 빌린 밥이다.",
+   "era": "ch3",
+   "gimmick": "설전 · 갈림길"
+  },
+  {
+   "id": "yubi_14",
+   "no": 14,
+   "label": "제14화",
+   "act": "제3부 · 군웅할거",
+   "title": "회남의 황제",
+   "where": "회남 · 들판과 곡식 수레",
+   "turns": 18,
+   "objective": "원술군 보급대를 끊어라",
+   "teaser": "원술이 황제를 자칭하고 곡식을 거둔다. 약속은 술잔에서만 지켜진다.",
+   "era": "ch3",
+   "gimmick": "보급대 습격 · 매복"
+  },
+  {
+   "id": "yubi_15",
+   "no": 15,
+   "label": "제15화",
+   "act": "제3부 · 군웅할거",
+   "title": "남쪽에서 온 편지",
+   "where": "계주 · 산길과 관문",
+   "turns": 18,
+   "objective": "계주 관문을 지켜 남쪽 길을 열어라",
+   "teaser": "계주 관문에서 남쪽 익주로부터 편지가 왔다. 「같은 성씨의 땅에 오라」 — 서주가 아니라 서촉이다.",
+   "era": "ch3",
+   "gimmick": "협곡 · 복병 · 갈림길"
+  },
+  {
+   "id": "yubi_16",
+   "no": 16,
+   "label": "제16화",
+   "act": "제4부 · 길 위의 유언",
+   "title": "길 위의 마지막 밤",
+   "where": "형주 북로 · 여관과 산길",
+   "turns": 16,
+   "objective": "밤새 유비를 지켜라 (8턴 사수)",
+   "teaser": "유언에게 가던 길, 유비가 여관에서 쓰러진다. 관우와 장비가 밤새 문을 지킨다 — 유비전이 유장전이 되는 밤.",
+   "era": "ch4",
+   "gimmick": "호위전 · 병상 · 밤 습격"
+  },
+  {
+   "id": "yubi_17",
+   "no": 17,
+   "label": "제17화",
+   "act": "제4부 · 길 위의 유언",
+   "title": "성도의 문",
+   "where": "성도 · 성문",
+   "turns": 18,
+   "objective": "유장의 시험을 통과하라",
+   "teaser": "관우와 장비가 유비의 마지막 편지를 들고 성도에 선다. 유장이 문을 열고, 유언을 읽는다.",
+   "era": "ch4",
+   "gimmick": "설전 · 성문 · 유장의 시험"
+  },
+  {
+   "id": "yubi_18",
+   "no": 18,
+   "label": "제18화",
+   "act": "제4부 · 길 위의 유언",
+   "title": "유장의 첫 명령",
+   "where": "성도 · 관아",
+   "turns": 18,
+   "objective": "성도 관아를 지켜라",
+   "teaser": "유장이 관우에게 첫 명령을 내린다. 「형님이 나를 도우라 했으니, 너희가 도와라.」",
+   "era": "ch4",
+   "gimmick": "거점 방어 · 반란"
+  },
+  {
+   "id": "yubi_19",
+   "no": 19,
+   "label": "제19화",
+   "act": "제4부 · 길 위의 유언",
+   "title": "가맹관의 배신",
+   "where": "파군 · 가맹관",
+   "turns": 18,
+   "objective": "가맹관을 되찾아라",
+   "teaser": "익주 동쪽 가맹관이 장로와 손을 잡았다. 관우가 수염을 묶고 문 앞에 선다.",
+   "era": "ch4",
+   "gimmick": "관문 공성 · 매복"
+  },
+  {
+   "id": "yubi_20",
+   "no": 20,
+   "label": "제20화",
+   "act": "제4부 · 길 위의 유언",
+   "title": "삼인 체제",
+   "where": "성도 · 관아",
+   "turns": 20,
+   "objective": "익주의 반란군을 꺾어라",
+   "teaser": "유장·관우·장비가 한 탁자에 앉는다. 유비의 빈자리에 술잔 하나가 놓인다.",
+   "era": "ch4",
+   "gimmick": "보스전 · 의식"
+  },
+  {
+   "id": "yubi_21",
+   "no": 21,
+   "label": "제21화",
+   "act": "제5부 · 익주 평정",
+   "title": "면죽성의 문",
+   "where": "면죽 · 성문",
+   "turns": 18,
+   "objective": "면죽성을 함락하라",
+   "teaser": "익주 평정의 첫 성. 관우가 문 앞에서 수염을 정리한다.",
+   "era": "ch5",
+   "gimmick": "공성 · 성문"
+  },
+  {
+   "id": "yubi_22",
+   "no": 22,
+   "label": "제22화",
+   "act": "제5부 · 익주 평정",
+   "title": "낙성의 비",
+   "where": "낙성 · 성 아래",
+   "turns": 18,
+   "objective": "낙성을 함락하라",
+   "teaser": "낙성에서 비가 내린다. 장비가 문을 두드리고, 관우가 성벽을 본다.",
+   "era": "ch5",
+   "gimmick": "공성 · 매복"
+  },
+  {
+   "id": "yubi_23",
+   "no": 23,
+   "label": "제23화",
+   "act": "제5부 · 익주 평정",
+   "title": "치성의 함정",
+   "where": "치성 · 산길",
+   "turns": 18,
+   "objective": "치성을 돌파하라",
+   "teaser": "치성의 산길에 함정이 깔렸다. 장비가 먼저 밟고, 관우가 길을 연다.",
+   "era": "ch5",
+   "gimmick": "함정 · 협곡"
+  },
+  {
+   "id": "yubi_24",
+   "no": 24,
+   "label": "제24화",
+   "act": "제5부 · 익주 평정",
+   "title": "성도 공성",
+   "where": "성도 · 성벽",
+   "turns": 20,
+   "objective": "성도성을 함락하라",
+   "teaser": "성도의 성벽은 익주에서 가장 두껍다. 법정이 안에서 문을 연다.",
+   "era": "ch5",
+   "gimmick": "공성 · 책략"
+  },
+  {
+   "id": "yubi_25",
+   "no": 25,
+   "label": "제25화",
+   "act": "제5부 · 익주 평정",
+   "title": "익주의 새 체제",
+   "where": "성도 · 관아",
+   "turns": 18,
+   "objective": "익주의 마지막 반란을 꺾어라",
+   "teaser": "유장이 인장을 관우에게 맡긴다. 「형님이 나를 도왔듯, 나는 너희를 믿겠다.」",
+   "era": "ch5",
+   "gimmick": "보스전 · 최종"
+  },
+  {
+   "id": "yubi_26",
+   "no": 26,
+   "label": "제26화",
+   "act": "제6부 · 남만 평정",
+   "title": "남만의 길",
+   "where": "남중 · 국경 산길",
+   "turns": 18,
+   "objective": "남만 국경을 넘어라",
+   "teaser": "익주가 하나가 되자 남쪽이 들썩인다. 맹획이 스스로 남만의 왕을 부른다.",
+   "era": "ch6",
+   "gimmick": "산전 · 매복"
+  },
+  {
+   "id": "yubi_27",
+   "no": 27,
+   "label": "제27화",
+   "act": "제6부 · 남만 평정",
+   "title": "삼강성",
+   "where": "남중 · 삼강성",
+   "turns": 18,
+   "objective": "삼강성을 함락하라",
+   "teaser": "맹획의 첫 성. 관우가 「한 번만 잡아 보지」 하고 창을 든다.",
+   "era": "ch6",
+   "gimmick": "공성 · 독공"
+  },
+  {
+   "id": "yubi_28",
+   "no": 28,
+   "label": "제28화",
+   "act": "제6부 · 남만 평정",
+   "title": "노수의 독수",
+   "where": "남중 · 독수 늪",
+   "turns": 18,
+   "objective": "독수를 건너라",
+   "teaser": "물이 독이다. 마시면 군사가 쓰러지고, 마시지 않으면 목이 탄다.",
+   "era": "ch6",
+   "gimmick": "독 지형 · 우물"
+  },
+  {
+   "id": "yubi_29",
+   "no": 29,
+   "label": "제29화",
+   "act": "제6부 · 남만 평정",
+   "title": "독수 함정",
+   "where": "남중 · 독수 골짜기",
+   "turns": 18,
+   "objective": "맹획을 다섯 번째로 잡아라",
+   "teaser": "맹획이 다섯 번째로 잡힌다. 관우가 직접 술을 따라 준다.",
+   "era": "ch6",
+   "gimmick": "함정 · 보스전"
+  },
+  {
+   "id": "yubi_30",
+   "no": 30,
+   "label": "제30화",
+   "act": "제6부 · 남만 평정",
+   "title": "맹획의 마지막",
+   "where": "남중 · 등갑 숲",
+   "turns": 20,
+   "objective": "맹획을 일곱 번째로 잡아라",
+   "teaser": "일곱 번째 잡힌 맹획이 눈물을 훔친다. 「이제 남만은 익주의 땅입니다.」",
+   "era": "ch6",
+   "gimmick": "등갑병 · 보스전"
+  },
+  {
+   "id": "yubi_31",
+   "no": 31,
+   "label": "제31화",
+   "act": "제7부 · 한중과 천수",
+   "title": "정군산의 북",
+   "where": "정군산 · 산허리",
+   "turns": 18,
+   "objective": "하후연을 격파하라",
+   "teaser": "황충이 산을 올라 북을 친다. 하후연이 그 소리를 듣고 말에서 내린다.",
+   "era": "ch7",
+   "gimmick": "고지대 · 보스전"
+  },
+  {
+   "id": "yubi_32",
+   "no": 32,
+   "label": "제32화",
+   "act": "제7부 · 한중과 천수",
+   "title": "양평관",
+   "where": "한중 · 양평관",
+   "turns": 18,
+   "objective": "양평관을 열어라",
+   "teaser": "한중으로 가는 마지막 관문. 문지기가 성벽 위에서 밥을 먹는다.",
+   "era": "ch7",
+   "gimmick": "관문 · 설전"
+  },
+  {
+   "id": "yubi_33",
+   "no": 33,
+   "label": "제33화",
+   "act": "제7부 · 한중과 천수",
+   "title": "한중성",
+   "where": "한중 · 성과 요새",
+   "turns": 20,
+   "objective": "한중을 사수하라",
+   "teaser": "한중의 깃발이 익주의 색으로 바뀐다. 장로가 성문을 닫는다.",
+   "era": "ch7",
+   "gimmick": "거점 방어 · 공성"
+  },
+  {
+   "id": "yubi_34",
+   "no": 34,
+   "label": "제34화",
+   "act": "제7부 · 한중과 천수",
+   "title": "장로의 성",
+   "where": "한중 · 장로의 성",
+   "turns": 20,
+   "objective": "장로를 항복시켜라",
+   "teaser": "장로의 성은 오래 닫혀 있었다. 장비가 문을 두드린다.",
+   "era": "ch7",
+   "gimmick": "공성 · 보스전"
+  },
+  {
+   "id": "yubi_35",
+   "no": 35,
+   "label": "제35화",
+   "act": "제7부 · 한중과 천수",
+   "title": "한중의 봄",
+   "where": "한중 · 단",
+   "turns": 18,
+   "objective": "한중의 반란을 꺾어라",
+   "teaser": "한중이 익주의 것이 되자, 서쪽의 지도가 다시 그려진다.",
+   "era": "ch7",
+   "gimmick": "의식 · 설전"
+  },
+  {
+   "id": "yubi_36",
+   "no": 36,
+   "label": "제36화",
+   "act": "제8부 · 삼분지계",
+   "title": "천수성",
+   "where": "천수 · 성문",
+   "turns": 18,
+   "objective": "강유를 맞이하라",
+   "teaser": "천수성 문 앞에 젊은 장수가 서 있다. 강유 — 관우가 눈을 가늘게 뜬다.",
+   "era": "ch8",
+   "gimmick": "설전 · 보스전"
+  },
+  {
+   "id": "yubi_37",
+   "no": 37,
+   "label": "제37화",
+   "act": "제8부 · 삼분지계",
+   "title": "기산의 길",
+   "where": "기산 · 산길",
+   "turns": 18,
+   "objective": "기산의 길을 열어라",
+   "teaser": "기산의 길은 관중으로 통한다. 장비가 앞에서 길을 만든다.",
+   "era": "ch8",
+   "gimmick": "산전 · 보급"
+  },
+  {
+   "id": "yubi_38",
+   "no": 38,
+   "label": "제38화",
+   "act": "제8부 · 삼분지계",
+   "title": "서량의 백마",
+   "where": "서량 · 들판",
+   "turns": 20,
+   "objective": "마초와 겨뤄라",
+   "teaser": "마초가 백마를 끌고 온다. 「내 칼을 받아 줄 사람은 너뿐이다.」",
+   "era": "ch8",
+   "gimmick": "기병전 · 보스전"
+  },
+  {
+   "id": "yubi_39",
+   "no": 39,
+   "label": "제39화",
+   "act": "제8부 · 삼분지계",
+   "title": "무위의 성",
+   "where": "무위 · 성문",
+   "turns": 20,
+   "objective": "무위성을 함락하라",
+   "teaser": "서량의 마지막 성. 관우가 성문 앞에서 수염을 묶는다.",
+   "era": "ch8",
+   "gimmick": "공성 · 성문"
+  },
+  {
+   "id": "yubi_40",
+   "no": 40,
+   "label": "제40화",
+   "act": "제8부 · 삼분지계",
+   "title": "서쪽의 완성",
+   "where": "성도 · 관아",
+   "turns": 18,
+   "objective": "삼분지계를 선언하라",
+   "teaser": "유장이 지도를 펴고 선언한다. 「익주·남만·한중·천수·서량 — 이게 우리 몫이다.」",
+   "era": "ch8",
+   "gimmick": "의식 · 설전"
+  },
+  {
+   "id": "yubi_41",
+   "no": 41,
+   "label": "제41화",
+   "act": "제9부 · 중원으로",
+   "title": "장안성",
+   "where": "장안 · 성문",
+   "turns": 20,
+   "objective": "장안성을 함락하라",
+   "teaser": "관중의 첫 성 장안. 관우는 유비의 짚신을 허리에 찼다.",
+   "era": "ch9",
+   "gimmick": "공성 · 성문"
+  },
+  {
+   "id": "yubi_42",
+   "no": 42,
+   "label": "제42화",
+   "act": "제9부 · 중원으로",
+   "title": "동관",
+   "where": "동관 · 관문",
+   "turns": 18,
+   "objective": "동관을 열어라",
+   "teaser": "동관의 쇠문은 낙양으로 가는 마지막 잠금장치다.",
+   "era": "ch9",
+   "gimmick": "관문 · 공성"
+  },
+  {
+   "id": "yubi_43",
+   "no": 43,
+   "label": "제43화",
+   "act": "제9부 · 중원으로",
+   "title": "함곡관",
+   "where": "함곡관 · 협곡",
+   "turns": 18,
+   "objective": "함곡관을 돌파하라",
+   "teaser": "함곡관의 바람은 천 년 동안 같은 방향으로 분다.",
+   "era": "ch9",
+   "gimmick": "협곡 · 화공"
+  },
+  {
+   "id": "yubi_44",
+   "no": 44,
+   "label": "제44화",
+   "act": "제9부 · 중원으로",
+   "title": "홍농",
+   "where": "홍농 · 곡식 창고",
+   "turns": 18,
+   "objective": "홍농 군량고를 끊어라",
+   "teaser": "홍농의 곡식 창고는 중원의 배다. 배를 끊으면 낙양이 굶는다.",
+   "era": "ch9",
+   "gimmick": "군량고 · 습격"
+  },
+  {
+   "id": "yubi_45",
+   "no": 45,
+   "label": "제45화",
+   "act": "제9부 · 중원으로",
+   "title": "호로관의 재",
+   "where": "호로관 · 관문",
+   "turns": 20,
+   "objective": "호로관을 넘어라",
+   "teaser": "그때 유비가 술잔을 내려놓았던 관문을, 이번에는 반대쪽에서 넘는다.",
+   "era": "ch9",
+   "gimmick": "관문 · 보스전"
+  },
+  {
+   "id": "yubi_46",
+   "no": 46,
+   "label": "제46화",
+   "act": "제10부 · 낙양과 허도",
+   "title": "낙양의 성문",
+   "where": "낙양 · 성문",
+   "turns": 22,
+   "objective": "낙양을 함락하라",
+   "teaser": "낙양의 성문이 보인다. 유비가 처음 신발을 팔던 골목도 그 너머에 있다.",
+   "era": "ch10",
+   "gimmick": "공성 · 최종"
+  },
+  {
+   "id": "yubi_47",
+   "no": 47,
+   "label": "제47화",
+   "act": "제10부 · 낙양과 허도",
+   "title": "여포의 적토마",
+   "where": "낙양 · 성 앞 들판",
+   "turns": 22,
+   "objective": "여포와 겨뤄라",
+   "teaser": "여포가 적토마를 세운다. 관우와 장비가 나란히 선다 — 세 영웅의 재대결.",
+   "era": "ch10",
+   "gimmick": "보스전 · 기병"
+  },
+  {
+   "id": "yubi_48",
+   "no": 48,
+   "label": "제48화",
+   "act": "제10부 · 낙양과 허도",
+   "title": "초선의 연회",
+   "where": "낙양 · 궁궐",
+   "turns": 20,
+   "objective": "초선의 계략을 꺾어라",
+   "teaser": "초선이 술잔을 들고 성문 앞에 선다. 「싸우지 말고 한 잔 하시지요.」",
+   "era": "ch10",
+   "gimmick": "설전 · 책략"
+  },
+  {
+   "id": "yubi_49",
+   "no": 49,
+   "label": "제49화",
+   "act": "제10부 · 낙양과 허도",
+   "title": "장료의 선택",
+   "where": "낙양 · 성벽",
+   "turns": 20,
+   "objective": "장료를 맞이하라",
+   "teaser": "장료가 성벽 위에서 검을 내려놓는다. 관우가 그를 올려다본다.",
+   "era": "ch10",
+   "gimmick": "설전 · 보스전"
+  },
+  {
+   "id": "yubi_50",
+   "no": 50,
+   "label": "제50화",
+   "act": "제10부 · 낙양과 허도",
+   "title": "동탁의 마지막 밤",
+   "where": "낙양 · 궁궐",
+   "turns": 22,
+   "objective": "동탁을 꺾어라",
+   "teaser": "동탁의 마지막 밤. 그는 옥좌에 앉은 채로 술을 마신다.",
+   "era": "ch10",
+   "gimmick": "보스전 · 최종"
+  },
+  {
+   "id": "yubi_51",
+   "no": 51,
+   "label": "제51화",
+   "act": "제11부 · 손오 결전",
+   "title": "업성",
+   "where": "하북 · 업성",
+   "turns": 20,
+   "objective": "업성을 함락하라",
+   "teaser": "하북의 업성에는 동탁의 잔당이 남았다. 장비가 성문을 두드린다.",
+   "era": "ch11",
+   "gimmick": "공성 · 성문"
+  },
+  {
+   "id": "yubi_52",
+   "no": 52,
+   "label": "제52화",
+   "act": "제11부 · 손오 결전",
+   "title": "하북 정리",
+   "where": "하북 · 들판",
+   "turns": 20,
+   "objective": "하북을 정리하라",
+   "teaser": "하북의 들판에서 마지막 잔당이 모인다. 조조가 그 한가운데 있다.",
+   "era": "ch11",
+   "gimmick": "평야 · 보스전"
+  },
+  {
+   "id": "yubi_53",
+   "no": 53,
+   "label": "제53화",
+   "act": "제11부 · 손오 결전",
+   "title": "관도",
+   "where": "관도 · 들판",
+   "turns": 22,
+   "objective": "관도에서 잔당을 꺾어라",
+   "teaser": "관도의 들판에서 두 세력이 다시 만난다. 이번에는 익주가 곡식을 쥐고 있다.",
+   "era": "ch11",
+   "gimmick": "평야 · 보급"
+  },
+  {
+   "id": "yubi_54",
+   "no": 54,
+   "label": "제54화",
+   "act": "제11부 · 손오 결전",
+   "title": "합비",
+   "where": "합비 · 성 아래",
+   "turns": 20,
+   "objective": "합비에서 강동군을 막아라",
+   "teaser": "강동의 호랑이가 합비에 깃발을 세웠다. 엄백호의 군대다.",
+   "era": "ch11",
+   "gimmick": "공성 · 방어"
+  },
+  {
+   "id": "yubi_55",
+   "no": 55,
+   "label": "제55화",
+   "act": "제11부 · 손오 결전",
+   "title": "강동의 호랑이",
+   "where": "오군 · 산채 앞",
+   "turns": 22,
+   "objective": "엄백호와 겨루고 잔을 나눠라",
+   "teaser": "엄백호가 술잔을 내민다. 「네 형 유비는 좋은 사람이었지. 한 잔 하자.」",
+   "era": "ch11",
+   "gimmick": "보스전 · 최종"
+  },
+  {
+   "id": "yubi_56",
+   "no": 56,
+   "label": "제56화",
+   "act": "제12부 · 천하의 밥상",
+   "title": "사방의 성문",
+   "where": "중원 · 네 성문",
+   "turns": 22,
+   "objective": "네 성문을 모두 지켜라",
+   "teaser": "사방의 성문이 한꺼번에 열린다. 서량·오환·요동·남중 — 네 모서리의 마지막 불.",
+   "era": "ch12",
+   "gimmick": "다중 거점 방어"
+  },
+  {
+   "id": "yubi_57",
+   "no": 57,
+   "label": "제57화",
+   "act": "제12부 · 천하의 밥상",
+   "title": "살수에서 온 편지",
+   "where": "국경 · 살수",
+   "turns": 22,
+   "objective": "살수의 시험을 넘어라",
+   "teaser": "바다 건너 한반도에서 사신이 온다. 「살수에서 만나자」 — 을지문덕의 편지다.",
+   "era": "ch12",
+   "gimmick": "국경 시험 · 보스전"
+  },
+  {
+   "id": "yubi_58",
+   "no": 58,
+   "label": "제58화",
+   "act": "제12부 · 천하의 밥상",
+   "title": "천하의 밥상",
+   "where": "중원 · 들판",
+   "turns": 20,
+   "objective": "천하를 하나로 모아라",
+   "teaser": "천하의 밥상이 하나가 된다. 관우는 제일 먼저 아이들의 밥그릇을 본다.",
+   "era": "ch12",
+   "gimmick": "의식 · 설전"
+  },
+  {
+   "id": "yubi_59",
+   "no": 59,
+   "label": "제59화",
+   "act": "제12부 · 천하의 밥상",
+   "title": "도원의 매화",
+   "where": "탁군 · 매화언덕",
+   "turns": 20,
+   "objective": "유비의 묘를 지켜라",
+   "teaser": "탁군의 매화나무 아래, 유비의 묘. 세 개의 술잔이 놓인다.",
+   "era": "ch12",
+   "gimmick": "호위전 · 매화"
+  },
+  {
+   "id": "yubi_60",
+   "no": 60,
+   "label": "제60화",
+   "act": "제12부 · 천하의 밥상",
+   "title": "세 형제의 잔",
+   "where": "탁군 · 매화언덕",
+   "turns": 20,
+   "objective": "세 형제의 마지막 시험을 넘어라",
+   "teaser": "관우와 장비가 유비의 자리에 앉는다. 60화, 마지막 잔이 부딪친다.",
+   "era": "ch12",
+   "gimmick": "에필로그 · 매화"
+  }
+ ],
+ "roadmap": [
+  {
+   "title": "제1부 · 도원과 황건 (1~5화)",
+   "note": "도원결의 → 계양 → 광종성 → 안희현 → 하곡양 (완결)"
+  },
+  {
+   "title": "제2부 · 반동탁 연합 (6~10화)",
+   "note": "사수관 화웅 · 낙양의 재 · 호로관 삼영전 여포 · 평원 (다음 묶음)"
+  },
+  {
+   "title": "제3부 · 군웅할거 (11~15화)",
+   "note": "북해 구원 · 서주 갈림길 · 회남 · 유언의 편지"
+  },
+  {
+   "title": "제4부 · 길 위의 유언 (16~20화)",
+   "note": "유비 객사 — 「동생들아, 내 대신 유장을 도와주라」 → 유장전 시작"
+  },
+  {
+   "title": "제5부 · 익주 평정 (21~25화)",
+   "note": "면죽 · 낙성 · 치성 · 성도 — 관우·장비가 유장을 돕는다"
+  },
+  {
+   "title": "제6부 · 남만 평정 (26~30화)",
+   "note": "삼강성 · 독수 · 등갑 숲 · 맹획 칠종칠금"
+  },
+  {
+   "title": "제7부 · 한중 (31~35화)",
+   "note": "정군산 황충 · 양평관 · 한중 · 장로"
+  },
+  {
+   "title": "제8부 · 서쪽의 완성 (36~40화)",
+   "note": "천수 강유 · 기산 · 서량 마초 · 삼분지계 선언"
+  },
+  {
+   "title": "제9부 · 중원으로 (41~45화)",
+   "note": "장안 · 동관 · 함곡관 · 홍농 · 호로관"
+  },
+  {
+   "title": "제10부 · 낙양과 여포 (46~50화)",
+   "note": "여포 적토마 · 초선 · 장료 · 동탁의 마지막 밤"
+  },
+  {
+   "title": "제11부 · 하북과 강동 (51~55화)",
+   "note": "업성 · 하북 · 관도 · 합비 · 엄백호와의 잔"
+  },
+  {
+   "title": "제12부 · 천하의 밥상 (56~60화)",
+   "note": "사방의 성문 · 살수에서 온 편지 · 도원의 매화 · 세 형제의 잔"
+  },
+  {
+   "title": "🌏 꼬마영웅 세계관 · 네 개의 세력",
+   "note": "서쪽 유장(익주·남만·한중·천수) · 중원 동탁(여포·초선·장료) · 강동 엄백호 · 한반도 을지문덕"
+  }
+ ],
+ "series": {
+  "total": 60,
+  "part": "제1부",
+  "partEnd": 5,
+  "part2": "제2부",
+  "part2End": 10,
+  "parts": [
+   {
+    "range": "제6~10화",
+    "title": "2부 · 반동탁 연합",
+    "cast": "화웅 · 여포 · 동탁",
+    "note": "사수관 · 낙양의 재 · 형양 · 호로관 삼영전 · 평원 (다음 묶음)"
+   },
+   {
+    "range": "제11~15화",
+    "title": "3부 · 군웅할거",
+    "cast": "공융 · 도겸 · 원술 · 유표",
+    "note": "북해 구원 → 서주 갈림길 → 남쪽에서 온 유언의 편지"
+   },
+   {
+    "range": "제16~20화",
+    "title": "4부 · 길 위의 유언",
+    "cast": "유언 · 유장 · 방통",
+    "note": "서주 대신 익주 — 같은 성씨의 땅을 물려받는 갈림길"
+   },
+   {
+    "range": "제21~25화",
+    "title": "5부 · 익주 평정",
+    "cast": "유장 · 장임 · 법정",
+    "note": "면죽 · 낙성 · 치성 · 성도 — 서촉의 새 주인"
+   },
+   {
+    "range": "제26~30화",
+    "title": "6부 · 남만 평정",
+    "cast": "맹획 · 제갈량",
+    "note": "칠종칠금 — 남중의 다섯 관문"
+   },
+   {
+    "range": "제31~35화",
+    "title": "7부 · 한중과 천수",
+    "cast": "황충 · 하후연 · 강유 · 마초",
+    "note": "북쪽의 문을 열어 삼분지계를 키운다"
+   },
+   {
+    "range": "제36~40화",
+    "title": "8부 · 삼분지계",
+    "cast": "관우 · 손권 · 제갈량",
+    "note": "형주·상용·위흥·한중·천수 — 역사보다 큰 세 몫"
+   },
+   {
+    "range": "제41~50화",
+    "title": "9~10부 · 중원 공략",
+    "cast": "조조 · 조비",
+    "note": "장안·동관·낙양·관도·허도 — 조조와의 마지막 밤"
+   },
+   {
+    "range": "제51~60화",
+    "title": "11~12부 · 천하의 밥상",
+    "cast": "손권 · 육손 · 조비",
+    "note": "손오 결전 → 사방의 성문 → 천하의 밥상 → 도원의 매화"
+   }
+  ],
+  "nextTitle": "2부 · 반동탁 연합",
+  "nextWhen": "5화씩 순차 업데이트",
+  "nextDesc": "제1부(황건 평정)를 마쳤습니다. 다음 묶음은 제2부 반동탁 연합 — 사수관의 화웅, 낙양의 재, 호로관의 여포가 기다립니다. 16화에서 유비가 길 위에서 객사하면 열전은 《유장전》으로 바뀌고, 관우·장비가 유장을 도와 익주·남만·한중·천수·서량을 아우른 뒤 중원(동탁), 강동(엄백호), 한반도(을지문덕)와 겨룹니다.",
+  "finaleKicker": "제1부 완결 · 5화 / 총 60화",
+  "finaleThanks": "제1부 1~5화를 끝까지 함께해 주셔서 감사합니다. 레벨·보물·등용은 다음 묶음으로 그대로 이어집니다."
+ },
+ "entry": {
+  "public": true,
+  "label": "🌾 유비전",
+  "note": "스토리 모드 · 60화 대장정 · 1~15화 유비전 → 16화부터 유장전 (제1부 1~5화 공개)"
+ },
+ "foe": {
+  "name": "황건 잔당",
+  "portrait": null,
+  "cls": "sanjeok"
+ },
+ "eras": [
+  {
+   "id": "ch1",
+   "act": "제1장",
+   "label": "제1장 · 도원과 황건",
+   "year": "서기 184년",
+   "title": "황건적의 난",
+   "seal": "桃",
+   "sub": "짚신 장인과 두 사내가 매화나무 아래에서 형제가 된다 — 천하의 첫걸음",
+   "lines": [
+    "장각의 황건적이 열두 주를 쓸어 버리자, 관군도 백성도 숨을 곳을 잃었다.",
+    "탁군의 짚신 장인 유비는 신발을 꼬매다 말고 창을 들었다. 돗자리는 팔았고, 마음은 남았다.",
+    "매화나무 아래, 관우와 장비가 그 옆에 섰다. 오늘부터 셋은 형제다."
+   ],
+   "more": "184년 정월, 태평도 장각이 「창천이사 황천당립」을 외치며 황건적의 난을 일으켰다. 유비는 탁군 탁현에서 관우·장비와 의형제를 맺고 의병을 모아 황건 토벌에 나섰다. 정사에서는 도원결의라는 장면이 없지만, 이 열전에서는 매화나무 아래의 맹세가 60화 대장정의 출발점이다."
+  },
+  {
+   "id": "ch2",
+   "act": "제2장",
+   "label": "제2장 · 반동탁 연합",
+   "year": "서기 190년",
+   "title": "동탁과 제후",
+   "seal": "盟",
+   "sub": "사수관의 화웅, 호로관의 여포 — 관문마다 천하의 무인이 서 있다",
+   "lines": [
+    "동탁이 낙양을 불태우고 천자를 장안으로 끌고 갔다.",
+    "열여덟 제후가 모였지만, 모인 것은 깃발뿐이었다.",
+    "관문 앞에는 화웅이, 그 뒤에는 여포가 서 있다. 유비의 세 사람은 그 관문을 두드린다."
+   ],
+   "more": "190년 반동탁 연합군은 원소를 맹주로 결성되었다. 사수관에서 화웅이 연합군을 막았고, 호로관에서는 여포가 세 영웅을 상대했다는 이야기가 전한다. 이 열전의 제2장은 그 두 관문을 유비의 시선으로 통째로 다룬다."
+  },
+  {
+   "id": "ch3",
+   "act": "제3장",
+   "label": "제3장 · 군웅할거",
+   "year": "서기 191~193년",
+   "title": "군웅할거",
+   "seal": "雄",
+   "sub": "북해의 공융, 서주의 조조, 회남의 원술 — 그리고 남쪽에서 온 편지 한 장",
+   "lines": [
+    "연합군이 흩어지자 제후들은 각자 성을 세고 이웃을 먹었다.",
+    "북해의 공융이 도움을 청하고, 서주에서는 조조의 군대가 밭을 태운다.",
+    "갈림길에서 유비는 서주가 아니라 남쪽을 본다 — 유씨 종친의 편지가 도착했다."
+   ],
+   "more": "191년 이후 군웅은 각자 세력을 키웠다. 유비는 공손찬 밑에서 평원을 지키며 공융의 북해 구원에 나섰고, 193년 조조의 서주 정벌에 도겸을 구하러 갔다. 이 열전에서는 그 갈림길에서 유비가 다른 선택을 한다."
+  },
+  {
+   "id": "ch4",
+   "act": "제4장",
+   "label": "제4장 · 길 위의 유언",
+   "year": "서기 193~194년",
+   "title": "객사",
+   "seal": "客",
+   "sub": "유언의 땅으로 가던 길, 유비가 길에서 쓰러진다 — 유비전이 유장전으로 바뀌는 밤",
+   "lines": [
+    "유언의 편지를 받은 유비는 형주를 지나 익주로 향했다. 고생이 몸을 먼저 삼켰다.",
+    "길 위의 여관에서 유비가 동생들의 손을 잡는다. 「내 대신, 유장을 좀 도와주라…」",
+    "아침이 오지 않은 밤. 관우와 장비는 유비의 자루를 메고 성도로 간다."
+   ],
+   "more": "정사에서 유비는 223년 백제성에서 죽는다. 이 열전은 그 죽음을 훨씬 앞당긴다 — 서주 대신 익주로 향하던 길에서 객사한다. 16화부터 이야기의 주인공이 관우·장비로 바뀌고, 열전의 이름도 《유장전》이 된다."
+  },
+  {
+   "id": "ch5",
+   "act": "제5장",
+   "label": "제5장 · 익주 평정",
+   "year": "서기 194~196년",
+   "title": "유장의 익주",
+   "seal": "定",
+   "sub": "유장을 돕는 두 형제 — 면죽·낙성·치성·성도를 차례로 두드린다",
+   "lines": [
+    "성도의 문이 열리고, 유장이 유비의 마지막 편지를 읽는다.",
+    "「형님이 나를 돕고 싶어 했다고? …그럼 너희가 도와라.」",
+    "관우와 장비는 익주의 장수가 되어 다섯 개의 성을 두드린다."
+   ],
+   "more": "익주는 유언이 20여 년 다스린 땅이다. 유언이 죽고 아들 유장이 익주목이 되었고, 관우·장비는 유장의 휘하에서 익주 내부의 반란과 장로의 침공을 막아낸다."
+  },
+  {
+   "id": "ch6",
+   "act": "제6장",
+   "label": "제6장 · 남만 평정",
+   "year": "서기 197~200년",
+   "title": "칠종칠금",
+   "seal": "蠻",
+   "sub": "익주가 하나가 되자 남쪽이 들썩인다 — 맹획과의 일곱 번의 잡기",
+   "lines": [
+    "익주가 하나가 되자 남중이 들썩였다. 맹획이 스스로 남만의 왕을 부른다.",
+    "관우는 말한다. 「일곱 번 잡고 일곱 번 놓아 주면, 여덟 번째에는 오지 않는다.」",
+    "독수의 늪, 오계의 안개, 등갑병의 숲 — 남중의 다섯 관문이 열린다."
+   ],
+   "more": "관우의 칠종칠금은 정사에서는 제갈량의 남정(225년)이다. 이 열전은 관우·장비가 유장의 익주에서 남중을 평정한 것으로 바꾼다. 맹획은 이후 유장군의 남중 수비장이 된다."
+  },
+  {
+   "id": "ch7",
+   "act": "제7장",
+   "label": "제7장 · 한중",
+   "year": "서기 201~206년",
+   "title": "한중",
+   "seal": "漢",
+   "sub": "정군산의 황충, 양평관, 한중성 — 장로의 북쪽 문을 연다",
+   "lines": [
+    "남중을 얻은 익주의 북쪽에는 장로의 한중이 있다.",
+    "정군산에서 황충이 북을 치고, 양평관의 문이 열린다.",
+    "한중이 익주의 이름을 걸자, 관우는 그 깃발을 오래 바라본다."
+   ],
+   "more": "한중은 촉의 북문이다. 이 열전에서는 관우·장비가 유장을 도와 장로의 한중을 차지하고, 황충·법정 같은 인재가 익주군에 합류한다."
+  },
+  {
+   "id": "ch8",
+   "act": "제8장",
+   "label": "제8장 · 서쪽의 완성",
+   "year": "서기 207~212년",
+   "title": "서쪽의 완성",
+   "seal": "西",
+   "sub": "천수의 강유, 기산의 길, 서량의 백마 — 익주가 역사보다 큰 서쪽이 된다",
+   "lines": [
+    "한중을 얻은 익주는 천수로 눈을 돌린다.",
+    "천수성에서 강유가 문을 열고, 서량에서 마초가 백마를 끌고 온다.",
+    "유장의 서쪽은 이제 익주·남만·한중·천수·서량 — 역사보다 큰 세 몫이 된다."
+   ],
+   "more": "천수·서량은 관중으로 나가는 길이다. 이 열전에서는 익주가 먼저 서쪽을 굳힌 뒤 중원으로 나아간다."
+  },
+  {
+   "id": "ch9",
+   "act": "제9장",
+   "label": "제9장 · 중원으로",
+   "year": "서기 213~216년",
+   "title": "중원으로",
+   "seal": "進",
+   "sub": "장안·동관·함곡관·홍농·호로관 — 동탁의 중원으로 들어가는 다섯 관문",
+   "lines": [
+    "서쪽을 완성한 유장의 깃발이 동쪽으로 돈다. 관우가 앞에 서고 장비가 뒤를 지킨다.",
+    "장안을 지나 동관을 넘고, 함곡관의 쇠문이 열린다.",
+    "호로관을 이번에는 반대쪽에서 넘는다 — 그때 유비가 술잔을 내려놓았던 관문이다."
+   ],
+   "more": "중원은 동탁의 것이다. 동탁은 천도를 마치고 반동탁 연합이 흩어진 뒤 여포·초선·장료를 앞세워 조조를 흡수하고 하북과 중원을 정리했다."
+  },
+  {
+   "id": "ch10",
+   "act": "제10장",
+   "label": "제10장 · 낙양과 여포",
+   "year": "서기 217~220년",
+   "title": "낙양과 여포",
+   "seal": "洛",
+   "sub": "낙양의 성문, 여포의 적토마, 초선의 연회 — 동탁의 마지막 밤",
+   "lines": [
+    "낙양의 성문이 열리고, 여포가 적토마를 세운다.",
+    "초선이 술잔을 들고 성문 앞에 선다. 「싸우지 말고 한 잔 하시지요.」",
+    "장료가 마지막에 검을 내려놓는다. 동탁의 밤이 끝난다."
+   ],
+   "more": "동탁은 낙양에 앉아 여포·초선·장료와 함께 중원을 쥐었다. 이 열전에서는 관우·장비가 낙양에서 동탁 세력을 꺾고, 여포와 장료의 마지막을 지켜본다."
+  },
+  {
+   "id": "ch11",
+   "act": "제11장",
+   "label": "제11장 · 하북과 강동",
+   "year": "서기 221~223년",
+   "title": "하북과 강동",
+   "seal": "霸",
+   "sub": "업성의 하북, 그리고 강동의 호랑이 — 엄백호와의 마지막 잔",
+   "lines": [
+    "하북의 업성에는 동탁의 잔당이, 강동에는 호랑이 탈을 쓴 아저씨가 있다.",
+    "관우가 업성에 깃발을 꽂고, 장비가 합비로 내려간다.",
+    "강동의 엄백호가 술잔을 내민다. 「네 형 유비는 좋은 사람이었지.」"
+   ],
+   "more": "강동은 손씨가 아니라 엄백호의 땅이다(2막 《엄백호전》). 관우·장비는 하북을 정리한 뒤 강동의 호랑이와 마주 앉는다."
+  },
+  {
+   "id": "ch12",
+   "act": "제12장",
+   "label": "제12장 · 천하의 밥상",
+   "year": "서기 224~230년",
+   "title": "마지막 잔",
+   "seal": "統",
+   "sub": "사방의 성문, 살수에서 온 편지, 그리고 도원의 매화",
+   "lines": [
+    "중원과 하북과 강동이 정리되자, 네 모서리가 남는다.",
+    "바다 건너 한반도에서 편지가 온다. 「살수에서 만나자.」",
+    "탁군의 매화나무 아래, 세 개의 술잔이 다시 놓인다."
+   ],
+   "more": "이 열전의 마지막 장은 정사가 아니라 꿈이다. 유비의 몫까지 살아남은 관우와 장비가, 형의 몫까지 천하를 세운다. 그리고 살수에서 을지문덕이 기다린다 — 5막으로."
+  }
+ ],
+ "map": {
+  "art": "assets/story/yubi/china_map.webp",
+  "label": "중원 · 서촉 · 강동 대장정",
+  "note": "거점을 누르면 그 화의 시대 연표와 브리핑이 열립니다",
+  "pins": [
+   {
+    "ch": "yubi_01",
+    "x": 58,
+    "y": 14,
+    "name": "매화언덕",
+    "sub": "탁군 · 매화언덕"
+   },
+   {
+    "ch": "yubi_02",
+    "x": 70,
+    "y": 22,
+    "name": "계양 들판",
+    "sub": "계양 들판 · 황건 진지"
+   },
+   {
+    "ch": "yubi_03",
+    "x": 47,
+    "y": 18,
+    "name": "광종성",
+    "sub": "광종성 · 성문과 마당"
+   },
+   {
+    "ch": "yubi_04",
+    "x": 39,
+    "y": 26,
+    "name": "안희현",
+    "sub": "안희현 · 관아와 곡식 창고"
+   },
+   {
+    "ch": "yubi_05",
+    "x": 52,
+    "y": 36,
+    "name": "하곡양",
+    "sub": "하곡양 · 황건 본진"
+   },
+   {
+    "ch": "yubi_06",
+    "x": 42,
+    "y": 34,
+    "name": "사수관",
+    "sub": "사수관 · 관문 앞"
+   },
+   {
+    "ch": "yubi_07",
+    "x": 47,
+    "y": 40,
+    "name": "낙양",
+    "sub": "낙양 · 불탄 거리"
+   },
+   {
+    "ch": "yubi_08",
+    "x": 50,
+    "y": 46,
+    "name": "형양",
+    "sub": "형양 · 부교와 여울"
+   },
+   {
+    "ch": "yubi_09",
+    "x": 40,
+    "y": 33,
+    "name": "호로관",
+    "sub": "호로관 · 관문과 협곡"
+   },
+   {
+    "ch": "yubi_10",
+    "x": 62,
+    "y": 32,
+    "name": "평원국",
+    "sub": "평원국 · 들판과 목책"
+   },
+   {
+    "ch": "yubi_11",
+    "x": 70,
+    "y": 26,
+    "name": "북해",
+    "sub": "북해 · 성 아래"
+   },
+   {
+    "ch": "yubi_12",
+    "x": 68,
+    "y": 44,
+    "name": "서주 들판",
+    "sub": "서주 · 북쪽 들판"
+   },
+   {
+    "ch": "yubi_13",
+    "x": 72,
+    "y": 46,
+    "name": "서주성",
+    "sub": "서주성 · 성문 앞"
+   },
+   {
+    "ch": "yubi_14",
+    "x": 62,
+    "y": 52,
+    "name": "회남",
+    "sub": "회남 · 들판과 곡식 수레"
+   },
+   {
+    "ch": "yubi_15",
+    "x": 58,
+    "y": 40,
+    "name": "계주",
+    "sub": "계주 · 산길과 관문"
+   },
+   {
+    "ch": "yubi_16",
+    "x": 48,
+    "y": 56,
+    "name": "형주 관문",
+    "sub": "형주 북로 · 여관과 산길"
+   },
+   {
+    "ch": "yubi_17",
+    "x": 46,
+    "y": 62,
+    "name": "장강",
+    "sub": "성도 · 성문"
+   },
+   {
+    "ch": "yubi_18",
+    "x": 38,
+    "y": 64,
+    "name": "가맹관",
+    "sub": "성도 · 관아"
+   },
+   {
+    "ch": "yubi_19",
+    "x": 34,
+    "y": 60,
+    "name": "부성",
+    "sub": "파군 · 가맹관"
+   },
+   {
+    "ch": "yubi_20",
+    "x": 30,
+    "y": 58,
+    "name": "성도",
+    "sub": "성도 · 관아"
+   },
+   {
+    "ch": "yubi_21",
+    "x": 30,
+    "y": 56,
+    "name": "면죽성",
+    "sub": "면죽 · 성문"
+   },
+   {
+    "ch": "yubi_22",
+    "x": 26,
+    "y": 60,
+    "name": "낙성",
+    "sub": "낙성 · 성 아래"
+   },
+   {
+    "ch": "yubi_23",
+    "x": 24,
+    "y": 64,
+    "name": "치성",
+    "sub": "치성 · 산길"
+   },
+   {
+    "ch": "yubi_24",
+    "x": 32,
+    "y": 58,
+    "name": "성도성",
+    "sub": "성도 · 성벽"
+   },
+   {
+    "ch": "yubi_25",
+    "x": 34,
+    "y": 62,
+    "name": "성도 관아",
+    "sub": "성도 · 관아"
+   },
+   {
+    "ch": "yubi_26",
+    "x": 32,
+    "y": 74,
+    "name": "남만 국경",
+    "sub": "남중 · 국경 산길"
+   },
+   {
+    "ch": "yubi_27",
+    "x": 34,
+    "y": 77,
+    "name": "삼강성",
+    "sub": "남중 · 삼강성"
+   },
+   {
+    "ch": "yubi_28",
+    "x": 30,
+    "y": 78,
+    "name": "독수",
+    "sub": "남중 · 독수 늪"
+   },
+   {
+    "ch": "yubi_29",
+    "x": 28,
+    "y": 75,
+    "name": "독수 골짜기",
+    "sub": "남중 · 독수 골짜기"
+   },
+   {
+    "ch": "yubi_30",
+    "x": 26,
+    "y": 80,
+    "name": "등갑 숲",
+    "sub": "남중 · 등갑 숲"
+   },
+   {
+    "ch": "yubi_31",
+    "x": 32,
+    "y": 50,
+    "name": "정군산",
+    "sub": "정군산 · 산허리"
+   },
+   {
+    "ch": "yubi_32",
+    "x": 30,
+    "y": 52,
+    "name": "양평관",
+    "sub": "한중 · 양평관"
+   },
+   {
+    "ch": "yubi_33",
+    "x": 28,
+    "y": 49,
+    "name": "한중성",
+    "sub": "한중 · 성과 요새"
+   },
+   {
+    "ch": "yubi_34",
+    "x": 24,
+    "y": 44,
+    "name": "천수성",
+    "sub": "한중 · 장로의 성"
+   },
+   {
+    "ch": "yubi_35",
+    "x": 18,
+    "y": 40,
+    "name": "서량",
+    "sub": "한중 · 단"
+   },
+   {
+    "ch": "yubi_36",
+    "x": 46,
+    "y": 66,
+    "name": "형주성",
+    "sub": "천수 · 성문"
+   },
+   {
+    "ch": "yubi_37",
+    "x": 40,
+    "y": 62,
+    "name": "상용",
+    "sub": "기산 · 산길"
+   },
+   {
+    "ch": "yubi_38",
+    "x": 50,
+    "y": 68,
+    "name": "형주 물목",
+    "sub": "서량 · 들판"
+   },
+   {
+    "ch": "yubi_39",
+    "x": 44,
+    "y": 46,
+    "name": "번성",
+    "sub": "무위 · 성문"
+   },
+   {
+    "ch": "yubi_40",
+    "x": 29,
+    "y": 51,
+    "name": "한중 단",
+    "sub": "성도 · 관아"
+   },
+   {
+    "ch": "yubi_41",
+    "x": 32,
+    "y": 42,
+    "name": "장안성",
+    "sub": "장안 · 성문"
+   },
+   {
+    "ch": "yubi_42",
+    "x": 36,
+    "y": 44,
+    "name": "동관",
+    "sub": "동관 · 관문"
+   },
+   {
+    "ch": "yubi_43",
+    "x": 40,
+    "y": 44,
+    "name": "함곡관",
+    "sub": "함곡관 · 협곡"
+   },
+   {
+    "ch": "yubi_44",
+    "x": 43,
+    "y": 42,
+    "name": "홍농",
+    "sub": "홍농 · 곡식 창고"
+   },
+   {
+    "ch": "yubi_45",
+    "x": 40,
+    "y": 33,
+    "name": "호뢰관",
+    "sub": "호로관 · 관문"
+   },
+   {
+    "ch": "yubi_46",
+    "x": 47,
+    "y": 40,
+    "name": "낙양 성문",
+    "sub": "낙양 · 성문"
+   },
+   {
+    "ch": "yubi_47",
+    "x": 49,
+    "y": 41,
+    "name": "낙양 궁궐",
+    "sub": "낙양 · 성 앞 들판"
+   },
+   {
+    "ch": "yubi_48",
+    "x": 51,
+    "y": 38,
+    "name": "관도",
+    "sub": "낙양 · 궁궐"
+   },
+   {
+    "ch": "yubi_49",
+    "x": 53,
+    "y": 42,
+    "name": "허도 성문",
+    "sub": "낙양 · 성벽"
+   },
+   {
+    "ch": "yubi_50",
+    "x": 55,
+    "y": 44,
+    "name": "허도 궁궐",
+    "sub": "낙양 · 궁궐"
+   },
+   {
+    "ch": "yubi_51",
+    "x": 62,
+    "y": 50,
+    "name": "합비",
+    "sub": "하북 · 업성"
+   },
+   {
+    "ch": "yubi_52",
+    "x": 64,
+    "y": 54,
+    "name": "유수구",
+    "sub": "하북 · 들판"
+   },
+   {
+    "ch": "yubi_53",
+    "x": 56,
+    "y": 60,
+    "name": "효정",
+    "sub": "관도 · 들판"
+   },
+   {
+    "ch": "yubi_54",
+    "x": 52,
+    "y": 64,
+    "name": "이릉",
+    "sub": "합비 · 성 아래"
+   },
+   {
+    "ch": "yubi_55",
+    "x": 70,
+    "y": 56,
+    "name": "건업성",
+    "sub": "오군 · 산채 앞"
+   },
+   {
+    "ch": "yubi_56",
+    "x": 52,
+    "y": 42,
+    "name": "허도",
+    "sub": "중원 · 네 성문"
+   },
+   {
+    "ch": "yubi_57",
+    "x": 46,
+    "y": 44,
+    "name": "네 성문",
+    "sub": "국경 · 살수"
+   },
+   {
+    "ch": "yubi_58",
+    "x": 45,
+    "y": 41,
+    "name": "중원 들판",
+    "sub": "중원 · 들판"
+   },
+   {
+    "ch": "yubi_59",
+    "x": 62,
+    "y": 18,
+    "name": "매화언덕",
+    "sub": "탁군 · 매화언덕"
+   },
+   {
+    "ch": "yubi_60",
+    "x": 64,
+    "y": 20,
+    "name": "매화언덕",
+    "sub": "탁군 · 매화언덕"
+   }
+  ],
+  "route": [
+   [
+    58,
+    14
+   ],
+   [
+    70,
+    22
+   ],
+   [
+    47,
+    18
+   ],
+   [
+    39,
+    26
+   ],
+   [
+    52,
+    36
+   ],
+   [
+    42,
+    34
+   ],
+   [
+    47,
+    40
+   ],
+   [
+    50,
+    46
+   ],
+   [
+    40,
+    33
+   ],
+   [
+    62,
+    32
+   ],
+   [
+    70,
+    26
+   ],
+   [
+    68,
+    44
+   ],
+   [
+    72,
+    46
+   ],
+   [
+    62,
+    52
+   ],
+   [
+    58,
+    40
+   ],
+   [
+    48,
+    56
+   ],
+   [
+    46,
+    62
+   ],
+   [
+    38,
+    64
+   ],
+   [
+    34,
+    60
+   ],
+   [
+    30,
+    58
+   ],
+   [
+    30,
+    56
+   ],
+   [
+    26,
+    60
+   ],
+   [
+    24,
+    64
+   ],
+   [
+    32,
+    58
+   ],
+   [
+    34,
+    62
+   ],
+   [
+    32,
+    74
+   ],
+   [
+    34,
+    77
+   ],
+   [
+    30,
+    78
+   ],
+   [
+    28,
+    75
+   ],
+   [
+    26,
+    80
+   ],
+   [
+    32,
+    50
+   ],
+   [
+    30,
+    52
+   ],
+   [
+    28,
+    49
+   ],
+   [
+    24,
+    44
+   ],
+   [
+    18,
+    40
+   ],
+   [
+    46,
+    66
+   ],
+   [
+    40,
+    62
+   ],
+   [
+    50,
+    68
+   ],
+   [
+    44,
+    46
+   ],
+   [
+    29,
+    51
+   ],
+   [
+    32,
+    42
+   ],
+   [
+    36,
+    44
+   ],
+   [
+    40,
+    44
+   ],
+   [
+    43,
+    42
+   ],
+   [
+    40,
+    33
+   ],
+   [
+    47,
+    40
+   ],
+   [
+    49,
+    41
+   ],
+   [
+    51,
+    38
+   ],
+   [
+    53,
+    42
+   ],
+   [
+    55,
+    44
+   ],
+   [
+    62,
+    50
+   ],
+   [
+    64,
+    54
+   ],
+   [
+    56,
+    60
+   ],
+   [
+    52,
+    64
+   ],
+   [
+    70,
+    56
+   ],
+   [
+    52,
+    42
+   ],
+   [
+    46,
+    44
+   ],
+   [
+    45,
+    41
+   ],
+   [
+    62,
+    18
+   ],
+   [
+    64,
+    20
+   ]
+  ]
+ },
+ "den": {
+  "art": "assets/story/yubi/den_hall.webp",
+  "label": "탁군 · 매화나무 아래",
+  "note": "장수를 눌러 능력치·특기·보물을 보고, 간옹을 눌러 물건을 사고파세요",
+  "merchant": {
+   "name": "간옹",
+   "title": "행상 · 도원 상점",
+   "art": "assets/story/yubi/merchant.webp",
+   "greet": "어서 오시게, 형제 나리들. 오늘은 좋은 물건이 들어왔지 — 값은 내가 매긴다네."
+  },
+  "hall": {
+   "art": "assets/story/yubi/hall.webp",
+   "tag": "평원 관아",
+   "label": "평원 관아 · 대청",
+   "note": "제1부를 마치면 매화나무 아래에서 평원 관아로 출진 준비 자리가 옮겨집니다",
+   "switchAfter": "yubi_05"
+  }
+ },
+ "recruits": [
+  {
+   "cast": "jianyong",
+   "after": "yubi_01",
+   "title": "행상 간옹",
+   "kicker": "동료 등용 · 책사",
+   "line": "곡식 여덟 수레를 되찾은 날, 매화나무 아래에 수레 한 대가 더 서 있었다. 그 위에는 장부가 있었다.",
+   "lines": [
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "형제 나리들, 잘 싸웠네. 곡식은 마을에 돌려주고, 이 장부는 내가 맡겠네."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "장부? 우리는 장부 같은 건 없네."
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "그래서 내가 필요하지. 밥이 어디서 오고, 값이 어디로 가는지 아는 사람은 이 시대에 하나면 충분하네."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "그럼 밥이 어디서 오는지도 알아요?"
+    },
+    {
+     "cast": "jianyong",
+     "side": "ally",
+     "text": "당연하지. 지금 네 뒤에 있는 자루에서 왔네. …장비, 그거 내 몫일세."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "이 사람, 수염은 안 기르지만 눈은 밝군."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "같이 가세, 간옹. 우리 셋은 셈이 약해서."
+    }
+   ]
+  },
+  {
+   "cast": "zhaoyun",
+   "after": "yubi_10",
+   "title": "상산의 백룡 조운",
+   "kicker": "동료 등용 · 기병",
+   "line": "평원의 들판에서 말 한 필이 멈춰 섰다. 창을 든 사내가 유비 앞에서 처음으로 고삐를 놓았다.",
+   "lines": [
+    {
+     "cast": "zhaoyun",
+     "side": "ally",
+     "text": "조운이라 합니다. 상산에서 왔습니다."
+    },
+    {
+     "cast": "liubei",
+     "side": "ally",
+     "text": "상산의 조자룡… 이름은 들었네. 왜 우리 같은 작은 부대에?"
+    },
+    {
+     "cast": "zhaoyun",
+     "side": "ally",
+     "text": "작은 부대라서 왔습니다. 큰 부대는 사람을 세지 않고 수만 셉니다."
+    },
+    {
+     "cast": "guanyu",
+     "side": "ally",
+     "text": "…좋은 말이다. 나도 그 말을 수염에 새겨 두겠다."
+    },
+    {
+     "cast": "zhangfei",
+     "side": "ally",
+     "text": "나도! 수염은 없지만 마음에 새길게요!"
+    }
+   ]
+  }
+ ],
+ "shop": {
+  "sell_ratio": 0.5,
+  "max_treasures": 4,
+  "items": [
+   {
+    "id": "yb_item_rice",
+    "name": "주먹밥 보급",
+    "kind": "consumable",
+    "icon": "🍚",
+    "price": 60,
+    "desc": "다음 출진 아군 전원 HP +12% · 사기 +5",
+    "effect": "다음 출진 아군 전원 HP +12%",
+    "max": 3
+   },
+   {
+    "id": "yb_item_wine",
+    "name": "매화주",
+    "kind": "consumable",
+    "icon": "🍶",
+    "price": 80,
+    "desc": "다음 출진 아군 전원 사기 +10",
+    "effect": "다음 출진 아군 전원 사기 +10",
+    "max": 3
+   },
+   {
+    "id": "yb_sword",
+    "name": "낡은 창",
+    "kind": "gear",
+    "icon": "🗡",
+    "price": 180,
+    "grade": "일반",
+    "statBonus": {
+     "war": 3
+    },
+    "fx": {
+     "atk": 0.04
+    },
+    "effect": "무력 +3 · 공격력 +4%"
+   },
+   {
+    "id": "yb_armor",
+    "name": "베잠방이",
+    "kind": "gear",
+    "icon": "🛡",
+    "price": 220,
+    "grade": "희귀",
+    "statBonus": {
+     "leadership": 3
+    },
+    "fx": {
+     "def": 0.06
+    },
+    "effect": "통솔 +3 · 방어 +6%"
+   },
+   {
+    "id": "yb_manual",
+    "name": "짚신 장인의 병법서",
+    "kind": "gear",
+    "icon": "📕",
+    "price": 240,
+    "grade": "희귀",
+    "statBonus": {
+     "intel": 3
+    },
+    "fx": {
+     "magic": 0.08
+    },
+    "effect": "지력 +3 · 책략 위력 +8%"
+   },
+   {
+    "id": "yb_binyeo",
+    "name": "매화 비녀",
+    "kind": "gear",
+    "icon": "🌸",
+    "price": 200,
+    "grade": "희귀",
+    "statBonus": {
+     "charm": 3
+    },
+    "fx": {
+     "evade": 0.04
+    },
+    "effect": "매력 +3 · 회피 +4%p"
+   }
+  ]
+ },
+ "stage": {
+  "yubi_01": {
+   "map": "__yubi01",
+   "maxDeploy": 6,
+   "allies": [
+    {
+     "cast": "liubei"
+    },
+    {
+     "cast": "guanyu"
+    },
+    {
+     "cast": "zhangfei"
+    }
+   ],
+   "join": {
+    "cast": "jianyong",
+    "afterTurn": 2,
+    "trigger": "village"
+   },
+   "enemies": [
+    {
+     "name": "마적 두목 곽걸",
+     "cls": "sanjeok",
+     "lv": 4,
+     "troops": 200,
+     "boss": true,
+     "train": 66
+    },
+    {
+     "name": "마적 기병 · 약탈",
+     "cls": "gibi",
+     "lv": 3,
+     "troops": 100
+    },
+    {
+     "name": "마적 창병 · 돌쇠",
+     "cls": "changbyung",
+     "lv": 3,
+     "troops": 95,
+     "rival": true
+    },
+    {
+     "name": "마적 궁수 · 숲",
+     "cls": "gungsu",
+     "lv": 3,
+     "troops": 85
+    },
+    {
+     "name": "마적 검병 · 매화숲",
+     "cls": "geombyung",
+     "lv": 2,
+     "troops": 100
+    },
+    {
+     "name": "마적 산적 · 길목",
+     "cls": "sanjeok",
+     "lv": 2,
+     "troops": 90
+    }
+   ],
+   "ambush": {
+    "zones": [
+     [
+      10,
+      6
+     ],
+     [
+      11,
+      6
+     ],
+     [
+      10,
+      7
+     ],
+     [
+      11,
+      7
+     ],
+     [
+      12,
+      7
+     ]
+    ],
+    "triggerTurn": 5,
+    "revealRadius": 3,
+    "spring": {
+     "kicker": "복병 · 매화숲",
+     "lines": [
+      {
+       "cast": "foe",
+       "side": "enemy",
+       "text": "크하하! 매화숲은 우리 사냥터다!"
+      },
+      {
+       "cast": "zhangfei",
+       "side": "ally",
+       "text": "형님! 꽃나무 사이에서 창이 튀어나와요!"
+      },
+      {
+       "cast": "guanyu",
+       "side": "ally",
+       "text": "꽃을 밟은 놈들이다. 마음 놓고 벨 수 있겠군."
+      }
+     ]
+    },
+    "counter": {
+     "kicker": "역정찰 · 간옹의 셈",
+     "lines": [
+      {
+       "cast": "jianyong",
+       "side": "ally",
+       "text": "주군, 저 매화가지가 바람과 반대로 흔들립니다. 값이 매겨진 사람 냄새가 납니다."
+      },
+      {
+       "cast": "jianyong",
+       "side": "ally",
+       "text": "숨어 있던 복병을 미리 간파했다! 불을 놓으면 스스로 뛰쳐나올 겁니다."
+      },
+      {
+       "cast": "liubei",
+       "side": "ally",
+       "text": "간옹, 넌 사람 냄새도 맡는구나. …고맙다."
+      }
+     ]
+    },
+    "units": [
+     {
+      "name": "매화숲 복병 · 창",
+      "cls": "changbyung",
+      "lv": 3,
+      "troops": 95,
+      "x": 10,
+      "y": 7
+     },
+     {
+      "name": "매화숲 복병 · 활",
+      "cls": "gungsu",
+      "lv": 3,
+      "troops": 85,
+      "x": 11,
+      "y": 6
+     }
+    ]
+   }
+  },
+  "yubi_02": {
+   "map": "__yubi02",
+   "maxDeploy": 6,
+   "allies": [
+    {
+     "cast": "liubei"
+    },
+    {
+     "cast": "guanyu"
+    },
+    {
+     "cast": "zhangfei"
+    },
+    {
+     "cast": "jianyong"
+    }
+   ],
+   "enemies": [
+    {
+     "name": "황건 소두목 장우",
+     "cls": "sanjeok",
+     "lv": 5,
+     "troops": 230,
+     "boss": true,
+     "train": 70
+    },
+    {
+     "name": "황건 창병 · 계양",
+     "cls": "changbyung",
+     "lv": 4,
+     "troops": 110
+    },
+    {
+     "name": "황건 궁수 · 목책",
+     "cls": "gungsu",
+     "lv": 4,
+     "troops": 95
+    },
+    {
+     "name": "황건 도끼병",
+     "cls": "sanjeok",
+     "lv": 3,
+     "troops": 105
+    },
+    {
+     "name": "황건 기병 · 곡식호송",
+     "cls": "gibi",
+     "lv": 4,
+     "troops": 120
+    },
+    {
+     "name": "황건 방패병",
+     "cls": "geombyung",
+     "lv": 3,
+     "troops": 115
+    }
+   ],
+   "reinforce": {
+    "turn": 4,
+    "enemyMorale": 6,
+    "feed": "봉화대가 살아 있다 — 황건 증원대가 들어옵니다",
+    "spec": {
+     "name": "황건 증원 · 봉화대",
+     "cls": "sanjeok",
+     "lv": 4,
+     "troops": 110,
+     "x": 14,
+     "y": 3
+    }
+   },
+   "ambush": {
+    "zones": [
+     [
+      4,
+      9
+     ],
+     [
+      5,
+      9
+     ],
+     [
+      6,
+      9
+     ],
+     [
+      4,
+      10
+     ],
+     [
+      5,
+      10
+     ]
+    ],
+    "triggerTurn": 4,
+    "revealRadius": 3,
+    "spring": {
+     "kicker": "복병 · 갈대밭",
+     "lines": [
+      {
+       "cast": "foe",
+       "side": "enemy",
+       "text": "갈대밭에서 자는 게 일이야! 이거나 먹어라!"
+      },
+      {
+       "cast": "zhangfei",
+       "side": "ally",
+       "text": "으아! 갈대가 나를 때려요!"
+      },
+      {
+       "cast": "guanyu",
+       "side": "ally",
+       "text": "갈대가 아니라 그 안의 사내다, 장비야."
+      }
+     ]
+    },
+    "counter": {
+     "kicker": "역정찰 · 간옹의 셈",
+     "lines": [
+      {
+       "cast": "jianyong",
+       "side": "ally",
+       "text": "저 갈대밭, 바람이 부는데 한쪽만 눌려 있네. 사람이 여섯은 숨었군."
+      },
+      {
+       "cast": "jianyong",
+       "side": "ally",
+       "text": "복병을 미리 읽었습니다! 이제 불만 놓으면 됩니다."
+      },
+      {
+       "cast": "liubei",
+       "side": "ally",
+       "text": "간옹, 넌 장사가 아니라 첩보가 어울리겠다."
+      }
+     ]
+    },
+    "units": [
+     {
+      "name": "갈대밭 복병 · 창",
+      "cls": "changbyung",
+      "lv": 4,
+      "troops": 100,
+      "x": 5,
+      "y": 9
+     },
+     {
+      "name": "갈대밭 복병 · 활",
+      "cls": "gungsu",
+      "lv": 3,
+      "troops": 90,
+      "x": 4,
+      "y": 10
+     }
+    ]
+   }
+  },
+  "yubi_03": {
+   "map": "__yubi03",
+   "maxDeploy": 6,
+   "allies": [
+    {
+     "cast": "liubei"
+    },
+    {
+     "cast": "guanyu"
+    },
+    {
+     "cast": "zhangfei"
+    },
+    {
+     "cast": "jianyong"
+    }
+   ],
+   "goal": {
+    "type": "capture",
+    "x": 9,
+    "y": 3,
+    "label": "성문 안쪽 마당 점령",
+    "reason": "마당 점령",
+    "lines": [
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "성문을 넘었다! 마당을 밟았어!"
+     },
+     {
+      "cast": "guanyu",
+      "side": "ally",
+      "text": "형님, 마당이 이렇게 좁은데 저자가 어디로 도망갑니까."
+     },
+     {
+      "cast": "zhangfei",
+      "side": "ally",
+      "text": "마당! 마당! 마당에서 밥 먹어요!"
+     },
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "성문 하나면 값이 싸다고 했지. …계산이 맞았네."
+     }
+    ]
+   },
+   "enemies": [
+    {
+     "name": "황건 대두목 정원지",
+     "cls": "sanjeok",
+     "lv": 6,
+     "troops": 250,
+     "boss": true,
+     "train": 72
+    },
+    {
+     "name": "황건 성벽 궁수 · 동",
+     "cls": "gungsu",
+     "lv": 5,
+     "troops": 100,
+     "x": 6,
+     "y": 3
+    },
+    {
+     "name": "황건 성벽 궁수 · 서",
+     "cls": "gungsu",
+     "lv": 5,
+     "troops": 100,
+     "x": 11,
+     "y": 3
+    },
+    {
+     "name": "황건 방패병 · 성문",
+     "cls": "geombyung",
+     "lv": 4,
+     "troops": 120
+    },
+    {
+     "name": "황건 창병 · 마당",
+     "cls": "changbyung",
+     "lv": 4,
+     "troops": 115
+    },
+    {
+     "name": "황건 도끼병 · 성벽",
+     "cls": "sanjeok",
+     "lv": 4,
+     "troops": 110
+    }
+   ],
+   "ambush": {
+    "zones": [
+     [
+      14,
+      12
+     ],
+     [
+      15,
+      12
+     ],
+     [
+      14,
+      13
+     ],
+     [
+      15,
+      13
+     ]
+    ],
+    "triggerTurn": 5,
+    "revealRadius": 3,
+    "spring": {
+     "kicker": "복병 · 강가 갈대",
+     "lines": [
+      {
+       "cast": "foe",
+       "side": "enemy",
+       "text": "성문 앞에서 놀고 있나! 여기도 있다!"
+      },
+      {
+       "cast": "zhangfei",
+       "side": "ally",
+       "text": "또 갈대예요! 이번엔 제가 먼저 밟았어요!"
+      },
+      {
+       "cast": "jianyong",
+       "side": "ally",
+       "text": "장비, 이번엔 밟은 게 아니라 물린 거네."
+      }
+     ]
+    },
+    "counter": {
+     "kicker": "역정찰 · 간옹의 셈",
+     "lines": [
+      {
+       "cast": "jianyong",
+       "side": "ally",
+       "text": "강가 갈대가 이상하게 서 있군. 배를 대기에는 깊고, 사람이 서기에는 얕지."
+      },
+      {
+       "cast": "jianyong",
+       "side": "ally",
+       "text": "복병을 미리 읽었습니다. 성문만 밟으면 됩니다."
+      }
+     ]
+    },
+    "units": [
+     {
+      "name": "강가 복병 · 창",
+      "cls": "changbyung",
+      "lv": 4,
+      "troops": 100,
+      "x": 14,
+      "y": 12
+     },
+     {
+      "name": "강가 복병 · 활",
+      "cls": "gungsu",
+      "lv": 4,
+      "troops": 90,
+      "x": 15,
+      "y": 13
+     }
+    ]
+   }
+  },
+  "yubi_04": {
+   "map": "__yubi04",
+   "maxDeploy": 6,
+   "allies": [
+    {
+     "cast": "liubei"
+    },
+    {
+     "cast": "guanyu"
+    },
+    {
+     "cast": "zhangfei"
+    },
+    {
+     "cast": "jianyong"
+    }
+   ],
+   "goal": {
+    "type": "survive",
+    "turns": 8,
+    "label": "8턴 사수 · 곡식 창고 방어",
+    "reason": "곡식 창고 사수",
+    "lines": [
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "여덟 번째 턴이다. 곡식 창고가 아직 서 있어."
+     },
+     {
+      "cast": "jianyong",
+      "side": "ally",
+      "text": "독우의 군사들이 물러갑니다. …저 사람들, 곤장 들고 도망가는 건 처음 봤네."
+     },
+     {
+      "cast": "guanyu",
+      "side": "ally",
+      "text": "형님, 등에 곤장 자국이 남았습니다."
+     },
+     {
+      "cast": "liubei",
+      "side": "ally",
+      "text": "괜찮아. 곡식은 남았잖아."
+     },
+     {
+      "cast": "zhangfei",
+      "side": "ally",
+      "text": "형님이 맞은 곤장값은 제가 나중에 갚을게요!"
+     }
+    ]
+   },
+   "enemies": [
+    {
+     "name": "독우의 심복 장포",
+     "cls": "deunggabyung",
+     "lv": 5,
+     "troops": 240,
+     "boss": true,
+     "train": 68
+    },
+    {
+     "name": "감시군 · 창",
+     "cls": "changbyung",
+     "lv": 4,
+     "troops": 110
+    },
+    {
+     "name": "감시군 · 활",
+     "cls": "gungsu",
+     "lv": 4,
+     "troops": 100
+    },
+    {
+     "name": "감시군 · 방패",
+     "cls": "geombyung",
+     "lv": 4,
+     "troops": 125
+    },
+    {
+     "name": "감시군 · 도끼",
+     "cls": "sanjeok",
+     "lv": 3,
+     "troops": 110
+    },
+    {
+     "name": "감시군 · 기병",
+     "cls": "gibi",
+     "lv": 4,
+     "troops": 115
+    }
+   ],
+   "reinforce": {
+    "turn": 3,
+    "enemyMorale": 4,
+    "feed": "독우의 두 번째 부대가 곡식 창고 뒤로 돌아옵니다",
+    "spec": {
+     "name": "감시군 증원 · 후미",
+     "cls": "geombyung",
+     "lv": 3,
+     "troops": 105,
+     "x": 2,
+     "y": 4
+    }
+   },
+   "ambush": {
+    "zones": [
+     [
+      13,
+      7
+     ],
+     [
+      14,
+      7
+     ],
+     [
+      13,
+      8
+     ],
+     [
+      14,
+      8
+     ]
+    ],
+    "triggerTurn": 5,
+    "revealRadius": 3,
+    "spring": {
+     "kicker": "복병 · 동쪽 갈대",
+     "lines": [
+      {
+       "cast": "foe",
+       "side": "enemy",
+       "text": "곡식 창고는 이쪽이다! 비켜라!"
+      },
+      {
+       "cast": "zhangfei",
+       "side": "ally",
+       "text": "동쪽에서 왔어요! 밥그릇은 못 넘어가요!"
+      },
+      {
+       "cast": "liubei",
+       "side": "ally",
+       "text": "장비, 그 말이 오늘은 제일 용감하게 들린다."
+      }
+     ]
+    },
+    "counter": {
+     "kicker": "역정찰 · 간옹의 셈",
+     "lines": [
+      {
+       "cast": "jianyong",
+       "side": "ally",
+       "text": "동쪽 갈대에 사람이 서너 명 숨었습니다. 곡식 창고 담장 뒤로 돌 겁니다."
+      },
+      {
+       "cast": "jianyong",
+       "side": "ally",
+       "text": "복병을 미리 읽었습니다. 창고 뒤를 막아 두지요."
+      }
+     ]
+    },
+    "units": [
+     {
+      "name": "동쪽 복병 · 창",
+      "cls": "changbyung",
+      "lv": 4,
+      "troops": 105,
+      "x": 13,
+      "y": 7
+     },
+     {
+      "name": "동쪽 복병 · 활",
+      "cls": "gungsu",
+      "lv": 3,
+      "troops": 95,
+      "x": 14,
+      "y": 8
+     }
+    ]
+   }
+  },
+  "yubi_05": {
+   "map": "__yubi05",
+   "maxDeploy": 6,
+   "allies": [
+    {
+     "cast": "liubei"
+    },
+    {
+     "cast": "guanyu"
+    },
+    {
+     "cast": "zhangfei"
+    },
+    {
+     "cast": "jianyong"
+    }
+   ],
+   "enemies": [
+    {
+     "name": "황건 총대장 장량",
+     "cls": "dosa",
+     "lv": 8,
+     "troops": 300,
+     "boss": true,
+     "train": 76
+    },
+    {
+     "name": "황건 장수 장보",
+     "cls": "sanjeok",
+     "lv": 6,
+     "troops": 150,
+     "rival": true
+    },
+    {
+     "name": "황건 창병 · 본진",
+     "cls": "changbyung",
+     "lv": 6,
+     "troops": 140
+    },
+    {
+     "name": "황건 궁수 · 횃불",
+     "cls": "gungsu",
+     "lv": 6,
+     "troops": 110
+    },
+    {
+     "name": "황건 도끼병 · 목책",
+     "cls": "sanjeok",
+     "lv": 5,
+     "troops": 130
+    },
+    {
+     "name": "황건 술사 · 주술",
+     "cls": "dosa",
+     "lv": 6,
+     "troops": 100
+    }
+   ],
+   "reinforce": {
+    "turn": 4,
+    "enemyMorale": 6,
+    "feed": "황건 봉화대가 살아 있다 — 마지막 잔당이 횃불을 들고 옵니다",
+    "spec": {
+     "name": "황건 잔당 · 횃불",
+     "cls": "sanjeok",
+     "lv": 5,
+     "troops": 120,
+     "x": 14,
+     "y": 3
+    }
+   },
+   "ambush": {
+    "zones": [
+     [
+      6,
+      8
+     ],
+     [
+      7,
+      8
+     ],
+     [
+      6,
+      9
+     ],
+     [
+      7,
+      9
+     ]
+    ],
+    "triggerTurn": 5,
+    "revealRadius": 3,
+    "spring": {
+     "kicker": "복병 · 갈대 횃불",
+     "lines": [
+      {
+       "cast": "foe",
+       "side": "enemy",
+       "text": "황건의 마지막 밤이다! 같이 타자!"
+      },
+      {
+       "cast": "zhangfei",
+       "side": "ally",
+       "text": "불이에요! 밥이 아니에요!"
+      },
+      {
+       "cast": "guanyu",
+       "side": "ally",
+       "text": "장비, 이번엔 네가 맞다. 불은 먹는 것이 아니다."
+      }
+     ]
+    },
+    "counter": {
+     "kicker": "역정찰 · 간옹의 셈",
+     "lines": [
+      {
+       "cast": "jianyong",
+       "side": "ally",
+       "text": "갈대에 기름 냄새가 납니다. 저들은 불을 지를 셈이지요."
+      },
+      {
+       "cast": "jianyong",
+       "side": "ally",
+       "text": "복병을 미리 읽었습니다. 불을 먼저 지르면 오히려 우리가 이깁니다."
+      }
+     ]
+    },
+    "units": [
+     {
+      "name": "갈대 복병 · 횃불",
+      "cls": "sanjeok",
+      "lv": 6,
+      "troops": 120,
+      "x": 6,
+      "y": 8
+     },
+     {
+      "name": "갈대 복병 · 활",
+      "cls": "gungsu",
+      "lv": 5,
+      "troops": 100,
+      "x": 7,
+      "y": 9
+     }
+    ]
+   }
+  }
+ }
+}

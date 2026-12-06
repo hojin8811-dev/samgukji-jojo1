@@ -2625,7 +2625,8 @@
 
   /* ───────────── 화면 전환 ───────────── */
   /* v6.15 — 열전 《엄백호전》 대기실(screen-story)도 같은 화면 전환 목록에 둔다 */
-  const SCREENS = ['screen-title', 'screen-scenario', 'screen-faction', 'screen-expedition', 'screen-story', 'screen-map', 'screen-city', 'screen-battle'];
+  /* v6.57 — 열전 화면이 둘(2막 엄백호전 · 3막 유비전)이라 #screen-yubi 를 화면 목록에 넣는다 */
+  const SCREENS = ['screen-title', 'screen-scenario', 'screen-faction', 'screen-expedition', 'screen-story', 'screen-yubi', 'screen-map', 'screen-city', 'screen-battle'];
   let lastTheme = null;
   function bgm(theme) {
     if (!window.JojoBGM) return;
@@ -3311,6 +3312,28 @@
       </button>`;
   }
 
+  /* v6.57 — 3막 자리 = 열전 《🌾 유비전》 카드.
+     · 2막 엄백호전 카드와 같은 모양(같은 클래스)이고, 입구만 #screen-yubi 로 간다.
+     · 제1부(1~5화) 공개 · 총 60화 · 5화씩 순차 업데이트. 진도는 유비전 전용 저장에서 읽는다. */
+  function storyYubiCard() {
+    const prog = (SK.StoryYubi && SK.StoryYubi.progress) ? SK.StoryYubi.progress() : null;
+    const clear = prog ? prog.clear : 0;
+    const total = (prog && prog.total) || 60;
+    const rel = (prog && prog.playable) || 5;
+    const admin = !!(prog && prog.part2Open && SK.adminMode);
+    return `<button class="scbn story" id="sc-story-yubi" data-story="2" type="button" style="--ac:#7a4b1f">
+        <span class="scbn-art"><img src="assets/scenarios/scen_208.webp" alt="" /></span>
+        <span class="scbn-new" aria-hidden="true">${admin ? 'DEV' : 'NEW'}</span>
+        <span class="scbn-body">
+          <span class="scbn-year">3막</span>
+          <span class="scbn-name">🌾 유비전</span>
+          <span class="scbn-sub">스토리 모드 · 총 ${total}화 · 유비전 1~15화 → 유장전</span>
+          <span class="scbn-meta">클리어 ${clear}/${rel} · 5화씩 순차 업데이트</span>
+        </span>
+        <span class="scbn-go" aria-hidden="true">›</span>
+      </button>`;
+  }
+
   function soonCard(s) {
     return `<button class="scbn soon" data-soon="${s.act}" style="--ac:${s.color}" aria-disabled="true">
         <span class="scbn-art"><img src="assets/scenarios/${s.art}.webp" alt="" /></span>
@@ -3428,7 +3451,8 @@
       </span>
       <span class="scbn-go" aria-hidden="true">›</span>
     </button>` : '';
-    list.innerHTML = act1 + koreaPackCardHtml() + storyCard() + SOON_ACTS.map(soonCard).join('');
+    /* v6.57 — 3막은 《유비전》 카드, 4막만 '새 컨텐츠 준비중'으로 남긴다 */
+    list.innerHTML = act1 + koreaPackCardHtml() + storyCard() + storyYubiCard() + soonCard(SOON_ACTS[1]);
     const btn = list.querySelector('.scbn[data-sc]');
     if (btn) btn.onclick = () => openFactionPicker(open);
     const pkBtn = list.querySelector('#sc-pack-korea');
@@ -3438,6 +3462,12 @@
     if (stBtn) stBtn.onclick = () => {
       if (SK.StoryYan && SK.StoryYan.open) SK.StoryYan.open();
       else SK.toast('열전을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
+    };
+    /* v6.57 — 3막 카드 = 열전 《유비전》 입구 */
+    const ybBtn = list.querySelector('#sc-story-yubi');
+    if (ybBtn) ybBtn.onclick = () => {
+      if (SK.StoryYubi && SK.StoryYubi.open) SK.StoryYubi.open();
+      else SK.toast('유비전을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
     };
     list.querySelectorAll('.scbn[data-soon]').forEach((b) => {
       b.onclick = () => SK.toast(`${b.dataset.soon}은 새 컨텐츠 준비중입니다. 곧 업데이트됩니다!`);

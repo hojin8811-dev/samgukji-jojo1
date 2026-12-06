@@ -10512,6 +10512,19 @@ body.tut-on #screen-city .city-commands { position: relative; z-index: 41; }
     #1b140c;
   color: #f4e6c6;
 }
+
+/* ── v6.57 — 열전 《유비전》 대기실 (3막) — 엄백호전과 같은 판, 배경만 따뜻한 매화빛 ── */
+#screen-yubi {
+  background:
+    radial-gradient(circle at 50% -8%, rgba(226, 168, 96, 0.28), transparent 56%),
+    linear-gradient(180deg, #3a281755 0%, #1d1409 60%, #120d06 100%),
+    #1b1309;
+  color: #f6e8c8;
+}
+body:has(#screen-yubi.active) .adm-fab { right: 4px; }
+/* 유비전은 시대(장)가 12개 — 390px에서 4개씩 넣으면 연도가 잘려 3개씩 접는다 */
+#screen-yubi .sy-era-chip { flex: 1 1 calc(33.33% - 5px); min-width: 96px; }
+#screen-yubi .sy-era-chip span { font-size: 9px; }
 .sy-top {
   flex: none; display: flex; align-items: center; gap: 7px;
   padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
