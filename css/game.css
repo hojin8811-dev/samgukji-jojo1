@@ -1786,6 +1786,23 @@ b { font-weight: 700; }
 
 /* ═══════════ v4.1 · 군사 조언 ═══════════ */
 .advice-wrap { display: flex; flex-direction: column; gap: 7px; }
+/* v6.56 — 조언 창 머리: 누가 조언하는가 (여군사 미니 초상 + 이름 + 역할) */
+.advice-who {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px;
+  border: 1px solid rgba(184, 134, 47, 0.35); background: linear-gradient(180deg, #fffaf0, #f2e6cc);
+}
+.advice-who.strat {
+  border-color: rgba(214, 173, 92, 0.75);
+  background: linear-gradient(100deg, #fff4d8, #f3dfb4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+.advice-who img {
+  width: 34px; height: 34px; flex: 0 0 auto; border-radius: 50%; object-fit: cover;
+  border: 1px solid #c9a155; background: radial-gradient(circle at 50% 30%, #6d5426, #2f2412);
+}
+.advice-who > div { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.advice-who b { font-family: var(--serif); font-size: 13px; color: #4a3410; letter-spacing: -0.01em; }
+.advice-who span { font-size: 9px; font-weight: 700; color: #8a6a34; letter-spacing: -0.01em; }
 .advice-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 .advice-stats > div {
   background: #f6ecd6; border: 1px solid #d8c197; border-radius: 8px; padding: 4px 2px; text-align: center;
@@ -13648,7 +13665,11 @@ button, .btn, .icon-btn, .round-btn, .tt-cell, .tt-main, .tt-bar, [role="button"
 }
 
 /* ── 여군사 전신 튜토리얼 ── */
-.stt { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+/* v6.56 — 겹침 수정: #strat-tour 는 body 에 붙어 #app(position:fixed = 자체 스태킹 컨텍스트)의
+   모든 화면·창(#modal-root z80 포함)보다 위에 그려진다. 그래서 안내 층을 85 로 올려
+   '게임 창보다 위'를 명시하고, 창이 열려 있을 때는 JS(js/strat_tour_v653.js)가
+   root.hidden 으로 통째로 접는다(겹침 0). 토스트(z90)·오프닝(z94)보다는 아래. */
+.stt { position: fixed; inset: 0; z-index: 85; pointer-events: none; }
 .stt[hidden] { display: none; }
 .stt .stt-dim i { position: fixed; display: block; pointer-events: none; background: rgba(14, 10, 4, 0.52); transition: left .16s, top .16s, width .16s, height .16s; }
 .stt .stt-ring {
@@ -13685,6 +13706,10 @@ button, .btn, .icon-btn, .round-btn, .tt-cell, .tt-main, .tt-bar, [role="button"
   color: #f6ebd2; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
 }
 .stt .stt-card.top { bottom: auto; top: 66px; }
+/* v6.56 — 단계를 이룬 순간(✓ 완료) 금빛 테두리로 한 번 빛난다 */
+.stt .stt-card.done { border-color: #ffe6a8; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 230, 168, 0.55), 0 0 22px rgba(255, 214, 120, 0.35); }
+.stt .stt-card.done .stt-kick { color: #ffe6a8; }
+.stt .stt-card.done .stt-title { color: #fff6dc; }
 .stt.card-top .stt-hero { height: 50vh; }
 .stt .stt-card::-webkit-scrollbar { width: 4px; }
 .stt .stt-top { display: flex; align-items: center; gap: 6px; }
@@ -13727,11 +13752,13 @@ button, .btn, .icon-btn, .round-btn, .tt-cell, .tt-main, .tt-bar, [role="button"
   color: #4a3410; border: 1px solid #c2a05a; background: linear-gradient(180deg, #f7e7bd, #e3cb95);
 }
 
-/* 게임 창이 열려 있는 동안 — 안내 카드만 남기고 어둠·테두리·전신·안내선은 걷는다 */
+/* 게임 창이 열려 있는 동안 — 안내 카드만 남기고 어둠·테두리·전신·안내선은 걷는다
+   v6.56 — 입장 애니메이션(sttHeroIn)이 animation-fill-mode:both 로 opacity:1 을 고정해
+   아래 규칙이 통하지 않았다. !important 로 확실히 걷는다. */
 .stt.noveil .stt-dim i,
 .stt.noveil .stt-ring,
 .stt.noveil .stt-line,
-.stt.noveil .stt-hero { opacity: 0; }
+.stt.noveil .stt-hero { opacity: 0 !important; }
 .stt .stt-dim i, .stt .stt-ring, .stt .stt-line, .stt .stt-hero { transition: opacity .18s ease, left .16s, top .16s, width .16s, height .16s; }
 
 /* ══════════════════════════════════════════════════════════════
@@ -14350,3 +14377,34 @@ body.p3-on #strat-tour { display: none !important; }
 @keyframes sttDimIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sttHeroIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 @keyframes sttCardIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ══════════════════════════════════════════════════════════════
+   v6.56 — ✨ 특전 영웅 참전 선택 (js/dlc.js openJoinPicker)
+   · 결제·해금한 특전 영웅을 무조건 로스터에 넣지 않고 이번 판 참전 여부를 고른다.
+   · 어두운 옻칠 창(.lq-dark) 위에 초상 + 이름 + 참전/제외 토글 한 줄씩.
+   ══════════════════════════════════════════════════════════════ */
+.dlc-joinpick { display: flex; flex-direction: column; gap: 8px; }
+.dlc-jp-note { margin: 0; font-size: 11px; line-height: 1.5; font-weight: 600; color: #ddcba6; }
+.dlc-jp-note b { color: #ffd98e; }
+.dlc-jp-list { display: flex; flex-direction: column; gap: 5px; }
+.dlc-jp-row {
+  display: grid; grid-template-columns: 30px 1fr auto; grid-template-rows: auto auto;
+  align-items: center; column-gap: 8px; row-gap: 1px;
+  padding: 5px 8px; border-radius: 10px; text-align: left;
+  border: 1px solid rgba(201, 162, 85, 0.28); background: rgba(255, 232, 180, 0.05);
+  color: #c9b78f;
+}
+.dlc-jp-row img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover;
+  grid-column: 1; grid-row: 1 / span 2;
+  border: 1px solid rgba(201, 162, 85, 0.4); filter: grayscale(.55) brightness(.82); }
+.dlc-jp-row b { grid-column: 2; grid-row: 1; font-size: 12px; color: #d6c4a0; font-family: var(--serif); }
+.dlc-jp-row span { grid-column: 2; grid-row: 2; font-size: 9px; color: #9c8a66; }
+.dlc-jp-row em { grid-column: 3; grid-row: 1 / span 2; font-style: normal; font-size: 10px; font-weight: 900;
+  color: #9c8a66; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(201, 162, 85, 0.3); white-space: nowrap; }
+.dlc-jp-row.on { border-color: rgba(240, 207, 131, 0.7); background: rgba(201, 162, 85, 0.14); }
+.dlc-jp-row.on img { filter: none; }
+.dlc-jp-row.on b { color: #fff3d6; }
+.dlc-jp-row.on span { color: #c3b18a; }
+.dlc-jp-row.on em { color: #2c1a06; background: linear-gradient(180deg, #ffe7aa, #dfb260); border-color: #a87c2c; }
+.dlc-jp-sum { margin: 2px 0 0; text-align: right; font-size: 10px; font-weight: 800; color: #c9b78f; }
+.dlc-jp-sum b { color: #ffe6a8; }

@@ -13,6 +13,26 @@
  *    [다시 보기]는 여군사 창(js/strategists_v653.js)과 초보 배너에서 언제든.
  *  · 카드는 목표가 화면 아래쪽(성 화면 명령줄)이면 위로, 위쪽이면 아래로 붙는다.
  *    390×844 · 390×680 에서 넘침·겹침이 없도록 CSS 는 css/game.css 의 v6.53 블록.
+ *
+ *  ── v6.56 (겹침·진행 판정 수정) ──────────────────────────────────────
+ *  ① **게임 창이 열리면 안내는 스스로 접힌다.**  #strat-tour 는 #app 밖(body)에 있어
+ *     #app(position:fixed = 자체 스태킹 컨텍스트) 안의 게임 창(#modal-root z80)보다
+ *     늘 위에 그려졌다 → 내정·징병·출전 창 위로 카드와 하연 전신이 겹쳐 [닫기]까지 가렸다.
+ *     이제 `#modal-root .modal-layer` 가 하나라도 떠 있으면 root.hidden = true 로
+ *     통째로 접고, 창이 닫히면 0.4초 안에 그 자리에서 되살아난다 (겹침 0).
+ *  ② **안내를 열 때는 열려 있던 창을 먼저 닫는다** — [다시 보기]를 여군사 창 안에서
+ *     눌러도 안내가 창에 가리지 않고 깨끗한 화면에서 시작한다.
+ *  ③ **단계는 세이브 값으로 판정한다** — 주점 건설·등용·징병·점령을 해도 [다음]을
+ *     누르기 전까지 2/3 카드가 그대로 남아 "징병을 했는데 계속 징병하라고 한다"가 됐다.
+ *     이제 ①인재 +1 ②병력 +1,000 ③성 +1 을 초보 배너(js/novice_v639.js)와 **같은 기준값**
+ *     (s.noviceQuest 의 h0/t0/c0)으로 보고, 이룬 단계는 '✓ 완료'를 1.4초 보여 준 뒤
+ *     스스로 다음 단계로 넘어간다. 3단계까지 끝나면 안내는 다시 뜨지 않는다.
+ *  ④ 1단계는 **주점이 없으면 [시설 관리]**, 주점이 있으면 **[인사·탐색] → 주점**을
+ *     가리킨다 (예전에는 주점을 지어도 계속 [시설 관리]만 가리켜 등용 안내가 엉뚱했다).
+ *  ⑤ [다시 보기]는 **아직 못 이룬 첫 단계**부터 연다 (끝난 단계를 다시 시키지 않는다).
+ *  ⑥ 3단계는 **출진(이웃 성 공략)이 아니라 내정으로 기반 다지기**다 — 사용자 지시
+ *     "출전은 튜토리얼에서 빼, 초반에 망하겠어". 시장·농원을 짓거나 증축해 살림을 키운다.
+ *     (초반 병력으로 성을 공략하라는 안내가 새 유저의 판을 말아먹던 문제)
  * ===================================================================== */
 (function (g) {
   'use strict';
@@ -24,40 +44,140 @@
       k: '1 / 3 · 주점과 인재',
       t: '주점을 짓고, 인재를 만나요',
       b: '성 화면 <b>[시설 관리]</b>에서 공터에 <b>주점</b>(금 220)을 지으면 <b>[인사·탐색]</b>이 열립니다. 주점에서 <b>인재 1명</b>을 등용하면 초보 1단계 완료!',
+      /* 주점이 이미 있으면 이 글로 바뀐다 (등용으로 바로 안내) */
+      t2: '주점에서 인재를 만나요',
+      b2: '이 성에 주점이 있습니다. <b>[인사·탐색]</b> → <b>[주점 — 인재 등용]</b>에서 <b>인재 1명</b>을 등용하면 초보 1단계 완료!',
+      doneT: '주점과 인재 — 1단계 완료!',
       mapHint: '지도에서 <b>내 성</b>을 눌러 들어가면 시작할 수 있어요.',
-      city: ['.city-commands .cmd[data-grp="facility"]', '.city-commands .cmd[data-grp="talent"]'],
+      city: ['.city-commands .cmd[data-grp="facility"]'],
+      city2: ['.city-commands .cmd[data-grp="talent"]', '.city-commands .cmd[data-grp="facility"]'],
     },
     {
       k: '2 / 3 · 징병',
       t: '병사 1,000명을 모아요',
       b: '성 화면 <b>[군사]</b> → <b>[징병]</b>으로 내 성 병력을 <b>1,000명 이상</b>으로 늘리세요. 금 150 · 군량 120이 듭니다.',
+      doneT: '징병 — 2단계 완료!',
       mapHint: '지도에서 <b>내 성</b>을 눌러 <b>[군사]</b>로 들어가세요.',
       city: ['.city-commands .cmd[data-grp="military"]', '.grp-row[data-k="recruit"]'],
     },
     {
-      k: '3 / 3 · 첫 성',
-      t: '이웃한 성 하나를 차지해요',
-      b: '지도에서 내 성과 <b>길로 이어진 빈 성·적 성</b>을 눌러 <b>[출진]</b>하세요. 수비병보다 병력이 넉넉해야 이깁니다.',
-      mapHint: '지도로 나가 이웃한 <b>빈 성·적 성</b>을 눌러 보세요.',
-      city: ['.city-commands .cmd[data-grp="military"]'],
-      map: 'enemy',
+      k: '3 / 3 · 내정',
+      t: '내정으로 기반을 다져요',
+      b: '성 화면 <b>[시설 관리]</b> → <b>[내성 시설 보기]</b>에서 공터에 <b>시장</b>이나 <b>농원</b>을 짓거나, 지은 건물을 <b>증축</b>해 수입을 늘리세요. 탄탄한 살림이 곧 병력입니다.',
+      doneT: '내정 기반 — 3단계 완료!',
+      mapHint: '지도에서 <b>내 성</b>을 눌러 <b>[시설 관리]</b>로 들어가세요.',
+      city: ['.city-commands .cmd[data-grp="facility"]', '.grp-row[data-k="build"]', '.build-row[data-k="market"]'],
     },
   ];
 
   var root = null, stepIdx = 0, timer = null, autoDone = false, lastSig = '';
+  /* v6.56 — active = 안내가 '돌고 있는' 상태. 창이 열려 잠깐 접혀 있어도(숨김) active 는 유지된다 */
+  var active = false, doneAt = 0, doneIdx = -1, closedAt = 0;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
-  function isOpen() { return !!(root && !root.hidden); }
+  function isOpen() { return !!(active && root && !root.hidden); }
   function screenActive(id) {
     var el = document.getElementById(id);
     return !!(el && el.classList.contains('active'));
   }
   function inBattle() {
     return screenActive('screen-battle') || (SK.battleLive && SK.battleLive());
+  }
+  /* 게임 창(SK.modal 한 겹 이상)이 떠 있는가 — #modal-root 는 #app 안, #strat-tour 는 body 라
+     창이 뜬 채로 두면 안내가 창 위에 겹친다. 겹치면 안내를 접는다. */
+  function windowOpen() {
+    return !!document.querySelector('#modal-root .modal-layer');
+  }
+  /* 열려 있는 게임 창을 모두 닫는다 (안내를 열 때 한 번) */
+  function closeWindows() {
+    var stack = [];
+    try { stack = (SK.modalStack || []).slice(); } catch (e) { stack = []; }
+    for (var i = stack.length - 1; i >= 0; i--) {
+      try { if (stack[i] && stack[i].close) stack[i].close(); } catch (e) { /* ignore */ }
+    }
+    try {
+      var rest = document.querySelectorAll('#modal-root .modal-layer');
+      for (var j = 0; j < rest.length; j++) {
+        var b = rest[j].querySelector('.modal-actions button');
+        if (b) { try { b.click(); } catch (e) { /* ignore */ } }
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ───────────── 진행 판정 (초보 배너와 같은 기준값) ───────────── */
+  function pfOf(s) { return (s && s.playerFaction) || 'caocao'; }
+  function heroCount(s) { return (s && s.heroes) ? s.heroes.length : 0; }
+  function myCities(s) {
+    var pf = pfOf(s);
+    return (SK.CITY_LIST || []).filter(function (c) { return s.cities[c.id] && s.cities[c.id].owner === pf; });
+  }
+  function troopSum(s) {
+    return myCities(s).reduce(function (a, c) {
+      var cs = s.cities[c.id] || {};
+      return a + (cs.troops || 0);
+    }, 0);
+  }
+  function cityCount(s) { return myCities(s).length; }
+  /* 경제 시설 점수 — 시장·농원의 개수 + 레벨 합. 새로 짓거나 증축하면 1 이상 오른다 */
+  function ecoScore(s) {
+    var n = 0;
+    myCities(s).forEach(function (c) {
+      var cs = s.cities[c.id] || {};
+      (cs.slots || []).forEach(function (sl) {
+        if (sl && (sl.key === 'market' || sl.key === 'farm')) n += (Number(sl.lv) || 1);
+      });
+    });
+    return n;
+  }
+  function curCityId(s) {
+    var id = s && s.lastCity;
+    if (id && s.cities[id] && s.cities[id].owner === pfOf(s)) return id;
+    var mine = myCities(s);
+    return mine.length ? mine[0].id : null;
+  }
+  function cityHasTavern(s, id) {
+    var cs = s && s.cities && s.cities[id];
+    if (!cs) return false;
+    return (cs.slots || []).some(function (sl) { return sl && sl.key === 'tavern'; });
+  }
+  /* 기준값 — 새 판이면 초보 배너가 찍어 둔 s.noviceQuest(h0/t0/c0)를 그대로 쓴다.
+     (두 안내가 서로 다른 기준으로 판정해 "배너는 완료인데 여군사는 아니라고" 하던 일을 막는다) */
+  function baseOf(s) {
+    var q = (s && s.noviceQuest && !s.noviceQuest.legacy) ? s.noviceQuest : null;
+    var o = null;
+    if (!q) { try { o = SK.stratEnsure ? SK.stratEnsure(s) : null; } catch (e) { o = null; } }
+    var b = q || (o && o.base) || (o ? (o.base = {}) : {});
+    if (b.h0 == null) b.h0 = heroCount(s);
+    if (b.t0 == null) b.t0 = troopSum(s);
+    if (b.c0 == null) b.c0 = cityCount(s);
+    /* v6.56 — 내정(경제 시설) 기준값. 옛 세이브는 처음 볼 때 한 번 찍는다 */
+    if (b.e0 == null) b.e0 = ecoScore(s);
+    if (b.m0 == null) b.m0 = (s && s.turn) || 1;
+    return b;
+  }
+  function stepDone(i, s) {
+    if (!s || !s.cities) return false;
+    var b = baseOf(s);
+    if (i === 0) return heroCount(s) >= b.h0 + 1;          /* 인재 1명 등용 */
+    if (i === 1) return troopSum(s) >= b.t0 + 1000;        /* 병사 1,000명 */
+    if (i === 2) return ecoScore(s) >= b.e0 + 1;           /* 시장·농원 건설/증축 (v6.56 — 출진 아님) */
+    return false;
+  }
+  function step1Phase(s) {
+    if (stepDone(0, s)) return 'done';
+    return cityHasTavern(s, curCityId(s)) ? 'recruit' : 'build';
+  }
+  function firstTodo(s) {
+    for (var i = 0; i < STEPS.length; i++) if (!stepDone(i, s)) return i;
+    return STEPS.length - 1;
+  }
+  function allDone(s) {
+    for (var i = 0; i < STEPS.length; i++) if (!stepDone(i, s)) return false;
+    return true;
   }
 
   /* ───────────── DOM ───────────── */
@@ -106,24 +226,15 @@
     var s = SK.state;
     if (!s) return null;
     if (s.playerCapital && s.cities && s.cities[s.playerCapital]) return s.playerCapital;
-    var pf = s.playerFaction;
-    var list = SK.CITY_LIST || [];
-    for (var i = 0; i < list.length; i++) {
-      var cs = s.cities && s.cities[list[i].id];
-      if (cs && cs.owner === pf) return list[i].id;
-    }
-    return null;
+    var cur = curCityId(s);
+    return cur;
   }
   function enemyNeighborMarker() {
     var s = SK.state;
     if (!s) return null;
     var cap = capitalId();
     var pf = s.playerFaction;
-    var mine = [];
-    (SK.CITY_LIST || []).forEach(function (c) {
-      var cs = s.cities && s.cities[c.id];
-      if (cs && cs.owner === pf) mine.push(c.id);
-    });
+    var mine = myCities(s).map(function (c) { return c.id; });
     /* 내 성 → 가까운 순서로 이웃한 남의 성 하나 (3단계 안내용) */
     var order = cap ? [cap].concat(mine.filter(function (x) { return x !== cap; })) : mine;
     for (var i = 0; i < order.length; i++) {
@@ -138,12 +249,20 @@
     }
     return null;
   }
-  function findTarget(step) {
+  function citySelectors(i, s) {
+    if (i === 0) {
+      var st1 = STEPS[0];
+      return step1Phase(s) === 'recruit' ? (st1.city2 || st1.city) : st1.city;
+    }
+    return STEPS[i].city || [];
+  }
+  function findTarget(step, s) {
     var st = STEPS[step];
     if (!st) return null;
     if (screenActive('screen-city')) {
-      for (var i = 0; i < (st.city || []).length; i++) {
-        var el = document.querySelector(st.city[i]);
+      var sels = citySelectors(step, s);
+      for (var i = 0; i < sels.length; i++) {
+        var el = document.querySelector(sels[i]);
         if (el) return { el: el, where: 'city' };
       }
       /* 성 화면인데 명령줄이 안 보이면(창이 떠 있으면) 목표 없음 — 창을 닫으라고 안내 */
@@ -254,26 +373,48 @@
     dot.setAttribute('cy', ey.toFixed(1));
   }
 
+  /* 안내를 보이거나 접는다 (창이 열려 있을 때는 접힘 — active 는 그대로) */
+  function show(on) {
+    if (!root) return;
+    if (on && root.hidden) { root.hidden = false; }
+    else if (!on && !root.hidden) { root.hidden = true; closedAt = Date.now(); }
+  }
+
   function paint() {
-    if (!isOpen()) return;
+    if (!active) return;
+    /* ① 게임 창이 떠 있으면 통째로 접는다 — 창 위에 겹치지 않게 (v6.56) */
+    if (windowOpen()) { show(false); return; }
+    show(true);
     var st = STEPS[stepIdx];
     if (!st) return;
-    var tgt = findTarget(stepIdx);
+    var s = SK.state;
+    var done = s ? stepDone(stepIdx, s) : false;
+    var phase = (stepIdx === 0) ? step1Phase(s) : '';
+    var tgt = done ? null : findTarget(stepIdx, s);
     var rect = tgt ? rectOf(tgt.el) : null;
-    /* 게임 창(시설·군사·등용…)이 열려 있으면 어둠·테두리·전신은 걷고 카드만 남긴다
-       — 창을 가리지 않고, 안내 글은 계속 읽을 수 있게 */
-    root.classList.toggle('noveil', modalOpen());
     var inCity = screenActive('screen-city');
-    var sig = [stepIdx, inCity ? 'c' : (screenActive('screen-map') ? 'm' : 'x'), tgt ? (tgt.el.className || '') + (tgt.el.dataset ? JSON.stringify(tgt.el.dataset) : '') : '-',
+    var sig = [stepIdx, phase, done ? 1 : 0, inCity ? 'c' : (screenActive('screen-map') ? 'm' : 'x'),
+      tgt ? (tgt.el.className || '') + (tgt.el.dataset ? JSON.stringify(tgt.el.dataset) : '') : '-',
       rect ? Math.round(rect.left) + ',' + Math.round(rect.top) + ',' + Math.round(rect.width) : '-'].join('|');
     if (sig !== lastSig) {
       var card = root.querySelector('.stt-card');
-      card.querySelector('.stt-kick').textContent = st.k;
-      card.querySelector('.stt-title').textContent = st.t;
-      card.querySelector('.stt-body').innerHTML = st.b;
+      var kick = st.k, title = st.t, body = st.b;
+      if (stepIdx === 0 && phase === 'recruit') { title = st.t2; body = st.b2; }
+      card.classList.toggle('done', done);
+      root.classList.toggle('done', done);
+      if (done) {
+        kick = st.k;
+        title = st.doneT;
+        body = '<b>잘하셨습니다!</b> 다음 안내로 이어집니다.';
+      }
+      card.querySelector('.stt-kick').textContent = done ? ('✓ ' + kick) : kick;
+      card.querySelector('.stt-title').textContent = title;
+      card.querySelector('.stt-body').innerHTML = body;
       var hintEl = card.querySelector('.stt-hint');
       var hint = '';
-      if (!rect) {
+      if (done) {
+        hint = '';
+      } else if (!rect) {
         hint = inCity ? '명령줄이 보이지 않아요 — 열린 창을 닫으면 [시설 관리]·[군사]가 보입니다.'
           : (st.mapHint || '지도에서 내 성을 눌러 들어가세요.');
       } else if (tgt && tgt.where === 'map' && st.mapHint) {
@@ -282,9 +423,13 @@
       hintEl.innerHTML = hint || '';
       hintEl.hidden = !hint;
       var dots = card.querySelectorAll('.stt-dots i');
-      Array.prototype.forEach.call(dots, function (d, i) { d.className = i === stepIdx ? 'on' : (i < stepIdx ? 'done' : ''); });
+      Array.prototype.forEach.call(dots, function (d, i) {
+        d.className = (i === stepIdx && !done) ? 'on' : ((i < stepIdx || (i === stepIdx && done)) ? 'done' : '');
+      });
       card.querySelector('.stt-prev').disabled = stepIdx === 0;
-      card.querySelector('.stt-next').textContent = stepIdx >= STEPS.length - 1 ? '시작하기' : '다음';
+      card.querySelector('.stt-next').textContent = done
+        ? (stepIdx >= STEPS.length - 1 ? '완료' : '다음 단계 ▶')
+        : (stepIdx >= STEPS.length - 1 ? '시작하기' : '다음');
       card.querySelector('.stt-skip').textContent = stepIdx >= STEPS.length - 1 ? '닫기' : '건너뛰기';
       lastSig = sig;
     }
@@ -292,6 +437,23 @@
     placeRing(rect);
     placeCard(rect);
     placeLine(rect);
+    /* ② 이룬 단계는 '✓ 완료'를 잠깐 보여 주고 스스로 다음으로 넘어간다 (v6.56) */
+    if (done) {
+      if (doneIdx !== stepIdx) { doneIdx = stepIdx; doneAt = Date.now(); }
+      else if (Date.now() - doneAt > 1400) { advance(); }
+    } else {
+      doneIdx = -1; doneAt = 0;
+    }
+  }
+
+  function advance() {
+    doneIdx = -1; doneAt = 0;
+    if (stepIdx >= STEPS.length - 1) {
+      if (SK.toast) SK.toast('🌸 여군사 안내 — 초보 3단계를 모두 마쳤습니다!');
+      finish(true);
+      return;
+    }
+    go(stepIdx + 1);
   }
 
   /* ───────────── 열기 / 닫기 ───────────── */
@@ -300,6 +462,7 @@
     if (i > STEPS.length - 1) i = STEPS.length - 1;
     stepIdx = i;
     lastSig = '';
+    doneIdx = -1; doneAt = 0;
     paint();
   }
   function markDone() {
@@ -319,15 +482,22 @@
   function open(force) {
     build();
     if (inBattle()) return false;
-    stepIdx = 0;
+    var s = SK.state;
+    /* ⑤ 아직 못 이룬 첫 단계부터 — 다 이뤘으면 마지막 단계(완료 표)에서 마친다 */
+    stepIdx = s ? firstTodo(s) : 0;
     lastSig = '';
+    doneIdx = -1; doneAt = 0;
     autoDone = true;
-    root.hidden = false;
+    active = true;
     root.classList.add('on');
+    /* ② 열려 있던 게임 창을 닫고 깨끗한 화면에서 시작 (겹침 0) */
+    var hadWin = windowOpen();
+    if (hadWin) closeWindows();
     paint();
+    if (hadWin) setTimeout(function () { if (active) paint(); }, 340);
     if (timer) clearInterval(timer);
     timer = setInterval(function () {
-      if (!isOpen()) return;
+      if (!active) return;
       /* 전장에 들어가면 안내는 접는다 — 전투 화면 위에 떠 있으면 안 된다 */
       if (inBattle()) { finish(true); return; }
       try { paint(); } catch (e) { /* ignore */ }
@@ -335,9 +505,11 @@
     return true;
   }
   function close() {
+    active = false;
     if (!root) return;
     root.hidden = true;
-    root.classList.remove('on');
+    root.classList.remove('on', 'done', 'noveil');
+    root.querySelector('.stt-card').classList.remove('done');
     if (timer) { clearInterval(timer); timer = null; }
   }
   SK.stratTour = {
@@ -347,17 +519,24 @@
     step: function () { return stepIdx + 1; },
     steps: STEPS.length,
     _paint: paint,
+    /* 검수용 — 지금 단계·판정 근거 */
+    _state: function () {
+      var s = SK.state;
+      var b = s ? baseOf(s) : null;
+      return {
+        active: active, hidden: !!(root && root.hidden), step: stepIdx + 1, phase: (stepIdx === 0) ? step1Phase(s) : '',
+        done: [0, 1, 2].map(function (i) { return stepDone(i, s); }),
+        base: b, heroes: heroCount(s), troops: troopSum(s), cities: cityCount(s),
+        windowOpen: windowOpen(), inBattle: inBattle(),
+      };
+    },
   };
 
   /* ───────────── 새 판에서 한 번 자동으로 ───────────── */
-  function modalOpen() {
-    var m = document.querySelector('#modal-root .modal-layer');
-    return !!m;
-  }
   function maybeAuto() {
-    if (autoDone || isOpen()) return;
+    if (autoDone || active) return;
     /* 게임이 먼저 띄운 창(세계관 안내·월정산·사건)이 떠 있으면 그 창을 닫은 뒤에 연다 */
-    if (modalOpen()) return;
+    if (windowOpen()) return;
     var s = SK.state;
     if (!s || !s.cities) return;
     if (s.tutorial || s.story || s.over) return;
@@ -368,17 +547,19 @@
     if (SK.devObs && SK.devObs.on) return;
     var o = SK.stratEnsure ? SK.stratEnsure(s) : s.strategists;
     if (!o || o.tour === 1) return;
+    if (allDone(s)) { markDone(); return; }   /* 이미 3단계를 다 이뤘으면 띄우지 않는다 */
     /* 지도가 그려질 시간을 조금 준다 */
     setTimeout(function () {
-      if (isOpen() || !screenActive('screen-map')) return;
+      if (active || !screenActive('screen-map')) return;
       if (!document.querySelector('#city-markers .marker')) return;
+      if (windowOpen()) return;
       open(false);
     }, 1400);
   }
   setInterval(function () {
     try {
       /* 전장· 튜토리얼·열전으로 넘어가면 자동 안내는 접는다 (다시 보기는 그대로) */
-      if (isOpen() && inBattle()) { finish(true); return; }
+      if (active && inBattle()) { finish(true); return; }
       maybeAuto();
     } catch (e) { /* ignore */ }
   }, 1500);
@@ -399,5 +580,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(bindReplay, 120); });
   else setTimeout(bindReplay, 120);
 
-  window.addEventListener('resize', function () { if (isOpen()) paint(); });
+  window.addEventListener('resize', function () { if (active) paint(); });
 })(typeof window !== 'undefined' ? window : this);

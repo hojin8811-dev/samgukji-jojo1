@@ -9878,14 +9878,16 @@
     const domEntry = $('#btn-dom-advice');
     if (domEntry) {
       const advG = cityGens(cityId).find((g) => g.uid === cs.advisor) || null;
-      const advName = advG ? advG.name : (cityGens(cityId).length ? '군사' : '군사 없음');
+      /* v6.56 — 여군사를 앉혔으면 그 이름으로 (사용자 제보: 여군사가 있는데 '제갈량 조언') */
+      const whoA = adviceWho(cityId);
+      const advName = whoA ? whoA.name : (cityGens(cityId).length ? '군사' : '군사 없음');
       const titleEl = domEntry.querySelector('#de-title');
       if (titleEl) titleEl.textContent = `${advName} 조언 · 내정 실행`;
       domEntry.title = advG ? `${advG.name}의 조언을 열기` : '군사를 임명하고 조언 보기';
       domEntry.onclick = (e) => {
         e.stopPropagation();
         SK.sfx.play('ui');
-        if (!advG) { openAdvisorPick(cityId); return; }
+        if (!advG && !(whoA && whoA.strat)) { openAdvisorPick(cityId); return; }
         openAdvice(cityId);
       };
     }
@@ -13776,11 +13778,28 @@
 
   const TONE_LABEL = { urgent: '급함', warn: '주의', info: '권장', good: '기회' };
 
+  /* v6.56 — 조언 창의 '누가 조언하는가'.
+     여군사(참모)를 앉혔다면 그 사람이 조언하는 것으로 보인다 — 성 군사(제갈량 등)는
+     여군사가 없을 때만 내보인다. (사용자 제보: "여군사가 있는데 제갈량의 조언")
+     수치·행동은 그대로다 — 바뀌는 것은 창의 이름·초상뿐이다. */
+  function adviceWho(cityId) {
+    const adv = advisorOf(cityId);
+    let st = null;
+    try { st = SK.stratActive ? SK.stratActive() : null; } catch (e) { st = null; }
+    if (st) {
+      return { name: st.name, role: st.role, fx: st.fx, portrait: st.portrait, strat: true, adv: adv };
+    }
+    if (adv) return { name: adv.name, role: '군사', fx: '', portrait: null, strat: false, adv: adv };
+    return null;
+  }
+  SK.adviceWho = adviceWho;
+
   function openAdvice(cityId) {
     const sit = citySituation(cityId);
     const adv = advisorOf(cityId);
-    if (!adv) { openAdvisorPick(cityId); return; }
-    if (!sit.cs.advisor) { sit.cs.advisor = adv.uid; SK.save(); }
+    const who = adviceWho(cityId);
+    if (!adv && !who) { openAdvisorPick(cityId); return; }
+    if (adv && !sit.cs.advisor) { sit.cs.advisor = adv.uid; SK.save(); }
     const items = buildAdvice(sit);
     const capNotes = items.capNotes || [];
     const top = items[0];
@@ -13794,10 +13813,18 @@
     const capHtml = capNotes.length
       ? `<div class="advice-cap"><b>시설 상한</b>${capNotes.map((n) => `<p>${n.text}</p>`).join('')}</div>`
       : '';
+    /* v6.56 — 누가 조언하는지 창 머리에 보여 준다 (여군사 우선) */
+    const whoHtml = who
+      ? `<div class="advice-who${who.strat ? ' strat' : ''}">` +
+          (who.portrait ? `<img src="${who.portrait}" alt="" loading="lazy">` : '') +
+          `<div><b>${who.strat ? '🌸 ' : ''}${who.name}</b><span>${who.strat ? '여군사' : '성 군사'} · ${who.role}${who.fx ? ' · ' + who.fx : ''}</span></div>` +
+        `</div>`
+      : '';
     SK.modal({
-      kicker: `${c.name} 군사 조언`,
-      title: `${adv.name}의 조언`,
+      kicker: `${c.name} ${who && who.strat ? '여군사 조언' : '군사 조언'}`,
+      title: `${who ? who.name : '군사'}의 조언`,
       body: `<div class="advice-wrap">
+        ${whoHtml}
         <div class="advice-stats">
           <div><span>민심</span><b>${sit.cs.loyalty}</b></div>
           <div><span>성벽</span><b>${sit.cs.def}</b></div>

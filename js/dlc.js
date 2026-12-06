@@ -345,13 +345,157 @@
     if (!(opts && opts.silent)) SK.toast(h.name + ' — 로스터에서 빠졌습니다.');
     return true;
   }
-  /* 해금된 특전 영웅은 어느 세이브에서든 본성 로스터에 있다 (출진·전투 가능). */
+  /* ══════════════════════════════════════════════════════════════════
+     v6.56 — ✨ 참전 여부 선택 (사용자 요청)
+     "내가 결제한 장수들에서 참전시킬건지 묻는게 있음 좋겠어. 무조건 합류시키니까 이상함"
+     · 예전: 해금된 특전 영웅을 지도에 들어올 때마다 조용히 전부 본성에 꿰어 넣었다.
+     · 지금: 세이브마다 한 번 '이번 판에 누구를 참전시킬까'를 묻는다(s.dlcJoin.excluded).
+       고른 뒤에는 ensureRoster 가 그 목록대로만 합류시키고, 제외한 영웅은 다시 넣지 않는다.
+       상점 『특전 영웅』 탭의 [이번 판 참전 고르기]로 언제든 바꿀 수 있다.
+     ══════════════════════════════════════════════════════════════════ */
+  var joinAsked = false;
+  function joinDecision(s) {
+    s = s || SK.state;
+    if (!s) return null;
+    if (!s.dlcJoin || typeof s.dlcJoin !== 'object') return null;
+    if (!Array.isArray(s.dlcJoin.excluded)) s.dlcJoin.excluded = [];
+    return s.dlcJoin;
+  }
+  function isExcluded(id) {
+    var d = joinDecision();
+    return !!(d && d.excluded.indexOf(id) >= 0);
+  }
+  /* 지금 이 기기에서 해금된(=보유한) 특전 영웅 */
+  function ownedHeroes() {
+    /* 상점과 같은 기준(isUnlocked)으로 본다 — 관리자 모드에서는 전원 보유로 보인다 */
+    var out = [];
+    heroList().forEach(function (h) { if (isUnlocked(h.productId)) out.push(h); });
+    return out;
+  }
+  SK.dlcOwnedHeroes = function () { return ownedHeroes().map(function (h) { return h.id; }); };
+
+  function openJoinPicker(opts) {   /* opts.first = 새 판 첫 안내 */
+    var list = ownedHeroes();
+    if (!list.length) {
+      if (!(opts && opts.quiet) && SK.toast) SK.toast('해금한 특전 영웅이 없습니다.');
+      return null;
+    }
+    if (!SK.modal) return null;
+    var d = joinDecision();
+    var pick = {};
+    list.forEach(function (h) { pick[h.id] = !(d && d.excluded.indexOf(h.id) >= 0); });
+    function rowHtml(h) {
+      var cd = (SK.CLASSES && SK.CLASSES[h.cls]) || {};
+      return '<button type="button" class="dlc-jp-row' + (pick[h.id] ? ' on' : '') + '" data-jp="' + h.id + '">' +
+        '<img src="' + SK.ptSrc(h.portrait) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+        '<b>' + esc(h.name) + '</b>' +
+        '<span>' + esc(cd.name || h.cls || '') + ' · ' + esc(h.tier || 'S') + '급</span>' +
+        '<em>' + (pick[h.id] ? '참전' : '제외') + '</em></button>';
+    }
+    var m = SK.modal({
+      kicker: '✨ 이세계 특전 영웅',
+      title: (opts && opts.first) ? '이번 판에 참전시킬까요' : '이번 판 참전 장수',
+      wide: true, dark: true, cls: 'dlc-joinpick-modal',
+      body: '<div class="dlc-joinpick">' +
+        '<p class="dlc-jp-note">해금한 특전 영웅 <b>' + list.length + '명</b>입니다. 이번 판 로스터에 <b>참전시킬 영웅</b>을 고르세요.' +
+        ' 제외한 영웅은 본성에 들어오지 않으며, 상점 [특전 영웅] 탭에서 언제든 바꿀 수 있습니다.</p>' +
+        '<div class="dlc-jp-list">' + list.map(rowHtml).join('') + '</div>' +
+        '<p class="dlc-jp-sum"></p>' +
+      '</div>',
+      actions: [
+        { label: '모두 제외', onClick: function () {
+            list.forEach(function (h) { pick[h.id] = false; });
+            apply();
+          } },
+        { label: '참전 확정', primary: true, onClick: apply },
+      ],
+    });
+    if (!m || !m.el) return m;
+    function sync() {
+      var n = 0;
+      m.el.querySelectorAll('.dlc-jp-row').forEach(function (b) {
+        var on = !!pick[b.getAttribute('data-jp')];
+        b.classList.toggle('on', on);
+        var em = b.querySelector('em');
+        if (em) em.textContent = on ? '참전' : '제외';
+        if (on) n += 1;
+      });
+      var sum = m.el.querySelector('.dlc-jp-sum');
+      if (sum) sum.innerHTML = '참전 <b>' + n + '</b>명 · 제외 ' + (list.length - n) + '명';
+    }
+    m.el.querySelectorAll('.dlc-jp-row').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-jp');
+        pick[id] = !pick[id];
+        sync();
+      };
+    });
+    function apply() {
+      var s = SK.state;
+      if (!s) return;
+      var excluded = list.filter(function (h) { return !pick[h.id]; }).map(function (h) { return h.id; });
+      s.dlcJoin = { at: s.turn || 1, decided: true, excluded: excluded };
+      /* 제외한 영웅은 로스터에서 빼고, 참전시킨 영웅만 합류시킨다 */
+      excluded.forEach(function (id) { try { leave(id, { silent: true }); } catch (e) { /* ignore */ } });
+      var n = 0;
+      list.forEach(function (h) {
+        if (pick[h.id] && !findHero(h.id) && join(h.id, { silent: true })) n += 1;
+      });
+      try { SK.save(); } catch (e) { /* ignore */ }
+      if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
+      if (SK.toast) SK.toast('✨ 참전 ' + (list.length - excluded.length) + '명 · 제외 ' + excluded.length + '명' + (n ? ' — ' + n + '명 합류' : ''));
+      if (m && m.close) m.close();
+      syncPill();
+    }
+    sync();
+    return m;
+  }
+  SK.dlcJoinPicker = openJoinPicker;
+  SK.dlcJoinDecided = function () { return !!joinDecision(); };
+  /* 참전 선택 창을 '지금 띄워도 되는 순간'에만 띄운다.
+     전투·다른 창 위에 끼어들면 출진 흐름을 끊는다(겹침·방해) → 지도가 한가할 때까지 몇 번 미룬다. */
+  function joinPromptIdleOk() {
+    if (!SK.state || joinDecision() || !ownedHeroes().length) return false;
+    if ((SK.state.turn || 1) > 2) return false;          /* 새 판에서만 묻는다 */
+    if (SK.battleLive && SK.battleLive()) return false;
+    if (document.querySelector('#screen-battle.active')) return false;
+    if (document.querySelector('#modal-root .modal-layer')) return false;
+    var map = document.getElementById('screen-map');
+    return !!(map && map.classList.contains('active'));
+  }
+  function tryJoinPrompt(tries) {
+    tries = tries || 0;
+    if (joinDecision() || !ownedHeroes().length) return;
+    if (!joinPromptIdleOk()) {
+      if (tries < 10) setTimeout(function () { try { tryJoinPrompt(tries + 1); } catch (e) { /* ignore */ } }, 2600);
+      else joinAsked = false;      /* 이번엔 접고 다음 지도 진입에서 다시 */
+      return;
+    }
+    /* 한 번 더 한가한지 보고 연다 — 출진·전투 전환의 찰나에 끼어들지 않게 */
+    setTimeout(function () {
+      try {
+        if (joinPromptIdleOk()) openJoinPicker({ first: true });
+        else tryJoinPrompt(tries + 1);
+      } catch (e) { /* ignore */ }
+    }, 1400);
+  }
+  SK.dlcTryJoinPrompt = tryJoinPrompt;
+
+  /* 해금된 특전 영웅은 참전 결정(이번 판)에 따라 본성 로스터에 있다. */
   function ensureRoster(opts) {
     if (!SK.state || !heroList().length) return 0;
+    /* v6.56 — 아직 '누구를 참전시킬까'를 정하지 않았으면 마음대로 넣지 않는다.
+       단, 이미 굴러간 옛 세이브(3개월차 이후)는 예전처럼 전원 합류로 본다 — 갑자기
+       결제한 장수가 사라지면 안 되기 때문. 새 판은 시작할 때 한 번 물어본다. */
+    if (!joinDecision()) {
+      if ((SK.state.turn || 1) > 2) SK.state.dlcJoin = { at: SK.state.turn || 1, decided: true, excluded: [], legacy: 1 };
+      else return 0;
+    }
     var n = 0;
     readUnlocked().forEach(function (pid) {
       var h = byProduct[pid];
-      if (h && !findHero(h.id) && join(h.id, { silent: true })) n += 1;
+      if (!h || isExcluded(h.id) || findHero(h.id)) return;
+      if (join(h.id, { silent: true })) n += 1;
     });
     if (n && !(opts && opts.silent)) SK.toast('특전 영웅 ' + n + '명이 본성에 합류해 있습니다.');
     return n;
@@ -362,7 +506,11 @@
     var h = byProduct[productId];
     if (!h) return false;
     writeUnlocked(readUnlocked().concat([String(productId)]));
-    join(h.id, { silent: !!(opts && opts.silent) });
+    /* v6.56 — 구매·해금만으로 로스터에 밀어 넣지 않는다.
+       이번 판 참전 여부를 이미 정했고 제외하지 않은 영웅만 합류한다.
+       (아직 안 정했으면 지도로 돌아올 때 [이번 판에 참전시킬까요] 창에서 고른다) */
+    var dec = joinDecision();
+    if (dec && !isExcluded(h.id)) join(h.id, { silent: !!(opts && opts.silent) });
     syncPill();
     if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
     return true;
@@ -601,6 +749,7 @@
     return '<div class="dlc-head"><b>✨ 이세계 특전 영웅 · ' + esc(eps) + '</b>' +
       '<span>묶음 없이 1인 단품 판매 — 각 ' + ((d.priceKRW || 2900).toLocaleString('ko-KR')) + '원 · 총 ' + heroList().length + '명</span>' +
       '<em>본편 주점·도감과 분리된 유료 특전 영웅입니다. 능력치는 본편 S급 최상위권과 동급이고, 고유 직업·고유 필살기·고유 외형으로만 차별화합니다.</em></div>' +
+      (ownedHeroes().length ? '<button class="dlc-buy" data-act="joinpick">이번 판 참전 고르기 <small>(' + ownedHeroes().length + '명 보유)</small></button>' : '') +
       filterHTML() + heroCardsHTML() +
       '<p class="dlc-foot">특전 영웅 30명 완결 — 1탄(1~10) · 2탄(11~20) · 3탄(21~30). 해금한 영웅은 본성 로스터에 합류해 출진·전투·고유 필살기를 그대로 쓸 수 있습니다.</p>';
   }
@@ -794,6 +943,12 @@
           var h = byId[card && card.getAttribute('data-id')];
           if (!h) h = heroOf(el.getAttribute('data-id'));
           if (h) { unlock(h.productId); SK.toast(h.name + ' — 본성 로스터에 있습니다.'); }
+        };
+      } else if (act === 'joinpick') {   /* v6.56 — 이번 판 참전 장수 고르기 */
+        el.onclick = function () {
+          /* 상점 창을 닫고 그 자리에서 참전 선택 창을 연다 (두 겹으로 겹치지 않게) */
+          if (modal && modal.close) modal.close();
+          setTimeout(function () { openJoinPicker({}); }, 180);
         };
       }
     });
@@ -1060,6 +1215,13 @@
       var r = orig.apply(SK, arguments);
       try {
         if (SK.state) {
+          /* v6.56 — 보유한 특전 영웅이 있는데 이번 판 참전 여부를 아직 안 정했으면 한 번 묻는다 */
+          try {
+            if (heroList().length && !joinDecision() && ownedHeroes().length && !joinAsked) {
+              joinAsked = true;
+              setTimeout(function () { try { tryJoinPrompt(0); } catch (e) { /* ignore */ } }, 1200);
+            }
+          } catch (e) { /* ignore */ }
           if (heroList().length) ensureRoster({ silent: true });
           ensureSupporter({ silent: false });   /* 응원 팩 — 현재 세력에 아직 안 받았으면 1회 지급 */
           /* v6.44 — 이미 중원을 통일해 둔 옛 세이브도 무료 해금 대상이다 */

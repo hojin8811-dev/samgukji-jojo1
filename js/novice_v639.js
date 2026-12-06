@@ -6,8 +6,9 @@
  *
  *  · 1단계 — 주점/탐색에서 인재 1명 등용       → 보상 금 +1,000
  *  · 2단계 — 본성(내 성) 병력 1,000명 이상 징병 → 보상 쌀(군량) +2,000
- *  · 3단계 — 이웃한 빈 성·적 성 1곳 점령        → 보상 보물 1개
+ *  · 3단계 — 내정으로 기반 다지기(시장·농원 건설/증축) → 보상 보물 1개
  *             (미보유 일반(C)·희귀(B)급 보물, 후보가 없으면 금 1,500 · 쌀 1,500)
+ *             v6.56 — 사용자 지시로 3단계에서 **출진(이웃 성 점령)은 뺐다**.
  *
  *  판정은 '시작 시점 기준값(기준 인원·병력·성 수)'과 지금 값을 비교한다.
  *  그래서 순서를 건너뛰어 먼저 달성해도(예: 1단계 전에 미리 징병·점령) 그 단계에 이르면
@@ -26,7 +27,7 @@
   var STEPS = {
     1: { kicker: '🌱 초보 1/3 · 인재', text: '주점에서 <b>인재 1명</b>을 등용하세요', reward: '금 +1,000', done: '등용 성공!' },
     2: { kicker: '🌱 초보 2/3 · 징병', text: '내 성에서 <b>[징병]</b>으로 <b>병사 1,000명 이상</b>을 모으세요', reward: '쌀 +2,000', done: '징병 완료!' },
-    3: { kicker: '🌱 초보 3/3 · 점령', text: '이웃한 <b>빈 성·적 성 1곳</b>을 점령하세요', reward: '보물 1개', done: '성 점령!' },
+    3: { kicker: '🌱 초보 3/3 · 내정', text: '성에서 <b>시장·농원</b>을 짓거나 증축해 기반을 다지세요', reward: '보물 1개', done: '내정 기반 완성!' },
   };
   var STEP_COUNT = 3;
   /* 주점이 한 곳도 없으면 1단계가 막히므로 그때만 짓는 법을 덧붙인다 */
@@ -46,6 +47,16 @@
     return myCities(s).reduce(function (a, c) { return a + (s.cities[c.id].troops || 0); }, 0);
   }
   function cityCount(s) { return myCities(s).length; }
+  /* v6.56 — 경제 시설 점수 (시장·농원 개수 + 레벨 합). 새로 짓거나 증축하면 1 이상 오른다.
+     3단계 판정을 '이웃 성 점령'에서 '내정 기반 다지기'로 바꾸면서 추가했다. */
+  function ecoScore(s) {
+    return myCities(s).reduce(function (a, c) {
+      var cs = s.cities[c.id] || {};
+      return a + (cs.slots || []).reduce(function (b, sl) {
+        return b + ((sl && (sl.key === 'market' || sl.key === 'farm')) ? (Number(sl.lv) || 1) : 0);
+      }, 0);
+    }, 0);
+  }
   /* 주점이 있는 성을 하나라도 가졌는가 (1단계 안내를 바꾸는 데만 쓴다) */
   function hasTavern(s) {
     return myCities(s).some(function (c) {
@@ -75,7 +86,7 @@
     /* 처음 만나는 세이브 — 새 게임이면 1단계부터, 이미 굴러간 판이면 접어 둔다 */
     var fresh = (s.turn || 1) <= 3 && !s.tutorial && !s.story;
     var q = fresh
-      ? { step: 1, hidden: false, h0: heroCount(s), t0: troopSum(s), c0: cityCount(s), at: s.turn || 1 }
+      ? { step: 1, hidden: false, h0: heroCount(s), t0: troopSum(s), c0: cityCount(s), e0: ecoScore(s), m0: s.turn || 1, at: s.turn || 1 }
       : { step: 4, hidden: true, legacy: 1, done: 0 };
     s.noviceQuest = q;
     return q;
@@ -86,7 +97,7 @@
   SK.noviceQuestInit = function (s) {
     if (!s || !s.cities) return null;
     if (s.noviceQuest && typeof s.noviceQuest === 'object') return s.noviceQuest;
-    s.noviceQuest = { step: 1, hidden: false, h0: heroCount(s), t0: troopSum(s), c0: cityCount(s), at: s.turn || 1 };
+    s.noviceQuest = { step: 1, hidden: false, h0: heroCount(s), t0: troopSum(s), c0: cityCount(s), e0: ecoScore(s), m0: s.turn || 1, at: s.turn || 1 };
     return s.noviceQuest;
   };
 
@@ -94,7 +105,11 @@
     if (!q) return false;
     if (q.step === 1) return heroCount(s) >= (Number(q.h0) || 0) + 1;
     if (q.step === 2) return troopSum(s) >= (Number(q.t0) || 0) + 1000;
-    if (q.step === 3) return cityCount(s) >= (Number(q.c0) || 0) + 1;
+    /* v6.56 — 내정 기반: 시장·농원을 새로 짓거나 증축 (출진 아님) */
+    if (q.step === 3) {
+      if (q.e0 == null) q.e0 = ecoScore(s);       // 옛 세이브는 지금 값을 기준으로
+      return ecoScore(s) >= (Number(q.e0) || 0) + 1;
+    }
     return false;
   }
   SK.noviceQuestReady = function (s) { s = s || SK.state; return ready(s, ensure(s)); };
@@ -250,24 +265,13 @@
     var step = v.step;
     var noTav = (step === 1) && !(cur && cityHasTavern(s, cur));
 
-    /* ① 지도 — 내 성(먼저 누를 곳), 3단계는 이웃 적성까지 */
+    /* ① 지도 — 내 성(먼저 누를 곳). 3단계도 이제 내 성으로 들어가 내정한다 (v6.56 — 적성 표시 삭제) */
     if (inMap) {
       if (cur) pushAll(out, '#city-markers .marker[data-id="' + cur + '"]');
-      if (step === 3) {
-        var seen = {}, nmax = 12;
-        myCities(s).forEach(function (c) {
-          (SK.allNeighbors ? SK.allNeighbors(c.id) : []).forEach(function (n) {
-            if (!s.cities[n] || s.cities[n].owner === pfOf(s) || seen[n]) return;
-            if (Object.keys(seen).length >= nmax) return;
-            seen[n] = 1;
-            pushAll(out, '#city-markers .marker[data-id="' + n + '"]');
-          });
-        });
-      }
     }
     /* ② 성 화면 하단 명령 버튼 */
     if (inCity) {
-      var grp = (step === 1) ? (noTav ? 'facility' : 'talent') : 'military';
+      var grp = (step === 1) ? (noTav ? 'facility' : 'talent') : (step === 3 ? 'facility' : 'military');
       pushAll(out, '#screen-city .city-commands .cmd[data-grp="' + grp + '"]');
     }
     /* ③ 열린 선택창 안의 줄 */
@@ -277,7 +281,10 @@
     } else if (step === 2) {
       pushAll(out, '.grp-row[data-k="recruit"]');
     } else if (step === 3) {
-      pushAll(out, '.grp-row[data-k="sortie"]');
+      /* v6.56 — 내정 기반: 건설 목록의 시장·농원 줄 */
+      pushAll(out, '.grp-row[data-k="build"]');
+      pushAll(out, '.build-row[data-k="market"]');
+      pushAll(out, '.build-row[data-k="farm"]');
     }
     return out;
   }
@@ -358,7 +365,7 @@
         '<ul class="nq-done-list">' +
         '<li><b>1</b><span>인재 등용 — 금 +1,000</span></li>' +
         '<li><b>2</b><span>병사 1,000명 징병 — 쌀 +2,000</span></li>' +
-        '<li><b>3</b><span>이웃 성 점령 — ' + (treasure ? '보물 「' + (treasure.name || '') + '」' : '금·쌀 각 1,500') + '</span></li>' +
+        '<li><b>3</b><span>내정 기반 다지기 — ' + (treasure ? '보물 「' + (treasure.name || '') + '」' : '금·쌀 각 1,500') + '</span></li>' +
         '</ul>' +
         '<p class="modal-p">' + rewardLine + '.</p>' +
         '<p class="modal-sub">이제 <b>[다음 달]</b>로 달을 넘기며 성을 키우면 됩니다. 첫 <b>3개월</b>은 군량이 떨어져도 <b>탈영 없이</b> ' +

@@ -1811,6 +1811,48 @@
     const near = Math.abs(sx - w / 2) < w * 0.26 && Math.abs(sy - h / 2) < h * 0.26;
     if (force || !near) glideCam(rxOf(u), ryOf(u));
   }
+  /* ══════════════════════════════════════════════════════════════
+     v6.56 — 망루 포격 카메라
+     · 사용자 제보: "전투시 망루가 공격할때 줌 안해서 어디서 공격하는지 안보임".
+       망루는 성문 좌우 성벽 안쪽에 서 있어 카메라(아군 부대·성문 중심) 밖인 일이 많았고,
+       화살만 화면 밖에서 날아와 출처를 알 수 없었다.
+     · 발사마다 망루와 그 대상이 함께 들어오도록 배율까지 같이 부드럽게 옮긴다
+       (일반 부대 행동의 trackTurn→glideCam 과 같은 손맛, 확대는 하지 않고 필요하면 더 멀리서 본다).
+     ══════════════════════════════════════════════════════════════ */
+  function glideCamScale(tx, ty, s1, dur) {
+    if (!canvas) return;
+    const w = canvas.width / dpr, h = canvas.height / dpr;
+    const s0 = cam.s;
+    const gx = w / 2 - (tx + 0.5) * TILE * s1;
+    const gy = h / 2 - (ty + 0.5) * TILE * s1;
+    if (camGlide) { cancelAnimationFrame(camGlide); camGlide = null; }
+    const x0 = cam.x, y0 = cam.y;
+    const t0 = performance.now();
+    const d = dur || 300;
+    camGlide = requestAnimationFrame(function step() {
+      const p = Math.min(1, (performance.now() - t0) / d);
+      const e = 1 - Math.pow(1 - p, 3);
+      cam.s = s0 + (s1 - s0) * e;
+      cam.x = x0 + (gx - x0) * e;
+      cam.y = y0 + (gy - y0) * e;
+      camClamp();
+      camGlide = p < 1 ? requestAnimationFrame(step) : null;
+    });
+  }
+  /* 망루 t 와 대상 target 이 한 화면에 들어오게 카메라를 잡는다 */
+  function frameTowerShot(t, target) {
+    if (!canvas || !t) return;
+    const w = canvas.width / dpr, h = canvas.height / dpr;
+    const ax = t.x + 0.5, ay = t.y + 0.5;
+    const bx = (target ? rxOf(target) : t.x) + 0.5, by = (target ? ryOf(target) : t.y) + 0.5;
+    const cx = (ax + bx) / 2, cy = (ay + by) / 2;
+    const spanX = Math.abs(ax - bx) * TILE + TILE * 2.6;
+    const spanY = Math.abs(ay - by) * TILE + TILE * 2.6;
+    const fitX = (w * 0.84) / Math.max(1, spanX);
+    const fitY = (h * 0.70) / Math.max(1, spanY);
+    const s = clamp(Math.min(cam.s, fitX, fitY), 0.42, 1.45);
+    glideCamScale(cx - 0.5, cy - 0.5, s, 300);
+  }
   function screenToWorld(px, py) {
     return { x: (px - cam.x) / cam.s, y: (py - cam.y) / cam.s };
   }
@@ -10850,6 +10892,16 @@
     const list = (B.gates && B.gates.length ? B.gates : (B.gate ? [B.gate] : [])).filter((g) => g.hp > 0);
     return list.some((g) => (a.y > g.row) !== (d.y > g.row));
   }
+  /* v6.56 — 지원(회복·버프)이 성벽에 막히는가.
+     사용자 제보: "풍수사가 후방에서 지원은 알겠는데 성 안으로 들어가지도 않네".
+     예전에는 회복·버프 대상 고르기가 직선거리(manh)만 봐서 **살아 있는 성벽·성문 너머**
+     아군까지 손이 닿았고, 풍수사는 성 밖에서 벽을 통한 지원을 계속 해 성 안으로 들어갈
+     이유가 없었다. 문이 부서지면(살아 있는 성문 줄이 없으면) 통한다. */
+  function supportLineBlocked(t, a) {
+    if (!B || !t || !a) return false;
+    if (a.x === t.x && a.y === t.y) return false;
+    return wallBlocked({ x: t.x, y: t.y }, a);
+  }
 
   /* 병력 수가 곧 전투력 — 만성 부대(약 1,800)를 1.0으로 둔다
      v6.36 — 열전(개인 체력)은 기준도 1,800 → 180 (200 → 20) 으로 같이 내린다. */
@@ -14936,7 +14988,7 @@
       moraleSkills.forEach((sk) => {
         const reach = sk.radius ? sk.radius : skRange(u, sk);
         tiles.forEach((t) => {
-          const hit = shaky.filter((a) => manh(t.x, t.y, a.x, a.y) <= reach);
+          const hit = shaky.filter((a) => manh(t.x, t.y, a.x, a.y) <= reach && !supportLineBlocked(t, a));
           if (!hit.length) return;
           let sc = 0;
           hit.forEach((a) => { sc += (60 - a.morale) * (a.morale <= 30 ? 4.2 : 2.4); });
@@ -14962,13 +15014,14 @@
             const reach = skRange(u, sk);
             hurt.forEach((a) => {
               if (dTo(t, a.x, a.y) > reach) return;
+              if (supportLineBlocked(t, a)) return;      // v6.56 — 성벽 너머로는 손이 닿지 않는다
               /* v5.33 — 적에게 붙는 자리에서 시전하지 않는다 */
               const sc = (1 - a.hp / a.maxHp) * 130 - dTo(t, u.x, u.y) * 0.4 - foeThreatAt(t.x, t.y, foes) + vBoost(t, true);
               if (!best || sc > best.score) best = { kind: 'skill', mode: 'heal', key: sk.key, x: t.x, y: t.y, tx: a.x, ty: a.y, target: a, score: sc };
             });
           } else {
             const rad = sk.radius || 2;
-            const inRange = hurt.filter((a) => dTo(t, a.x, a.y) <= rad);
+            const inRange = hurt.filter((a) => dTo(t, a.x, a.y) <= rad && !supportLineBlocked(t, a));
             if (!inRange.length) return;
             let sc = 0;
             inRange.forEach((a) => { sc += (1 - a.hp / a.maxHp) * 90; });
@@ -15012,7 +15065,7 @@
       const rad = areaBuf.radius || 2;
       let best = null;
       tiles.forEach((t) => {
-        const group = allies.filter((a) => dTo(t, a.x, a.y) <= rad);
+        const group = allies.filter((a) => dTo(t, a.x, a.y) <= rad && !supportLineBlocked(t, a));
         const need = group.filter((a) => !a.buffs.atk || a.buffs.atk.t <= 0).length;
         if (need < 2) return;
         const sc = need * 24 + group.length * 5 - dTo(t, u.x, u.y) * 0.3 - foeThreatAt(t.x, t.y, foes) + vBoost(t, true);
@@ -15815,6 +15868,12 @@
       }));
     }
     const skipGate = fewFoes && (foeHitPossible || !foeBehindGate);
+    /* v6.56 — 사용자 제보: "아군도 무조건 문부터 뽀갤라고 하는것도".
+       이미 뚫린 문(열린 길)으로 적에게 걸어갈 수 있는데도 살아 있는 다른 문을 계속
+       두드렸다. 많은 거리장으로 '걸어서 닿는 적'이 하나라도 있으면 문 공략 후보를 없다. */
+    const fldFoe = walkField(u, foes.map((e) => ({ x: e.x, y: e.y })));
+    const foeReachable = foes.length > 0 && fldFoe.dist(u.x, u.y) < WALK_INF;
+    const skipGateNow = skipGate || foeReachable;
     /* v5.88 — 공성 공격 AI: 가장 바깥에 남은 성문(B.gate)이 살아 있는 동안에는
        · 문 너머(안쪽 성벽 뒤)의 먼 적을 쫓지 않고
        · 문 하나에 병력을 집결시켜 집중 돌파한다. 문이 뚫리면 다음 문으로 이어진다. */
@@ -15826,7 +15885,6 @@
        아직 살아 있는 문은 '부수고 지나갈 길'(throughGate)로 재서 문 앞에 모인다. */
     const gateOpenNow = anyGateOpen();
     const strikeTilesNow = gateTilesOf(strikeGates);
-    const fldFoe = walkField(u, foes.map((e) => ({ x: e.x, y: e.y })));
     const fldGate = strikeTilesNow.length ? walkField(u, strikeTilesNow, { throughGate: true }) : null;
     const foeWalkAt = (x, y) => fldFoe.dist(x, y);
     const gateWalkAt = (x, y) => (fldGate ? fldGate.dist(x, y) : WALK_INF);
@@ -15839,6 +15897,9 @@
     /* v6.26 — 수성전 성벽·후방 역할은 시설 선점 욕심도 줄인다 (제자리 사수 우선) */
     const capMul = defRole === 'wall' ? 0.45 : defRole === 'keep' ? 0.6 : 1;
     const vv = (t, canStrike) => villageValueAt(u, t.x, t.y, { foes, canStrike }) * vMul;
+    /* v6.56 — 보조 부대의 "지원이 닿는 자리" 판단용 — 아군까지 걸어서 가는 거리 거리장 */
+    const supAllyGoals = allies.filter((a) => a !== u && !SUPPORT_CLS_SET[a.cls]).map((a) => ({ x: a.x, y: a.y }));
+    const fldAlly = (SUPPORT_CLS_SET[u.cls] && !home && supAllyGoals.length) ? walkField(u, supAllyGoals) : null;
     tiles.forEach((t) => {
       const here = t.x === u.x && t.y === u.y;
       foes.forEach((e) => {
@@ -15859,7 +15920,7 @@
         /* v5.88 — 문이 살아 있으면 문 너머의 먼 적은 값이 없다 (문을 먼저 부순다)
            v6.43 — 단, 문이 하나 부서져 그 적에게 '걸어서' 닿을 수 있으면 값이 없는 적이 아니다.
            (예전엔 문 하나가 뚫려 길이 열려도 문 너머는 전부 값이 없어, 부대가 벽 아래에서 헤맸다) */
-        if (stormGateRow != null && !skipGate && e.y < stormGateRow) {
+        if (stormGateRow != null && !skipGateNow && e.y < stormGateRow) {
           if (foeWalkAt(t.x, t.y) >= WALK_INF) score -= (d > 2 ? 70 : 45);
           else if (!gateOpenNow) score -= (d > 2 ? 70 : 45) * 0.5;
         }
@@ -15872,7 +15933,7 @@
         const lethal = est >= e.hp;
         if (!best || score > best.score) best = { x: t.x, y: t.y, target: e, score, kind: 'hit', lethal: lethal };
       });
-      if (stormGate && gateIntact() && !skipGate) {
+      if (stormGate && gateIntact() && !skipGateNow) {
         /* v6.0 — 정면 문만 두드리지 않는다. 살아 있는 모든 성문(정문·동·서 샛문)을 후보로 두고,
            가까운 문을 우선하되 측면 샛문에는 약간의 가중을 준다 (HP가 70%라 먼저 뚫린다). */
         const ngx = nearestGateTo(t.x, t.y, strikeGates);
@@ -15923,13 +15984,13 @@
     tiles.forEach((t) => {
       const d = foes.length ? Math.min(...foes.map((f) => manh(t.x, t.y, f.x, f.y))) : 99;
       /* v6.0 — 문까지의 거리는 '가장 가까운 살아 있는 성문'(정문이든 측면 샛문이든)으로 잰다 */
-      const ng = (stormGate && gateIntact() && !skipGate) ? nearestGateTo(t.x, t.y, strikeGates) : null;
+      const ng = (stormGate && gateIntact() && !skipGateNow) ? nearestGateTo(t.x, t.y, strikeGates) : null;
       const gy = ng ? ng.dist - 1 : 99;
       /* v6.43 — 직선(manh) 대신 '걸어서 가는 거리'로 목표를 잰다.
          열린 문 너머의 적이 닿으면 적이 목표, 아니면 아직 살아 있는 성문이 목표다. */
       const foeW = foeWalkAt(t.x, t.y);
-      const gateW = (stormGateRow != null && !skipGate) ? gateWalkAt(t.x, t.y) : WALK_INF;
-      const pushGate = stormGateRow != null && !skipGate && (foeW >= WALK_INF || gateW < foeW);
+      const gateW = (stormGateRow != null && !skipGateNow) ? gateWalkAt(t.x, t.y) : WALK_INF;
+      const pushGate = stormGateRow != null && !skipGateNow && (foeW >= WALK_INF || gateW < foeW);
       /* v5.88 — 공성 공격수는 적과의 거리보다 '가장 바깥 문까지의 거리'로 움직인다 (문 앞 집결) */
       let score;
       if (pushGate && gateW < WALK_INF) score = -gateW * 1.6 - Math.min(foeW < WALK_INF ? foeW : 8, 8) * 0.25;
@@ -15948,10 +16009,13 @@
       if (!home && isSupport) {
         const reach = supportReach(u);
         let cover = 0, near = 99;
+        const walkNear = fldAlly ? fldAlly.dist(t.x, t.y) : WALK_INF;
         allies.forEach((a) => {
           if (a === u || SUPPORT_CLS_SET[a.cls]) return;
           const dd = manh(t.x, t.y, a.x, a.y);
           if (dd < near) near = dd;
+          /* v6.56 — 살아 있는 성벽·성문 너머 아군은 지원이 닿지 않는다 → 다가가야 한다 */
+          if (supportLineBlocked(t, a)) return;
           if (dd <= reach) cover += 1 + (1 - a.hp / Math.max(1, a.maxHp)) * 1.6;
         });
         const fd = foes.length ? Math.min(...foes.map((f) => manh(t.x, t.y, f.x, f.y))) : 99;
@@ -15960,6 +16024,10 @@
           - (fd <= 2 ? (3 - fd) * 15 : 0)               // 적 바로 옆은 크게 깎는다
           - foeThreatAt(t.x, t.y, foes) * 0.5;
         if (fd >= 4) score += 4;                        // 4칸 이상 안전 거리 보너스
+        /* v6.56 — 지원할 아군이 성벽 너머에 있으면(cover 0) 걸어서 가까운 자리로 옮겨 간다.
+           문이 뚫려 있으면 이 항이 풍수사를 성 안으로 데려간다 (예전엔 벽 아래서 헛돌았다) */
+        if (cover === 0 && walkNear < WALK_INF) score -= Math.min(walkNear, 20) * 1.1;
+        else if (cover === 0 && foes.length && fd <= 2) score -= 8;
         /* v6.43 — 직선으로는 가깝지만 걸어서는 못 가는 자리(벽·산 건너편)를 걸러낸다.
            보조 부대가 성벽 아래에서 헛도는 것을 막는다. */
         const fwSup = foeWalkAt(t.x, t.y);
@@ -19192,6 +19260,9 @@
       if (!t.alive) { step(); return; }
       const target = towerPickTarget(t);
       if (!target) { step(); return; }
+      /* v6.56 — 쏘기 전에 카메라를 망루·대상 쪽으로 (화면 밖 포격 방지) */
+      frameTowerShot(t, target);
+      addFx({ kind: 'ring', x: (t.x + 0.5) * TILE, y: (t.y + 0.5) * TILE, life: 520, color: '255,214,120' });
       towerFireArrow(t, target, () => {
         if (!B || B.over) { busy = false; return; }
         towerHitUnit(target, towerStrikeDamage(target));
@@ -19201,7 +19272,7 @@
         wait(step, TOWER.FIRE_GAP);
       });
     };
-    wait(step, 300);
+    wait(step, 380);
     return true;
   }
   /* 망루가 노릴 부대 — 사거리 3칸 안 공격 측 부대 중 가장 가까운(동률이면 병력이 적은) 부대 */
@@ -19730,6 +19801,29 @@
       },
       get towerFired() { return B ? (B.towerFired || null) : null; },
       towerOwner() { return towerOwnerSide(); },
+      /* v6.56 — 망루 포격 카메라 검수: 지금 카메라 · 망루 화면 좌표 · 포격 직접 실행 */
+      get camInfo() { return { x: Math.round(cam.x), y: Math.round(cam.y), s: Math.round(cam.s * 100) / 100 }; },
+      towerScreen() {
+        return towerList().map((t) => ({ id: t.id, x: t.x, y: t.y, alive: !!t.alive,
+          sx: Math.round((t.x + 0.5) * TILE * cam.s + cam.x), sy: Math.round((t.y + 0.5) * TILE * cam.s + cam.y) }));
+      },
+      towerVolley() { return towerTurnFire(towerOwnerSide(), function () { }); },
+      /* v6.56 — 성문 AI 검수: 성문 상태 · 문 부수기(테스트) */
+      gateInfo() {
+        const g = activeGate();
+        return { intact: gateIntact(), openGate: anyGateOpen(),
+          gates: (B && B.gates ? B.gates : []).map((x, i) => ({ i: i, row: x.row, hp: Math.round(x.hp), side: !!x.side })),
+          activeRow: g ? g.row : null };
+      },
+      /* v6.56 — 지원선이 성벽에 막히는가 (풍수사 검수용) */
+      supportBlocked(tx, ty, ax, ay) { return supportLineBlocked({ x: tx, y: ty }, { x: ax, y: ay }); },
+      breakGate(i) {
+        const g = (B && B.gates || [])[i];
+        if (!g) return null;
+        g.hp = 0;
+        B.reachCache = null;
+        return { i: i, row: g.row, intact: gateIntact(), openGate: anyGateOpen() };
+      },
       /* 전투 AI가 이 부대에 내린 계획(망루 타격 경로 검수용) */
       planOf(name) {
         const u = B && B.units.find((o) => o.name === name);
