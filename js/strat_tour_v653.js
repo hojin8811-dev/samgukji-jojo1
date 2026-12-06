@@ -221,6 +221,8 @@
           '<button type="button" class="stt-prev" aria-label="이전 단계">◀</button>' +
           '<button type="button" class="stt-next">다음</button>' +
           '<button type="button" class="stt-skip">건너뛰기</button>' +
+          /* v6.63 — 전신 일러스트 접기 토글 (하단 커맨드를 가리지 않게) */
+          '<button type="button" class="stt-art" aria-label="여군사 그림 접기" title="여군사 그림 접기/펴기">🌸</button>' +
         '</div>' +
       '</div>';
     document.body.appendChild(root);
@@ -230,6 +232,21 @@
       if (stepIdx >= STEPS.length - 1) finish(true); else go(stepIdx + 1);
     });
     root.querySelector('.stt-skip').addEventListener('click', function () { finish(true); });
+    /* v6.63 — 그림 접기/펴기 (선택은 이 기기에 기억) */
+    var artBtn = root.querySelector('.stt-art');
+    function paintArtBtn() {
+      var hid = root.classList.contains('art-hide');
+      if (!artBtn) return;
+      artBtn.classList.toggle('on', hid);
+      artBtn.setAttribute('aria-label', hid ? '여군사 그림 펴기' : '여군사 그림 접기');
+    }
+    if (artBtn) artBtn.addEventListener('click', function () {
+      root.classList.toggle('art-hide');
+      paintArtBtn();
+      try { localStorage.setItem('sk.stt.art', root.classList.contains('art-hide') ? '0' : '1'); } catch (e) { /* ignore */ }
+    });
+    try { if (localStorage.getItem('sk.stt.art') === '0') root.classList.add('art-hide'); } catch (e) { /* ignore */ }
+    paintArtBtn();
     /* 카드 안 누름이 뒤 화면으로 새지 않게만 막는다 (나머지 화면은 그대로 조작 가능) */
     root.querySelector('.stt-card').addEventListener('click', function (e) { e.stopPropagation(); });
     return root;

@@ -733,7 +733,11 @@
     /* v6.0 — 같은 성벽 줄에 정문과 동·서 측면 샛문이 함께 있으면 문마다 따로 부순다.
        성문 칸을 가로 위치로 묶어(한 칸 사이는 같은 문, 3칸 이상 벌어지면 다른 문) 각각 하나의 성문으로 만든다.
        정문 HP를 다 깎지 않고 측면 샛문을 먼저 뚫는 '우회 공성'이 가능해진다. */
-    const gateHpBase = clamp(Math.round(cityTroops * 0.14) + 500, 800, 2200);
+    /* v6.63 — 성문 내구도 하향: 예전에는 성 병력×0.14+500(최소 800)이라 900명짜리 성도
+       문 하나가 800~1,200이었고, 바깥 문부터 세 겹을 뚫는 데만 6~10턴이 걸렸다.
+       보통 난이도에서 10배 병력(15,000 vs 900)으로도 턴 제한에 걸리던 원인이라
+       기본값을 낮추고 상한도 2,200 → 1,800으로 조였다. (사용자 리뷰 지적) */
+    const gateHpBase = clamp(Math.round(cityTroops * 0.10) + 420, 560, 1800);
     const cxMid = Math.floor(COLS / 2);
     const gateList = [];
     gateRows.forEach((gr, bandIdx) => {
@@ -9443,6 +9447,9 @@
 
   let duel = null;      // 진행 중인 일기토·설전 상태
   let duelEls = null;
+  /* v6.63 — 자동전투 중 네임드 일기토가 열렸을 때, 플레이어가 손대지 않아도
+     3초 뒤 스스로 자동 진행으로 넘어가기 위한 카운트다운 (0이면 대기 없음) */
+  let duelAutoHoldN = 0;
   /* v6.9 — 닫기 애니메이션(240ms) 도중 다음 일기토·설전이 열리면, 늦게 도착한 예전 타이머가
      새로 열린 창을 숨겨 버리던 문제를 막는 세대 번호 */
   let duelSid = 0;
@@ -9675,7 +9682,7 @@
       return `<button type="button" class="${cls}" data-k="${c.k}"${locked ? ' disabled aria-disabled="true"' : ''}>`
         + `<span class="dcmd-ico">${set.icons[c.k] || (isUlt ? set.icons.d_ult : '')}</span><b>${nm}</b><span class="dcmd-rule">${sub}</span></button>`;
     }).join('');
-    e.cmds.querySelectorAll('.duel-cmd').forEach((b) => { b.onclick = () => duelPick(b.dataset.k); });
+    e.cmds.querySelectorAll('.duel-cmd').forEach((b) => { b.onclick = () => duelPick(b.dataset.k, true); });
     /* 지금 고른 수는 다시 그린 뒤에도 금테 표시를 남긴다 */
     if (duel.last && duel.busy) {
       e.cmds.querySelectorAll('.duel-cmd').forEach((b) => b.classList.toggle('on', b.dataset.k === duel.last.player));
@@ -10395,6 +10402,7 @@
     const e = els;
     /* v6.4 — 지난 일기토가 남긴 모션 클래스·잔상·타이머를 먼저 걷어낸다 */
     duelClearTimers();
+    duelAutoHoldN = 0;   // v6.63 — 새 일기토는 카운트다운 없이 시작
     duelPoseOf = { a: '', d: '' };
     [e.wrapA, e.wrapD].forEach((w) => {
       if (w) w.classList.remove('mo-wind', 'mo-charge', 'mo-hit', 'mo-fall', 'mo-win', 'hitflash');
@@ -10458,13 +10466,33 @@
       dwait(() => showDuelBubble('d', debateTalk(d, 'start'), 1900), 340);
     }
     feed(`${a.name} ↔ ${d.name} — ${deb ? '설전' : '일기토'}! (${set.gauge} 100 · 5합)${namedDuel ? ` · ${namedTop}급 네임드 — 직접 지휘` : ''}`, 'rival');
-    /* heldAuto 면 여기서 아무 수를 고르지 않는다 — 플레이어가 커맨드를 누를 때까지 기다린다. */
+    /* heldAuto 면 여기서 아무 수를 고르지 않는다 — 플레이어가 커맨드를 누를 때까지 기다린다.
+       v6.63 — 무한 대기 금지: 자동을 켠 유저가 일기토에서 조용히 멈춰 서서 시간을 버리던 문제(사용자 리뷰).
+       3초 카운트다운을 돌려 그 안에 커맨드를 누르면 직접 지휘, 아니면 알아서 자동 진행한다. */
     if (duel.auto) dwait(() => { if (duel && !duel.over && !duel.busy) duelPick(duelAiPick(duel.a)); }, 950);
+    else if (heldAuto) startDuelAutoHold();
     return true;
   }
 
-  function duelPick(k) {
+  /* v6.63 — 네임드 일기토 3초 자동 카운트다운 */
+  function startDuelAutoHold() {
+    if (!duel || duel.over || !duel.named || duel.auto) return;
+    duelAutoHoldN = 3;
+    paintDuelNamed();
+    const tick = () => {
+      if (!duel || duel.over || duel.auto) return;
+      duelAutoHoldN = Math.max(0, duelAutoHoldN - 1);
+      if (duelAutoHoldN <= 0) { duelToggleAuto(); return; }
+      paintDuelNamed();
+      duelTimers.push(setTimeout(tick, 1000));
+    };
+    duelTimers.push(setTimeout(tick, 1000));
+  }
+
+  function duelPick(k, byPlayer) {
     if (!duel || duel.over || duel.busy || !moveSet(duel.mode).by[k]) return false;
+    /* v6.63 — 플레이어가 커맨드를 직접 골랐으면 자동 카운트다운을 멈춘다 */
+    if (byPlayer) duelAutoHoldN = 0;
     /* v5.92 — 잠긴 커맨드는 눌리지 않고, 초필살기·대설파는 한 판에 한 번만 */
     const ultK = moveSet(duel.mode).ult.k;
     const cmd = (duel.deckA && duel.deckA.cmds) ? duel.deckA.cmds.filter((c) => c.k === k)[0] : null;
@@ -10792,6 +10820,7 @@
   function duelToggleAuto() {
     if (!duel || duel.over) return;
     duel.auto = !duel.auto;
+    duelAutoHoldN = 0;   // v6.63 — 수동/자동을 직접 바꿨으면 카운트다운은 끝난다
     if (duelEls) {
       duelEls.auto.classList.toggle('on', duel.auto);
       duelEls.auto.textContent = duel.auto ? '⚡ 자동 중' : '⚡ 자동';
@@ -10813,9 +10842,16 @@
     const nm = (duel.mode === 'debate') ? '설전' : '일기토';
     e.namedTag.textContent = `${tier}급`;
     e.namedTag.classList.toggle('s', tier === 'S');
-    e.namedTxt.textContent = duel.named.held
-      ? `네임드 ${nm} — 자동을 멈추고 직접 지휘`
-      : `네임드 ${nm} — 직접 지휘`;
+    /* v6.63 — 자동전투 중 열린 네임드 일기토는 3초 카운트다운을 함께 보여 준다 */
+    if (duel.named.held && duelAutoHoldN > 0) {
+      e.namedTxt.textContent = `${nm} — ${duelAutoHoldN}초 뒤 자동 진행 · 누르면 직접 지휘`;
+      if (e.namedBtn) e.namedBtn.textContent = '⏭ 지금 자동';
+    } else {
+      e.namedTxt.textContent = duel.named.held
+        ? `네임드 ${nm} — 자동을 멈추고 직접 지휘`
+        : `네임드 ${nm} — 직접 지휘`;
+      if (e.namedBtn) e.namedBtn.textContent = '⏭ 자동 진행';
+    }
   }
 
   /* v6.8 — [⏭ 자동 진행]: 원탭으로 나머지 합을 자동에 넘긴다 (전투 자동 B.auto는 그대로) */
@@ -16780,10 +16816,15 @@
            v6.15 — 열전은 story.turns(1화 15턴)를 따른다
            v6.59 — 그 턴에 이미 열전 목표(거점 점령·N턴 사수)를 채웠으면 패배가 아니라
                    다음 아군 페이즈에서 목표 달성으로 결산한다 (js/story_yubi.js storyGoalMet) */
-        if (B.turn > (B.turnLimit || (Math.max(COLS, ROWS) >= 28 ? 40 : 30))) {
+        if (B.turn > battleTurnLimit()) {
           let storyMet = false;
           try { storyMet = !!(B.story && storyMod() && storyMod().storyGoalMet && storyMod().storyGoalMet(B)); } catch (e) { storyMet = false; }
-          if (!storyMet) return defeat();
+          /* v6.63 — 턴 제한 초과를 '아군 전멸'로 뭉개지 않는다. 사유를 남기고,
+             살아 있는 부대는 defeat()가 본성 병력·부상병으로 보존한다. */
+          if (!storyMet) {
+            if (!B.winReason) B.winReason = '턴 제한';
+            return defeat();
+          }
         }
         B.units.forEach((u) => {
           if (!u.alive) return;
@@ -19005,6 +19046,18 @@
     });
   }
 
+  /* v6.63 — 이 전투의 턴 한도. 열전은 story.turns, 대형 전장(28칸 이상)은 40턴, 그 밖은 30턴.
+     공성·수성처럼 성문을 부수는 전투는 성문 몇 겹을 뚫을 시간이 필요해 +6턴을 준다.
+     (사용자 지적: 보통 난이도에서 10배 병력을 보내도 턴 제한에 걸려 '아군 전멸'로 끝났다)
+     HUD와 턴 넘김 판정이 같은 값을 쓰도록 한 곳에서만 계산한다. */
+  function battleTurnLimit() {
+    if (!B) return 0;
+    if (B.turnLimit) return B.turnLimit;
+    const base = Math.max(COLS, ROWS) >= 28 ? 40 : 30;
+    const siegeLike = !!(SK.isSiegeType ? SK.isSiegeType(B.type) : (B.type === 'siege' || B.type === 'defense'));
+    return base + (siegeLike || B.type === 'fortress' ? 6 : 0);
+  }
+
   function defeat() {
     if (B.over) return;
     /* v6.37 — 관리자 AI 전쟁 관전: 공격군 패배도 AI 세력 결과만 반영 */
@@ -19061,12 +19114,39 @@
     /* v5.11 — 마지막 성까지 잃은 배수진 전투에서 지면 패망 */
     const leftCities = SK.CITY_LIST.filter((x) => s.cities[x.id].owner === SK.playerFaction()).length;
     if (!leftCities) { if (SK.gameOver) SK.gameOver('유랑군 배수진이 무너졌습니다.'); return; }
+    /* v6.63 — 패배 사유를 한 줄로 뭉개지 않는다. 왜 졌는지(턴 제한·성문·전멸·사기)와
+       살아 돌아온 병력을 결산창에 그대로 적는다. */
+    const lim = battleTurnLimit();
+    const gatesLeft = (B.gates || []).filter((g) => g && g.hp > 0);
+    const curGate = activeGate();
+    const turnOut = /턴 제한/.test(B.winReason || '');
+    const reasonTxt = B.winReason || (survivors.length ? '턴 제한' : '아군 전멸');
+    const homeName = SK.CITY[hid] ? SK.CITY[hid].name : '본성';
+    const detailBits = [];
+    if (turnOut) {
+      detailBits.push(`<p class="rm-line"><b>${lim}턴</b> 안에 결판을 내지 못했습니다 — 시간이 다 되어 퇴각합니다.</p>`);
+      if (gatesLeft.length) {
+        detailBits.push(`<p class="rm-line rm-why">성문을 다 뚫지 못했습니다 — 남은 성문 <b>${gatesLeft.length}개</b>${curGate && curGate.hp > 0 ? ` · 지금 문 <b>${Math.round(curGate.hp).toLocaleString('ko-KR')}</b> / ${Math.round(curGate.maxHp).toLocaleString('ko-KR')}` : ''}. 투석차·발석차와 근접 부대를 문 앞에 붙여 <b>한 문에 집중</b>하면 빨리 열립니다.</p>`);
+      } else {
+        detailBits.push(`<p class="rm-line rm-why">성문은 열렸지만 성안의 적을 다 쓰러뜨리지 못했습니다. 성안으로 들어가 적 부대를 먼저 정리해야 성이 넘어옵니다.</p>`);
+      }
+    } else if (/전멸/.test(reasonTxt)) {
+      detailBits.push(`<p class="rm-line"><b>아군 부대가 모두 쓰러졌습니다.</b> 성문 내구도·적 수비 병력과 우리 부대의 공격력을 [성→병영·연병장]에서 올린 뒤 다시 도전하십시오.</p>`);
+    } else if (/사기/.test(reasonTxt)) {
+      detailBits.push(`<p class="rm-line"><b>사기가 무너졌습니다.</b> 본진·마을을 먼저 밟아 사기를 지키고, 군악대·무희를 붙여 다시 도전하십시오.</p>`);
+    } else {
+      detailBits.push(`<p class="rm-line">${reasonTxt} — 병력을 정비하고 다시 도전하십시오.</p>`);
+    }
+    if (survivors.length && originMine) {
+      detailBits.push(`<p class="rm-line rm-keep">전멸이 아닙니다 — <b>${survivors.length}부대 · 병력 ${Math.round(troopsLeft).toLocaleString('ko-KR')}명</b>이 <b>${homeName}</b>으로 퇴각했습니다.</p>`);
+    }
+    const reasonDetail = detailBits.join('');
     battleModal({
       kicker: '패배',
       title: '퇴각',
       body: `<div class="result-modal lose"><div class="rm-seal">패</div>
-        <p class="rm-reason">패배 사유: ${B.winReason || '아군 전멸'}</p>
-        <p class="rm-line">적의 방어가 완강했습니다. 병력을 정비하고 다시 도전하십시오.</p>
+        <p class="rm-reason">패배 사유: ${reasonTxt}</p>
+        ${reasonDetail}
         ${battleReportHTML()}
         ${SK.quoteOf('조조', 'retreat') ? `<p class="rm-quote">“${SK.quoteOf('조조', 'retreat')}”</p>` : ''}
         <p class="rm-note">보유 금 -200 · 부상병 ${woundedAdd ? `${Math.round(woundedAdd).toLocaleString('ko-KR')}명이 ${SK.CITY[hid] ? SK.CITY[hid].name : '본성'}에서 회복 중입니다` : '없음'}${salv ? ` · 패전 피해 감소 +${Math.round(salv).toLocaleString('ko-KR')}` : ''}${captured ? ` · 사로잡힌 장수 <b>${captured}</b>` : ''}</p></div>`,
@@ -19521,6 +19601,37 @@
     drainHoldQ(true);
   }
   SK.leaveSpectate = resolveSpectateNow;
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.63 — 정식 [자동 결산] (전투 HUD)
+     · 사용자 리뷰: 15,000 vs 900 짜리 소탕전을 ×4 배속으로도 3~4분 지켜봐야 했고,
+       이미 이긴 판을 빨리 끝낼 길은 앱을 껐다 켜는 우회뿐이었다.
+     · 새로 시작하는 헤드리스 결산(opts.skip)이 아니라, **지금 진행 중인 전장을**
+       관전 종료와 같은 경로(resolveSpectateNow)로 AI에게 넘겨 결과만 받는다.
+       → 이미 쌓은 피해·점령·성문 상태가 그대로 이어지고, 승패·보상도 정상 반영된다.
+     · 큰 전투는 묻직하게 직접 하고, 뻔한 소탕전은 시원하게 넘길 수 있게 하는 강약 조절.
+     ══════════════════════════════════════════════════════════════ */
+  function askAutoSettle() {
+    if (!B || B.over) return false;
+    if (skipMode || spectateMode) { resolveSpectateNow(); return true; }
+    if (!B.introDone) { SK.toast('전투가 시작된 뒤에 결산할 수 있습니다.'); return false; }
+    const allyHp = B.units.filter((u) => u.side === 'ally' && u.alive).reduce((a, u) => a + Math.max(0, u.hp), 0);
+    const enemyHp = B.units.filter((u) => u.side === 'enemy' && u.alive).reduce((a, u) => a + Math.max(0, u.hp), 0);
+    const ratio = enemyHp > 0 ? allyHp / enemyHp : 0;
+    const lim = battleTurnLimit();
+    const gatesLeft = (B.gates || []).filter((g) => g && g.hp > 0).length;
+    SK.modal({
+      battleOk: true, kicker: '자동 결산', title: '남은 전투를 AI에게 맡길까요?',
+      body: `<p class="modal-p">지금까지의 전황 그대로 <b>남은 턴을 AI가 끝까지 지휘</b>하고 결과(승패·피해·점령)만 빠르게 받습니다.<br><span class="modal-sub">병력 <b>${Math.round(allyHp).toLocaleString('ko-KR')}</b> : <b>${Math.round(enemyHp).toLocaleString('ko-KR')}</b>${ratio ? ` (우세 ${ratio.toFixed(1)}배)` : ''} · ${B.turn}/${lim}턴${gatesLeft ? ` · 남은 성문 ${gatesLeft}개` : ''}</span></p>
+        <p class="modal-p modal-sub">지금까지 쌓은 피해·점령은 그대로 이어집니다. 한 번 넘기면 <b>직접 지휘로 돌아갈 수 없습니다</b>.</p>`,
+      actions: [
+        { label: '계속 지휘', primary: true },
+        { label: '자동 결산', onClick: () => resolveSpectateNow() },
+      ],
+    });
+    return true;
+  }
+  SK.askAutoSettle = askAutoSettle;
   SK.askLeaveSpectate = askLeaveSpectate;
 
   /* v6.14e — 붙잡아 둔 대기 콜백을 예약 순서대로 푼다.
@@ -20108,8 +20219,21 @@
           : B.objective;
         goalChip.classList.toggle('gate', !!(gate && gate.hp > 0));
       }
-      /* v5.38 — 턴 표시를 '2턴째'로 명확히 + 페이즈 배지와 함께 상단에서 한눈에 들어오게 */
-      $('#battle-turn').textContent = B.turn + '턴째';
+      /* v5.38 — 턴 표시를 '2턴째'로 명확히 + 페이즈 배지와 함께 상단에서 한눈에 들어오게
+         v6.63 — 남은 턴수 / 최대 턴수를 함께 보여 준다 ('27/33턴', 5턴 이하이면 '남은 3턴').
+         턴 제한에 걸려 왜 지는지 모르던 문제(사용자 리뷰)를 HUD에서 먼저 알게 한다. */
+      const limT = battleTurnLimit();
+      const leftT = limT ? limT - B.turn + 1 : 99;
+      const turnEl = $('#battle-turn');
+      if (turnEl) {
+        turnEl.textContent = limT ? (leftT <= 5 ? `남은 ${Math.max(0, leftT)}턴` : `${B.turn}/${limT}턴`) : B.turn + '턴째';
+        turnEl.title = limT ? `턴 ${B.turn} / ${limT} — ${Math.max(0, leftT)}턴 남았습니다` : '';
+      }
+      const turnBoxEl = document.querySelector('.battle-turnbox');
+      if (turnBoxEl) {
+        turnBoxEl.classList.toggle('limit', !!limT);
+        turnBoxEl.classList.toggle('warn', !!limT && leftT <= 5);
+      }
       $('#battle-phase').textContent = B.phase === 'ally' ? '아군' : '적군';
       $('#battle-phase').className = B.phase;
       const turnBox = document.querySelector('.battle-turnbox');
@@ -20125,6 +20249,16 @@
       $('#count-enemy').textContent = hpTag(enemyHp);
       $('#bar-ally').style.width = Math.round(allyStart ? allyHp / allyStart * 100 : 0) + '%';
       $('#bar-enemy').style.width = Math.round(enemyStart ? enemyHp / enemyStart * 100 : 0) + '%';
+      /* v6.63 — [자동 결산] 버튼: 적을 3배 이상 눌렀거나 10턴을 넘기면 금빛으로 '지금 넘기면 빠르다'고 알린다 */
+      const settleEl = document.getElementById('btn-auto-settle');
+      if (settleEl) {
+        const hotNow = !B.over && enemyHp > 0 && (allyHp >= enemyHp * 3 || B.turn >= 10);
+        settleEl.classList.toggle('hot', hotNow);
+        settleEl.hidden = !!B.over;
+        settleEl.title = hotNow
+          ? `결과가 뻔한 전투입니다 — 남은 턴을 AI가 마무리하고 결과만 받습니다 (병력 ${Math.round(allyHp).toLocaleString('ko-KR')} : ${Math.round(enemyHp).toLocaleString('ko-KR')})`
+          : '남은 전투를 AI가 끝까지 지휘합니다 — 승패·피해는 그대로 반영';
+      }
       /* v5.53 — 적군(또는 아군)을 눌러 보면 아래 카드에 그 부대가 뜬다.
          B.sel은 내 부대 선택 그대로 두고, 보기용 부대는 B.insp가 맡는다(읽기 전용). */
       const u = B.insp || B.sel;
@@ -21550,6 +21684,9 @@
     if (gpanel) gpanel.addEventListener('click', (e) => { if (e.target === gpanel) closeGenInfo(); });
     const spdBtn = $('#btn-speed');
     if (spdBtn) { spdBtn.onclick = () => toggleSpeed(); paintSpeedBtn(); }
+    /* v6.63 — 정식 [자동 결산] 버튼 (전투 HUD) */
+    const settleBtn = $('#btn-auto-settle');
+    if (settleBtn) settleBtn.onclick = () => askAutoSettle();
     $('#b-zoom-in').onclick = () => zoomAt(cam.s * 1.25, stage.clientWidth / 2, stage.clientHeight / 2);
     $('#b-zoom-out').onclick = () => zoomAt(cam.s / 1.25, stage.clientWidth / 2, stage.clientHeight / 2);
     $('#b-zoom-fit').onclick = () => {

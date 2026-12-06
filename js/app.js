@@ -2214,7 +2214,14 @@
       if (!raw) return null;
       const s = JSON.parse(raw);
       const f = (s.factions || {})[s.playerFaction] || {};
-      const owned = SK.CITY_LIST.filter((c) => s.cities && s.cities[c.id] && s.cities[c.id].owner === s.playerFaction).length;
+      const owned = (function () {
+        /* v6.63 — 표지 이어하기 카드의 '거점 0성' 수정.
+           부팅 때 loadCities()가 끝나기 전에 이 함수가 불려 CITY_LIST가 비어 있으면 0성으로 찍혔다.
+           성 목록이 아직 없으면 저장된 cities 객체에서 직접 센다. */
+        const sc = s.cities || {};
+        const ids = (SK.CITY_LIST && SK.CITY_LIST.length) ? SK.CITY_LIST.map((c) => c.id) : Object.keys(sc);
+        return ids.filter((id) => sc[id] && sc[id].owner === s.playerFaction).length;
+      })();
       const lordG = f.lord ? SK.GEN_BY_NAME[f.lord] : null;
       return { faction: f.name || '', lord: f.lord || '', date: SK.dateLabel(s.eraYear || 190, s.month || 0, s), cities: owned,
         round: Math.max(1, Math.round(Number(s.round) || 1)),
@@ -18323,6 +18330,18 @@
     const s = SK.state;
     if (!s) return false;
     const done = () => { if (typeof next === 'function') next(); };
+    /* v6.63 — 같은 세력의 같은 제안이 대기열에 여러 번 쌓여 [수락]을 눌러도 같은 창이
+       연속 4번 뜨던 문제(사용자 리뷰). 대기열에서 같은 세력·같은 종류는 하나만 남긴다. */
+    if (Array.isArray(s.aiDiploOffers)) {
+      const seenO = {};
+      s.aiDiploOffers = s.aiDiploOffers.filter((o) => {
+        if (!o || !o.fid) return false;
+        const k = o.fid + '|' + (o.type || '');
+        if (seenO[k]) return false;
+        seenO[k] = 1;
+        return true;
+      });
+    }
     let guard = 0;
     while ((s.aiDiploOffers || []).length && guard++ < 4) {
       const now = s.turn || 0;
@@ -18333,6 +18352,10 @@
         continue;
       }
       if (document.querySelector('#modal-root .modal-layer')) return false;   // 뒤에 줄을 세운다
+      /* v6.63 — 같은 달에 같은 제안을 이미 처리했으면 다시 띄우지 않는다(두 번째 안전장치) */
+      const hkey = fid + '|' + (o.type || '');
+      if (!s.aiDiploDone || s.aiDiploDone.turn !== (s.turn || 0)) s.aiDiploDone = { turn: s.turn || 0, keys: {} };
+      if (s.aiDiploDone.keys[hkey]) { s.aiDiploOffers.shift(); continue; }
       s.aiDiploOffers.shift();
       const f = SK.factionInfo(fid);
       const ally = o.type === 'ally';
@@ -18348,6 +18371,9 @@
         : ratio > 1.3 ? '국경을 굳히고 우리를 다른 세력과 맞세우려 합니다'
           : '맞수를 세우려 합니다';
       const finish = (kind, msg) => {
+        /* v6.63 — 처리한 제안은 같은 달에 다시 띄우지 않고, 대기열에 남은 같은 세력 사자도 지운다 */
+        if (s.aiDiploDone && s.aiDiploDone.keys) s.aiDiploDone.keys[hkey] = 1;
+        s.aiDiploOffers = (s.aiDiploOffers || []).filter((x) => !x || x.fid !== fid);
         SK.save();
         if (kind === 'ok') { SK.refreshHud(); SK.sfx.play('ui'); } else SK.sfx.play('deny');
         SK.toast(msg);
@@ -21240,14 +21266,35 @@
         const head = [facBuilt ? `건설 ${facBuilt}칸` : '', facUp ? `증축 ${facUp}칸` : ''].filter(Boolean).join(' · ');
         acts.push(`시설 ${head} — ${facBits.slice(0, 3).join(', ')}${facBits.length > 3 ? ` 외 ${facBits.length - 3}` : ''}`);
       }
-      /* ① 자동 내정·징병 */
-      let drafted = 0, developed = 0;
+      /* ① 자동 내정·징병
+         v6.63 — 사용자 리뷰: 군단에 맡긴 성이 병력 1,010으로 5개월 동안 출진 0회,
+         그 사이 성을 뺏겼다. 원인은 ① 출진 최소 병력(2,900)에 못 미치는데도
+         내정에 금을 먼저 쓰고, ② 금이 모자라면 징병 자체를 건너뛰고,
+         ③ 출진 조건인 훈련도 45를 올리는 단계가 아예 없어 징병으로 내려간 훈련도가 회복되지 않았다.
+         → 병력이 모자란 성은 **내정보다 징병·훈련을 먼저** 한다. */
+      let drafted = 0, developed = 0, trained = 0, purseSupport = 0, foodSupport = 0;
       ids.forEach((id) => {
         const c = SK.CITY[id], cs = s.cities[id];
         if (!c || !cs) return;
-        /* v6.14b — 군단 자동 내정도 시설 Lv 상한 안에서만 오른다 */
+        const troopsNow = Math.round(cs.troops || 0);
+        const needTroops = Math.max(0, (AI_ATTACK_MIN + AI_CITY_RESERVE) - troopsNow);   // 출진 가능선까지 모자란 병력
+        /* v6.63 — 출진에는 군량 600이 든다. 곳간이 비면 총도독은 병력이 차도 나가지 못하므로,
+           직할 성 곳간에서 군량을 당겨 **군량 1,100**(징병분을 빼고도 600이 남는 선)을 채워 둔다.
+           달 최대 500 · 월정산 보고에 남는다. */
+        if ((cs.food || 0) < 1100) {
+          let needF = 1100 - Math.round(cs.food || 0);
+          Object.keys(s.cities).forEach((did) => {
+            if (needF <= 0 || did === id) return;
+            const dc = s.cities[did];
+            if (!dc || dc.owner !== PF()) return;
+            const take = Math.min(needF, 500, Math.round((dc.food || 0) - 900));
+            if (take > 0) { dc.food = Math.round((dc.food || 0) - take); cs.food = Math.round((cs.food || 0) + take); needF -= take; foodSupport += take; }
+          });
+        }
+        /* v6.14b — 군단 자동 내정도 시설 Lv 상한 안에서만 오른다
+           v6.63 — 병력이 모자란 동안은 내정(농업·상업)보다 징병을 먼저 한다 */
         const capA = domCapOf(cs, 'agri'), capC = domCapOf(cs, 'comm');
-        if ((cs.gold || 0) >= 380 && (cs.agri < Math.min(92, capA) || cs.comm < Math.min(92, capC))) {
+        if (needTroops <= 0 && (cs.gold || 0) >= 380 && (cs.agri < Math.min(92, capA) || cs.comm < Math.min(92, capC))) {
           cs.gold -= 150;
           if (cs.agri >= Math.min(92, capA)) cs.comm = domGrow(cs.comm, 4, capC);
           else if (cs.comm >= Math.min(92, capC)) cs.agri = domGrow(cs.agri, 4, capA);
@@ -21255,16 +21302,71 @@
           else cs.comm = domGrow(cs.comm, 4, capC);
           developed += 1;
         }
-        const room = Math.max(0, cityCap(cs) - Math.round(cs.troops || 0));
-        const want = Math.min(room, Math.round((cp.policy === 'grow' ? 520 : 380) * (1 + (gov ? gov.tong * 0.002 : 0))));
-        if (want >= 80 && (cs.gold || 0) >= Math.round(want * 0.5) && (cs.food || 0) >= Math.round(want * 0.6)) {
-          cs.gold = (cs.gold || 0) - Math.round(want * 0.5);
-          cs.food = (cs.food || 0) - Math.round(want * 0.6);
-          cs.troops = Math.round(cs.troops || 0) + want;
+        const room = Math.max(0, cityCap(cs) - troopsNow);
+        const monthly = Math.round((cp.policy === 'grow' ? 520 : 380) * (1 + (gov ? (gov.tong || 60) * 0.002 : 0)));
+        let want = Math.min(room, needTroops > 0 ? Math.max(monthly, needTroops) : monthly);
+        /* 병력이 급하면 징병 비율을 낮춰 잡아 금이 모자라도 조금이라도 채운다 */
+        const goldRate = needTroops > 0 ? 0.42 : 0.5;
+        const foodRate = needTroops > 0 ? 0.5 : 0.6;
+        /* v6.63 — 성 금고가 비었으면 수도 금고에서 징병비를 당겨 쓴다 (달 최대 400 · 보고에 남김) */
+        let costG = Math.round(want * goldRate);
+        if (want >= 80 && (cs.gold || 0) < costG && Number(s.gold || 0) >= 1200) {
+          const draw = Math.min(costG - Math.round(cs.gold || 0), needTroops > 0 ? 800 : 400, Math.round(Number(s.gold || 0) - 800));
+          if (draw > 0) { s.gold -= draw; cs.gold = Math.round((cs.gold || 0) + draw); purseSupport += draw; }
+          costG = Math.round(want * goldRate);
+        }
+        /* v6.63 — 군량이 모자라면 직할 성 곳간에서 군량을 당겨 온다 (달 최대 500 · 보고에 남김).
+           예전에는 군량이 0이 되면 징병 자체가 멈춰 병력이 2,010에서 더 늘지 않았고,
+           출진 최소선(2,900)을 영영 못 탐았다. */
+        if (want >= 80 && (cs.food || 0) < Math.round(want * foodRate)) {
+          let needF = Math.round(want * foodRate) - Math.round(cs.food || 0);
+          Object.keys(s.cities).forEach((did) => {
+            if (needF <= 0 || did === id) return;
+            const dc = s.cities[did];
+            if (!dc || dc.owner !== PF()) return;
+            const take = Math.min(needF, 500, Math.round((dc.food || 0) - 900));
+            if (take > 0) { dc.food = Math.round((dc.food || 0) - take); cs.food = Math.round((cs.food || 0) + take); needF -= take; foodSupport += take; }
+          });
+        }
+        /* v6.63 — 금·군량이 모자라면 징병을 통째로 건넌다기보다, 살 수 있는 만큼만 채운다 */
+        const affordable = Math.min(
+          Math.floor((cs.gold || 0) / goldRate),
+          Math.floor((cs.food || 0) / foodRate),
+          room
+        );
+        if (want > affordable) want = Math.max(0, affordable);
+        /* 징병량이 줄었으면 비용도 그만큼 줄인다 (예전 값으로 청구하지 않게) */
+        costG = Math.round(want * goldRate);
+        if (want >= 80 && (cs.gold || 0) >= costG && (cs.food || 0) >= Math.round(want * foodRate)) {
+          cs.gold = (cs.gold || 0) - costG;
+          cs.food = (cs.food || 0) - Math.round(want * foodRate);
+          cs.troops = troopsNow + want;
           drafted += want;
+          /* 신병은 훈련도 25 — 병력을 비례로 섞어 성 평균 훈련도를 내린다(플레이어 규칙과 같게) */
+          const t0 = cs.train == null ? 50 : cs.train;
+          cs.train = clamp(Math.round((t0 * troopsNow + 25 * want) / Math.max(1, troopsNow + want)), 0, 100);
+        }
+        /* v6.63 — 훈련: 출진 조건(훈련도 45)에 못 미치면 징병 뒤에 바로 올린다.
+           예전에는 군단이 훈련을 전혀 하지 않아, 징병으로 40 밑으로 떨어진 성은 영원히 출진하지 못했다. */
+        const needTrain = needTroops > 0 || (cs.train == null ? 50 : cs.train) < AI_MIN_TRAIN;
+        if (needTrain || (cp.policy === 'grow' && (cs.train == null ? 50 : cs.train) < 70)) {
+          const t1 = cs.train == null ? 50 : cs.train;
+          /* 훈련 상한은 70 — 출진선(45)을 넘긴 뒤에는 훈련보다 병력·보급에 쓴다 */
+          if (t1 < 70 && Math.round(cs.troops || 0) >= 400) {
+            const tcost = (cs.gold || 0) >= 80 ? 80 : 0;
+            if ((cs.gold || 0) >= tcost) {
+              cs.gold = (cs.gold || 0) - tcost;
+              const gain = clamp(9 + Math.round(((gov ? gov.tong || 60 : 60) - 50) / 10), 6, 16);
+              cs.train = clamp(Math.round(t1 + gain), 0, 100);
+              trained += 1;
+            }
+          }
         }
       });
-      if (developed || drafted) acts.push(`내정 ${developed}곳 · 징병 +${fmt(drafted)}`);
+      if (developed || drafted) acts.push(`${developed ? `내정 ${developed}곳 · ` : ''}징병 +${fmt(drafted)}`);
+      if (trained) acts.push(`훈련 ${trained}곳 — 출진 훈련도 ${AI_MIN_TRAIN} 이상으로 유지`);
+      if (purseSupport) acts.push(`징병비 수도 지원 금 ${fmt(purseSupport)}`);
+      if (foodSupport) acts.push(`군량 지원 ${fmt(foodSupport)}`);
       /* ② 후방 → 전방 수송 (병력·금·군량) */
       const front = ids.filter((id) => enemyNeighborsOf(id).length > 0);
       const rear = ids.filter((id) => enemyNeighborsOf(id).length === 0);
@@ -22617,21 +22719,29 @@
   SK.lockPortrait = lockPortrait;
 
   /* ───────────── 이벤트 연결 ───────────── */
+  /* v6.63 — 표지 이어하기 카드(세력 · 날짜 · 거점 N성)를 다시 칠한다.
+     부팅 때 CITY_LIST 가 비어 있는 상태로 한 번 불려 '거점 0성'이 남던 버그(사용자 리뷰·v6.42c 지적)를
+     데이터 로딩 뒤 다시 칠하는 것으로 끝낸다. */
+  function paintContinueNote() {
+    try {
+      const has = SK.hasSave();
+      const m = has && SK.autoSlotInfo ? SK.autoSlotInfo() : null;
+      if (!m) return;
+      const lbl = document.getElementById('tt-continue-label');
+      const note = document.getElementById('tt-continue-note');
+      if (lbl) lbl.textContent = Number(m.round) > 1 ? `이어하기 · ${m.round}회차` : '이어하기';
+      if (note) note.textContent = [m.faction, m.date, `거점 ${m.cities}성`].filter(Boolean).join(' · ');
+      else if (Number(m.round) > 1) $('#btn-continue').textContent = `이어하기 · ${m.round}회차 천하 대란`;
+    } catch (e) { /* ignore */ }
+  }
+  SK.paintContinueNote = paintContinueNote;
   function bind() {
     const has = SK.hasSave();
     $('#btn-continue').hidden = !has;
     /* v6.13 — 표지 이어하기 버튼에 회차 표기 (2회차 이상이면)
-       v6.41 — 옻칠 표지의 이어하기는 라벨·최근 저장 한 줄이 따로 있다(textContent 로 마크업을 지우지 않는다) */
-    try {
-      const m = has && SK.autoSlotInfo ? SK.autoSlotInfo() : null;
-      const lbl = document.getElementById('tt-continue-label');
-      const note = document.getElementById('tt-continue-note');
-      if (m) {
-        if (lbl) lbl.textContent = Number(m.round) > 1 ? `이어하기 · ${m.round}회차` : '이어하기';
-        if (note) note.textContent = [m.faction, m.date, `거점 ${m.cities}성`].filter(Boolean).join(' · ');
-        else if (Number(m.round) > 1) $('#btn-continue').textContent = `이어하기 · ${m.round}회차 천하 대란`;
-      }
-    } catch (e) { /* ignore */ }
+       v6.41 — 옻칠 표지의 이어하기는 라벨·최근 저장 한 줄이 따로 있다(textContent 로 마크업을 지우지 않는다)
+       v6.63 — 본문을 paintContinueNote() 로 빼서, 거점 데이터가 온 뒤 한 번 더 칠하게 했다 */
+    paintContinueNote();
     $('#btn-start').onclick = () => startGame(true);
     /* v5.98 — 표지 [🎓 튜토리얼 (3분 입문)] — 본편 세이브와 분리된 1:1 입문 모드 */
     const tutBtn = $('#btn-tutorial');
@@ -23473,7 +23583,7 @@
     bind();
     if (hasSaveOnBoot()) $('#btn-continue').hidden = false;
     /* v5.25 — 표지 수치(거점·병과·장수)를 실제 데이터로 다시 적는다 */
-    Promise.all([loadCities(), loadClasses(), loadGenerals()]).then(refreshTitleFoot).catch(() => {});
+    Promise.all([loadCities(), loadClasses(), loadGenerals()]).then(() => { refreshTitleFoot(); paintContinueNote(); }).catch(() => {});
   });
   function hasSaveOnBoot() { return SK.hasSave(); }
 

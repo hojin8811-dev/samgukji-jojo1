@@ -13704,11 +13704,22 @@ button, .btn, .icon-btn, .round-btn, .tt-cell, .tt-main, .tt-bar, [role="button"
 .stt .stt-line path { fill: none; stroke: #f0d089; stroke-width: 2; stroke-dasharray: 5 5; opacity: .85; }
 .stt .stt-line circle { fill: #ffe6a8; stroke: #8a6a28; stroke-width: 1; opacity: .95; }
 .stt .stt-hero {
-  position: fixed; right: 0; bottom: 0; height: 62vh; max-width: 74vw; width: auto;
+  /* v6.63 — 전신 일러스트가 성 화면 오른쪽 40%를 상시 점유해 [기술 연구/군사/다음 달] 커맨드를
+     덮던 문제(사용자 리뷰). 높이를 줄이고 하단 커맨드 줄 **위로** 올려, 커맨드 3개를 가리지 않는다.
+     (터치는 원래 pointer-events:none 으로 통과했지만, 보이지 않는 버튼은 눌러야 보이는 버튼이었다) */
+  position: fixed; right: 0; bottom: calc(78px + env(safe-area-inset-bottom));
+  height: 38vh; max-height: 320px; max-width: 54vw; width: auto;
   pointer-events: none; z-index: 2; object-fit: contain; object-position: bottom right;
   filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.55));
-  transition: height .2s;
+  transition: height .2s, opacity .18s;
 }
+/* 그림 접기 토글 — 접으면 전신을 통째로 숨긴다 */
+.stt.art-hide .stt-hero { display: none; }
+.stt .stt-art {
+  flex: 0 0 30px; font-size: 12px; line-height: 1; padding: 6px 0;
+  background: rgba(24, 18, 8, 0.7); border-color: rgba(214, 173, 92, 0.55);
+}
+.stt .stt-art.on { filter: grayscale(1) brightness(0.85); }
 .stt .stt-card {
   position: fixed; left: 8px; bottom: calc(10px + env(safe-area-inset-bottom));
   width: min(60vw, 286px); max-height: min(44vh, 330px); overflow-y: auto; overscroll-behavior: contain;
@@ -13748,14 +13759,14 @@ button, .btn, .icon-btn, .round-btn, .tt-cell, .tt-main, .tt-bar, [role="button"
 
 /* 짧은 화면(390×680 등) — 카드·전신을 줄여 겹치지 않게 */
 @media (max-height: 760px) {
-  .stt .stt-hero { height: 60vh; }
+  .stt .stt-hero { height: 34vh; max-height: 270px; }
   .stt .stt-card { max-height: 40vh; }
   .stt .stt-title { font-size: 14px; }
   .stt .stt-body { font-size: 10.5px; }
-  .stt.card-top .stt-hero { height: 50vh; }
+  .stt.card-top .stt-hero { height: 32vh; }
 }
 @media (max-height: 620px) {
-  .stt .stt-hero { height: 56vh; }
+  .stt .stt-hero { height: 30vh; max-height: 220px; }
   .stt .stt-card { max-height: 44vh; width: min(66vw, 300px); }
 }
 
@@ -14842,3 +14853,47 @@ body.p3-on #strat-tour { display: none !important; }
   .cs-unit { width: 44%; max-width: 168px; }
   .cs-bark { font-size: 10px; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   v6.63 — 전투 HUD: 남은 턴수 표시 · 정식 [자동 결산] 버튼
+   · 턴 제한에 걸려 왜 지는지 모르던 문제 → '27/33턴' · 5턴 이하면 '남은 3턴'
+   · 뻔한 소탕전(3배 우세)은 [자동 결산]으로 30초 안에 결과만 받는다
+   ═══════════════════════════════════════════════════════════════ */
+.battle-turnbox.limit span { font-size: 15px; letter-spacing: -0.05em; }
+.battle-turnbox.warn {
+  border-color: rgba(255, 150, 110, 0.95);
+  background: radial-gradient(120% 120% at 50% 0%, rgba(120, 42, 22, 0.94), rgba(46, 16, 8, 0.95));
+  animation: turnWarnPulse 1.5s ease-in-out infinite;
+}
+.battle-turnbox.warn span { color: #ffe0c8; text-shadow: 0 0 10px rgba(255, 130, 80, 0.85), 0 1px 0 #4a1508; }
+@keyframes turnWarnPulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 232, 170, 0.22); }
+  50% { box-shadow: 0 0 0 1px rgba(255, 150, 100, 0.55), 0 0 14px rgba(255, 110, 60, 0.55), inset 0 1px 0 rgba(255, 232, 170, 0.3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-turnbox.warn { animation: none; }
+}
+
+.battle-settle {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 9px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px 5px 10px;
+  border-radius: 12px; font-family: var(--sans); font-size: 10.5px; font-weight: 900; letter-spacing: -0.02em;
+  color: #2c1a05; background: linear-gradient(180deg, #ffe9ad, #ddb058);
+  border: 1px solid #8a6323;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.battle-settle span { font-size: 12px; line-height: 1; }
+.battle-settle:active { transform: translateX(-50%) translateY(1px); filter: brightness(1.06); }
+.battle-settle.hot {
+  background: linear-gradient(180deg, #ffd873, #e09a2c); border-color: #8a5a12;
+  animation: settleHot 1.7s ease-in-out infinite;
+}
+@keyframes settleHot {
+  0%, 100% { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(255, 196, 90, 0); }
+  50% { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5), 0 0 0 5px rgba(255, 196, 90, 0.22); }
+}
+.battle-settle[hidden] { display: none; }
+.battle-stage.dueling .battle-settle { opacity: 0; pointer-events: none; }
+#screen-battle.spectating .battle-settle, #screen-battle.spec-skip .battle-settle { display: none; }
+/* 안내 문구와 겹치지 않게 안내 폭을 살짝 줄인다 */
+.battle-stage:not(.tip-off) .battle-tip { max-width: 50%; }
