@@ -16361,8 +16361,14 @@
         // back to player's turn
         B.turn += 1;
         /* v5.17 — 대형 전장(28·32칸)은 턴 한도를 늘린다
-           v6.15 — 열전은 story.turns(1화 15턴)를 따른다 */
-        if (B.turn > (B.turnLimit || (Math.max(COLS, ROWS) >= 28 ? 40 : 30))) return defeat();
+           v6.15 — 열전은 story.turns(1화 15턴)를 따른다
+           v6.59 — 그 턴에 이미 열전 목표(거점 점령·N턴 사수)를 채웠으면 패배가 아니라
+                   다음 아군 페이즈에서 목표 달성으로 결산한다 (js/story_yubi.js storyGoalMet) */
+        if (B.turn > (B.turnLimit || (Math.max(COLS, ROWS) >= 28 ? 40 : 30))) {
+          let storyMet = false;
+          try { storyMet = !!(B.story && storyMod() && storyMod().storyGoalMet && storyMod().storyGoalMet(B)); } catch (e) { storyMet = false; }
+          if (!storyMet) return defeat();
+        }
         B.units.forEach((u) => {
           if (!u.alive) return;
           u.acted = false;

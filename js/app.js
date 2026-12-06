@@ -3484,6 +3484,8 @@
     list.querySelectorAll('.scbn[data-soon]').forEach((b) => {
       b.onclick = () => SK.toast(`${b.dataset.soon}은 새 컨텐츠 준비중입니다. 곧 업데이트됩니다!`);
     });
+    /* v6.59 — 유비전 데이터를 미리 받아 3막 카드의 '클리어 x/10' 이 처음부터 맞게 (story_yubi.js preload) */
+    if (SK.StoryYubi && SK.StoryYubi.preload) { try { SK.StoryYubi.preload(); } catch (e) { /* ignore */ } }
   }
   SK.paintScenarioList = paintScenarioList;
 

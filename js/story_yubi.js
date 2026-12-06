@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   js/story_yubi.js — 열전 《🌾 유비전》 (v6.57)
+   js/story_yubi.js — 열전 《🌾 유비전》 (v6.59 — 제2부 6~10화까지 10화 공개)
    · 조조전식 시나리오 캠페인. 총 60화 = 12장 × 5화, 5화씩 순차 업데이트.
      v6.57 첫 묶음 = 제1장 1~5화(도원결의 → 호뢰관).
    · 구조·연출·성장·상점·지도·연표는 엄백호전(js/story_yan.js)과 같은 엔진을
@@ -25,7 +25,7 @@
   var SAVE_VER = 1;             // v6.57 — 유비전 첫 판 (새 저장 키라 옛 기록이 없다)
   var SAVE_VER_REFORM = 0;
   /* 지금 유저가 출진할 수 있는 마지막 화 번호. 5화씩 묶음을 더할 때 이 한 줄만 올린다. */
-  var PUBLIC_PART_END = 5;
+  var PUBLIC_PART_END = 10;   /* v6.59 — 제2부(6~10화 · 반동탁 연합) 공개 */
   var BTN_ID = 'btn-story-yubi';
   var LV_CAP = 12;
   /* 출진 상한. 화(무대)마다 data 의 maxDeploy 가 그 화의 상한이고, 없으면 이 값.
@@ -362,6 +362,7 @@
     } catch (e) { /* ignore */ }
     return false;
   }
+  var scRepainted = false;    /* v6.59 — 데이터가 늦게 도착했을 때 시나리오 3막 카드를 한 번 다시 칠했는지 */
   function reveal() {
     var btn = document.getElementById(BTN_ID);
     if (btn) {
@@ -376,6 +377,19 @@
           : '열전 《유비전》 — 스토리 모드')
         : '열전 (개발 중)';
     }
+    /* v6.59 — 시나리오 3막 카드는 데이터가 오기 전에 그려져 '클리어 0/5' 로 남는다.
+       데이터가 도착하면 한 번 다시 칠해 '클리어 0/10' 으로 맞춘다(화면에 카드가 있을 때만). */
+    if (!scRepainted && data) {
+      scRepainted = true;
+      try {
+        if (document.getElementById('sc-story-yubi') && SK.paintScenarioList) SK.paintScenarioList();
+      } catch (e) { /* ignore */ }
+    }
+  }
+  /* v6.59 — 시나리오 화면이 그려질 때 데이터를 미리 받아 진도(0/10)가 처음부터 맞게 한다 */
+  function preload() {
+    if (data) { reveal(); return Promise.resolve(true); }
+    return load().then(function (ok) { if (ok) reveal(); return ok; });
   }
   /* v6.57 — 시나리오 화면 3막 카드가 읽는 진도 (네트워크 없이 저장만 본다) */
   function progress() {
@@ -426,12 +440,14 @@
     return m;
   }
   SK.StoryYubi = {
-    open: open, close: close, isOpen: function () { return isOpen; }, progress: progress,
+    open: open, close: close, isOpen: function () { return isOpen; }, progress: progress, preload: preload,
     startChapter: startChapter, unlock: reveal, devMenu: devMenu,
     /* battle.js 가 부르는 두 자리 — 열전 전투의 이벤트와 결산 */
     battleTick: battleTick, battleEnd: battleEnd,
     /* v6.20 — 아군이 걸음을 옮길 때마다 매복 구역 진입을 본다 (battle.js moveUnit) */
     battleMove: battleMove,
+    /* v6.59 — 턴 한도 직전에 목표 달성 여부를 동기로 답한다 (battle.js defeat 판정) */
+    storyGoalMet: goalMetNow,
     /* v6.20 — 작전(전략 분기) 검수 훅 */
     plansOf: plansOf,
     planOf: function (chId) { var ch = chapterOf(chId); return planOf(ch); },
@@ -1706,10 +1722,18 @@
       var b = (stage.enemies || []).filter(function (e) { return e.boss; })[0] || {};
       return { name: b.name || '적 두목', portrait: b.portrait || (SK.CLASS_PORTRAIT && SK.CLASS_PORTRAIT[b.cls || 'sanjeok']) || 'gen_sanjeok' };
     }
-    /* v6.24 — 두목이 아닌 적장도 자기 이름·초상으로 말한다 (예: 주유·여몽·주혼) */
+    /* v6.24 — 두목이 아닌 적장도 자기 이름·초상으로 말한다 (예: 주유·여몽·주혼)
+       v6.59 — 적 편성(enemies)에 없는 복병·증원 부대도 자기 병과 그림으로 말한다 */
     if (L.who) {
       var st2 = (data.stage || {})[(ch && ch.stage) || ''] || {};
-      var e2 = (st2.enemies || []).filter(function (e) { return e.name === L.who; })[0] || {};
+      var e2 = (st2.enemies || []).filter(function (e) { return e.name === L.who; })[0];
+      if (!e2) {
+        var pool = [];
+        ambushGroups(st2).forEach(function (g) { (g.units || []).forEach(function (u) { pool.push(u); }); });
+        if (st2.reinforce && st2.reinforce.spec) pool.push(st2.reinforce.spec);
+        e2 = pool.filter(function (u) { return u.name === L.who; })[0];
+      }
+      e2 = e2 || {};
       return { name: L.who, portrait: e2.portrait || (SK.CLASS_PORTRAIT && SK.CLASS_PORTRAIT[e2.cls || 'sanjeok']) || 'gen_sanjeok' };
     }
     var c = (data.cast || {})[L.cast];
@@ -1976,19 +2000,27 @@
      · survive : goal.turns 턴을 넘기면 승리 (거점 사수)
      · boss/없음 : battle.js 의 두목 격파·전멸 판정(기본값)
      목표를 채우면 그 자리에서 컷인을 띄우고 SKBattle.storyWin 으로 결산한다. */
+  /* v6.59 — 목표를 '지금' 채웠는지만 본다 (연출 없음). battle.js 턴 한도 판정이
+     이 함수를 먼저 보고, 목표를 채웠으면 패배로 끝내지 않고 다음 아군 페이즈에 결산한다.
+     (N턴 사수 화에서 마지막 턴을 버티고도 '턴 제한' 패배가 뜨던 구멍) */
+  function goalMetNow(B) {
+    if (!B || !B.story) return false;
+    var st = B.story.stage || {};
+    var g = st.goal || null;
+    if (!g) return false;
+    if (g.type === 'survive') return B.turn > (Number(g.turns) || 8);
+    if (g.type === 'capture') {
+      var info = (SKBattle && SKBattle.storyInfo) ? SKBattle.storyInfo() : null;
+      return !!(info && (info.allies || []).some(function (u) { return u.x === Number(g.x) && u.y === Number(g.y); }));
+    }
+    return false;
+  }
   function goalTick(B) {
     if (!B || !stageState || stageState.goalDone) return false;
     var st = B.story && B.story.stage || {};
     var g = st.goal || null;
     if (!g) return false;
-    var hit = false;
-    if (g.type === 'survive') {
-      var need = Number(g.turns) || 8;
-      if (B.turn > need) hit = true;
-    } else if (g.type === 'capture') {
-      var info = (SKBattle && SKBattle.storyInfo) ? SKBattle.storyInfo() : null;
-      hit = !!(info && (info.allies || []).some(function (u) { return u.x === Number(g.x) && u.y === Number(g.y); }));
-    }
+    var hit = goalMetNow(B);
     if (!hit) return false;
     stageState.goalDone = true;
     var reason = g.reason || (g.type === 'survive' ? '거점 사수' : '목표 점령');
@@ -2363,6 +2395,8 @@
     var nm = (data.cast || {}).liubei || {};
     var cleared = clearCount();
     var pct = Math.round(cleared / Math.max(1, ser.total) * 100);
+    /* v6.59 — 묶음 표기(제1장/제2장 …)를 화 데이터가 정한다 (제2부 10화 완결에서 '제1장'이 남던 것) */
+    var partLabel = f.partLabel || ('제1장 1~' + ser.released + '화');
     SK.modal({
       kicker: esc(f.kicker || ser.finaleKicker || ('묶음 완결 · 제' + ch.no + '화')),
       title: '🏁 ' + esc(f.title || '유비전 — 오늘의 묶음을 마쳤습니다'),
@@ -2370,7 +2404,7 @@
       body: '<div class="sy-fin">'
         + '<div class="sy-fin-hero tf"><img src="' + SK.ptSrc(nm.portrait || 'gen_bobyung') + '" alt="유비"></div>'
         + '<p class="sy-fin-end">' + esc(f.text || '') + '</p>'
-        + '<div class="sy-fin-part"><div class="sy-fin-part-top"><b>제1장 1~' + ser.released + '화 · ' + cleared + '/' + ser.total + '</b>'
+        + '<div class="sy-fin-part"><div class="sy-fin-part-top"><b>' + esc(partLabel) + ' · ' + cleared + '/' + ser.total + '</b>'
         + '<em>총 ' + ser.total + '화 중 ' + ser.remain + '화 남음</em></div>'
         + '<span class="sy-fin-bar"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></span></div>'
         + '<div class="sy-fin-row"><span>군자금 ' + coinOf() + '</span><span>도원 식구 ' + members().length + '인</span><span>다음 묶음 제' + ser.nextNo + '~' + Math.min(ser.total, ser.nextNo + 4) + '화</span></div>'
