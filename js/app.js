@@ -896,6 +896,16 @@
     if (sc) {
       const res = SK.applyScenario(cities, sc);
       if (res) st.factions = res.factions;
+      /* v6.64 — 🎲 세력 위치 랜덤(가상 난전 모드): 선택 화면에서 확정한 1:1 셔플을 그대로 적용한다.
+         · 기본값 OFF — 켰을 때만 섞는다(원작 위치 그대로 시작하는 판은 이 블록을 건너뛴다).
+         · 기본판은 중원 세력끼리만, 한국 패키지는 한반도 한국 세력끼리만 섞는다.
+         · 옛 수도는 neutral 로 비우고 새 수도에 이 세력의 깃발을 꽂는다(enrichFactions·playerCapital 이
+           새 수도를 기준으로 잡히도록 applyScenario 직후·적재 전에 처리). */
+      if (SK.FactionShuffle && SK.FactionShuffle.on) {
+        try {
+          if (!SK.FactionShuffle.remap(st, sc)) st.shuffled = false;
+        } catch (e) { st.shuffled = false; }
+      }
     }
     if (!st.factions[st.playerFaction]) {
       // 폴백 — 시나리오 데이터가 없을 때
@@ -3532,12 +3542,15 @@
     /* v5.13 — 시공초월 올스타: 군주 등급(S/A)을 초상 옆에 바로 보여 준다 */
     const tier = lord && lord.tier ? String(lord.tier) : '';
     const st = DIFF_STARS[starKey || 2];
-    return `<button class="fx-card ${rec ? 'reco' : ''}" data-fid="${f.id}" style="--fc:${f.color}" title="${f.name} — 거점 ${n} · 장수 ${roster} · 난이도 ${st.label}" aria-label="${f.name} · 거점 ${n} · 장수 ${roster} · 난이도 ${st.label}">
+    /* v6.64 — 🎲 위치 랜덤: 이번 판에 수도가 바뀐 세력은 카드에도 표시한다 */
+    const rolled = !!f.rolled;
+    const capTxt = `수도 ${f.capitalName}${rolled ? ` <i class="fx-cap-dice" title="원래 수도 ${f.origName || '-'}">🎲</i>` : ''}`;
+    return `<button class="fx-card ${rec ? 'reco' : ''}${rolled ? ' rolled' : ''}" data-fid="${f.id}" style="--fc:${f.color}" title="${f.name} — 거점 ${n} · 장수 ${roster} · 난이도 ${st.label}${rolled ? ` · 시작 성 ${f.capitalName}` : ''}" aria-label="${f.name} · 거점 ${n} · 장수 ${roster} · 난이도 ${st.label}">
       <span class="fx-port"><img class="${SK.tcls(lord)}" src="${SK.ptSrc(pt)}" alt=""><em class="fx-badge">${f.mark}</em>${tier ? `<em class="fx-tier t-${tier}">${tier}</em>` : ''}${rec ? '<em class="fx-reco">⭐ 입문 추천</em>' : ''}</span>
       <div class="fx-main">
         <b class="fx-name">${f.name}</b>
         <span class="fx-lord">${f.lord || '재야'}</span>
-        <span class="fx-cap">수도 ${f.capitalName}</span>
+        <span class="fx-cap">${capTxt}</span>
         <span class="fx-nums"><i>거점 <b>${n}</b></i><i>장수 <b>${roster}</b></i></span>
         <span class="fx-stars ${st.cls}" aria-hidden="true"><b class="fx-star-glyph">${st.stars}</b>${st.label}</span>
       </div>
@@ -3591,24 +3604,141 @@
     const recId = facs.some((f) => f.id === (koreaOnly ? KOREA_RECO_FACTION : RECO_FACTION))
       ? (koreaOnly ? KOREA_RECO_FACTION : RECO_FACTION) : (facs.length ? facs[0].id : null);
     const list = $('#faction-list');
-    if (list) {
-      /* v6.52 — 세력별 난이도 별점 (거산·장수 규모) */
-      const starMap = factionStarsOf(facs.map((f) => ({ id: f.id, cities: f.cities, generals: f.generals, startGenerals: f.startGenerals })));
-      list.innerHTML = facs.map((f) => factionScreenCard({
-        id: f.id, name: f.name, lord: f.lord, color: f.color, mark: SK.markOf(f),
-        capital: f.capital, capitalName: (SK.CITY[f.capital] || {}).name || '-',
-        cities: f.cities, generals: f.generals, startGenerals: f.startGenerals,
-      }, f.id === recId, starMap[f.id])).join('') || '<p class="fx-empty">이 시대에 일어설 세력이 없습니다.</p>';
-      list.scrollTop = 0;
+    /* v6.64 — 🎲 세력 위치 랜덤(가상 난전 모드) — 선택 화면에서 섞은 결과를 카드·미리보기에 그대로 쓴다 */
+    const FS = SK.FactionShuffle || null;
+    const rollMode = (sc && sc.mode === 'korea') ? 'korea' : 'jungwon';
+    const facsById = {};
+    facs.forEach((f) => { facsById[f.id] = f; });
+    /* v6.52 — 세력별 난이도 별점 (거점·장수 규모). 위치를 섞어도 규모는 그대로다 */
+    const starMap = factionStarsOf(facs.map((f) => ({ id: f.id, cities: f.cities, generals: f.generals, startGenerals: f.startGenerals })));
+    const shuffleView = () => ((FS && FS.on && FS.map) ? FS.viewOf({ factions: facsById, owner: {} }, sc) : null);
+    const paintFactionCards = () => {
+      if (!list) return;
+      const view = shuffleView();
+      const rows = facs.map((f) => {
+        const vf = (view && view.factions[f.id]) || f;
+        const rolled = !!(f.capital && vf.capital && vf.capital !== f.capital);
+        return {
+          id: vf.id, name: vf.name, lord: vf.lord, color: vf.color, mark: SK.markOf(vf),
+          capital: vf.capital, capitalName: (SK.CITY[vf.capital] || {}).name || '-',
+          cities: vf.cities, generals: vf.generals, startGenerals: vf.startGenerals,
+          rolled,
+          origName: (SK.CITY[f.capital] || {}).name || '-',
+        };
+      });
+      list.innerHTML = rows.map((f) => factionScreenCard(f, f.id === recId, starMap[f.id])).join('')
+        || '<p class="fx-empty">이 시대에 일어설 세력이 없습니다.</p>';
       list.querySelectorAll('.fx-card').forEach((b) => {
         /* v5.47 — 바로 시작하지 않고 위치 미리보기 창을 연다 */
         b.onclick = () => openFactionPreview(sc, b.dataset.fid);
       });
+    };
+    paintFactionCards();
+    if (list) list.scrollTop = 0;
+
+    /* ── v6.64 — 🎲 세력 위치 랜덤 토글 · 위치 다시 섞기 ─────────────────
+       · 켰을 때만 섞는다(기본 OFF) · 무료 2회 → 3회차부터 보상형 광고
+       · 『광고 제거 패스』·관리자 모드는 광고 없이 무제한 */
+    function paintShuffleUI() {
+      const toggle = $('#fx-roll-toggle');
+      if (!toggle) return;
+      const on = !!(FS && FS.on);
+      toggle.classList.toggle('on', on);
+      toggle.setAttribute('aria-checked', on ? 'true' : 'false');
+      const acts = $('#fx-roll-acts');
+      const left = $('#fx-roll-left');
+      const again = $('#fx-roll-again');
+      const note = $('#fx-roll-note');
+      if (acts) acts.hidden = !on;
+      if (note) note.hidden = !on;
+      if (!on) return;
+      const pass = FS.adFree();
+      const freeLeft = FS.leftFree();
+      if (again && !FS.state.busy) {
+        again.disabled = false;
+        again.textContent = (pass || freeLeft > 0) ? '🔄 위치 다시 섞기' : '📺 광고 보고 다시 섞기';
+      }
+      if (left) {
+        left.className = 'fx-roll-left' + (pass ? ' pass' : (freeLeft > 0 ? '' : ' ad'));
+        left.textContent = pass ? '무제한 (패스)' : ('무료 ' + freeLeft + '/2');
+      }
+      if (note) {
+        note.innerHTML = pass
+          ? '🎲 <b>광고 제거 패스</b> 보유 — 광고 없이 마음껏 다시 섞을 수 있어요. 한국 세력은 원작 위치 그대로입니다.'
+          : (freeLeft > 0
+            ? '카드의 <b>수도</b>가 이번 판 시작 성입니다. 무료로 ' + freeLeft + '번 더 섞을 수 있어요.'
+            : '무료 리롤을 다 썼어요. <b>짧은 광고</b>를 보면 한 번 더 섞을 수 있습니다.');
+      }
     }
+    if (FS) {
+      /* 화면을 다시 열면 토글이 켜져 있는 동안은 새 위치로 시작한다(무료 리롤도 2/2 로 새로) */
+      if (FS.on) { FS.setOn(true); FS.ensure(sc, facsById, rollMode, true); }
+      const toggle = $('#fx-roll-toggle');
+      if (toggle) {
+        toggle.onclick = () => {
+          const next = !FS.on;
+          FS.setOn(next);
+          if (next) {
+            FS.ensure(sc, facsById, rollMode, true);
+            if (list) list.scrollTop = 0;
+            SK.toast('🎲 세력 위치를 섞었어요 — 카드의 수도가 시작 성입니다');
+          } else {
+            SK.toast('원래 세력 위치로 돌아갔습니다');
+          }
+          paintFactionCards();
+          paintShuffleUI();
+        };
+      }
+      const again = $('#fx-roll-again');
+      if (again) {
+        again.onclick = () => {
+          if (FS.state.busy) return;
+          const pass = FS.adFree();
+          if (pass || FS.leftFree() > 0) {
+            FS.reroll(sc, facsById, rollMode);
+            paintFactionCards();
+            paintShuffleUI();
+            if (list) list.scrollTop = 0;
+            SK.toast(pass ? '🎲 위치를 다시 섞었습니다' : ('🎲 위치를 다시 섞었습니다 — 무료 ' + FS.leftFree() + '/2 남음'));
+            return;
+          }
+          /* 3회차부터 — 보상형 광고를 끝까지 봐야 다시 섞는다 */
+          FS.state.busy = true;
+          again.disabled = true;
+          let settled = false;
+          const done = (ok) => {
+            if (settled) return;
+            settled = true;
+            FS.state.busy = false;
+            if (ok) {
+              FS.rerollByAd(sc, facsById, rollMode);
+              paintFactionCards();
+              paintShuffleUI();
+              if (list) list.scrollTop = 0;
+              SK.toast('🎲 광고 보고 위치를 다시 섞었습니다!');
+            } else {
+              paintShuffleUI();
+              SK.toast('광고를 끝까지 봐야 다시 섞을 수 있어요');
+            }
+          };
+          if (SK.Ads && typeof SK.Ads.showRewarded === 'function') {
+            SK.Ads.showRewarded({
+              onRewarded: () => done(true),
+              onClosed: () => done(false),
+              note: '무료 리롤을 다 썼어요. 짧은 광고를 끝까지 보면 세력 위치를 한 번 더 섞을 수 있어요.',
+            });
+          } else {
+            done(true);   /* 광고 브리지가 아예 없는 환경 — 진행을 막지 않는다 */
+          }
+        };
+      }
+    }
+
     const yr = $('#fx-year'); if (yr) yr.textContent = actOf(sc);
     const nm = $('#fx-scname'); if (nm) nm.textContent = sc.title;
     const nt = $('#fx-note'); if (nt) nt.textContent = SC_NOTE[sc.year] || sc.subtitle || '';
     renderDiffRow();
+    paintShuffleUI();
     SK.show('screen-faction');
     /* v6.13 — 세력을 고르는 동안에도 계승 배지를 유지 */
     paintCarryBanner();
@@ -3715,9 +3845,14 @@
   }
 
   function openFactionPreview(sc, factionId) {
-    const res = SK.resolveScenario(sc);
-    if (!res || !res.factions[factionId]) { beginScenario(sc, factionId); return; }
+    const base = SK.resolveScenario(sc);
+    if (!base || !base.factions[factionId]) { beginScenario(sc, factionId); return; }
+    /* v6.64 — 🎲 세력 위치 랜덤이면 섞인 위치로 미리보기(원본 res 는 건드리지 않는다) */
+    const FS = SK.FactionShuffle;
+    const res = (FS && FS.on && FS.map) ? (FS.viewOf(base, sc) || base) : base;
     const f = res.factions[factionId];
+    const origF = base.factions[factionId] || f;
+    const rolled = !!(origF.capital && f.capital && f.capital !== origF.capital);
     const cap = f.capital ? SK.CITY[f.capital] : null;
     const lord = f.lord ? SK.GEN_BY_NAME[f.lord] : null;
     const gens = (f.startGenerals && f.startGenerals.length ? f.startGenerals : f.generals || []).slice(0, 8);
@@ -3739,10 +3874,11 @@
             <b>${f.name} <i class="fprev-mark" style="background:${f.color}">${SK.markOf(f)}</i></b>
             <span>군주 <b>${f.lord || '-'}</b> · 수도 <b>${cap ? cap.name : '-'}</b></span>
             <span>거점 ${(f.cities || []).length}곳 · 시작 장수 ${(f.startGenerals || f.generals || []).length}명</span>
+            ${rolled ? `<span class="fprev-roll">🎲 위치 랜덤 · 원래 수도 <s class="fprev-roll-old">${(SK.CITY[origF.capital] || {}).name || '-'}</s> → 이번 판 <b>${cap ? cap.name : '-'}</b></span>` : ''}
           </div>
         </div>
         ${genChips ? `<div class="fprev-gens">${genChips}</div>` : ''}
-        <p class="fprev-note">지도에서 <b>밝게 반짝이는 점</b>이 이 세력의 시작 거점입니다. 이름 적힌 옆 성이 바로 첫 상대 — 눌러서 시작하세요.</p>
+        <p class="fprev-note">지도에서 <b>밝게 반짝이는 점</b>이 이 세력의 시작 거점입니다. 이름 적힌 옆 성이 바로 첫 상대 — 눌러서 시작하세요.${rolled ? '<br>🎲 <b>세력 위치 랜덤</b> — 이번 판은 바뀐 성에서 시작하고, 이웃 세력도 그 자리 기준입니다.' : ''}</p>
       </div>`,
       actions: [
         { label: '다른 세력 고르기', onClick: () => {} },

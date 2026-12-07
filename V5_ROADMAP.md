@@ -1,6 +1,18 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-12-06 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=218`
+기준: 2026-12-07 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=225`
+
+## ✅ v6.64 — 🎲 세력 위치 랜덤(가상 난전 모드) · 위치 다시 섞기 (2026-12-07 · `?v=225`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 토글 | 군주 선택 화면 난이도 줄 아래 **🎲 세력 위치 랜덤**(기본 OFF) + `가상 난전 모드` | `index.html` `#fx-roll` · `css/game.css` `.fx-roll*` · `js/app.js` `openFactionPicker` |
+| 셔플 규칙 | 기본판 = 중원 세력끼리만 / 한국 패키지 = 한반도 5왕조끼리만 · **수도만 1:1 교체**(거점 수 유지) · 한국 세력은 기본판에서 고정 | `js/faction_shuffle_v664.js`(신규) `activeFids`·`permute`·`remap` |
+| 미리보기 | 카드 `수도`(🎲) · 미니맵 · 이웃 세력 · `원래 수도 → 이번 판` 칩 | `js/app.js` `openFactionPreview` · `js/faction_shuffle_v664.js` `viewOf` |
+| 리롤 | 무료 2회 → 3회차부터 **보상형 광고**(5초 시청) · 패스·관리자는 **무제한** | `js/ads_v655.js` `SK.Ads.showRewarded` · `js/faction_shuffle_v664.js` `adFree` |
+| 새 판 | `applyScenario` 직후 옛 수도 `neutral` → 새 수도 `owner`/`capital`/`cities` · `st.shuffled` 기록 | `js/app.js` `newState` |
+
+검수: 390×844·390×680·360×800 Chromium — 토글 OFF/ON · 무료 2회→광고 · 광고 닫기/시청 · 패스 무제한 · 새 게임 시작 성 일치 · 190/200/208/220/한국 거점 수·소유·수도 불일치 0 · 저장/불러오기 유지 · 콘솔 0 · 페이지 에러 0 · HTTP 4xx 0 · 가로 넘침 0. 상세 `HANDOFF.md` §6-69.
 
 ## ✅ v6.58 — 🌸 여군사 전신 넘기기 · 전투 스탯 5종 · 초보 3단계 개편 · 🐯 엄백호전 S급 특전 (2026-12-06 · `?v=218`)
 

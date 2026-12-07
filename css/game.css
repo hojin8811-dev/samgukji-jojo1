@@ -4728,6 +4728,14 @@ input[type="range"].rp-range { width: 100%; height: 22px; }
 .fprev-gen img { width: 17px; height: 17px; border-radius: 50%; object-fit: cover; object-position: 50% 14%; border: 1px solid #cfa854; }
 .fprev-note { margin: 0; padding: 6px 8px; border-radius: 7px; background: rgba(255, 248, 230, 0.85); border: 1px solid #d7bd8c; font-size: 10px; line-height: 1.5; color: #5b4a27; }
 .fprev-note b { color: #8a5a12; }
+/* v6.64 — 🎲 세력 위치 랜덤일 때: 바뀐 수도 안내 */
+.fprev-roll {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-top: 1px;
+  padding: 2px 7px; border-radius: 5px; font-size: 9.5px; font-weight: 800;
+  color: #f6da96; background: rgba(48, 38, 20, 0.86); border: 1px solid rgba(200, 160, 88, 0.62);
+}
+.fprev-roll b { color: #ffe6ac; }
+.fprev-roll .fprev-roll-old { color: #c9ae7a; text-decoration: line-through; }
 
 /* ═══════════════ v5.48 — 관아(본부) 고정 카드 · 능력치 가산점 칩 ═══════════════ */
 .hq-card {
@@ -14490,6 +14498,65 @@ body.p3-on #strat-tour { display: none !important; }
   background: linear-gradient(180deg, #443a2c, #2f2820);
 }
 .sk-ad-note { margin: 9px 0 0; font-size: 9.5px; line-height: 1.5; color: #a3906a; word-break: keep-all; }
+/* v6.64 — 보상형 광고(위치 리롤) 확인 버튼 */
+.sk-ad-cancel {
+  display: block; width: 100%; min-height: 40px; margin-top: 8px; border-radius: 10px;
+  border: 1px solid #5d4d33; background: rgba(40, 32, 22, 0.72);
+  color: #cbb391; font-size: 11.5px; font-weight: 800;
+}
+.sk-ad-cancel:active { transform: translateY(1px); }
+
+/* ══════════════════════════════════════════════════════════════
+   v6.64 — 🎲 세력 위치 랜덤 토글 · 위치 다시 섞기 (#screen-faction)
+   · 난이도 줄과 세력 목록 사이 한 칸. 켜면 [다시 섞기]+남은 무료 횟수가 한 줄 더.
+   · 390px 폭에서 두 줄까지만 차지해 목록·하단 안내와 겹치지 않는다.
+   ══════════════════════════════════════════════════════════════ */
+.fx-roll { flex: 0 0 auto; display: flex; flex-direction: column; gap: 5px; padding: 0 12px 6px; }
+.fx-roll-toggle {
+  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 38px; padding: 6px 9px;
+  border-radius: 6px; text-align: left; border: 1.5px solid #b3903f; color: #2b1d0b;
+  background: linear-gradient(180deg, #f5e8c9, #e2cda1);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 235, 0.6), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.fx-roll-toggle b { font-size: 12.5px; letter-spacing: -0.02em; }
+.fx-roll-toggle small { font-size: 9px; color: #8a6a32; letter-spacing: -0.02em; }
+.fx-roll-dice { font-size: 14px; line-height: 1; }
+.fx-roll-sw {
+  position: relative; margin-left: auto; flex: 0 0 auto; width: 38px; height: 20px; border-radius: 11px;
+  background: #b8a37a; border: 1px solid #8a6a32; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: background 0.15s ease;
+}
+.fx-roll-sw i {
+  position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: linear-gradient(180deg, #fff8e2, #dcc489); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  transition: left 0.15s ease;
+}
+.fx-roll-toggle.on { color: #fff6df; border-color: #6d4c14; background: linear-gradient(180deg, #7b5c25, #55401a); }
+.fx-roll-toggle.on small { color: #e6cf9c; }
+.fx-roll-toggle.on .fx-roll-sw { background: #d2a94b; }
+.fx-roll-toggle.on .fx-roll-sw i { left: 20px; background: linear-gradient(180deg, #fffbe9, #ffe0a0); }
+.fx-roll-acts { display: flex; align-items: center; gap: 6px; }
+.fx-roll-acts[hidden] { display: none; }
+.fx-roll-btn {
+  flex: 1 1 auto; min-width: 0; min-height: 36px; padding: 0 10px; border-radius: 6px;
+  font-size: 12px; font-weight: 900; letter-spacing: -0.02em; color: #2b1d0b; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+  border: 1.5px solid #b3903f; background: linear-gradient(180deg, #f7ecd0, #e6d2a6);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 235, 0.65);
+}
+.fx-roll-btn:active { transform: translateY(1px); }
+.fx-roll-btn[disabled] { opacity: 0.6; }
+.fx-roll-left {
+  flex: 0 0 auto; padding: 5px 8px; border-radius: 5px; font-size: 10px; font-weight: 900;
+  color: #f6da96; background: rgba(48, 38, 20, 0.8); border: 1px solid rgba(200, 160, 88, 0.6); white-space: nowrap;
+}
+.fx-roll-left.pass { color: #cfe6a6; border-color: rgba(150, 200, 110, 0.55); }
+.fx-roll-left.ad { color: #f0c88a; border-color: rgba(214, 150, 90, 0.6); }
+.fx-roll-note { margin: 0; font-size: 9px; line-height: 1.42; color: #c4a877; letter-spacing: -0.02em; word-break: keep-all; }
+.fx-roll-note[hidden] { display: none; }
+.fx-roll-note b { color: #dcb75e; }
+.fx-cap-dice { font-style: normal; font-size: 8px; margin-left: 2px; }
+.fx-card.rolled { border-color: #d9a83f; }
 
 /* ═══════════════════════════════════════════════════════════════
    v6.58 — 🌸 여군사 전신 넘기기(슬라이드) 창

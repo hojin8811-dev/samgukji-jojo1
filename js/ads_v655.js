@@ -157,6 +157,103 @@
     return 'shown';
   }
 
+  /* =====================================================================
+   * v6.64 — 🎲 보상형 광고 (세력 위치 리롤 3회차부터)
+   *   유저가 직접 눌러 보는 선택형 광고다. 5초를 끝까지 봐야 보상(다시 섞기)이 열린다.
+   *   ① 네이티브 브리지 : window.AndroidAds.showRewarded({ onRewarded, onFailed })
+   *   ② 웹/테스트        : 5초 카운트다운 시뮬레이션 모달 → [🎲 보고 섞기] 로 보상
+   *   ※ 『광고 제거 패스(pass_ad_remove)』·관리자 모드는 이 광고를 아예 부르지 않는다
+   *      (js/app.js 의 리롤 처리에서 패스 보유자는 광고 없이 무제한 — 정책 ① 그대로).
+   * ===================================================================== */
+  function rewardedBridge() {
+    var b = g.AndroidAds || g.SKAndroidAds || g.SK_ANDROID_ADS;
+    return b && typeof b.showRewarded === 'function' ? b : null;
+  }
+
+  var rOverlay = null;
+  var rTimer = null;
+  function closeRewarded() {
+    if (rTimer) { clearInterval(rTimer); rTimer = null; }
+    if (rOverlay && rOverlay.parentNode) rOverlay.parentNode.removeChild(rOverlay);
+    rOverlay = null;
+  }
+
+  function webRewarded(opts) {
+    opts = opts || {};
+    var onRewarded = typeof opts.onRewarded === 'function' ? opts.onRewarded : function () {};
+    var onClosed = typeof opts.onClosed === 'function' ? opts.onClosed : function () {};
+    if (rOverlay) return rOverlay;
+    rOverlay = document.createElement('div');
+    rOverlay.id = 'sk-ad-reward';
+    rOverlay.className = 'sk-ad sk-ad-reward';
+    rOverlay.setAttribute('role', 'dialog');
+    rOverlay.setAttribute('aria-modal', 'true');
+    rOverlay.setAttribute('aria-label', '보상형 광고');
+    rOverlay.innerHTML =
+      '<div class="sk-ad-box">' +
+        '<div class="sk-ad-tag">광고 · 보상</div>' +
+        '<div class="sk-ad-art" aria-hidden="true"><span>三</span><span>國</span><span>志</span></div>' +
+        '<p class="sk-ad-title">위치 한 번 더 섞기</p>' +
+        '<p class="sk-ad-txt">' + (opts.note || '짧은 광고를 끝까지 보면 세력 위치를 한 번 더 섞을 수 있어요.') + '</p>' +
+        '<button type="button" class="sk-ad-skip" disabled>광고 시청 중… ' + KEEP_SECONDS + '초</button>' +
+        '<p class="sk-ad-note">웹 테스트 화면입니다. 실제 앱에서는 Google AdMob 보상형 광고가 나옵니다.<br>『광고 제거 패스』를 사면 이 광고 없이 계속 섞을 수 있습니다.</p>' +
+        '<button type="button" class="sk-ad-cancel">그만두기 (보상 없음)</button>' +
+      '</div>';
+    document.body.appendChild(rOverlay);
+    var btn = rOverlay.querySelector('.sk-ad-skip');
+    var cancel = rOverlay.querySelector('.sk-ad-cancel');
+    var left = KEEP_SECONDS;
+    var done = false;
+    var paint = function () {
+      if (!btn) return;
+      if (left > 0) { btn.disabled = true; btn.textContent = '광고 시청 중… ' + left + '초'; }
+      else { btn.disabled = false; btn.textContent = '🎲 보고 다시 섞기'; }
+    };
+    paint();
+    if (btn) btn.onclick = function () {
+      if (btn.disabled || done) return;
+      done = true;
+      closeRewarded();
+      log('보상형 광고 시청 완료 — 보상 지급');
+      onRewarded();
+    };
+    if (cancel) cancel.onclick = function () {
+      if (done) return;
+      done = true;
+      closeRewarded();
+      log('보상형 광고 닫힘 — 보상 없음');
+      onClosed();
+    };
+    rTimer = setInterval(function () {
+      left -= 1;
+      paint();
+      if (left <= 0 && rTimer) { clearInterval(rTimer); rTimer = null; }
+    }, 1000);
+    log('웹 테스트 보상형 광고 표시 — ' + KEEP_SECONDS + '초 시청 후 보상');
+    return rOverlay;
+  }
+
+  /* opts = { onRewarded, onClosed, note } */
+  function showRewarded(opts) {
+    opts = opts || {};
+    var b = rewardedBridge();
+    if (b && !opts.forceWeb) {
+      try {
+        b.showRewarded({
+          onRewarded: function () { log('네이티브 보상형 광고 보상'); if (opts.onRewarded) opts.onRewarded(); },
+          onFailed: function () { log('네이티브 보상형 광고 실패'); if (opts.onClosed) opts.onClosed(); },
+          onDismissed: function () { if (opts.onClosed) opts.onClosed(); },
+        });
+        log('네이티브 보상형 광고 요청');
+        return 'bridge';
+      } catch (e) {
+        log('보상형 브리지 실패 — ' + ((e && e.message) || e));
+      }
+    }
+    webRewarded(opts);
+    return 'web';
+  }
+
   /* ── 검수용 ───────────────────────────────────────────── */
   SK.Ads = {
     ON: true,
@@ -165,7 +262,10 @@
     forceWeb: false,
     onBattleEnd: onBattleEnd,
     show: show,
+    showRewarded: showRewarded,
     close: closeWebAd,
+    closeRewarded: closeRewarded,
+    rewardedBridge: function () { return !!rewardedBridge(); },
     passOff: passOff,
     bridge: function () { return !!bridge(); },
     count: function () { return readCount().n; },
@@ -180,6 +280,7 @@
     debug: {
       show: function () { SK.Ads.forceWeb = true; return show({ forceWeb: true }); },
       battle: function () { return onBattleEnd({ win: true }); },
+      rewarded: function () { return showRewarded({ forceWeb: true, onRewarded: function () {} }); },
       reset: function () { return SK.Ads.reset(); },
       state: function () { return { count: readCount().n, every: EVERY, pass: passOff(), bridge: !!bridge(), web: webTestMode() }; },
     },
