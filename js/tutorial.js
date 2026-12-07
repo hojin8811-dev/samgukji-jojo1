@@ -386,6 +386,8 @@
     if (!T.active || T.step === n) return;
     T.step = n; T.sub = '';
     if (SK.state) SK.state.tutorialStep = n;
+    /* 달을 먼저 넘겨 버린 경우(3·4단계에서 [다음 달])에도 5단계가 막히지 않게 — */
+    if (n === 5 && SK.state && (SK.state.turn || 1) >= 2) T.monthSeen = true;
     if (n === 5 && SK.state && (SK.state.turn || 1) < 2) {
       var cs = homeCs();
       T.before5 = {
