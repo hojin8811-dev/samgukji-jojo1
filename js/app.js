@@ -7615,8 +7615,10 @@
     const sendMany = () => {
       const picked = pool.filter((g) => sel.has(g.uid));
       if (!picked.length) { SK.toast('보낼 장수를 체크하세요.'); return; }
-      /* v6.65 — 입문 튜토리얼 4단계: 탐색을 실제로 보냈음을 배너에 알린다 */
+      /* v6.65 — 입문 튜토리얼 4단계: 탐색을 실제로 보냈음을 배너에 알린다
+         v6.66 — 본편 여군사 안내(js/strat_tour_v653.js) 4단계도 같은 신호를 받는다 */
       if (window.SKTUT && SKTUT.noteAction) { try { SKTUT.noteAction('explore', cityId); } catch (e) { /* ignore */ } }
+      if (SK.stratTour && SK.stratTour.noteAction) { try { SK.stratTour.noteAction('explore', cityId); } catch (e) { /* ignore */ } }
       const out = [];
       const encs = [];            // v6.9b — 인카운터는 결과 창을 닫은 뒤 차례로 연다
       let freedN = 0;
@@ -14101,8 +14103,10 @@
     if (!s) return;
     s.domDone = (Number(s.domDone) || 0) + 1;
     s.domDoneAt = { key: key || '', city: cityId || '', turn: s.turn || 1 };
-    /* v6.65 — 입문 튜토리얼: 실제로 끝낸 내정 명령(위로·징병·훈련)을 배너에 알린다 */
+    /* v6.65 — 입문 튜토리얼: 실제로 끝낸 내정 명령(위로·징병·훈련)을 배너에 알린다
+       v6.66 — 본편 여군사 안내(js/strat_tour_v653.js) 3단계도 같은 신호를 받는다 */
     if (window.SKTUT && SKTUT.noteAction) { try { SKTUT.noteAction(key, cityId); } catch (e) { /* ignore */ } }
+    if (SK.stratTour && SK.stratTour.noteAction) { try { SK.stratTour.noteAction(key, cityId); } catch (e) { /* ignore */ } }
   }
   SK.domMark = domMark;
   SK.domDoneOf = function (s) { return Number((s || SK.state || {}).domDone) || 0; };
@@ -22308,8 +22312,10 @@
     const slotLog = runSlots(s);
     /* v5.10 — 주점 배속: 반값 등용 협상 또는 보너스 탐색 */
     const tavernLog = runTavernDuty(s);
-    /* v6.65 — 입문 튜토리얼 5단계: 이 달 주점 배속의 등용 성공/실패를 그대로 넘긴다 */
+    /* v6.65 — 입문 튜토리얼 5단계: 이 달 주점 배속의 등용 성공/실패를 그대로 넘긴다
+       v6.66 — 본편 여군사 안내 5단계도 같은 보고를 받는다 */
     if (window.SKTUT && SKTUT.noteTavern) { try { SKTUT.noteTavern(tavernLog); } catch (e) { /* ignore */ } }
+    if (SK.stratTour && SK.stratTour.noteTavern) { try { SK.stratTour.noteTavern(tavernLog); } catch (e) { /* ignore */ } }
     /* v5.52 — 주점이 빈 성에 방랑 재야가 들어오면 주점 소식으로 먼저 알린다 */
     runWanderers(s).slice().reverse().forEach((w) => {
       tavernLog.unshift({ city: w.city, kind: 'wander',

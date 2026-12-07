@@ -1,6 +1,16 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-12-07 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=226`
+기준: 2026-12-07 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=227`
+
+## ✅ v6.66 — 🎓 본편 여군사·초보 안내 내정 풀사이클 5단계 (2026-12-07 · `?v=227`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 5단계 | 기본 건물(공터 0·6종 완료 자동) → 전체 배속(빈 시설 0·대기 0) → 위로·징병·훈련 ✓✓✓ → 탐색 ✓ → [다음 달] 주점 등용 결과 → 마무리 문구 후 종료 | `js/strat_tour_v653.js` `STEPS`·`status`·`paint` |
+| 초보 배너 | 단계·문구·판정을 `SK.stratTourStatus()` 한 곳에서 읽는다(옛 '인재 등용' 문구 제거), 보상은 1·3·5단계 자동 지급 | `js/novice_v639.js` |
+| 결과 안내 | 실제 `runTavernDuty` 로그(성공·실패·반값 금액)를 카드 안에 인라인으로 | `SK.stratTour.noteTavern` ← `advanceMonth` |
+| 훅 | `domMark`(위로·징병·훈련) · `openExplore`(탐색) · `runTavernDuty`(주점) → `SK.stratTour.noteAction/noteTavern` | `js/app.js` |
+| 가드 | 입문·열전·원정·관리자 올자동 중 없음 · 모달 열림 시 카드 접힘 | `blockedMode`·`windowOpen` |
 
 ## ✅ v6.65 — 🎓 입문 튜토리얼 내정 풀사이클 + 짧은 전장 (2026-12-07 · `?v=226`)
 

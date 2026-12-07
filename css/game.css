@@ -13770,6 +13770,39 @@ button, .btn, .icon-btn, .round-btn, .tt-cell, .tt-main, .tt-bar, [role="button"
 .stt .stt-next { flex: 1; background: linear-gradient(180deg, #e9c877, #b9893a); color: #2d1c05; border-color: #8a6323; }
 .stt .stt-skip { flex: 0 0 auto; font-size: 10px; color: #d9c39a; background: rgba(24, 18, 8, 0.7); }
 
+/* v6.66 — 본편 내정 풀사이클 5단계: 진행 칩 · 안내문 · 주점 배속 결과 · 마무리 문구 */
+.stt .stt-chips { display: flex; flex-wrap: wrap; gap: 3px; margin: 6px 0 0; }
+.stt .stt-chips[hidden] { display: none; }
+.stt .stt-chips i {
+  font-style: normal; font-size: 9px; font-weight: 800; line-height: 1.25; padding: 2px 5px; border-radius: 6px;
+  color: #cdb88f; background: rgba(255, 236, 190, 0.07); border: 1px solid rgba(214, 173, 92, 0.25);
+}
+.stt .stt-chips i.on { color: #2d1c05; background: linear-gradient(180deg, #f2d792, #c99a45); border-color: #8a6323; }
+.stt .stt-note { margin: 4px 0 0; font-size: 9.5px; font-weight: 700; line-height: 1.4; color: #c9b184; word-break: keep-all; }
+.stt .stt-note[hidden] { display: none; }
+.stt .stt-note b { color: #ffe6ac; }
+.stt .stt-tvlead { display: block; }
+.stt .stt-tvlist { margin: 6px 0 0; display: flex; flex-direction: column; gap: 3px; }
+.stt .stt-tv {
+  display: flex; gap: 5px; font-size: 9.5px; line-height: 1.35; padding: 3px 6px; border-radius: 7px;
+  background: rgba(255, 236, 190, 0.06); border: 1px solid rgba(214, 173, 92, 0.18);
+}
+.stt .stt-tv b { flex: 0 0 auto; color: #ffd98a; }
+.stt .stt-tv span { color: #e6d6b4; }
+.stt .stt-tv.recruit { background: rgba(120, 190, 110, 0.14); border-color: rgba(150, 220, 130, 0.35); }
+.stt .stt-tv.recruit b { color: #b8f0a0; }
+.stt .stt-tv.refuse b { color: #f0a08a; }
+.stt .stt-final {
+  display: block; margin: 2px 0 6px; font-family: var(--serif); font-size: 16px; line-height: 1.5;
+  color: #ffe6a8; text-align: center; letter-spacing: -0.01em; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+.stt .stt-fsub { display: block; margin-top: 4px; font-size: 10px; line-height: 1.5; font-weight: 600; color: #dcc9a4; }
+.stt .stt-card.final { border-color: #ffe6a8; }
+@media (max-height: 760px) {
+  .stt .stt-final { font-size: 14.5px; }
+  .stt .stt-chips i { font-size: 8.5px; }
+}
+
 /* 짧은 화면(390×680 등) — 카드·전신을 줄여 겹치지 않게 */
 @media (max-height: 760px) {
   .stt .stt-hero { height: 34vh; max-height: 270px; }

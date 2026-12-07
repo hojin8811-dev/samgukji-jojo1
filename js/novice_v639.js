@@ -1,84 +1,57 @@
 /* =====================================================================
- * 《삼국지-꼬마영웅 난타전》 v6.39 — 🌱 초보 3단계 가이드 퀘스트 (js/novice_v639.js)
+ * 《삼국지-꼬마영웅 난타전》 v6.66 — 🌱 초보 내정 안내 배너 (js/novice_v639.js)
  *
  *  표지 [새로 시작] → 시나리오 → 세력 선택으로 **본편을 새로 시작한 유저**에게만 붙는
  *  지도 상단 진행 배너. (입문 튜토리얼·열전·원정 판, 4개월차 이후 옛 세이브에는 뜨지 않는다)
  *
- *  · 1단계 — 주점/탐색에서 인재 1명 등용       → 보상 금 +1,000
- *  · 2단계 — 본성(내 성) 병력 1,000명 이상 징병 → 보상 쌀(군량) +2,000
- *  · 3단계 — 가벼운 내정·훈련 1회               → 보상 보물 1개
- *             (미보유 일반(C)·희귀(B)급 보물, 후보가 없으면 금 1,500 · 쌀 1,500)
- *             v6.56 — 사용자 지시로 3단계에서 **출진(이웃 성 점령)은 뺐다**.
- *             v6.58 — 사용자 제보: 영안은 시작부터 시설 칸이 6/6(공터 0)이라
- *                     '시장·농원 건설/증축'을 시키면 초반에 비싼 증축을 강요했다.
- *                     → 3단계 = **개간·상업·백성 위로·훈련 중 하나를 한 번 실행**
- *                       (js/app.js domMark 가 s.domDone 를 +1, 기준값 b.d0 와 비교).
+ *  ── v6.66 — 단계를 여군사 안내(js/strat_tour_v653.js)와 **하나로 합쳤다** ─────
+ *   v6.39~v6.65는 이 배너가 따로 '① 인재 등용 ② 병사 1,000 ③ 가벼운 내정 1회'를 세어
+ *   여군사 안내와 다른 말을 했다(사용자 지적: "내가 말한 대로 안 하고 주점 짓고 등용을
+ *   하라고 한다"). 이제 **단계·문구·완료 판정은 strat_tour 의 SK.stratTourStatus() 한 곳**
+ *   에서만 나오고, 이 배너는 그것을 그대로 보여 준다.
  *
- *  판정은 '시작 시점 기준값(기준 인원·병력·성 수)'과 지금 값을 비교한다.
- *  그래서 순서를 건너뛰어 먼저 달성해도(예: 1단계 전에 미리 징병·점령) 그 단계에 이르면
- *  바로 [🎁 보상 받기]가 열린다 — 브리프의 "이미 해당 조건을 달성했으면" 요구를 이 방식으로 만족한다.
+ *     1단계 · 기본 건물 채우기   — 공터에 기본 6종 중 없는 건물
+ *     2단계 · 전체 인원 배치     — 시설마다 장수 배속
+ *     3단계 · 백성 위로 · 징병 · 훈련 — 각 1회
+ *     4단계 · 탐색               — [인사·탐색] → 탐색 1회
+ *     5단계 · [다음 달]          — 월정산 뒤 주점 배속 등용 성공/실패 확인
  *
- *  · 진행 상황은 세이브(s.noviceQuest)에 남는다. 옛 세이브에 이 필드가 없으면
- *    첫 지도 그리기 때 한 번 만들되, 4개월차 이후(턴 > 3)면 조용히 접어 둔다(legacy).
+ *   보상은 strat_tour 가 단계가 끝날 때 한 번만 지급한다(1단계 금 +1,000 · 3단계 쌀
+ *   +2,000 · 5단계 보물 1개). 예전처럼 [🎁 받기]를 따로 두지 않아 두 안내가 서로 다른
+ *   보상을 약속하는 일이 없다. 5단계까지 끝나면 여군사 안내와 함께 깔끔히 사라진다.
+ *
+ *  · 진행 상황은 세이브(s.noviceQuest)에 남는다. 이 필드가 없으면 첫 지도 그리기 때
+ *    한 번 만들되, 4개월차 이후(턴 > 3)면 조용히 접어 둔다(legacy).
  *  · 관리자 🤖 올 자동 중에는 배너를 숨겨 자동 플레이를 방해하지 않는다.
- *  · [접기]로 한 줄 칩으로 줄일 수 있고, 보상이 열리면 칩이 금빛으로 빛난다. 다시 [펼치기].
- *  · 배너 DOM 은 index.html(#novice-quest-banner), 모양은 css/game.css 파일 끝 v6.39 블록.
+ *  · [접기]로 한 줄 칩으로 줄일 수 있고, 다시 [펼치기].
+ *  · 배너 DOM 은 index.html(#novice-quest-banner), 모양은 css/game.css 의 v6.39 블록.
  * ===================================================================== */
 (function (g) {
   'use strict';
   var SK = g.SK || (g.SK = {});
+  var STEP_COUNT = 5;
 
-  var STEPS = {
-    1: { kicker: '🌱 초보 1/3 · 인재', text: '주점에서 <b>인재 1명</b>을 등용하세요', reward: '금 +1,000', done: '등용 성공!' },
-    2: { kicker: '🌱 초보 2/3 · 징병', text: '내 성에서 <b>[징병]</b>으로 <b>병사 1,000명 이상</b>을 모으세요', reward: '쌀 +2,000', done: '징병 완료!' },
-    3: { kicker: '🌱 초보 3/3 · 내정', text: '<b>[내정]</b> 탭의 <b>[군사 조언 · 내정 실행]</b>에서 개간·상업·백성 위로·훈련 중 <b>하나를 한 번</b> 해 보세요', reward: '보물 1개', done: '내정 첫걸음 완료!' },
+  /* 배너 한 줄 문구 — 단계 번호·제목은 strat_tour 의 STEPS 와 같은 순서를 쓴다.
+     (여기 문구는 '짧은 안내'일 뿐이고, 판정과 단계 이름은 strat_tour 가 정본이다) */
+  var LINE = {
+    1: '공터(＋)에 <b>기본 건물</b>을 채우세요 — 시장·농원·병영·주점·연병장·순찰소',
+    2: '장수를 <b>건물마다 배속</b>하세요',
+    3: '남은 인원으로 <b>백성 위로 · 징병 · 훈련</b>을 한 번씩',
+    4: '남는 인원을 <b>[인사·탐색] → 탐색</b>으로 보내세요',
+    5: '<b>[다음 달]</b>로 달을 넘겨 <b>주점 등용 결과</b>를 확인하세요'
   };
-  var STEP_COUNT = 3;
-  /* 주점이 한 곳도 없으면 1단계가 막히므로 그때만 짓는 법을 덧붙인다 */
-  var NO_TAVERN_HINT = ' <em class="nq-hint">주점이 없다면 [시설 관리]에서 공터에 주점(금 220)을 먼저 지으세요</em>';
-  /* v6.52 — 이 성에는 주점이 없다 (다른 성에 있어도 여기서 등용하려면 먼저 지어야 한다) */
-  var THIS_TAVERN_HINT = ' <em class="nq-hint">이 성에는 주점이 없어요 — [시설 관리] → 공터 → 주점(금 220)을 지으면 [인사·탐색]이 열립니다</em>';
+  var TIP = {
+    1: '<em class="nq-hint">[시설 관리] → 건설에서 공터를 누르면 기본 6종이 맨 위에 옵니다</em>',
+    2: '<em class="nq-hint">[시설] 탭의 [＋ 자동 배속]을 누르면 한 번에 앉습니다</em>',
+    3: '<em class="nq-hint">[시설 관리]의 백성 위로 · [군사]의 징병·훈련 — 대기 장수가 모자라면 [다음 달]</em>',
+    4: '<em class="nq-hint">대기 장수가 없으면 배속을 한 명 풀거나 [다음 달]로 넘기세요</em>',
+    5: '<em class="nq-hint">주점에 배속한 장수가 다음 달에 반값 등용을 협상합니다</em>'
+  };
 
-  /* ───────────── 값 읽기 ───────────── */
   function pfOf(s) { return (s && s.playerFaction) || 'caocao'; }
   function myCities(s) {
     var pf = pfOf(s);
-    var list = (SK.CITY_LIST || []);
-    return list.filter(function (c) { return s.cities[c.id] && s.cities[c.id].owner === pf; });
-  }
-  function heroCount(s) { return (s && s.heroes) ? s.heroes.length : 0; }
-  function troopSum(s) {
-    return myCities(s).reduce(function (a, c) { return a + (s.cities[c.id].troops || 0); }, 0);
-  }
-  function cityCount(s) { return myCities(s).length; }
-  /* v6.56 — 경제 시설 점수 (시장·농원 개수 + 레벨 합).
-     v6.58부터 3단계 판정에는 쓰지 않고, 옛 세이브에 찍어 둔 e0 기준값만 그대로 둔다. */
-  function ecoScore(s) {
-    return myCities(s).reduce(function (a, c) {
-      var cs = s.cities[c.id] || {};
-      return a + (cs.slots || []).reduce(function (b, sl) {
-        return b + ((sl && (sl.key === 'market' || sl.key === 'farm')) ? (Number(sl.lv) || 1) : 0);
-      }, 0);
-    }, 0);
-  }
-  /* v6.58 — 가벼운 내정·훈련 실행 횟수 (js/app.js domMark 가 +1) */
-  function domDone(s) {
-    if (SK.domDoneOf) { try { return SK.domDoneOf(s); } catch (e) { /* fall through */ } }
-    return Number(s && s.domDone) || 0;
-  }
-  /* 주점이 있는 성을 하나라도 가졌는가 (1단계 안내를 바꾸는 데만 쓴다) */
-  function hasTavern(s) {
-    return myCities(s).some(function (c) {
-      var cs = s.cities[c.id];
-      return (cs.slots || []).some(function (sl) { return sl && sl.key === 'tavern'; });
-    });
-  }
-
-  /* v6.52 — 지금 보고 있는 성(마지막에 열었던 내 성)에 주점이 있는가 */
-  function cityHasTavern(s, id) {
-    var cs = s && s.cities && s.cities[id];
-    if (!cs) return false;
-    return (cs.slots || []).some(function (sl) { return sl && sl.key === 'tavern'; });
+    return (SK.CITY_LIST || []).filter(function (c) { return s.cities[c.id] && s.cities[c.id].owner === pf; });
   }
   function curCityId(s) {
     var id = s && s.lastCity;
@@ -86,42 +59,42 @@
     var mine = myCities(s);
     return mine.length ? mine[0].id : null;
   }
+  function cityHasTavern(s, id) {
+    var cs = s && s.cities && s.cities[id];
+    if (!cs) return false;
+    return (cs.slots || []).some(function (sl) { return sl && sl.key === 'tavern'; });
+  }
 
   /* ───────────── 상태 준비 ───────────── */
   function ensure(s) {
     s = s || SK.state;
     if (!s || !s.cities) return null;
-    if (s.noviceQuest && typeof s.noviceQuest === 'object') return s.noviceQuest;
+    if (s.noviceQuest && typeof s.noviceQuest === 'object') {
+      var q = s.noviceQuest;
+      if (!q.legacy && q.tv2 !== 1) {
+        /* v6.39~v6.65 세이브 — 단계 번호가 달라 새 흐름으로 다시 잡는다 */
+        if ((s.turn || 1) > 3) { q.legacy = 1; q.step = 6; q.hidden = true; }
+        else { q.tv2 = 1; q.step = 1; q.at = s.turn || 1; }
+      }
+      return q;
+    }
     /* 처음 만나는 세이브 — 새 게임이면 1단계부터, 이미 굴러간 판이면 접어 둔다 */
     var fresh = (s.turn || 1) <= 3 && !s.tutorial && !s.story;
-    var q = fresh
-      ? { step: 1, hidden: false, h0: heroCount(s), t0: troopSum(s), c0: cityCount(s), e0: ecoScore(s), d0: domDone(s), m0: s.turn || 1, at: s.turn || 1 }
-      : { step: 4, hidden: true, legacy: 1, done: 0 };
-    s.noviceQuest = q;
-    return q;
+    var q2 = fresh
+      ? { tv2: 1, step: 1, hidden: false, at: s.turn || 1 }
+      : { step: 6, hidden: true, legacy: 1, done: 0 };
+    s.noviceQuest = q2;
+    return q2;
   }
   SK.noviceQuestEnsure = ensure;
 
-  /* 새 게임(newState)에서 기준값을 그 자리에서 찍어 둔다 — 첫 지도 그리기보다 정확하다 */
+  /* 새 게임(newState)에서 그 자리에서 만들어 둔다 */
   SK.noviceQuestInit = function (s) {
     if (!s || !s.cities) return null;
     if (s.noviceQuest && typeof s.noviceQuest === 'object') return s.noviceQuest;
-    s.noviceQuest = { step: 1, hidden: false, h0: heroCount(s), t0: troopSum(s), c0: cityCount(s), e0: ecoScore(s), d0: domDone(s), m0: s.turn || 1, at: s.turn || 1 };
+    s.noviceQuest = { tv2: 1, step: 1, hidden: false, at: s.turn || 1 };
     return s.noviceQuest;
   };
-
-  function ready(s, q) {
-    if (!q) return false;
-    if (q.step === 1) return heroCount(s) >= (Number(q.h0) || 0) + 1;
-    if (q.step === 2) return troopSum(s) >= (Number(q.t0) || 0) + 1000;
-    /* v6.58 — 가벼운 내정·훈련 1회: 개간·상업·백성 위로·훈련 중 하나를 실행하면 완료 */
-    if (q.step === 3) {
-      if (q.d0 == null) q.d0 = domDone(s);       // 옛 세이브는 지금 값을 기준으로
-      return domDone(s) >= (Number(q.d0) || 0) + 1;
-    }
-    return false;
-  }
-  SK.noviceQuestReady = function (s) { s = s || SK.state; return ready(s, ensure(s)); };
 
   /* 관리자 🤖 올 자동 중인가 — 자동 플레이에는 배너를 띄우지 않는다 */
   function autoPlaying() {
@@ -135,34 +108,58 @@
     return false;
   }
 
+  /* 여군사 안내와 같은 상태 한 벌 */
+  function shared(s) {
+    if (!SK.stratTour || !SK.stratTour.status) return null;
+    try { return SK.stratTour.status(s); } catch (e) { return null; }
+  }
+  function stepTitles() {
+    try { return (SK.stratTour && SK.stratTour.stepsData) || null; } catch (e) { return null; }
+  }
+  function stepName(n) {
+    var list = stepTitles();
+    var k = list && list[n - 1] ? String(list[n - 1].k || '') : '';
+    var parts = k.split('·');
+    return parts.length > 1 ? parts[1].trim() : ('초보 ' + n);
+  }
+
   /* 지금 보여야 하는 상태 한 벌 — 숨김이면 null */
   function view(s) {
     s = s || SK.state;
     if (!s) return null;
     var q = ensure(s);
     if (!q || q.legacy) return null;
-    if (!(q.step >= 1 && q.step <= STEP_COUNT)) return null;
     if (s.tutorial || s.story || (SK.isTutorial && SK.isTutorial())) return null;
     if (s.over) return null;
     if (autoPlaying()) return null;
-    var st = STEPS[q.step];
-    var ok = ready(s, q);
-    var txt = st.text;
-    if (!ok && q.step === 1) {
-      /* v6.52 — 지금 성에 주점이 없으면 그 성에서 지어야 열린다는 것을 콕 집어 준다 */
-      if (!cityHasTavern(s, curCityId(s))) txt += hasTavern(s) ? THIS_TAVERN_HINT : NO_TAVERN_HINT;
+    /* 여군사 카드가 떠 있는 동안에는 같은 내용을 두 번 보이지 않는다 (카드가 정본) */
+    if (SK.stratTour && SK.stratTour.isOpen && SK.stratTour.isOpen()) return null;
+    var st = shared(s);
+    if (!st) return null;
+    if (st.finished || q.step > STEP_COUNT) return null;
+    /* 흐름이 시작된 달에서 5개월이 지나면 배너도 조용히 접는다 */
+    if (st.turn > st.t0 + 5) return null;
+    /* 지금 할 단계 = 아직 못 이룬 첫 단계 (여군사 카드와 같은 기준) */
+    var n = 0;
+    for (var i = 1; i <= STEP_COUNT; i++) { if (!st.done[i]) { n = i; break; } }
+    if (!n) return null;                       /* 다 이뤘으면 여군사 안내가 마무리를 맡는다 */
+    var txt = LINE[n] || '';
+    /* 1단계: 이 성에 주점이 없으면 지어야 열린다는 것을 콕 집어 준다 */
+    if (n === 1 && !cityHasTavern(s, curCityId(s)) && (st.built || []).indexOf('tavern') < 0) {
+      txt += '<em class="nq-hint">주점은 이 성에서 인재를 만나는 건물입니다</em>';
     }
     return {
-      step: q.step,
+      step: n,
       hidden: !!q.hidden,
-      ready: ok,
-      kicker: ok ? st.kicker.replace('🌱 ', '🎁 ') : st.kicker,
-      text: ok ? (st.done + ' — <b>' + st.reward + '</b> 받으세요') : txt,
-      claim: ok,
-      label: '초보 ' + q.step + '/' + STEP_COUNT,
+      kicker: '🌱 초보 ' + n + '/' + STEP_COUNT + ' · ' + stepName(n),
+      text: txt + (TIP[n] || ''),
+      claim: false,
+      label: '초보 ' + n + '/' + STEP_COUNT,
+      st: st,
     };
   }
   SK.noviceQuestView = function (s) { return view(s); };
+  SK.noviceQuestReady = function () { return false; };   /* v6.66 — 보상은 단계 완료 때 자동 지급 */
 
   /* ───────────── 그리기 ───────────── */
   var lastSig = '';
@@ -180,7 +177,7 @@
       }
       return;
     }
-    var sig = [v.step, v.hidden ? 1 : 0, v.ready ? 1 : 0, v.text].join('|');
+    var sig = [v.step, v.hidden ? 1 : 0, v.text].join('|');
     if (sig !== lastSig) {
       var k = el.querySelector('.nq-kicker');
       var tx = el.querySelector('.nq-tx');
@@ -188,15 +185,16 @@
       if (k) k.textContent = v.kicker;
       if (tx) tx.innerHTML = v.text;
       Array.prototype.forEach.call(dots, function (d, i) {
-        d.className = (i + 1 < v.step) ? 'on' : (i + 1 === v.step ? 'cur' : '');
+        var n = i + 1;
+        d.className = (n < v.step || (v.st && v.st.done[n])) ? 'on' : (n === v.step ? 'cur' : '');
       });
       var claim = el.querySelector('.nq-claim');
-      if (claim) claim.hidden = !v.claim;
+      if (claim) claim.hidden = true;
       var fold = el.querySelector('.nq-fold');
       if (fold) fold.textContent = v.hidden ? '펼치기' : '접기';
       el.classList.toggle('folded', !!v.hidden);
-      el.classList.toggle('ready', !!v.ready);
-      el.setAttribute('aria-label', '초보 퀘스트 ' + v.step + '단계 / ' + STEP_COUNT + (v.ready ? ' — 보상 받을 수 있음' : ''));
+      el.classList.remove('ready');
+      el.setAttribute('aria-label', '초보 안내 ' + v.step + '단계 / ' + STEP_COUNT);
       lastSig = sig;
     }
     if (el.hidden) {
@@ -212,10 +210,8 @@
     }
   }
 
-  /* ───────────── v6.52 — 다음에 누를 곳에 금빛 펄스 ─────────────
-     배너 글만 보고는 처음 온 유저가 "그래서 어디를 누르지?"를 못 찾는다.
-     지금 단계에 맞는 버튼(성 화면의 [인사·탐색]/[시설 관리]/[군사])과
-     열린 창 안의 줄(주점·건설·징병·출진), 지도의 내 성·이웃 적성에 링을 붙인다.
+  /* ───────────── 다음에 누를 곳에 금빛 펄스 ─────────────
+     단계는 strat_tour 와 같다 — 성 화면 명령 버튼·열린 창의 줄·지도의 내 성에 링을 붙인다.
      · 클릭 동작·레이아웃은 건드리지 않는다 (링은 pointer-events:none 의 ::after) */
   var lastPulse = [];
   function pushAll(list, sel) {
@@ -231,8 +227,6 @@
     keep.forEach(function (el) {
       if (!el.classList.contains('nq-pulse')) {
         el.classList.add('nq-pulse');
-        /* v6.52 — 건설 목록처럼 스크롤되는 상자 안의 줄이면 보이는 자리로 당긴다
-           (빛나는 줄이 화면 밖에 있어 안내가 안 보이는 일을 막는다) */
         ensureInView(el);
       }
     });
@@ -264,130 +258,59 @@
     try { v = view(s); } catch (e) { v = null; }
     var out = [];
     if (!v) return out;
-    /* 보상이 열렸으면 [받기]만 빛난다 */
-    if (v.ready) { pushAll(out, '#novice-quest-banner .nq-claim'); return out; }
     var elCity = document.getElementById('screen-city');
     var inCity = !!(elCity && elCity.classList.contains('active'));
     var elMap = document.getElementById('screen-map');
     var inMap = !!(elMap && elMap.classList.contains('active'));
     var cur = curCityId(s);
     var step = v.step;
-    var noTav = (step === 1) && !(cur && cityHasTavern(s, cur));
 
-    /* ① 지도 — 내 성(먼저 누를 곳). 3단계도 이제 내 성으로 들어가 내정한다 (v6.56 — 적성 표시 삭제) */
+    /* ① 지도 — 내 성부터 */
     if (inMap) {
       if (cur) pushAll(out, '#city-markers .marker[data-id="' + cur + '"]');
+      if (step === 5) pushAll(out, '#btn-next-month');
     }
-    /* ② 성 화면 하단 명령 버튼 (v6.58 — 3단계는 [내정] 탭의 조언·내정 실행으로 안내) */
+    /* ② 성 화면 명령 버튼 */
     if (inCity) {
-      if (step === 3) {
-        pushAll(out, '#btn-dom-advice');
-        pushAll(out, '#city-tabs .ct-tab[data-tab="domestic"]');
-      } else {
-        var grp = (step === 1) ? (noTav ? 'facility' : 'talent') : 'military';
-        pushAll(out, '#screen-city .city-commands .cmd[data-grp="' + grp + '"]');
+      if (step === 1) pushAll(out, '#screen-city .city-commands .cmd[data-grp="facility"]');
+      if (step === 2) {
+        pushAll(out, '#btn-auto-duty');
+        pushAll(out, '#city-tabs .ct-tab[data-tab="facility"]');
       }
+      if (step === 3) {
+        pushAll(out, '#screen-city .city-commands .cmd[data-grp="facility"]');
+        pushAll(out, '#screen-city .city-commands .cmd[data-grp="military"]');
+      }
+      if (step === 4) pushAll(out, '#screen-city .city-commands .cmd[data-grp="talent"]');
+      if (step === 5) pushAll(out, '#btn-city-next');
     }
     /* ③ 열린 선택창 안의 줄 */
-    if (step === 1) {
-      pushAll(out, noTav ? '.grp-row[data-k="build"]' : '.grp-row[data-k="talent"]');
-      if (noTav) pushAll(out, '.build-row[data-k="tavern"]');
-    } else if (step === 2) {
+    if (step === 1) { pushAll(out, '.grp-row[data-k="build"]'); pushAll(out, '.build-row.rec'); }
+    if (step === 2) { pushAll(out, '#btn-auto-duty'); }
+    if (step === 3) {
+      pushAll(out, '.grp-row[data-k="comfort"]');
       pushAll(out, '.grp-row[data-k="recruit"]');
-    } else if (step === 3) {
-      /* v6.58 — 가벼운 내정·훈련: [내정] 탭의 조언·내정 실행 진입 (다른 탭이면 탭부터) */
-      pushAll(out, '#btn-dom-advice');
-      pushAll(out, '#city-tabs .ct-tab[data-tab="domestic"]');
+      pushAll(out, '.grp-row[data-k="train"]');
     }
+    if (step === 4) pushAll(out, '.grp-row[data-k="explore"]');
     return out;
   }
   SK.noviceQuestPulse = function () { pulseSet(pulseTargets()); };
 
-  /* ───────────── 보상 ───────────── */
-  function grantTreasure(s) {
-    var owned = {};
-    (s.treasures || []).forEach(function (id) { owned[id] = 1; });
-    (s.heroes || []).forEach(function (h) {
-      Object.keys(h.equip || {}).forEach(function (k) { if (h.equip[k] != null) owned[h.equip[k]] = 1; });
-    });
-    var open = (typeof SK.treasureOpen === 'function') ? SK.treasureOpen : function () { return true; };
-    var pool = (SK.TREASURES || []).filter(function (t) {
-      return t && !owned[t.id] && (t.grade === '일반' || t.grade === '희귀') && open(t);
-    });
-    if (!pool.length) return null;
-    var t = pool[Math.floor(Math.random() * pool.length)];
-    s.treasures = s.treasures || [];
-    s.treasures.push(t.id);
-    if (SK.codexTreasure) { try { SK.codexTreasure(t.id); } catch (e) { /* ignore */ } }
-    return t;
-  }
-
-  function claim() {
+  /* ───────────── 끝 ───────────── */
+  /* 여군사 안내가 끝나면 배너도 함께 사라진다 (index.html 의 #novice-quest-banner) */
+  SK.noviceQuestDone = function () {
     var s = SK.state;
     var q = ensure(s);
-    if (!q || !(q.step >= 1 && q.step <= STEP_COUNT) || !ready(s, q)) return false;
-    var step = q.step;
-    q.log = Array.isArray(q.log) ? q.log : [];
-    if (step === 1) {
-      s.gold += 1000;                       // 금고(수도 가상 속성)로 들어간다
-      q.log.push({ step: 1, gold: 1000, turn: s.turn || 1 });
-      if (SK.toast) SK.toast('🌱 초보 1단계 완료 — 금 +1,000');
-      if (SK.sfx) { try { SK.sfx.play('coin'); } catch (e) { /* ignore */ } }
-    } else if (step === 2) {
-      s.food += 2000;
-      q.log.push({ step: 2, food: 2000, turn: s.turn || 1 });
-      if (SK.toast) SK.toast('🌱 초보 2단계 완료 — 쌀 +2,000');
-      if (SK.sfx) { try { SK.sfx.play('coin'); } catch (e) { /* ignore */ } }
-    } else {
-      var t = grantTreasure(s);
-      if (t) {
-        q.log.push({ step: 3, treasure: t.id, turn: s.turn || 1 });
-      } else {
-        s.gold += 1500; s.food += 1500;
-        q.log.push({ step: 3, gold: 1500, food: 1500, turn: s.turn || 1 });
-      }
-      q.step = STEP_COUNT + 1;
-      q.done = s.turn || 1;
-      q.hidden = false;
-      finish(s, t);
-      return true;
-    }
-    q.step = step + 1;
-    if (q.step > STEP_COUNT) { q.step = STEP_COUNT + 1; q.done = s.turn || 1; }
-    if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
-    paint();
-    if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
-    return true;
-  }
-  SK.noviceQuestClaim = claim;
-
-  /* 3단계까지 끝낸 순간 — 축하 창 한 번 띄우고 배너는 깔끔히 사라진다 */
-  function finish(s, treasure) {
+    if (!q) return;
+    q.step = STEP_COUNT + 1;
+    q.done = (s && s.turn) || 1;
+    q.hidden = true;
     if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
     lastSig = '';
+    pulseSet([]);
     paint();
-    if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
-    var rewardLine = treasure
-      ? '보물 <b>' + (treasure.name || '') + '</b>(' + (treasure.grade || '') + ')을 창고에 넣었습니다'
-      : '보물 후보가 없어 <b>금 1,500 · 쌀 1,500</b>으로 대신 드렸습니다';
-    if (!SK.modal) return;
-    SK.modal({
-      kicker: '🌱 초보 퀘스트 완료',
-      title: '초보 군주, 첫걸음을 뗐습니다',
-      body: '<div class="nq-done">' +
-        '<ul class="nq-done-list">' +
-        '<li><b>1</b><span>인재 등용 — 금 +1,000</span></li>' +
-        '<li><b>2</b><span>병사 1,000명 징병 — 쌀 +2,000</span></li>' +
-        '<li><b>3</b><span>가벼운 내정·훈련 1회 — ' + (treasure ? '보물 「' + (treasure.name || '') + '」' : '금·쌀 각 1,500') + '</span></li>' +
-        '</ul>' +
-        '<p class="modal-p">' + rewardLine + '.</p>' +
-        '<p class="modal-sub">이제 <b>[다음 달]</b>로 달을 넘기며 성을 키우면 됩니다. 첫 <b>3개월</b>은 군량이 떨어져도 <b>탈영 없이</b> ' +
-        '「초보 군주 보급 지원」이 버텨 주고, 4개월차부터 정상 규칙이 됩니다. 급하면 <b>시설 관리 → 농원 증축</b>과 <b>[탐색]</b>으로 군량을 채우세요.</p>' +
-        '</div>',
-      actions: [{ label: '지도로', primary: true }],
-      dismissible: true,
-    });
-  }
+  };
 
   function toggleFold() {
     var q = ensure(SK.state);
@@ -401,19 +324,14 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
-    var c = t.closest('#novice-quest-banner .nq-claim');
-    if (c) { e.preventDefault(); e.stopPropagation(); claim(); return; }
     var f = t.closest('#novice-quest-banner .nq-fold');
     if (f) { e.preventDefault(); e.stopPropagation(); toggleFold(); return; }
+    var c = t.closest('#novice-quest-banner .nq-claim');
+    if (c) { e.preventDefault(); e.stopPropagation(); return; }   /* v6.66 — 보상은 자동 지급 */
   }, true);
 
-  /* 가벼운 되칠 — 등용·징병·점령은 여러 창을 거치므로 1.2초마다 한 번 맞춘다.
-     배너는 지도 화면 안에 있어 성 화면에 있는 동안에는 보이지 않지만,
-     돌아왔을 때 바로 맞는 값이 되도록 화면과 상관없이 칠해 둔다. */
+  /* 가벼운 되칠 — 명령은 여러 창을 거치므로 1.2초마다 한 번 맞춘다. */
   setInterval(paint, 1200);
-
-  /* v6.52 — 금빛 펌스는 창이 열리고 닫히는 순간을 따라가야 하므로 0.5초마다 짧게 맞춘다
-     (querySelector 몇 번짜리라 비용이 거의 없다). */
   setInterval(function () { try { pulseSet(pulseTargets()); } catch (e) { /* ignore */ } }, 500);
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(paint, 60); });
