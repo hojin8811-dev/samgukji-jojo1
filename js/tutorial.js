@@ -117,10 +117,12 @@
     return b ? '은' : '는';
   }
 
-  /* 본편 세력 수 — 데이터가 늘어도 마무리 안내가 틀리지 않게 센다 */
+  /* 본편 세력 수 — 기본 시나리오(190)의 실제 세력 수. 데이터가 늘어도 마무리 안내가 틀리지 않게 센다.
+     (SK.FACTIONS 는 중립·기본 세력만 담은 최소 사전이라 세는 데 쓰지 않는다) */
   function factionCount() {
     try {
-      var n = Object.keys(SK.FACTIONS || {}).filter(function (k) { return k !== 'neutral'; }).length;
+      var sc = (SK.HIST && SK.HIST[0]) || null;
+      var n = sc && sc.factions ? sc.factions.length : 0;
       return n > 0 ? n : 28;
     } catch (e) { return 28; }
   }
