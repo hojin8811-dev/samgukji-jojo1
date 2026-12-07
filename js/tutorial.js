@@ -293,11 +293,16 @@
     if (T.step === 1) {
       var have = builtTypes();
       var left = BASE6.filter(function (k) { return have.indexOf(k) < 0; });
+      var cs0 = homeCs();
+      var freeN = ((cs0 && cs0.slots) || []).filter(function (x) { return x && !x.key; }).length;
+      var note = left.length
+        ? ' · 남은 것: <b>' + left.map(function (k) { return BUILD_NAME[k]; }).join(' · ') + '</b>'
+        : ' · 모두 지었습니다!';
+      if (left.length && freeN === 0) note += ' · 공터가 다른 건물로 찼습니다 — 건물 카드의 <b>[철거]</b>로 비운 뒤 다시 지으세요';
       return '<div class="tm-prog">' + BASE6.map(function (k) {
         return chip(BUILD_NAME[k], have.indexOf(k) >= 0);
       }).join('') + '</div>' +
-        '<p class="tm-note">기본 건물 <b>' + have.length + '/6</b>' +
-        (left.length ? ' · 남은 것: <b>' + left.map(function (k) { return BUILD_NAME[k]; }).join(' · ') + '</b>' : ' · 모두 지었습니다!') + '</p>';
+        '<p class="tm-note">기본 건물 <b>' + have.length + '/6</b>' + note + '</p>';
     }
     if (T.step === 2) {
       var d = dutyCount();
@@ -560,7 +565,6 @@
             setTimeout(function () {
               if (!T.active) return;
               goCity('facility');
-              SK.toast('공터(＋)를 눌러 시장부터 지어 보세요 — 지은 뒤 다음 공터가 이어서 열립니다');
             }, 420);
           },
         },
