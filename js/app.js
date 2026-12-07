@@ -6580,18 +6580,32 @@
     ensureSlots(cs, c);
     const sl = cs.slots[idx];
     if (!sl || sl.key) return false;
-    const rows = Object.keys(SLOT_DEFS).map((k) => {
+    /* v6.65 — 공터 건설 창: 기본 6종(시장·농원·병영·주점·연병장·순찰소) 중
+       이 성에 아직 없는 건물을 맨 위에 모으고 '기본 추천' 배지를 단다.
+       (사용자 지시 2026-12-07 — 입문에서 무엇부터 지을지 한눈에) */
+    const BASE6 = ['market', 'farm', 'barracks', 'tavern', 'training', 'patrol'];
+    const baseHave = BASE6.filter((k) => cs.slots.some((x) => x && x.key === k));
+    const freeN = cs.slots.filter((x) => x && !x.key).length;
+    const rankOf = (k) => {
+      const i = BASE6.indexOf(k);
+      const has = cs.slots.some((x) => x && x.key === k);
+      return (i < 0 ? 2 : (has ? 1 : 0)) * 10 + (i < 0 ? 0 : i);
+    };
+    const rows = Object.keys(SLOT_DEFS).slice().sort((a, b) => rankOf(a) - rankOf(b)).map((k) => {
       const def = SLOT_DEFS[k];
       const same = cs.slots.filter((x) => x.key === k).length;
-      return `<button class="build-row" data-k="${k}">
+      const basic = BASE6.indexOf(k) >= 0;
+      const rec = basic && !same;
+      return `<button class="build-row${rec ? ' rec' : ''}" data-k="${k}">
         <img src="${bldSrc(def.icon, 1)}" onerror="${bldFallback(def.icon)}" alt="">
-        <div><b>${def.name}${same ? ` <em>이미 ${same}곳</em>` : ''}</b><span>${def.desc}</span>
+        <div><b>${def.name}${rec ? ' <em class="br-rec">기본 추천</em>' : ''}${same ? ` <em>이미 ${same}곳</em>` : ''}</b><span>${def.desc}</span>
           <span class="br-fx">Lv.1 기대 효과 — ${slotBuildFx(cityId, k)}</span></div>
         <em class="br-cost">금 ${fmt(ECON.buildNew)}${same ? ` · ${same + 1}채째` : ''}</em></button>`;
     }).join('');
     const m = SK.modal({
-      kicker: `${c.name} · 공터 ${idx + 1}번째`, title: '무엇을 지을까',
-      body: `<p class="talent-note">대부분의 건물은 담당자가 없어도 기본 효과의 50%를 냅니다. <b>첩보소는 담당이 있어야만 돌고, 공방은 담당이 있어야 보물을 만듭니다.</b> 담당 장수를 앉히면 정치·통솔·매력에 따라 100~150%까지 오르고, 그 장수는 그달 건물 일을 맡습니다.</p>
+      kicker: `${c.name} · 공터 ${idx + 1}번째 · 남은 공터 ${freeN}곳`, title: '무엇을 지을까',
+      body: `<p class="br-rec-note">기본 건물 <b>${baseHave.length}/6</b>${baseHave.length < 6 ? ` · 추천: <b>${BASE6.filter((k) => baseHave.indexOf(k) < 0).map((k) => SLOT_DEFS[k].name).join(' · ')}</b>` : ''}${freeN > 1 ? ' — 지은 뒤 <b>다음 공터</b>가 이어서 열립니다' : ''}</p>
+        <p class="talent-note">대부분의 건물은 담당자가 없어도 기본 효과의 50%를 냅니다. <b>첩보소는 담당이 있어야만 돌고, 공방은 담당이 있어야 보물을 만듭니다.</b> 담당 장수를 앉히면 정치·통솔·매력에 따라 100~150%까지 오르고, 그 장수는 그달 건물 일을 맡습니다.</p>
         <div class="build-list">${rows}</div>`, wide: true, actions: [{ label: '닫기' }],
     });
     m.el.querySelectorAll('.build-row').forEach((b) => {
@@ -6642,7 +6656,14 @@
           SK.openCity(cityId);
           SK.sfx.play('buildDone');
           domJuice(cityId, before, 'build', { silent: true });
-          SK.toast(`${josa(def.name, 'eul')} 지었습니다 — 금 -${fmt(cost)}`);
+          /* v6.65 — 공터가 남아 있으면 다음 공터 건설 창을 이어서 연다
+             (사용자 지시 2026-12-07 — 건물 하나 짓고 화면을 오가지 않게) */
+          const nextIdx = cs.slots.findIndex((x) => x && !x.key);
+          const leftN = cs.slots.filter((x) => x && !x.key).length;
+          SK.toast(`${josa(def.name, 'eul')} 지었습니다 — 금 -${fmt(cost)}${leftN ? ` · 공터 ${leftN}곳 남음` : ''}`);
+          if (nextIdx >= 0) {
+            setTimeout(() => { if (SK.openBuildList) SK.openBuildList(cityId, nextIdx); }, 260);
+          }
         } },
       ],
     });
@@ -7594,6 +7615,8 @@
     const sendMany = () => {
       const picked = pool.filter((g) => sel.has(g.uid));
       if (!picked.length) { SK.toast('보낼 장수를 체크하세요.'); return; }
+      /* v6.65 — 입문 튜토리얼 4단계: 탐색을 실제로 보냈음을 배너에 알린다 */
+      if (window.SKTUT && SKTUT.noteAction) { try { SKTUT.noteAction('explore', cityId); } catch (e) { /* ignore */ } }
       const out = [];
       const encs = [];            // v6.9b — 인카운터는 결과 창을 닫은 뒤 차례로 연다
       let freedN = 0;
@@ -14078,6 +14101,8 @@
     if (!s) return;
     s.domDone = (Number(s.domDone) || 0) + 1;
     s.domDoneAt = { key: key || '', city: cityId || '', turn: s.turn || 1 };
+    /* v6.65 — 입문 튜토리얼: 실제로 끝낸 내정 명령(위로·징병·훈련)을 배너에 알린다 */
+    if (window.SKTUT && SKTUT.noteAction) { try { SKTUT.noteAction(key, cityId); } catch (e) { /* ignore */ } }
   }
   SK.domMark = domMark;
   SK.domDoneOf = function (s) { return Number((s || SK.state || {}).domDone) || 0; };
@@ -14134,7 +14159,7 @@
   SK.openSortiePrep = function (targetId, fromCityId) {
     const s = SK.state;
     /* v5.98 — 튜토리얼: 진류 → 허창 한 곳뿐이라 지도에서 고르는 단계를 건너뛰고 바로 편성 창을 연다 */
-    if (window.SKTUT && window.SKTUT.active && SKTUT.step >= 3) { SKTUT.openSortie(fromCityId); return; }
+    if (window.SKTUT && window.SKTUT.active && SKTUT.step >= 6) { SKTUT.openSortie(fromCityId); return; }
     if (fromCityId && SK.corpsGuard && SK.corpsGuard(fromCityId)) return;
     let origin = fromCityId || s.lastCity ||
       SK.CITY_LIST.find((c) => s.cities[c.id].owner === PF() && SK.allNeighbors(c.id).some((n) => s.cities[n].owner !== PF()))?.id;
@@ -14415,7 +14440,7 @@
           if (SK.hofSortie) SK.hofSortie(Object.keys(pick).map((uid) => (heroOf(uid) || {}).name).filter(Boolean));
           s.cities[origin].troops = Math.max(0, avail - totalCost());
           /* v5.98 — 튜토리얼은 행군 없이 그 자리에서 바로 공성전을 연다 (3분 입문) */
-          if (window.SKTUT && window.SKTUT.active && SKTUT.step >= 3) {
+          if (window.SKTUT && window.SKTUT.active && SKTUT.step >= 6) {
             m.close();
             window.SKTUT.battleStart({ origin: origin, targetId: targetId, units: units });
             return;
@@ -22283,6 +22308,8 @@
     const slotLog = runSlots(s);
     /* v5.10 — 주점 배속: 반값 등용 협상 또는 보너스 탐색 */
     const tavernLog = runTavernDuty(s);
+    /* v6.65 — 입문 튜토리얼 5단계: 이 달 주점 배속의 등용 성공/실패를 그대로 넘긴다 */
+    if (window.SKTUT && SKTUT.noteTavern) { try { SKTUT.noteTavern(tavernLog); } catch (e) { /* ignore */ } }
     /* v5.52 — 주점이 빈 성에 방랑 재야가 들어오면 주점 소식으로 먼저 알린다 */
     runWanderers(s).slice().reverse().forEach((w) => {
       tavernLog.unshift({ city: w.city, kind: 'wander',

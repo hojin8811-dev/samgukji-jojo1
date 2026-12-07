@@ -1,6 +1,17 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-12-07 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=225`
+기준: 2026-12-07 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=226`
+
+## ✅ v6.65 — 🎓 입문 튜토리얼 내정 풀사이클 + 짧은 전장 (2026-12-07 · `?v=226`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 입문 판 | 진류 소도시 6칸 전부 공터 · 금 3,000 · 군량 5,000 · 장수 12명 · 주점 재야 허저 등 3명, 조조군 단일 세력 | `js/tutorial.js` `buildState` |
+| 미션 6단계 | 기본 6종 건설(x/6) → 전체 배속(6/6) → 위로·징병·훈련(✓✓✓) → 탐색(✓) → 다음 달 주점 등용 결과 → 출진·전장 | `js/tutorial.js` `STEPS`·`tick`·`showTavernResult` |
+| 결과 창 | 실제 `runTavernDuty` 로그(성공·실패·반값 금액) + 그 달 금·군량·병력 증감 | `SKTUT.noteTavern` ← `advanceMonth` |
+| 전장 맛보기 | `step ≥ 6`에서 [출진] 가로채기 → `SK.openDeploy` → 허창 1,200·1중 성벽 → 승리 후 마무리 문구 → 퇴장 | `js/tutorial.js` `openSortie`·`onWin` · `js/app.js` `openSortiePrep` |
+| 성 헤더 | 날짜 칩을 둘째 줄로, ≤480px 2단 배치(`display:contents`) — 자원 박스 겹침 0 | `index.html` · `css/game.css` |
+| 공터 건설 | 기본 6종 `기본 추천` 배지·상단 정렬·건설 뒤 다음 공터 자동 열기 | `js/app.js` `openBuildList`·`openBuildConfirm` |
 
 ## ✅ v6.64 — 🎲 세력 위치 랜덤(가상 난전 모드) · 위치 다시 섞기 (2026-12-07 · `?v=225`)
 

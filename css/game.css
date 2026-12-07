@@ -468,8 +468,8 @@ b { font-weight: 700; }
 .city-top .ct-line2 .city-level,
 .city-top .ct-line2 #city-hanja,
 .city-top .ct-line2 .faction-tag { padding: 0 4px; font-size: 8.5px; }
-/* v5.97 — 좁은 성 헤더: 1번째 줄에 이름·단계·날짜, 2번째 줄은 유형·레벨·관작만 */
-.ct-line1 .city-date { font-size: 8.5px; padding: 0 4px; margin-left: auto; }
+/* v5.97 — 좁은 성 헤더: 1번째 줄에 이름·단계, 2번째 줄은 유형·레벨·관작·날짜 */
+.ct-line2 .city-date { font-size: 8.5px; padding: 0 4px; margin-left: auto; }
 .ct-line1 .city-stepno { font-size: 8px; }
 .ct-line1 > *, .ct-line2 > * { flex: 0 0 auto; }
 .city-title-wrap h2 { margin: 0; font-family: var(--serif); font-size: 19px; letter-spacing: 0.01em; color: #2c2412; white-space: nowrap; cursor: pointer; }
@@ -510,7 +510,12 @@ b { font-weight: 700; }
 /* v5.18 — 성 이름 옆 '대도시 · 3중 성벽' 배지가 우측 금/군량 숫자와 붙지 않게:
    제목 줄은 넘칠 때 배지를 줄이고(줄임표), 배지와 자원 열 사이에 숨 쉴 틈을 둔다 */
 .city-title-wrap { min-width: 0; }
-.ct-line1 { min-width: 0; overflow: visible; }
+.ct-line1 { min-width: 0; overflow: hidden; }
+/* v6.65 — 성 이름 줄이 오른쪽 자원 박스(금·군량·병사)를 덮던 문제:
+   ① 날짜 칩을 두 번째 줄로 옮겼고 ② 제목 줄은 넘치면 잘라 자원 박스를 침범하지 않는다 */
+.city-top .city-title-wrap { overflow: hidden; }
+.city-top .city-res { max-width: 92px; overflow: hidden; }
+.city-top .city-res .res { white-space: nowrap; }
 .ct-line1 #city-hanja { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; max-width: 92px; margin-left: 2px; }
 .ct-line1 #city-name, .city-title-wrap #city-name { flex: 0 0 auto; min-width: 0; overflow: visible; text-overflow: clip; }
 .city-top .city-res { padding-left: 4px; }
@@ -14965,3 +14970,96 @@ body.p3-on #strat-tour { display: none !important; }
 #screen-battle.spectating .battle-settle, #screen-battle.spec-skip .battle-settle { display: none; }
 /* 안내 문구와 겹치지 않게 안내 폭을 살짝 줄인다 */
 .battle-stage:not(.tip-off) .battle-tip { max-width: 46%; }
+
+/* ═══════════════════════════════════════════════════════════════
+   v6.65 — 🎓 입문 튜토리얼: 내정 풀사이클 (진행 칩·주점 결과·마무리 문장)
+   · 1단계 기본 6종 건물 진행(x/6)과 3단계 위로·징병·훈련 체크를 배너 안에 칩으로 보여 준다.
+   · 모바일 390×844에서 배너 높이가 늘어도 하단 명령줄을 가리지 않게 칩은 한 줄 가로 스크롤.
+   ═══════════════════════════════════════════════════════════════ */
+.tut-mission .tm-prog { display: flex; gap: 4px; margin-top: 5px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+.tut-mission .tm-prog::-webkit-scrollbar { display: none; }
+.tut-mission .tm-prog i {
+  flex: 0 0 auto; font-style: normal; font-size: 9px; font-weight: 800; letter-spacing: -0.01em;
+  color: #cdbd97; background: rgba(255, 243, 204, 0.07);
+  border: 1px solid rgba(246, 214, 120, 0.28); border-radius: 7px; padding: 1px 5px; white-space: nowrap;
+}
+.tut-mission .tm-prog i.on { color: #1d2a12; background: linear-gradient(180deg, #cfe08a, #9dbe55); border-color: #e5f0b8; }
+.tut-mission .tm-note { margin: 4px 0 0; font-size: 9.5px; line-height: 1.35; color: #d8c69c; word-break: keep-all; }
+.tut-mission .tm-note b { color: #ffe08a; }
+
+/* 주점 배속 결과 창 */
+.tut-tavern .modal-p { margin: 0 0 8px; color: #3e2f14; }
+.tut-tavern .tv-list { display: grid; gap: 5px; margin: 0 0 8px; }
+.tut-tavern .tv-row {
+  display: flex; align-items: flex-start; gap: 7px; padding: 6px 8px; border-radius: 8px;
+  background: #fbf4e2; border: 1px solid #e0cfa4; font-size: 11.5px; line-height: 1.4; color: #4a3a18;
+}
+.tut-tavern .tv-row > b {
+  flex: 0 0 auto; font-size: 9px; font-weight: 900; color: #fff6df; padding: 1px 5px; border-radius: 6px;
+  background: #8a6a28; white-space: nowrap;
+}
+.tut-tavern .tv-row.recruit { background: #eef6df; border-color: #a9c274; }
+.tut-tavern .tv-row.recruit > b { background: #4d7231; }
+.tut-tavern .tv-row.refuse > b { background: #9c3a2c; }
+.tut-tavern .tv-month {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 8px;
+  padding: 5px 8px; border-radius: 8px; background: rgba(255, 250, 238, 0.9); border: 1px solid #dcc9a0;
+}
+.tut-tavern .tv-month span { font-size: 9px; font-weight: 800; color: #7b6538; }
+.tut-tavern .tv-month b { font-size: 10.5px; font-weight: 800; color: #4a3a16; }
+.tut-tavern .tv-month b.plus { color: #3f6b2c; }
+.tut-tavern .tv-month b.minus { color: #a8443a; }
+.tut-note { margin: 0 0 8px; font-size: 11px; color: #7b6538; }
+
+/* 마무리 문장 — 사용자 지시 문구 그대로 강조 */
+.tut-done .tut-final {
+  margin: 8px 0 10px; padding: 9px 10px; border-radius: 10px; text-align: center;
+  font-family: var(--serif); font-size: 14px; font-weight: 900; line-height: 1.45; letter-spacing: -0.01em;
+  color: #fff6dd; background: linear-gradient(180deg, #5c1a14, #3e100c);
+  border: 1.5px solid #d4a64a; box-shadow: 0 3px 10px rgba(34, 10, 6, 0.3), inset 0 1px 0 rgba(255, 243, 204, 0.18);
+}
+
+/* 공터 건설 창 — 기본 추천 배지·안내 */
+.br-rec-note {
+  margin: 0 0 6px; padding: 5px 8px; border-radius: 8px; font-size: 10px; line-height: 1.4; color: #4a3a18;
+  background: #eef6df; border: 1px solid #a9c274;
+}
+.br-rec-note b { color: #33521f; }
+.build-row.rec { border-color: #8fb35c; background: #f6fbe9; }
+.build-row .br-rec {
+  font-style: normal; font-size: 8px; font-weight: 900; color: #fff6df; background: #4d7231;
+  border-radius: 6px; padding: 0 5px; margin-left: 3px;
+}
+/* v6.65 — 전장 슬림 배너: 18×18 격자의 적 진영을 가리지 않게 한두 줄로 줄인다 */
+.tut-mission.slim { padding: 4px 8px; border-radius: 10px; background: linear-gradient(180deg, rgba(42,33,16,.94), rgba(28,22,11,.94)); }
+.tut-mission .tm-slim { display: flex; align-items: center; gap: 6px; }
+.tut-mission .tm-slim .tm-kicker { flex: 0 0 auto; font-size: 8.5px; padding: 0 5px; }
+.tut-mission .tm-slim .tm-stext {
+  flex: 1 1 auto; min-width: 0; font-size: 9.5px; line-height: 1.3; font-weight: 600;
+  color: #f7ecd2; word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.tut-mission .tm-slim .tm-stext b { color: #ffe08a; }
+.tut-mission .tm-slim .tm-exit { flex: 0 0 auto; }
+
+/* ═══════════════════════════════════════════════════════════════
+   v6.65 — 성 화면 상단 헤더 2단 배치 (모바일 390×844)
+   · 1단: 뒤로 · 초상 · 성 이름(◀ ▶ 단계) · 금/군량/병사 · 소리 · 설정
+   · 2단: 세력 · 성 규모(성벽) · Lv · 관작 · 날짜 칩
+   · 예전에는 날짜 칩이 성 이름 줄에서 넘쳐 오른쪽 자원 박스를 덮었다.
+     좁은 화면에서는 .city-title-wrap 을 display:contents 로 풀어
+     두 줄을 헤더의 직접 자식으로 올리고, 둘째 줄을 전체 폭으로 내린다.
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 480px) {
+  .city-top { flex-wrap: wrap; row-gap: 4px; padding-bottom: 6px; }
+  .city-top .city-title-wrap { display: contents; }
+  .city-top .ct-line1 { order: 2; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+  .city-top .city-lord { order: 1; }
+  .city-top #btn-city-back { order: 0; }
+  .city-top .city-res { order: 3; }
+  .city-top .js-sound { order: 4; }
+  .city-top .js-settings { order: 5; }
+  .city-top .ct-line2 { order: 6; flex: 1 0 100%; overflow-x: auto; padding-top: 2px; }
+  .city-top .ct-line2 .city-date { margin-left: 0; }
+}
+/* v6.65 — 입문 배너가 시설 카드 6장을 다 가리지 않게 스크롤 여백을 배너 높이만큼 준다 */
+body.tut-on .city-mid { padding-bottom: 132px; }

@@ -1,45 +1,58 @@
 /* =====================================================================
- * 《삼국지-꼬마영웅 난타전》 v5.98 — 🎓 3분 입문 튜토리얼 (js/tutorial.js)
+ * 《삼국지-꼬마영웅 난타전》 v6.65 — 🎓 입문 튜토리얼 (js/tutorial.js)
+ *  내정 풀사이클 → 짧은 전장 체험까지 한 편으로 잇는 입문 모드.
  *
- *  표지 [새로 시작] 바로 위 [🎓 튜토리얼] 버튼으로 들어오는 1:1 입문 모드.
- *  · 진류(아군, 조조·하후돈·곽가 · 병력 8,000 · 금 1,000 · 군량 3,000)
- *    ↔ 허창(재야 수비병 1,200) 두 거점만 쓰는 작은 판.
- *  · 4단계 고정 미션 배너
- *      1) 공터에 시장 건설 → 장수 1명 담당
- *      2) [다음 달]로 월정산 확인
- *      3) [군사 → 출진]에서 장수 3명 + 포차대 1부대 → [출진!]
- *      4) 전장에서 이동·공격 → 필살기/자동·×3배속 → 승리
- *  · v6.4 — 안내 문구를 최신 본편에 맞춰 다듬었다: 전략 지형(고지대·갈대밭·군량고),
- *      기술 연구, 조조전식 격자 전장. 흐름(4단계)과 본편 세이브 분리 규칙은 그대로.
+ *  표지 [새로 시작] 아래 [🎓 튜토리얼] 버튼으로 들어온다.
+ *  · 진류(아군, 소도시 6칸 전부 공터 · 금 3,000 · 군량 5,000 · 장수 12명)
+ *    ↔ 허창(재야 수비병 1,200 · 1중 성벽) 두 거점만 쓰는 작은 판.
+ *  · 6단계 고정 미션 (사용자 지시 2026-12-07 그대로):
+ *      1) 빈터에 기본 6종 건물 — 시장·농원·병영·주점·연병장·순찰소 (진행 x/6 표시)
+ *      2) 6곳에 전체 인원 배치 ([＋ 자동 배속] 또는 개별 배속)
+ *      3) 남은 인원으로 백성 위로 · 군사 징병 · 군사 훈련 (각 1회)
+ *      4) 남는 인원으로 [인사·탐색] → 탐색
+ *      5) [다음 달]로 턴 종료 → 주점 배속으로 인한 등용 성공/실패 결과 확인
+ *      6) [군사] → [출진]으로 허창 공성 → 짧은 전장 체험 → 승리
+ *    마지막에 “이렇게 내정을 다스리고 군사를 늘려 영지를 늘리세요” 안내 후 퇴장.
  *  · 본편 세이브(SAVE_KEY 'samgukji-jojo-v4-save')와 완전히 분리:
  *      - 튜토리얼 중 SK.save()는 전용 키(sk_tutorial_v598)로만 적는다
  *      - 전투 이탈 복구 스냅샷(SNAP_KEY)도 건드리지 않고, 시작 전 값을 되돌려 놓는다
- *      - 나가면 SK.state를 본편 상태로 되돌린다
- *  · 언제든 [튜토리얼 나가기]로 표지로 돌아갈 수 있다.
- *  · v6.19c — 본편 판정 가드: SK.isTutorial() 을 열어 두고, app.js 의 천하통일·보스 침공
- *      판정이 이 판에서는 돌지 않게 했다(첫 [다음 달]에 재야 86거점이 아군이 되던 사고).
+ *      - 나가면 SK.state와 진류의 원래 성 규모(type)를 본편 값으로 되돌린다
+ *  · SK.isTutorial() 가드 — 천하통일·보스 침공·광고·초보 3단계 배너가 이 판에서 돌지 않는다.
  * ===================================================================== */
 (function (g) {
   'use strict';
   var SK = g.SK || (g.SK = {});
 
-  var TKEY = 'sk_tutorial_v598';            // 튜토리얼 전용 저장 (본편과 분리)
+  var TKEY = 'sk_tutorial_v598';            /* 튜토리얼 전용 저장 (본편과 분리) */
   var SNAP_KEY = 'samgukji-jojo-battle-snap-v1';
-  var HOME = 'chenliu';                     // 진류 (아군)
-  var FOE = 'xuchang';                      // 허창 (재야)
-  var HEROES = ['조조', '하후돈', '곽가'];
+  var HOME = 'chenliu';                     /* 진류 (아군) */
+  var FOE = 'xuchang';                      /* 허창 (재야) */
+
+  /* v6.65 — 스샷의 `장수 12` 감각: 군주 조조 + 위나라 초기 장수 11명 */
+  var HEROES = ['조조', '하후돈', '하후연', '조인', '조홍', '악진',
+    '이전', '우금', '곽가', '순욱', '정욱', '전위'];
+  /* 주점 재야 풀 — 다음 달 주점 배속이 반드시 한 명을 협상하도록 확실히 앉혀 둔다 */
+  var TALENTS = ['허저', '전만', '조휴'];
+  var BASE6 = ['market', 'farm', 'barracks', 'tavern', 'training', 'patrol'];
+  var BUILD_NAME = { market: '시장', farm: '농원', barracks: '병영', tavern: '주점', training: '연병장', patrol: '순찰소' };
+  var HOME_GOLD = 3000, HOME_FOOD = 5000, HOME_TROOPS = 8000;
   var FOE_TROOPS = 1200;
+  var TOTAL_STEPS = 6;
 
   var T = {
-    active: false, step: 0, sub: '', prevState: null, prevSnap: null,
-    timer: 0, inBattle: false, won: false, hint: '',
+    active: false, step: 0, sub: '', prevState: null, prevSnap: null, prevType: null,
+    timer: 0, inBattle: false, won: false,
+    done: { comfort: false, recruit: false, train: false, explore: false },
+    tavern: null, monthSeen: false, monthDone: false, before5: null, hint: '',
   };
 
   var STEPS = {
-    1: { tag: '미션 1/4 · 내정', text: '진류의 <b>공터(＋)</b>를 눌러 <b>시장</b>을 짓고, 장수 1명을 <b>담당</b>으로 앉히세요' },
-    2: { tag: '미션 2/4 · 월정산', text: '<b>[다음 달]</b>을 눌러 한 달을 보내고 <b>월정산 요약</b>(세수·군량·건물)을 확인하세요' },
-    3: { tag: '미션 3/4 · 출진 편성', text: '<b>[군사] → [출진]</b>에서 장수 3명 + <b>포차대</b> 1부대를 넣고 <b>[출진!]</b> — 조조전식 격자 전장이 열립니다' },
-    4: { tag: '미션 4/4 · 실전', text: '부대를 눌러 <b>파란 칸으로 이동</b> → <b>붉게 빛나는 적</b>을 공격 (지형·사거리 확인)' },
+    1: { tag: '1/6 · 기본 건물', text: '진류의 <b>공터(＋)</b>를 눌러 <b>기본 건물 6종</b>을 지으세요 — 시장 · 농원 · 병영 · 주점 · 연병장 · 순찰소' },
+    2: { tag: '2/6 · 인원 배치', text: '지은 건물 <b>6곳</b>에 장수를 앉히세요 — <b>[＋ 자동 배속]</b>을 누르면 알맞은 장수가 한 번에 앉습니다' },
+    3: { tag: '3/6 · 내정 명령', text: '남은 장수로 <b>백성 위로</b> · <b>군사 징병</b> · <b>군사 훈련</b>을 한 번씩 — 등용은 인원을 배치하면 <b>다음 달</b>에 뜹니다' },
+    4: { tag: '4/6 · 탐색', text: '남는 인원을 <b>[인사·탐색] → 탐색</b>으로 산야에 보내 보물·인재를 찾으세요' },
+    5: { tag: '5/6 · 다음 달', text: '<b>[다음 달]</b>을 눌러 달을 넘기고 <b>주점 배속</b>이 데려온 등용 결과를 확인하세요' },
+    6: { tag: '6/6 · 출진', text: '<b>[군사] → [출진]</b>으로 허창(수비병 1,200)을 치세요 — 짧은 격자 전장이 열립니다' },
   };
 
   /* ───────────── 저장 분리 ───────────── */
@@ -50,7 +63,6 @@
     var orig = SK.save;
     SK.save = function () {
       if (T.active) {
-        /* 튜토리얼 중에는 본편 SAVE_KEY를 절대 쓰지 않는다 */
         try { localStorage.setItem(TKEY, JSON.stringify(SK.state)); } catch (e) { /* ignore */ }
         return;
       }
@@ -72,12 +84,55 @@
   }
   hookRings();
 
+  /* v6.65 — 미션 6단계 전에는 [출진]을 잠근다 (입문 판에서 다른 성을 치면 안내가 어긋난다) */
+  var sortieHooked = false;
+  function hookSortie() {
+    if (sortieHooked || typeof SK.openSortiePrep !== 'function') return;
+    sortieHooked = true;
+    var orig = SK.openSortiePrep;
+    SK.openSortiePrep = function (targetId, fromCityId) {
+      if (T.active && T.step < 6) {
+        SK.sfx.play && SK.sfx.play('deny');
+        SK.toast('먼저 내정 미션을 마쳐 주세요 — 6단계에서 허창으로 출진합니다.');
+        return;
+      }
+      return orig.apply(this, arguments);
+    };
+  }
+  hookSortie();
+
   /* ───────────── 상태 만들기 ───────────── */
+  /* 받침에 맞는 조사만 돌려준다 (이름은 따로 적고 조사만 붙일 때) */
+  function hasBatchim(word) {
+    var w = String(word || '').trim();
+    if (!w) return false;
+    var c = w.charCodeAt(w.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return false;
+    return (c - 0xAC00) % 28 !== 0;
+  }
+  function josaSuffix(word, kind) {
+    var b = hasBatchim(word);
+    if (kind === 'i') return b ? '이' : '가';
+    if (kind === 'eul') return b ? '을' : '를';
+    return b ? '은' : '는';
+  }
+
+  /* 본편 세력 수 — 데이터가 늘어도 마무리 안내가 틀리지 않게 센다 */
+  function factionCount() {
+    try {
+      var n = Object.keys(SK.FACTIONS || {}).filter(function (k) { return k !== 'neutral'; }).length;
+      return n > 0 ? n : 28;
+    } catch (e) { return 28; }
+  }
+
+  function talentIdOf(name) {
+    var g0 = (SK.GENERALS || []).filter(function (x) { return x && x.name === name; })[0];
+    return g0 ? g0.id : null;
+  }
+
   function buildState() {
-    /* 조조군 한 세력 · 진류 한 성만 있는 작은 시나리오로 상태를 만든다.
-       (다른 80거점은 전부 재야로 남고, 튜토리얼 동안 지도에 쓰지 않는다) */
     var sc = {
-      id: 900, year: 190, title: '3분 입문',
+      id: 900, year: 190, title: '입문 — 내정의 한 바퀴',
       factions: [{
         id: 'caocao', name: '조조군', leader: '조조', capital: '진류',
         cities: ['진류'], generals: HEROES.slice(),
@@ -94,56 +149,113 @@
     st.truce = {}; st.pacts = {}; st.prisoners = []; st.captured = [];
     st.playerCapital = HOME; st.lastCity = HOME; st.purseCity = HOME;
 
-    /* 세력 정보 — 진류 한 곳 */
+    /* 세력은 조조군 하나만 — 다른 세력이 달마다 움직여 입문 안내를 흔들지 않게 */
+    Object.keys(st.factions || {}).forEach(function (k) {
+      if (k !== 'caocao') delete st.factions[k];
+    });
     var fac = st.factions.caocao = st.factions.caocao || {};
     fac.id = 'caocao'; fac.cities = [HOME]; fac.capital = HOME;
     if (!fac.name) fac.name = '조조군';
     if (!fac.lord) fac.lord = '조조';
+    fac.generals = HEROES.slice();
 
-    /* 다른 거점은 전부 재야 · 얇은 수비 (튜토리얼에서는 열지 않는다) */
+    /* 다른 거점은 전부 재야 · 얇은 수비 (입문에서는 쓰지 않는다) */
     SK.CITY_LIST.forEach(function (c) {
       if (c.id === HOME || c.id === FOE) return;
       var cs = st.cities[c.id];
       if (!cs) return;
-      cs.owner = 'neutral'; cs.troops = 800; cs.genIds = []; cs.talents = [];
+      cs.owner = 'neutral'; cs.troops = 300; cs.genIds = []; cs.talents = [];
       cs.bandit = true; cs.def = Math.min(50, cs.def || 50);
     });
 
-    /* 진류 — 아군 본성 (병력 8,000 · 금 1,000 · 군량 3,000) */
+    /* 진류 — 6칸 전부 공터인 소도시로 맞춘다 (원래 규모는 나갈 때 되돌린다) */
+    var c = SK.CITY[HOME];
+    T.prevType = T.prevType || (c ? c.type : null);
+    if (c) c.type = 'town';
     var home = st.cities[HOME];
-    home.owner = 'caocao'; home.troops = 8000; home.def = 60; home.train = 60;
-    home.gold = 1000; home.food = 3000;
+    home.owner = 'caocao'; home.troops = HOME_TROOPS; home.def = 60; home.train = 60;
+    home.gold = HOME_GOLD; home.food = HOME_FOOD;
     home.loyalty = 70; home.order = 60; home.bandit = false; home.wounded = 0;
+    home.pop = Math.max(home.pop || 0, 160000);
     home.genIds = []; home.advisor = null; home.governor = null; home.auto = false;
     home.talents = []; home.grandMerchant = 0; home.scoutedUntil = 0;
-    /* 첫 수업이 '시장 짓기'가 되도록 진류의 시장 자리를 공터로 비워 둔다 */
-    (home.slots || []).forEach(function (sl) {
-      if (sl && sl.key === 'market') { sl.key = null; sl.lv = 0; sl.uid = null; sl.exp = 0; }
-    });
-    if (!(home.slots || []).some(function (sl) { return !sl.key; })) {
-      home.slots.push({ key: null, lv: 0, uid: null, exp: 0 });
-    }
+    if (SK.ensureSlots) SK.ensureSlots(home, c);
+    home.slots = [];
+    for (var i = 0; i < 6; i++) home.slots.push({ key: null, lv: 0, uid: null, exp: 0 });
 
-    /* 허창 — 재야 수비병 1,200 */
+    /* 주점 재야 — 확실히 앉혀 두어 다음 달 등용 결과가 실제로 판정된다 */
+    home.talents = TALENTS.map(talentIdOf).filter(function (x) { return x != null; });
+    home.wanderCd = 6;
+
+    /* 허창 — 재야 수비병 1,200 · 1중 성벽 */
     var foe = st.cities[FOE];
     foe.owner = 'neutral'; foe.troops = FOE_TROOPS; foe.def = 40; foe.train = 40;
     foe.gold = 200; foe.food = 300; foe.genIds = []; foe.bandit = true;
     foe.loyalty = 40; foe.order = 45; foe.talents = []; foe.wounded = 0;
 
-    /* 장수는 조조·하후돈·곽가 셋만 */
+    /* 장수는 조조 + 위 초기 장수 11명 = 12명만 */
     var seen = {};
     st.heroes = (st.heroes || []).filter(function (h) {
       if (!h || HEROES.indexOf(h.name) < 0 || seen[h.name]) return false;
       seen[h.name] = 1;
       h.city = HOME; h.actedThisMonth = false; h.transitTo = null; h.marchId = null;
+      h.rfgTo = null; h.captured = false;
       return true;
     });
     st.heroes.forEach(function (h) { if (h.hp == null) h.hp = 1; });
 
     SK.state = st;
     if (SK.installPurse) { try { SK.installPurse(st); } catch (e) { /* ignore */ } }
+    st.cities[HOME].gold = HOME_GOLD;
+    st.cities[HOME].food = HOME_FOOD;
     T.inBattle = false; T.won = false;
+    T.done = { comfort: false, recruit: false, train: false, explore: false };
+    T.tavern = null; T.monthSeen = false; T.monthDone = false; T.before5 = null;
     return st;
+  }
+
+  /* ───────────── 상태 읽기 ───────────── */
+  function homeCs() {
+    var s = SK.state;
+    return (s && s.cities && s.cities[HOME]) || null;
+  }
+  function builtTypes() {
+    var cs = homeCs();
+    if (!cs || !cs.slots) return [];
+    return BASE6.filter(function (k) {
+      return cs.slots.some(function (sl) { return sl && sl.key === k; });
+    });
+  }
+  function dutyCount() {
+    var cs = homeCs();
+    if (!cs || !cs.slots) return 0;
+    var s = SK.state;
+    var n = 0;
+    BASE6.forEach(function (k) {
+      var sl = cs.slots.filter(function (x) { return x && x.key === k; })[0];
+      if (!sl || !sl.uid) return;
+      var h = (s.heroes || []).filter(function (x) { return x.uid === sl.uid && x.city === HOME; })[0];
+      if (h) n += 1;
+    });
+    return n;
+  }
+  function idleCount() {
+    var s = SK.state;
+    if (!s) return 0;
+    var cs = homeCs();
+    var duty = {};
+    ((cs && cs.slots) || []).forEach(function (sl) { if (sl && sl.uid) duty[sl.uid] = 1; });
+    return (s.heroes || []).filter(function (h) {
+      return h.city === HOME && !h.actedThisMonth && !duty[h.uid] && !h.transitTo && !h.marchId;
+    }).length;
+  }
+  function tavernOwnerName() {
+    var cs = homeCs();
+    if (!cs || !cs.slots) return '';
+    var sl = cs.slots.filter(function (x) { return x && x.key === 'tavern'; })[0];
+    if (!sl || !sl.uid) return '';
+    var h = (SK.state.heroes || []).filter(function (x) { return x.uid === sl.uid; })[0];
+    return h ? h.name : '';
   }
 
   /* ───────────── 미션 배너 ───────────── */
@@ -155,13 +267,9 @@
     banner.className = 'tut-mission';
     banner.setAttribute('role', 'status');
     banner.setAttribute('aria-live', 'polite');
-    /* #app 안에 두어야 모달(#modal-root z=50) 아래에 깔린다 (#app이 자체 스택 문맥) */
     (document.getElementById('app') || document.body).appendChild(banner);
     return banner;
   }
-  /* 화면마다 실측한 하단 막대 위(전장은 상단 머리 아래)에 배너를 앉힌다.
-     · 성·지도: 명령줄(.city-commands / .map-bottom) 바로 위
-     · 전장: 아군 부대가 서는 아래쪽을 가리지 않게 상단 머리 바로 아래 한 줄 */
   function placeBanner(el) {
     el.classList.toggle('compact', document.body.classList.contains('tut-battle'));
     if (!el.style) return;
@@ -173,83 +281,232 @@
     }
     el.style.top = 'auto';
     var bar = document.querySelector('#screen-city.active .city-commands') ||
-      document.querySelector('#screen-map.active .map-bottom');
+    document.querySelector('#screen-map.active .map-bottom');
     el.style.bottom = ((bar ? bar.offsetHeight : 62) + 6) + 'px';
   }
   function hideBanner() { if (banner && banner.parentNode) banner.parentNode.removeChild(banner); banner = null; }
-  function stepText() {
-    if (T.step === 1 && T.sub === 'assign') return '지은 <b>시장</b>을 눌러 장수 1명을 <b>담당</b>으로 앉히세요';
-    if (T.step === 4 && T.inBattle) {
-      var s = null;
-      try { s = (g.SKBattle && g.SKBattle.debug && g.SKBattle.debug.state) ? g.SKBattle.debug.state() : null; } catch (e) { s = null; }
-      /* v6.8a — 턴이 넘어갔다는 것만으로 '싸웠다'고 보지 않는다. 실제로 적(또는 성문)에
-         피해를 넣었을 때만(allyHits > 0) 필살기/자동 안내로 넘어간다.
-         (예전에는 s.turn > 1 이라 두 번째 턴에 한 대도 안 때렸는데 안내가 바뀌었다) */
-      var fought = !!(s && s.allyHits > 0);
-      return fought
-        ? '<b>[⚡필살기]</b> 또는 <b>[⟳자동]</b>을 누르고 <b>[×3 배속]</b>으로 마무리하세요 — <b>고지대</b>에 서면 사거리·명중이 유리합니다'
-        : '부대를 눌러 <b>파란 칸으로 이동</b> → <b>붉은 테두리 적</b>을 공격하세요 — <b>갈대밭</b>에 숨으면 적의 사격을 피할 수 있습니다';
+
+  function chip(label, on) {
+    return '<i class="' + (on ? 'on' : '') + '">' + (on ? '✓ ' : '') + label + '</i>';
+  }
+  function progressHtml() {
+    if (T.step === 1) {
+      var have = builtTypes();
+      var left = BASE6.filter(function (k) { return have.indexOf(k) < 0; });
+      return '<div class="tm-prog">' + BASE6.map(function (k) {
+        return chip(BUILD_NAME[k], have.indexOf(k) >= 0);
+      }).join('') + '</div>' +
+        '<p class="tm-note">기본 건물 <b>' + have.length + '/6</b>' +
+        (left.length ? ' · 남은 것: <b>' + left.map(function (k) { return BUILD_NAME[k]; }).join(' · ') + '</b>' : ' · 모두 지었습니다!') + '</p>';
     }
-    var st = STEPS[T.step] || STEPS[4];
+    if (T.step === 2) {
+      var d = dutyCount();
+      return '<div class="tm-prog">' + chip('담당 ' + d + '/6', d >= 6) + chip('대기 ' + idleCount() + '명', false) + '</div>';
+    }
+    if (T.step === 3) {
+      return '<div class="tm-prog">' + chip('백성 위로', T.done.comfort) + chip('징병', T.done.recruit) +
+        chip('훈련', T.done.train) + chip('대기 ' + idleCount() + '명', false) + '</div>';
+    }
+    if (T.step === 4) {
+      return '<div class="tm-prog">' + chip('탐색', T.done.explore) + chip('대기 ' + idleCount() + '명', false) + '</div>';
+    }
+    if (T.step === 5) {
+      var who = tavernOwnerName();
+      return '<div class="tm-prog">' + chip('주점 담당 ' + (who || '없음'), !!who) + chip('다음 달', (SK.state.turn || 1) >= 2) + '</div>';
+    }
+    if (T.step === 6) {
+      return '<div class="tm-prog">' + chip('내정 6단계 완료', true) + chip('허창 공략', !!T.inBattle) + '</div>';
+    }
+    return '';
+  }
+
+  function battleText() {
+    var st = null;
+    try { st = (g.SKBattle && g.SKBattle.debug && g.SKBattle.debug.state) ? g.SKBattle.debug.state() : null; } catch (e) { st = null; }
+    var fought = !!(st && st.allyHits > 0);
+    return fought
+      ? '<b>[필살기]</b>·<b>[자동]</b>과 <b>[×배속]</b>으로 마무리! 고지대는 사거리·명중이 오릅니다'
+      : '부대를 눌러 <b>파란 칸으로 이동</b> → <b>붉은 적</b>을 공격 — 성문을 부수면 승리';
+  }
+
+  function stepText() {
+    if (T.step === 6 && T.inBattle) return battleText();
+    var st = STEPS[T.step] || STEPS[1];
     return st.text;
   }
   function render() {
     if (!T.active) { hideBanner(); return; }
     var el = ensureBanner();
-    var st = STEPS[T.step] || STEPS[4];
-    var html = '<div class="tm-top"><span class="tm-kicker">' + st.tag + '</span>' +
+    /* v6.65 — 전장에서는 18×18 격자를 가리지 않도록 한 줄 슬림 배너로 바꿔 단다 */
+    if (document.body.classList.contains('tut-battle')) {
+      el.classList.add('slim');
+      el.innerHTML = '<div class="tm-slim"><span class="tm-kicker">6/6 · 전장</span>' +
+        '<b class="tm-stext">' + stepText() + '</b>' +
+        '<button type="button" class="tm-exit">나가기</button></div>';
+      var xb = el.querySelector('.tm-exit');
+      if (xb) xb.onclick = function () {
+        if (T.inBattle) { SK.toast('전투 중입니다 — 먼저 [‹ 후퇴]로 물러난 뒤 나가 주세요.'); return; }
+        askExit();
+      };
+      placeBanner(el);
+      return;
+    }
+    el.classList.remove('slim');
+    var st = STEPS[T.step] || STEPS[1];
+    var dots = '';
+    for (var n = 1; n <= TOTAL_STEPS; n++) {
+      dots += '<i class="' + (n < T.step ? 'on' : (n === T.step ? 'cur' : '')) + '"></i>';
+    }
+    el.innerHTML = '<div class="tm-top"><span class="tm-kicker">' + st.tag + '</span>' +
       '<button type="button" class="tm-exit">튜토리얼 나가기</button></div>' +
-      '<p class="tm-text">' + stepText() + '</p>' +
-      '<div class="tm-dots">' + [1, 2, 3, 4].map(function (n) {
-        return '<i class="' + (n < T.step ? 'on' : (n === T.step ? 'cur' : '')) + '"></i>';
-      }).join('') + '</div>';
-    el.innerHTML = html;
+      '<p class="tm-text">' + stepText() + '</p>' + progressHtml() +
+      '<div class="tm-dots">' + dots + '</div>';
     var x = el.querySelector('.tm-exit');
     if (x) x.onclick = askExit;
     placeBanner(el);
   }
-  /* 화면이 돌아가거나 커졌을 때 배너 자리를 다시 잡는다 */
   if (g.addEventListener) {
     g.addEventListener('resize', function () { if (T.active && banner) placeBanner(banner); });
     g.addEventListener('orientationchange', function () { setTimeout(function () { if (T.active && banner) placeBanner(banner); }, 260); });
+  }
+
+  function goCity(tab) {
+    if (!SK.state) return;
+    if (SK.setCityTab && tab) { try { SK.setCityTab(tab, { silent: true }); } catch (e) { /* ignore */ } }
+    if (!document.querySelector('#screen-city.active')) { try { SK.openCity(HOME); } catch (e) { /* ignore */ } }
+    else if (SK.renderCitySlots) { try { SK.renderCitySlots(HOME); } catch (e) { /* ignore */ } }
   }
 
   function setStep(n, note) {
     if (!T.active || T.step === n) return;
     T.step = n; T.sub = '';
     if (SK.state) SK.state.tutorialStep = n;
+    if (n === 5 && SK.state && (SK.state.turn || 1) < 2) {
+      var cs = homeCs();
+      T.before5 = {
+        turn: SK.state.turn || 1,
+        gold: SK.totalGold ? SK.totalGold(SK.state) : (cs ? cs.gold : 0),
+        food: SK.totalFood ? SK.totalFood(SK.state) : (cs ? cs.food : 0),
+        troops: cs ? cs.troops : 0,
+      };
+    }
     render();
     if (note && SK.toast) SK.toast(note);
+    setTimeout(function () {
+      if (!T.active) return;
+      if (n === 1 || n === 2) goCity('facility');
+      else if (n === 3 || n === 4) goCity('domestic');
+      else if (n === 5) goCity('domestic');
+      else if (n === 6) goCity('domestic');
+      if (T.active && banner) placeBanner(banner);
+    }, 60);
   }
 
   /* ───────────── 단계 확인 (가벼운 폴링) ───────────── */
-  function marketSlot() {
-    var cs = SK.state && SK.state.cities && SK.state.cities[HOME];
-    if (!cs || !cs.slots) return null;
-    for (var i = 0; i < cs.slots.length; i++) if (cs.slots[i] && cs.slots[i].key === 'market') return cs.slots[i];
-    return null;
-  }
   function tick() {
     if (!T.active) return;
     try {
       var s = SK.state;
       if (!s || !s.cities) return;
       if (T.step === 1) {
-        var m = marketSlot();
-        if (m && m.uid) setStep(2, '시장 완성! 이제 [다음 달]을 눌러 보세요');
-        else if (m && !T.sub) { T.sub = 'assign'; render(); }
-      } else if (T.step === 2) {
-        if ((s.turn || 1) >= 2) {
-          /* 재야 수비병은 달마다 회복하므로 입문 값(1,200)으로 다시 맞춘다 */
-          if (s.cities[FOE]) s.cities[FOE].troops = FOE_TROOPS;
-          setStep(3, '이제 [군사] → [출진]으로 허창을 칩니다');
-        }
-      } else if (T.step === 3) {
-        if (s.cities[FOE] && s.cities[FOE].owner === 'neutral' && s.cities[FOE].troops !== FOE_TROOPS) s.cities[FOE].troops = FOE_TROOPS;
-      } else if (T.step === 4) {
-        render();   // 전투 진행에 따라 안내 문구가 바뀐다
+        var have = builtTypes();
+        if (have.length >= 6) setStep(2, '기본 건물 6곳 완성! 이제 장수를 배치하세요');
+        else render();
+        return;
       }
-    } catch (e) { /* 튜토리얼 안내가 게임을 막지 않게 */ }
+      if (T.step === 2) {
+        if (dutyCount() >= 6) setStep(3, '건물마다 담당이 앉았습니다 — 남은 장수로 내정 명령을 내려 보세요');
+        else render();
+        return;
+      }
+      if (T.step === 3) {
+        if (T.done.comfort && T.done.recruit && T.done.train) setStep(4, '위로·징병·훈련 완료! 이제 탐색입니다');
+        else render();
+        return;
+      }
+      if (T.step === 4) {
+        if (T.done.explore) setStep(5, '탐색 완료! [다음 달]로 달을 넘겨 주점 등용 결과를 보세요');
+        else render();
+        return;
+      }
+      if (T.step === 5) {
+        if ((s.turn || 1) >= 2) {
+          if (document.querySelector('#modal-root .month-report')) T.monthSeen = true;
+          var open = document.querySelector('#modal-root .modal-layer:not(.out)');
+          if (T.monthSeen && !open) showTavernResult();
+        } else {
+          render();
+        }
+        return;
+      }
+      if (T.step === 6) {
+        if (T.inBattle) { render(); return; }
+        /* 출진 전 허창 수비병을 입문 값(1,200)으로 되돌려 둔다 (달이 바뀌며 자동 징집으로 늘어난다) */
+        var fs = s.cities[FOE];
+        if (fs && fs.owner === 'neutral' && fs.troops !== FOE_TROOPS) fs.troops = FOE_TROOPS;
+        return;
+      }
+    } catch (e) { /* 안내가 게임을 막지 않게 */ }
+  }
+
+  /* ───────────── 주점 등용 결과 (5단계) ───────────── */
+  function tavernLines() {
+    var out = [];
+    var log = T.tavern || [];
+    log.forEach(function (l) {
+      if (!l) return;
+      if (l.city && l.city !== '진류') return;
+      out.push(l);
+    });
+    return out;
+  }
+  function showTavernResult() {
+    if (!T.active || T.monthDone) return;
+    T.monthDone = true;
+    var s = SK.state;
+    var cs = homeCs();
+    var who = tavernOwnerName();
+    var lines = tavernLines();
+    var kindOf = { recruit: '등용 성공', refuse: '등용 실패', explore: '자동 탐색', wander: '방랑 재야', skip: '건너뜀' };
+    var rows = lines.map(function (l) {
+      var txt = String(l.text || '').replace(/^주점 — /, '');
+      return '<div class="tv-row ' + (l.kind || '') + '">' +
+        '<b>' + (kindOf[l.kind] || '주점') + '</b><span>' + txt + (l.gain ? ' · ' + l.gain : '') + '</span></div>';
+    }).join('');
+    var okLine = lines.some(function (l) { return l.kind === 'recruit'; });
+    var failLine = lines.some(function (l) { return l.kind === 'refuse'; });
+    var lead = !who
+      ? '주점에 담당을 앉히지 않아 자동 등용이 돌지 않았습니다. <b>건물 배속</b>이 곧 다음 달의 결과입니다.'
+      : (okLine ? '<b>' + who + '</b>' + josaSuffix(who, 'i') + ' 주점 담당으로 앉아 <b>다음 달 등용</b>이 실제로 성사되었습니다!'
+        : (failLine ? '<b>' + who + '</b>' + josaSuffix(who, 'i') + ' 주점 담당으로 협상에 나섰지만 이번 달은 <b>등용에 실패</b>했습니다 — 담당을 바꾸거나 다음 달에 다시 시도합니다.'
+          : '<b>' + who + '</b>의 주점 배속이 이번 달 재야 인재를 만나지 못해 <b>소문 탐색</b>으로 돌았습니다.'));
+    var delta = '';
+    if (T.before5 && s && (s.turn || 0) === T.before5.turn + 1) {
+      var dg = Math.round((SK.totalGold ? SK.totalGold(s) : cs.gold) - T.before5.gold);
+      var df = Math.round((SK.totalFood ? SK.totalFood(s) : cs.food) - T.before5.food);
+      var dt = Math.round((cs ? cs.troops : 0) - T.before5.troops);
+      var sign = function (n) { return (n >= 0 ? '+' : '−') + Math.abs(n).toLocaleString('ko-KR'); };
+      delta = '<div class="tv-month"><span>이번 달</span><b class="' + (dg >= 0 ? 'plus' : 'minus') + '">금 ' + sign(dg) + '</b>' +
+        '<b class="' + (df >= 0 ? 'plus' : 'minus') + '">군량 ' + sign(df) + '</b>' +
+        '<b class="' + (dt >= 0 ? 'plus' : 'minus') + '">병력 ' + sign(dt) + '</b></div>';
+    }
+    if (SK.sfx) { try { SK.sfx.play(okLine ? 'levelup' : 'ui'); } catch (e) { /* ignore */ } }
+    SK.modal({
+      battleOk: true, wide: true, dismissible: false,
+      kicker: '5/6 · 다음 달 · 주점 배속 결과',
+      title: '달이 바뀌었습니다 — 등용 결과',
+      body: '<div class="tut-tavern">' +
+        '<p class="modal-p">' + lead + '</p>' +
+        (rows ? '<div class="tv-list">' + rows + '</div>' : '<p class="tut-note">이번 달 주점 배속 보고는 없습니다.</p>') +
+        delta +
+        '<p class="modal-sub">등용은 장수를 <b>주점</b>에 배속해 두면 <b>다음 달</b>에 자동으로 협상됩니다. 성공하면 그 장수가 성으로 합류합니다.</p>' +
+        '</div>',
+      actions: [{
+        label: '출진 준비', primary: true, onClick: function () {
+          setStep(6, '이제 [군사] → [출진]으로 허창을 칩니다');
+        },
+      }],
+    });
   }
 
   /* ───────────── 시작 / 나가기 ───────────── */
@@ -266,42 +523,48 @@
       if (!T.timer) T.timer = setInterval(tick, 420);
       welcome();
     };
-    if (SK.ensureData) {
-      Promise.resolve(SK.ensureData()).then(go, go);
-    } else go();
+    if (SK.ensureData) Promise.resolve(SK.ensureData()).then(go, go);
+    else go();
   }
 
   function welcome() {
-    SK.modal({ battleOk: true,
-      kicker: '🎓 3분 입문',
-      title: '진류에서 허창까지 — 한 판으로 배우는 삼국지',
+    SK.modal({
+      battleOk: true, wide: true, dismissible: false,
+      kicker: '🎓 입문 · 내정의 한 바퀴',
+      title: '진류에서 허창까지 — 내정으로 시작해 첫 승리까지',
       body: '<div class="tut-intro">' +
-        '<p class="modal-p">작은 1:1 전장에서 <b>내정 → 월정산 → 출진 → 전투</b> 네 단계만 따라 해 봅니다. ' +
-        '최근 업데이트된 <b>전략 지형</b>(고지대·갈대밭·군량고)과 <b>기술 연구</b>, 조조전식 격자 전장도 이 판에서 그대로 맛볼 수 있습니다. ' +
-        '본편 세이브와는 완전히 따로 놀기 때문에, 여기서 무엇을 해도 본편 진행은 그대로입니다.</p>' +
+        '<p class="modal-p">이번 입문은 <b>실제 내정 명령을 그대로</b> 따라갑니다. 빈 성에 기본 건물을 짓고, 장수를 배치하고, ' +
+        '남은 인원으로 백성 위로 · 징병 · 훈련 · 탐색을 돌린 뒤 달을 넘겨 <b>주점 등용</b> 결과를 보고, 마지막에 허창을 쳐서 ' +
+        '격자 전장을 한 판 맛봅니다. 본편 세이브와는 완전히 따로 놀기 때문에 여기서 무엇을 해도 본편 진행은 그대로입니다.</p>' +
         '<ul class="tut-sl">' +
-        '<li><b class="tnum">1</b><span class="tlx">공터에 <b>시장</b>을 짓고 장수 1명을 배속</span></li>' +
-        '<li><b class="tnum">2</b><span class="tlx"><b>[다음 달]</b>로 월정산 확인</span></li>' +
-        '<li><b class="tnum">3</b><span class="tlx">장수 3명 + <b>포차대</b>로 허창 출진</span></li>' +
-        '<li><b class="tnum">4</b><span class="tlx">이동·공격 → <b>필살기</b>·자동으로 승리</span></li>' +
+        '<li><b class="tnum">1</b><span class="tlx">빈터에 <b>기본 6종</b> 건물 — 시장·농원·병영·주점·연병장·순찰소</span></li>' +
+        '<li><b class="tnum">2</b><span class="tlx">건물 6곳에 <b>전체 인원 배치</b></span></li>' +
+        '<li><b class="tnum">3</b><span class="tlx">남은 인원으로 <b>백성 위로 · 징병 · 훈련</b></span></li>' +
+        '<li><b class="tnum">4</b><span class="tlx">남는 인원으로 <b>탐색</b></span></li>' +
+        '<li><b class="tnum">5</b><span class="tlx"><b>다음 달</b> — 주점 배속 <b>등용 결과</b> 확인</span></li>' +
+        '<li><b class="tnum">6</b><span class="tlx"><b>출진</b> — 허창 공성으로 첫 승리</span></li>' +
         '</ul>' +
-        '<div class="tut-armies"><span class="ta ally"><b>아군 진류</b>조조 · 하후돈 · 곽가<br>병력 8,000 · 금 1,000 · 군량 3,000</span>' +
+        '<div class="tut-armies"><span class="ta ally"><b>아군 진류</b>조조 · 하후돈 · 곽가 외 12명<br>병력 8,000 · 금 3,000 · 군량 5,000</span>' +
         '<span class="ta vs">VS</span>' +
         '<span class="ta foe"><b>적 허창</b>재야 수비병<br>병력 1,200 · 성벽 1중</span></div>' +
         '<p class="modal-sub">언제든 미션 배너의 [튜토리얼 나가기]로 표지로 돌아갈 수 있습니다.</p>' +
         '</div>',
       actions: [
         { label: '나가기', onClick: function () { exit(); backToTitle(); } },
-        { label: '튜토리얼 시작!', primary: true, onClick: function () {
-          T.step = 1;
-          if (SK.state) SK.state.tutorialStep = 1;
-          render();
-          SK.openCity(HOME);
-          setTimeout(function () { SK.toast('공터(＋)를 눌러 시장을 지어 보세요'); }, 500);
-        } },
+        {
+          label: '튜토리얼 시작!', primary: true, onClick: function () {
+            T.step = 1;
+            if (SK.state) SK.state.tutorialStep = 1;
+            goCity('facility');
+            render();
+            setTimeout(function () {
+              if (!T.active) return;
+              goCity('facility');
+              SK.toast('공터(＋)를 눌러 시장부터 지어 보세요 — 지은 뒤 다음 공터가 이어서 열립니다');
+            }, 420);
+          },
+        },
       ],
-      dismissible: false,
-      wide: true,
     });
   }
 
@@ -322,10 +585,11 @@
     document.body.classList.remove('tut-on');
     document.body.classList.remove('tut-battle');
     try { localStorage.removeItem(TKEY); } catch (e) { /* ignore */ }
-    /* 본편 상태 되돌리기 */
+    /* 진류의 원래 성 규모를 되돌린다 (입문에서 소도시 6칸으로 바꿔 두었다) */
+    if (T.prevType && SK.CITY[HOME]) SK.CITY[HOME].type = T.prevType;
+    T.prevType = null;
     SK.state = T.prevState || null;
     T.prevState = null;
-    /* 본편 전투 이탈 스냅샷도 원래대로 */
     try {
       if (T.prevSnap) localStorage.setItem(SNAP_KEY, T.prevSnap);
       else localStorage.removeItem(SNAP_KEY);
@@ -336,7 +600,8 @@
   }
 
   function askExit() {
-    SK.modal({ battleOk: true,
+    SK.modal({
+      battleOk: true,
       kicker: '튜토리얼', title: '튜토리얼을 나갈까요?',
       body: '<p class="modal-p">지금까지의 입문 진행은 저장되지 않습니다. <b>본편 세이브는 그대로</b> 남아 있습니다.</p>',
       actions: [
@@ -349,14 +614,18 @@
 
   /* ───────────── 출진 → 전투 ───────────── */
   function openSortie() {
-    if (!T.active || !SK.openDeploy) return;
+    if (!T.active) return;
     var s = SK.state;
     if (!s || !s.cities) return;
     if (!s.cities[HOME] || s.cities[HOME].owner !== (s.playerFaction || 'caocao')) {
       SK.toast('진류를 먼저 차지해야 합니다.');
       return;
     }
-    SK.openDeploy(HOME, FOE);
+    if (T.step < 6) {
+      SK.toast('먼저 내정 미션을 마쳐 주세요 — 6단계에서 허창으로 출진합니다.');
+      return;
+    }
+    if (SK.openDeploy) { SK.openDeploy(HOME, FOE); return; }
   }
 
   function battleStart(o) {
@@ -364,8 +633,8 @@
     var s = SK.state;
     var units = (o && o.units) || [];
     T.inBattle = true;
-    T.step = 4;
-    if (s) { s.tutorialStep = 4; s.lastCity = HOME; s.purseCity = HOME; }
+    T.step = 6;
+    if (s) { s.tutorialStep = 6; s.lastCity = HOME; s.purseCity = HOME; }
     document.body.classList.add('tut-battle');
     render();
     try {
@@ -384,51 +653,72 @@
     }
   }
 
+  /* 6단계 승리 → 마무리 안내 → 퇴장 */
   function onWin(info) {
     T.won = true; T.inBattle = false;
     document.body.classList.remove('tut-battle');
-    T.step = 5; hideBanner();
-    SK.modal({ battleOk: true,
+    hideBanner();
+    var cityName = (info && info.cityName) || '허창';
+    SK.modal({
+      battleOk: true, wide: true, dismissible: false,
       kicker: '🎓 입문 완료',
-      title: '입문 완료! 이제 본편을 시작할까요?',
+      title: '내정의 한 바퀴를 다 돌았습니다',
       body: '<div class="tut-done">' +
         '<div class="td-seal">완</div>' +
-        '<p class="modal-p"><b>' + ((SK.josa && info && info.cityName) ? SK.josa(info.cityName, 'eul') : (((info && info.cityName) || '허창') + '을(를)')) + '</b> 함락했습니다. ' +
-        '시장으로 돈을 벌고, 달을 넘겨 정산하고, 장수와 병종을 편성해 성을 치는 — 본편의 한 바퀴를 모두 해 봤습니다.</p>' +
+        '<p class="modal-p"><b>' + cityName + '</b>' + josaSuffix(cityName, 'eul') + ' 함락했습니다. 건물을 짓고 장수를 배치해 내정을 돌리고, ' +
+        '남은 인원으로 병력을 키운 뒤 달을 넘겨 <b>주점 등용</b>까지 확인하고, 그 힘으로 성을 하나 늘렸습니다.</p>' +
+        '<div class="tut-final">이렇게 내정을 다스리고 군사를 늘려<br>영지를 늘리세요</div>' +
         '<ul class="tut-sl done">' +
-        '<li><span class="tlx"><b>내정</b> 공터에 건물을 짓고 장수를 배속하면 효과가 커집니다 — <b>기술 연구</b>도 성 화면에서</span></li>' +
-        '<li><span class="tlx"><b>월정산</b> [다음 달]마다 세수·봉급·군량이 정산됩니다</span></li>' +
-        '<li><span class="tlx"><b>출진</b> 이어진 성에만 나갈 수 있고, 행군 뒤 전투가 열립니다</span></li>' +
-        '<li><span class="tlx"><b>전투</b> 고지대는 사거리·명중이 오르고, 갈대밭은 엄폐가 되고, <b>군량고</b>를 차지하면 적 보급이 끊깁니다</span></li>' +
+        '<li><span class="tlx"><b>시설</b> 공터에 지은 건물은 담당이 없어도 효과의 절반이 돌고, 장수를 앉히면 100~150%가 됩니다</span></li>' +
+        '<li><span class="tlx"><b>인원</b> 한 달에 장수 한 명은 <b>건물 담당</b>이거나 <b>명령 한 번</b> — 남는 인원을 어디에 쓸지가 내정의 핵심입니다</span></li>' +
+        '<li><span class="tlx"><b>주점</b> 배속해 두면 <b>다음 달</b>에 반값 등용을 자동으로 협상합니다</span></li>' +
+        '<li><span class="tlx"><b>전장</b> 고지대는 사거리·명중, 갈대밭은 엄폐, 성문을 부수면 함락입니다</span></li>' +
         '</ul>' +
-        '<p class="modal-sub">본편은 87개 거점 · 28세력입니다. 입문 추천은 <b>유비군</b> — 떨어져 있고 좋은 장수가 많습니다.</p>' +
+        '<p class="modal-sub">본편은 87개 거점 · ' + factionCount() + '세력입니다. 입문 추천은 <b>유비군</b> — 떨어져 있고 좋은 장수가 많습니다.</p>' +
         '</div>',
-      actions: [
-        { label: '타이틀로', onClick: function () { exit(); backToTitle(); } },
-        { label: '본편 새로 시작', primary: true, onClick: function () {
-          exit();
-          if (SK.openScenarioPicker) SK.openScenarioPicker();
-        } },
-      ],
-      dismissible: false,
-      wide: true,
+      actions: [{
+        label: '확인', primary: true, onClick: function () { exit(); backToTitle(); },
+      }],
     });
   }
 
   function onLose() {
     T.inBattle = false;
     document.body.classList.remove('tut-battle');
-    T.step = 3;
-    if (SK.state) { SK.state.tutorialStep = 3; SK.state.cities[FOE].troops = FOE_TROOPS; }
+    T.step = 6;
+    var cs = homeCs();
+    if (SK.state) {
+      SK.state.tutorialStep = 6;
+      if (SK.state.cities[FOE]) SK.state.cities[FOE].troops = FOE_TROOPS;
+      if (cs && cs.troops < 3000) cs.troops = 4000;   /* 재도전할 수 있게 최소 병력은 되돌려 준다 */
+    }
     render();
     setTimeout(function () {
+      if (!T.active) return;
       if (SK.state && SK.state.cities[HOME] && SK.state.cities[HOME].owner === 'caocao') SK.openCity(HOME);
-      SK.toast('다시 [군사] → [출진]으로 도전해 보세요 — 자동·×3배속을 쓰면 빠릅니다');
+      SK.toast('다시 [군사] → [출진]으로 도전해 보세요 — [자동]·[×배속]을 쓰면 빠릅니다');
     }, 380);
   }
 
-  /* v6.19c — 본편 쪽(app.js)이 '지금 입문 판인가'를 물어볼 수 있게 열어 둔다.
-     천하통일·보스 침공 판정이 튜토리얼에서 돌지 않게 하는 안전장치. */
+  /* ───────────── app.js 훅 수신 ───────────── */
+  function noteAction(key, cityId) {
+    if (!T.active) return;
+    if (!T.step) return;
+    if (key === 'comfort' || key === 'recruit' || key === 'train') {
+      if (T.step === 3) { T.done[key] = true; render(); }
+      return;
+    }
+    if (key === 'explore') {
+      if (T.step === 4) { T.done.explore = true; render(); }
+    }
+  }
+  function noteTavern(log) {
+    if (!T.active) return;
+    if (!Array.isArray(log)) return;
+    T.tavern = log.slice();
+  }
+
+  /* v6.19c — 본편 쪽(app.js)이 '지금 입문 판인가'를 물어볼 수 있게 열어 둔다. */
   SK.isTutorial = function () {
     return !!(T.active || (SK.state && SK.state.tutorial));
   };
@@ -443,6 +733,8 @@
     battleStart: battleStart,
     onWin: onWin,
     onLose: onLose,
+    noteAction: noteAction,
+    noteTavern: noteTavern,
     keys: { save: TKEY, home: HOME, foe: FOE },
   };
 })(typeof window !== 'undefined' ? window : this);
