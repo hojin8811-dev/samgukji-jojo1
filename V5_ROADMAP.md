@@ -1,6 +1,20 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-12-07 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=227`
+기준: 2026-12-08 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=228`
+
+## ✅ v6.67 — 🌾 경제 밸런스 · 📣 과금 유도 동선 · ⚡ 『자동 내정·고속 패스』 통합 (2026-12-08 · `?v=228`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 금↓ | 세수 `c.gold/24 + 민심×0.95`, 시장 −12%, 공방 36+36Lv | `js/app.js` `cityTaxOf`·`ECON`·`slotMonthlyYield` |
+| 쌀↑ | 유지 19→13 · 농원 30→60 · 대수확 0.33 · 시작 18개월 · 징병 군량 75 | `js/app.js` `ECON`·`CMDS.recruit` |
+| 병력↓ | 징병 1,000(+280) · 병영 110+80Lv · 자동 징집 130 · 충원 상한 `fillCap`(17%의 88%) | `js/app.js` `fillCap`·`advanceMonth` |
+| 월정산 | 상단 금 순수지 = 실제 금고(보고 창 생성 시점 계산) + '정산 중 지출·거래' 줄 | `js/app.js` `advanceMonth`·`showReport` |
+| 열전 배지 | 공개 범위(`released`) 기준 '제1부 0/10' (유비전 포함) | `js/story_yan.js`·`js/story_yubi.js` |
+| 입문 배너 | `--tut-h` 여백 + [접기] 토글(390×844 슬롯 가림 0) | `js/tutorial.js`·`css/game.css` |
+| 패스 통합 | 『자동 내정·고속 패스』(pass_auto_city, 3,900원) + 배속 ×3·×4 잠금(×1·×2 무료) | `js/dlc.js`·`js/battle.js` |
+| 과금 동선 | 광고 제거 1줄 · 자동 내정 배지 · 보스 창 슬롯/한국 카드 · 월정산 저장 줄 | `js/upsell_v667.js` |
+| 기술 체크 | 광고 중복 가드·20초 타임아웃·TWA 감지 / TWA 결제 `show()` 실진행·복원 대기 | `js/ads_v655.js`·`js/dlc.js` |
 
 ## ✅ v6.66 — 🎓 본편 여군사·초보 안내 내정 풀사이클 5단계 (2026-12-07 · `?v=227`)
 

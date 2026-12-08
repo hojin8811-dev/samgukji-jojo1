@@ -709,8 +709,9 @@
       /* v6.24 — '10화로 끝'이 아니라 '1부 5 / 10 · 총 50화' 로 보이게 */
       var ser = seriesInfo();
       /* v6.60 — 3부까지 구현되면 '제1~3부' (series.part3End) */
-      var partTxt = (ser.part3End && ser.implemented >= ser.part3End) ? '제1~3부'
-        : (ser.implemented > ser.partEnd ? '제1~2부' : ser.part);
+      /* v6.67 — 실제 공개 범위(ser.released)로 판단 — 관리자 선행분 때문에 배지가 앞서 나가지 않게 */
+      var partTxt = (ser.part3End && ser.released >= ser.part3End) ? '제1~3부'
+        : (ser.released > ser.partEnd ? '제1~2부' : ser.part);
       badge.textContent = partTxt + ' ' + clearCount() + '/' + ser.released + ' · 총 ' + ser.total + '화';
       badge.title = '열전 클리어 기록 — ' + ser.part + ' ' + clearCount() + ' / ' + ser.released
         + (ser.released < ser.implemented ? ' (관리자 선행 ' + ser.implemented + '화)' : '')

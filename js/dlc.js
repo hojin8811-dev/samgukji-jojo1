@@ -43,17 +43,20 @@
       ],
       foot: '구매하면 [새로 시작] → [한반도 대난투]가 열립니다 · 기본판(중원)과 무료 한국 보스전은 그대로',
     },
+    /* v6.67 — 『자동 내정·고속 패스』로 통합 (사용자 확정 2026-12-08).
+       상품 ID(pass_auto_city)는 Google Play 결제 ID 호환을 위해 그대로 두고 이름·설명만 바꿨다.
+       제공: ① 전체 성 원터치 자동 내정 ② 전투 배속 ×3·×4(고속) 해금 — ×1·×2는 누구나 무료. */
     {
       productId: 'pass_auto_city', kind: 'pass', ic: '⚡',
-      name: '자동 내정 패스', price: 3900, tag: '편의성 · 영구',
-      one: '성이 늘어도 매달 반복되는 내정을 한 번에',
+      name: '자동 내정·고속 패스', price: 3900, tag: '편의성 · 영구',
+      one: '매달 반복되는 내정을 한 번에 + 전투 배속 ×3·×4 해금',
       bullets: [
         '내 모든 성의 남은 장수로 상업·개간·치안·징병·보급을 일괄 실행',
         '성마다 형편(민심·병력·훈련도·성벽·금·군량)을 읽어 급한 일부터 지시',
         '지도·성 화면 [⚡ 전체 자동 내정] 원터치 버튼',
-        '처리한 성·장수 수와 금·군량·병력 변화를 한 창으로 보고',
+        '전투 배속 ×3·×4 해금 — ×1·×2는 패스 없이도 그대로 무료',
       ],
-      foot: '계정에 영구 적용 · 내 성의 남은 행동만 씁니다',
+      foot: '계정에 영구 적용 · 내 성의 남은 행동만 씁니다 · 배속은 전투 결과·보상과 무관',
     },
     /* v6.55 — 『광고 제거 패스』 3,900원 (사용자 확정 2026-12-05).
        전투 **3판마다 1회** 뜨는 5초 스킵 전면 광고를 영구히 끈다(js/ads_v655.js).
@@ -746,21 +749,50 @@
           return 'error';
         }
       }
-      /* TWA — Digital Goods + PaymentRequest. 브라우저가 둘 다 지원할 때만 시도한다. */
-      digitalGoods();
-      if (dg.service && typeof window.PaymentRequest === 'function') {
+      /* TWA — Digital Goods + PaymentRequest.
+         v6.67 — 실기 방어: ① Digital Goods 서비스는 비동기로 열리므로 **열린 뒤에** 결제 창을 연다
+         ② canMakePayment() 통과 시 PaymentRequest.show() 를 실제로 띄우고, 결제 응답이 오면
+            complete('success') + onPurchaseSuccess 로 해금한다 ③ 취소·실패·미지원은 모두
+            onPurchaseFail 로 돌아와 화면이 '결제 중…'에 멈추지 않는다.
+         ※ Play 정책상 실서비스에서는 구매 토큰을 서버(Play Developer API)에서 검증해야 한다.
+            지금은 서버가 없는 웹게임이라 클라이언트 해금으로 두고, 래퍼(AndroidBilling)가 있으면 그쪽을 쓴다. */
+      if (typeof window === 'undefined' || typeof window.PaymentRequest !== 'function'
+        || typeof navigator === 'undefined' || typeof navigator.getDigitalGoodsService !== 'function') {
+        return 'unavailable';
+      }
+      if (SK.toast) SK.toast('Play 결제 창을 여는 중 — ' + (h ? h.name : g.name));
+      var openTwa = function () {
+        if (!dg.service) { Billing.onPurchaseFail(productId, 'Play 결제를 쓸 수 없는 환경입니다'); return; }
         try {
           var req = new window.PaymentRequest([{ supportedMethods: dg.key, data: { sku: productId } }],
             { total: { label: (h ? h.name : g.name), amount: { currency: 'KRW', value: String((h && h.price) || (g && g.price) || 2900) } } });
-          req.canMakePayment().then(function (can) { if (!can) { Billing.onPurchaseFail(productId, '이 기기에서 Play 결제를 쓸 수 없습니다'); } });
-          if (SK.toast) SK.toast('Play 결제 창을 여는 중 — ' + (h ? h.name : g.name));
-          return 'pending';
+          Promise.resolve(req.canMakePayment()).then(function (can) {
+            if (!can) { Billing.onPurchaseFail(productId, '이 기기에서 Play 결제를 쓸 수 없습니다'); return; }
+            var p = req.show();
+            if (!p || typeof p.then !== 'function') { Billing.onPurchaseFail(productId, '결제 창을 열지 못했습니다'); return; }
+            p.then(function (resp) {
+              try {
+                /* 구매 토큰은 resp.details.purchaseToken (검증은 서버 몫) */
+                if (resp && resp.complete) resp.complete('success');
+              } catch (e) { /* complete 실패는 해금을 막지 않는다 */ }
+              Billing.onPurchaseSuccess(productId);
+            }).catch(function (e) {
+              Billing.onPurchaseFail(productId, (e && e.name === 'AbortError') ? '결제를 취소했습니다' : '결제가 끝나지 않았습니다');
+            });
+          }).catch(function () { Billing.onPurchaseFail(productId, '이 기기에서 Play 결제를 쓸 수 없습니다'); });
         } catch (e) {
           console.warn('TWA 결제 요청 실패', e);
-          return 'unavailable';
+          Billing.onPurchaseFail(productId, '결제 요청을 만들지 못했습니다');
         }
+      };
+      if (dg.service) openTwa();
+      else if (dg.promise) { dg.promise.then(function () { openTwa(); }); }
+      else {
+        digitalGoods();
+        if (dg.promise) dg.promise.then(function () { openTwa(); });
+        else Billing.onPurchaseFail(productId, 'Play 결제를 쓸 수 없는 환경입니다');
       }
-      return 'unavailable';
+      return 'pending';
     },
     /* 구매 복원 — 앱을 지웠다 깖거나 기기를 바꿨을 때 Play 기록에서 해금을 다시 채운다.
        · 네이티브는 AndroidBilling.restore()(또는 listPurchases) 가 있으면 그것을 부르고,
@@ -772,6 +804,7 @@
         try { b.restore(); return Promise.resolve('native'); } catch (e) { return Promise.resolve('error'); }
       }
       digitalGoods();
+      if (!dg.service && dg.promise) return dg.promise.then(function () { return Billing.restore(); });
       if (!dg.service || typeof dg.service.listPurchases !== 'function') return Promise.resolve('unavailable');
       return Promise.resolve(dg.service.listPurchases()).then(function (purchases) {
         var ids = (purchases || []).map(function (p) { return p && p.itemId; }).filter(Boolean);
@@ -1259,7 +1292,7 @@
   }
   function runAutoCityAll() {
     if (!hasPass('pass_auto_city')) {
-      if (SK.toast) SK.toast('『자동 내정 패스』를 보유해야 쓸 수 있습니다. 상점 [🎁 편의·후원]에서 확인하세요.');
+      if (SK.toast) SK.toast('『자동 내정·고속 패스』를 보유해야 쓸 수 있습니다. 상점 [🎁 편의·후원]에서 확인하세요.');
       return null;
     }
     if (!SK.openAutoCityAll) return null;

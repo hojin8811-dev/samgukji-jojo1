@@ -15095,4 +15095,80 @@ body.p3-on #strat-tour { display: none !important; }
   .city-top .ct-line2 .city-date { margin-left: 0; }
 }
 /* v6.65 — 입문 배너가 시설 카드 6장을 다 가리지 않게 스크롤 여백을 배너 높이만큼 준다 */
-body.tut-on .city-mid { padding-bottom: 132px; }
+/* v6.67 — 배너 실제 높이(--tut-h)만큼 성 화면 스크롤 여백을 잡아 시설 슬롯을 가리지 않는다 */
+body.tut-on .city-mid { padding-bottom: calc(var(--tut-h, 118px) + 14px); }
+body.tut-on #screen-map .map-side, body.tut-on #screen-map .map-list { padding-bottom: calc(var(--tut-h, 118px) + 10px); }
+/* 접기(한 줄 슬림) — 접으면 본문·진행 칩·점을 숨겨 슬롯을 덜 가린다 */
+.tut-mission .tm-btns { display: flex; gap: 5px; align-items: center; flex: 0 0 auto; }
+.tut-mission .tm-fold {
+  border: 1px solid rgba(246, 214, 120, 0.45); background: rgba(60, 46, 20, 0.7);
+  color: #e8d7ad; font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 8px;
+  pointer-events: auto;
+}
+.tm-fold:active { transform: translateY(1px); }
+.tut-mission.folded { padding: 5px 9px 6px; }
+.tut-mission.folded .tm-text,
+.tut-mission.folded .tm-prog,
+.tut-mission.folded .tm-note,
+.tut-mission.folded .tm-dots { display: none; }
+.tut-mission.folded .tm-top { min-height: 17px; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   v6.67 — 📣 과금 유도 동선 (js/upsell_v667.js) · 전투 배속 ×3·×4 잠금 표시
+   · 옻칠 목판 톤 유지, 하단 고정 배너 없음(정책 §1-1). 결과 창·성 화면·보스 창 안에서만 1줄/1카드.
+   ══════════════════════════════════════════════════════════════════════ */
+.ups-adline {
+  display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; padding: 6px 8px;
+  border: 1px solid rgba(184, 134, 47, 0.5); border-radius: 9px;
+  background: linear-gradient(180deg, #fbf3df, #f0dfb8); color: #4a3a18;
+}
+.ups-adline .ua-tx { flex: 1 1 auto; font-size: 10.5px; line-height: 1.35; color: #5a4720; word-break: keep-all; }
+.ups-adline .ua-tx b { color: #7a4a12; }
+.ua-go {
+  flex: 0 0 auto; border: 1px solid #8a621e; border-radius: 8px; padding: 4px 9px;
+  font-size: 10.5px; font-weight: 900; color: #4a2f08; cursor: pointer;
+  background: linear-gradient(180deg, #ffe3a8, #e2ab4c); box-shadow: 0 1px 0 rgba(0,0,0,.18);
+}
+.ua-go:active { transform: translateY(1px); }
+
+/* 성 화면 자동 내정 배지 (성 3곳↑ · 이번 달 내정 20회↑ · 미보유) */
+.ups-auto {
+  display: flex; align-items: center; gap: 8px; width: calc(100% - 20px); margin: 6px 10px 4px;
+  padding: 7px 9px; text-align: left; border-radius: 10px; cursor: pointer;
+  border: 1px solid rgba(184, 134, 47, 0.6);
+  background: linear-gradient(180deg, #fff6e0, #f2e0b4);
+  box-shadow: 0 2px 8px rgba(90, 70, 30, 0.16);
+}
+.ups-auto .ua-ic { flex: 0 0 auto; font-size: 14px; color: #a8741c; }
+.ups-auto .ua-tx { flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ups-auto .ua-tx b { font-size: 11.5px; color: #5c3f0c; }
+.ups-auto .ua-tx small { font-size: 9.5px; line-height: 1.3; color: #7c6533; word-break: keep-all; }
+.ups-auto .ua-go { color: #8a621e; font-size: 12px; padding: 0 2px; }
+.ups-auto:active { transform: translateY(1px); }
+
+/* 배속 잠금 안내 창 */
+.ups-speed .ups-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 5px; }
+.ups-speed .ups-list li {
+  font-size: 11.5px; line-height: 1.4; color: #4a3a18; background: #fbf4e2;
+  border: 1px solid #e0cfa4; border-radius: 8px; padding: 5px 8px;
+}
+.ups-speed .ups-note { margin: 0; font-size: 11px; line-height: 1.4; color: #6b5525; }
+
+/* 보스 창 카드 (세이브 슬롯 · 한국 패키지) */
+.ups-card {
+  margin: 8px 0 0; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid rgba(246, 214, 120, 0.5); background: rgba(58, 44, 20, 0.55);
+}
+.ups-card b { display: block; font-size: 12px; color: #ffe08a; }
+.ups-card p { margin: 4px 0 5px; font-size: 11px; line-height: 1.45; color: #f2e3c2; word-break: keep-all; }
+.ups-card .ups-sub { display: block; font-size: 9.5px; color: #c9b48a; margin-bottom: 6px; }
+.ups-card .ua-go { display: block; width: 100%; text-align: center; }
+.mr-row.ups-month .ua-go { font-size: 9.5px; padding: 2px 7px; }
+
+/* 전장 [×배속] — 패스 미보유 표시(×3·×4 잠금) */
+.battle-speed.need-pass { position: relative; }
+.battle-speed.need-pass::after {
+  content: '패스'; position: absolute; top: -6px; right: -6px;
+  font-size: 6px; font-weight: 900; line-height: 1.3; padding: 0 3px; border-radius: 5px;
+  color: #5a3410; background: linear-gradient(180deg, #ffe1a4, #e0a94a); border: 1px solid #8a621e;
+}

@@ -43,6 +43,7 @@
     const isWin = /result-modal win/.test(body);
     if (SK.confetti && isWin) SK.confetti(18);
     const r = SK.modal(o);
+    let adRes = '';
     try {
       if (body.indexOf('result-modal') >= 0 && SK.Ads && SK.Ads.onBattleEnd) {
         const b = B;
@@ -57,10 +58,20 @@
         if (window.SKTUT && SKTUT.active) kind = 'tutorial';
         if (!b || !b._adsCounted) {
           if (b) b._adsCounted = true;
-          SK.Ads.onBattleEnd({ win: isWin, kind: kind });
+          adRes = SK.Ads.onBattleEnd({ win: isWin, kind: kind });
         }
       }
     } catch (e) { /* 광고 훅 실패가 결산을 막지 않는다 */ }
+    /* v6.67 — 3판째 전면 광고가 뜬 그 결과 창에는 광고 제거 패스 1줄을 붙인다(광고가 닫힌 자리).
+       정책 §1-1: 광고는 진행을 막지 않고 5초 뒤 스킵되며, 패스는 그 광고를 영구히 없앤다. */
+    try {
+      if (adRes === 'shown' && SK.upsellResultLine) {
+        const line = SK.upsellResultLine();
+        const el = r && r.el ? r.el : null;
+        const box = el && el.querySelector('.result-modal');
+        if (line && box) box.insertAdjacentHTML('beforeend', line);
+      }
+    } catch (e) { /* 유도 1줄 실패가 결과 창을 막지 않는다 */ }
     return r;
   };
 
@@ -99,6 +110,19 @@
      한 판에서 고른 배속은 세션 동안 다음 전투에도 이어진다. */
   let autoSpeed = 1;
   let speedPref = 1;
+  /* v6.67 — 전투 배속 경계(사용자 확정 2026-12-08): ×1·×2는 무료, ×3·×4(고속)는
+     『자동 내정·고속 패스』(pass_auto_city, 3,900원) 보유 계정만. 관리자 모드는 전부 열린다.
+     배속은 전투 결과·보상·확률과 무관한 순수 편의다(§1-1 ②). */
+  const SPEED_FREE_MAX = 2;
+  function speedPassOn() {
+    try {
+      if (SK.adminMode === true) return true;
+      if (SK.DLC && typeof SK.DLC.hasPass === 'function') return !!SK.DLC.hasPass('pass_auto_city');
+    } catch (e) { /* 상점이 아직 없으면 무료 범위로 */ }
+    return false;
+  }
+  function speedCapNow() { return speedPassOn() ? 4 : SPEED_FREE_MAX; }
+  SK.battleSpeedCap = speedCapNow;
   /* v6.12 — 관전 중 [⏸ 멈춤]: 전장 시계·대기 콜백을 함께 멈추고 ▶ 재개에서 순서대로 풀어 준다 */
   let specPaused = false;
   let headlessMode = false;      // v6.12 — [자동결산]은 전장에 들어가지 않고 결과만 낸다
@@ -1006,6 +1030,8 @@
     autoStop();
     autoPending = null;
     autoSpeed = speedPref || 1;   // v5.26 — 지난 전투에서 고른 배속을 이어 쓴다 (처음엔 ×1)
+    /* v6.67 — 옛 세이브·검수 흐름에서 ×3·×4가 남아 있어도 패스가 없으면 ×2로 보정 */
+    if (autoSpeed > speedCapNow()) { autoSpeed = SPEED_FREE_MAX; speedPref = SPEED_FREE_MAX; }
     /* v5.89 — 관전/자동결산 모드 플래그 (전장을 열 때마다 새로 잡는다) */
     spectateMode = !!opts.spectate;
     skipMode = !!opts.skip;
@@ -15410,15 +15436,28 @@
     const btn = document.querySelector('#btn-speed, .act.speed');
     if (!btn) return;
     btn.classList.toggle('fast', autoSpeed >= 2);
-    if (btn) btn.title = `전투 배속 — 수동·자동 모두. 누를 때마다 ×1 → ×2 → ×3 → ×4 (지금 ×${autoSpeed})`;
+    btn.classList.toggle('need-pass', !speedPassOn());
+    if (btn) btn.title = speedPassOn()
+      ? `전투 배속 — 수동·자동 모두. 누를 때마다 ×1 → ×2 → ×3 → ×4 (지금 ×${autoSpeed})`
+      : `전투 배속 — ×1·×2는 무료, ×3·×4(고속)는 『자동 내정·고속 패스』 (지금 ×${autoSpeed})`;
     const sp = btn.querySelector('span');
     if (sp) sp.textContent = speedLabel();
     btn.setAttribute('aria-label', `전투 배속 ${speedLabel()}`);
   }
   function toggleSpeed() {
     /* v5.17 — 대형 전장(24·28·32칸)에서는 전투가 길어 ×3 단계를 더한다
-       v5.26 — ×4까지. ×3·×4는 한 판에 몇 분씩 걸리는 대형 수성전·32×32 전장용 */
-    autoSpeed = autoSpeed >= 4 ? 1 : autoSpeed + 1;
+       v5.26 — ×4까지. ×3·×4는 한 판에 몇 분씩 걸리는 대형 수성전·32×32 전장용
+       v6.67 — ×3·×4는 패스 보유자만. 미보유자가 그 자리에서 누르면 패스 안내를 띄운다. */
+    const next = autoSpeed >= 4 ? 1 : autoSpeed + 1;
+    if (next > speedCapNow()) {
+      speedPref = autoSpeed;
+      paintSpeedBtn();
+      if (SK.upsellSpeedPass) { try { SK.upsellSpeedPass(); } catch (e) { if (SK.toast) SK.toast('×3·×4 고속 배속은 『자동 내정·고속 패스』를 사면 열립니다.'); } }
+      else if (SK.toast) SK.toast('×3·×4 고속 배속은 『자동 내정·고속 패스』를 사면 열립니다.');
+      SK.sfx.play('deny');
+      return autoSpeed;
+    }
+    autoSpeed = next;
     speedPref = autoSpeed;
     paintSpeedBtn();
     SK.sfx.play('ui');
@@ -21053,7 +21092,7 @@
         centerCam(u.x, u.y);
         return { s: cam.s, x: Math.round(cam.x), y: Math.round(cam.y) };
       },
-      speedSet(v) { autoSpeed = Math.max(1, Math.min(4, Number(v) || 1)); speedPref = autoSpeed; paintSpeedBtn(); return autoSpeed; },
+      speedSet(v) { autoSpeed = Math.max(1, Math.min(speedCapNow(), Number(v) || 1)); speedPref = autoSpeed; paintSpeedBtn(); return autoSpeed; },
       lockTurn(v) { if (B) B.lockTurn = v !== false; return B ? !!B.lockTurn : null; },
       resetTurn() {
         if (!B) return null;

@@ -272,6 +272,15 @@
     (document.getElementById('app') || document.body).appendChild(banner);
     return banner;
   }
+  /* v6.67 — 배너 높이를 CSS 변수(--tut-h)로 내보내, 성·지도 화면의 스크롤 아래 여백을
+     배너 실제 높이만큼 확보한다. 예전엔 132px 고정이라 진행 칩·안내 줄이 붙은 단계에서
+     배너가 시설 슬롯 4~6번째 줄을 덮었다(390×844 실플레이 QA). */
+  function syncTutSpace(el) {
+    try {
+      var h = el && el.offsetHeight ? el.offsetHeight : 0;
+      if (h > 0) document.documentElement.style.setProperty('--tut-h', h + 'px');
+    } catch (e) { /* ignore */ }
+  }
   function placeBanner(el) {
     el.classList.toggle('compact', document.body.classList.contains('tut-battle'));
     if (!el.style) return;
@@ -279,12 +288,14 @@
       var head = document.querySelector('.battle-top');
       el.style.top = ((head ? head.offsetHeight : 40) + 3) + 'px';
       el.style.bottom = 'auto';
+      syncTutSpace(el);
       return;
     }
     el.style.top = 'auto';
     var bar = document.querySelector('#screen-city.active .city-commands') ||
     document.querySelector('#screen-map.active .map-bottom');
     el.style.bottom = ((bar ? bar.offsetHeight : 62) + 6) + 'px';
+    syncTutSpace(el);
   }
   function hideBanner() { if (banner && banner.parentNode) banner.parentNode.removeChild(banner); banner = null; }
 
@@ -365,11 +376,27 @@
       dots += '<i class="' + (n < T.step ? 'on' : (n === T.step ? 'cur' : '')) + '"></i>';
     }
     el.innerHTML = '<div class="tm-top"><span class="tm-kicker">' + st.tag + '</span>' +
-      '<button type="button" class="tm-exit">튜토리얼 나가기</button></div>' +
+      '<span class="tm-btns"><button type="button" class="tm-fold" aria-label="미션 배너 접기/펴기">접기</button>' +
+      '<button type="button" class="tm-exit">튜토리얼 나가기</button></span></div>' +
       '<p class="tm-text">' + stepText() + '</p>' + progressHtml() +
       '<div class="tm-dots">' + dots + '</div>';
     var x = el.querySelector('.tm-exit');
     if (x) x.onclick = askExit;
+    /* v6.67 — 접기 토글: 한 줄 슬림으로 접어 성 화면 시설 슬롯을 가리지 않는다(선택은 세션 동안 유지) */
+    var fold = el.querySelector('.tm-fold');
+    var folded = false;
+    try { folded = sessionStorage.getItem('tut-folded') === '1'; } catch (e) { folded = false; }
+    el.classList.toggle('folded', folded);
+    if (fold) {
+      fold.textContent = folded ? '펴기' : '접기';
+      fold.onclick = function () {
+        var on = !el.classList.contains('folded');
+        el.classList.toggle('folded', on);
+        fold.textContent = on ? '펴기' : '접기';
+        try { sessionStorage.setItem('tut-folded', on ? '1' : '0'); } catch (e) { /* ignore */ }
+        placeBanner(el);
+      };
+    }
     placeBanner(el);
   }
   if (g.addEventListener) {

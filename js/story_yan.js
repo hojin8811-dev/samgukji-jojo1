@@ -667,7 +667,10 @@
     if (badge) {
       /* v6.24 — '10화로 끝'이 아니라 '1부 5 / 10 · 총 50화' 로 보이게 */
       var ser = seriesInfo();
-      var partTxt = ser.implemented > ser.partEnd ? '제1~2부' : ser.part;
+      /* v6.67 — 배지 문구를 실제 공개 범위에 맞춘다. 예전엔 '구현'(관리자 선행 포함)으로 판단해
+         일반 유저 화면에도 '제1~2부 0/10'처럼 2부가 열린 것처럼 보였다(카드 '1부 1~10화'와 불일치).
+         이제 '공개된 화(ser.released)'가 1부 끝을 넘을 때만 '제1~2부'로 적는다. */
+      var partTxt = ser.released > ser.partEnd ? '제1~2부' : ser.part;
       badge.textContent = partTxt + ' ' + clearCount() + '/' + ser.released + ' · 총 ' + ser.total + '화';
       badge.title = '열전 클리어 기록 — ' + ser.part + ' ' + clearCount() + ' / ' + ser.released
         + (ser.released < ser.implemented ? ' (관리자 선행 ' + ser.implemented + '화)' : '')

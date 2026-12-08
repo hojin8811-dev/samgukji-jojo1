@@ -207,6 +207,13 @@
   SK.CAP_RATE = CAP_RATE;
   function cityCap(cs) { return Math.max(1500, Math.floor((cs.pop || 10000) * CAP_RATE)); }
   SK.cityCap = cityCap;
+  /* v6.67 — 병력 인하: 징병·병영·자동 징집이 채우는 목표 상한은 인구 17%(cityCap)의 88%까지만.
+     딱딱한 상한(cityCap)은 전송·보스·수송이 그대로 쓰므로, 이미 상한 가까이 있는 옛 세이브 병력을
+     깎지 않으면서 새로 차오르는 양만 줄인다(중후반 29만 폭증 억제). */
+  const TROOP_FILL = 0.88;
+  SK.TROOP_FILL = TROOP_FILL;
+  function fillCap(cs) { return Math.max(1200, Math.floor(cityCap(cs) * TROOP_FILL)); }
+  SK.fillCap = fillCap;
   /* v6.42 — 일반 부대(regiment) 1기 병력 상한. 적 일반 부대와 **같은 값**(`SK.ENEMY_CAP_UNIT` 3,600)을
      쓴다. 예전에는 군단 출진에서 장수들이 관작 상한(5,000)만 가져가고 남은 병력을 일반 부대 1기에
      통째로 넣어 아군 창병 부대 1기가 18,228명까지 불어났다(사용자 제보). */
@@ -276,7 +283,8 @@
   SK.barracksLvOf = barracksLvOf;
   function popFullMul(cs) {
     if (!cs) return 1;
-    const full = (cs.troops || 0) >= cityCap(cs);
+    /* v6.67 — 충원 목표 상한(TROOP_FILL)에 닿으면 병영이 놀므로 인구 가속을 켠다 */
+    const full = (cs.troops || 0) >= fillCap(cs);
     if (!full) return 1;
     return Math.min(1.5, 1.35 + 0.03 * barracksLvOf(cs));
   }
@@ -325,13 +333,20 @@
      · 10월: 농업도·민심·농원 Lv·기술을 합산한 🌾 가을 대수확 한 번
      ══════════════════════════════════════════════════════════════ */
   const ECON = {
-    upkeepPer1000: 19,            // v5.87b — 20→19 (5% 완화): 관문·요새 병영·성장한 병력의 군량 부담 경감
-    startFoodMonths: 13.0,        // 시작 군량 — 첫 수확까지 버티는 유지비 개월치 (v5.22 10.5→12 · v5.75 12→13: 유비군처럼 성이 적은 판의 초반 군량 적자 완화)
+    /* v6.67 — 🌾 경제 밸런스 (사용자 확정 2026-12-08: 금 인하 · 쌀 인상 · 병력 인하).
+       · 금: 세수식 계수(c.gold/24 · 민심×0.95)와 시장·공방 수입을 약 12% 낮춰 5년차 금 인플레를 누른다.
+         초반 1~2성은 세수 자체가 작아 건설·등용이 막히지 않는다(유비 영안 월 금 +290 안팎 유지).
+       · 쌀: 유지비 1,000명당 19 → 13, 농원 비축 30 → 52, 대수확 기준 0.30 → 0.33.
+         유비(영안)가 6개월 만에 쌀 0·민심 1로 무너지던 절벽을 없애고 10~12개월 이상 버티게 한다.
+       · 병력: 징병 1회 1,200 → 1,000, 병영 월 징집 140+100Lv → 110+80Lv, 자동 징집 160 → 130,
+         그리고 성 병력 충원 상한을 인구 17%의 88%(TROOP_FILL)까지만 채운다(기존 세이브 병력은 깎지 않는다). */
+    upkeepPer1000: 13,            // v6.67 — 19→13 (32% 완화): 초반 군량 절벽 해소
+    startFoodMonths: 18.0,        // v6.67 — 13→18: 유지비를 13으로 낮춘 만큼 시작 군량 개월치를 올려 시작 창고(유비 2,100 안팎)를 그대로 둔다
     harvestMonth: 9,              // 0-indexed 10월
-    harvestBase: 0.30,            // 도시 기본 곡식(c.food) → 대수확 기준량
+    harvestBase: 0.33,            // v6.67 — 0.30→0.33: 10월 대수확 +10%
     harvestFarm: 0.09,            // 농원 Lv × 담당 배율 → 대수확 추가 배율
-    farmTrickle: 30,              // 농원 Lv.1당 매달 비축 군량 (담당 배율 전). 주 수입은 10월 대수확
-    marketGold: [0, 120, 200, 310, 440, 610],   // v5.87b — 110/180/280/400/560 → 약 +9% (성 증축 10,000금 저축을 돕는다)
+    farmTrickle: 60,              // v6.67 — 30→60: 농원 Lv.1당 매달 비축 군량 (담당 배율 전). 주 수입은 10월 대수확
+    marketGold: [0, 105, 175, 270, 385, 535],   // v6.67 — 120/200/310/440/610 → 약 −12% (금 인플레 억제)
     salary: { S: 28, A: 19, B: 14, C: 10 },     // 장수 등급별 매달 금 봉급
     lordExtra: 4,                 // 군주는 봉급이 조금 더 든다
     buildNew: 220,                // 공터 건설 (v5.35 300→220: 첫 성에서도 첫 달에 한 칸은 지을 수 있게)
@@ -606,7 +621,7 @@
     const setTax = 1 + (SK.treasureSetBonus ? SK.treasureSetBonus().tax : 0);
     /* v6.53 — 여군사(참모): 하연 세금 +5% · 설화 상업 +12% · 은서 올내정 +8% */
     const stratTax = 1 + (SK.stratPct ? SK.stratPct('gold') / 100 : 0);
-    return Math.round((c.gold / 22 + morale * 1.1) * econMul(c) * moraleMul * (0.85 + (st.comm || 0) / 250) * gPct * taxMul * incMul * (1 + (pfx.gold || 0)) * officeM * setTax * stratTax);
+    return Math.round((c.gold / 24 + morale * 0.95) * econMul(c) * moraleMul * (0.85 + (st.comm || 0) / 250) * gPct * taxMul * incMul * (1 + (pfx.gold || 0)) * officeM * setTax * stratTax);
   }
   SK.cityTaxOf = cityTaxOf;
   /* 이 성 시설의 생산 배율 — runSlots 와 공유 */
@@ -633,9 +648,9 @@
     const m = M || citySlotMul(c, cs);
     const lv = sl.lv || 1;
     if (sl.key === 'market') return { gold: Math.round(ECON.marketGold[clamp(lv, 1, 5)] * mul * m.goldM * m.obProdM) };
-    if (sl.key === 'workshop') return { gold: Math.round((40 + lv * 40) * mul * m.goldM * m.obProdM) };
+    if (sl.key === 'workshop') return { gold: Math.round((36 + lv * 36) * mul * m.goldM * m.obProdM) };
     if (sl.key === 'farm') return { food: Math.round(ECON.farmTrickle * lv * mul * econMul(c) * m.foodM * m.obProdM) };
-    if (sl.key === 'barracks') return { troops: Math.round((140 + lv * 100) * mul * m.recM * m.obProdM * m.obTrainM) };
+    if (sl.key === 'barracks') return { troops: Math.round((110 + lv * 80) * mul * m.recM * m.obProdM * m.obTrainM) };   // v6.67 — 140+100Lv → 110+80Lv
     return {};
   }
   /* 이 성 시설 전체의 한 달 생산 합계 */
@@ -667,12 +682,12 @@
     });
     const isCap = cityId === s.playerCapital;
     const rankGold = isCap ? (SK.rankFor(s.fame).salaryGold || 0) : 0;
-    const cap = cityCap(cs);
+    const cap = fillCap(cs);                 // v6.67 — 충원 목표 상한(인구 17%의 88%)
     const troops = cs.troops || 0;
     const full = troops >= cap;
-    /* advanceMonth — 매달 자동 징집 160 × 도시 배율 × 관아 통솔 가산, 그 뒤 병영 징병 */
+    /* advanceMonth — 매달 자동 징집 130 × 도시 배율 × 관아 통솔 가산, 그 뒤 병영 징병 */
     /* v5.81 — 모병 특기(adm.conscript): 자동 징집량 +N% */
-    const draftAll = Math.round(160 * econMul(c) * (1 + officeBonusOf(cityId).tong) * (1 + cityAdminPct(cityId, 'conscript')));
+    const draftAll = Math.round(130 * econMul(c) * (1 + officeBonusOf(cityId).tong) * (1 + cityAdminPct(cityId, 'conscript')));
     const afterDraft = clamp(troops + draftAll, 0, cap);
     const draft = Math.max(0, Math.round(afterDraft - troops));
     const barracks = Math.max(0, Math.round(Math.min(cap - afterDraft, slot.troops || 0)));
@@ -4666,6 +4681,8 @@
     if (SK.cityEnterSplash) SK.cityEnterSplash(id, { quiet: wasInCity && prevCityId === id });
     /* v5.46 — 1년차 1월에 처음 성으로 들어오면 입문 가이드를 한 번 띄운다 */
     maybeAutoIntro();
+    /* v6.67 — 성 3곳 이상 · 이번 달 내정 20회 이상이면 『자동 내정·고속 패스』 배지 (미보유자) */
+    try { if (SK.upsellCityBadge) SK.upsellCityBadge(id); } catch (e) { /* 배지 실패가 성 화면을 막지 않는다 */ }
   };
 
   /* ══════════════════════════════════════════════════════════════
@@ -7229,7 +7246,11 @@
       /* v5.11 — 건물 수입도 그 성의 금고·창고로 들어간다 */
       if (gold) cs.gold = (cs.gold || 0) + gold;
       if (food) cs.food = (cs.food || 0) + food;
-      if (troops) cs.troops = clamp(cs.troops + troops, 0, cityCap(cs));
+      if (troops) {
+        /* v6.67 — 병영·시설 충원은 fillCap 까지만. 이미 넘은 옛 세이브 병력은 깎지 않는다 */
+        const fc = fillCap(cs);
+        if ((cs.troops || 0) < fc) cs.troops = clamp(cs.troops + troops, 0, fc);
+      }
       if (train) cs.train = clamp((cs.train == null ? 50 : cs.train) + train, 0, 100);
       if (loyalty) cs.loyalty = clamp(cs.loyalty + loyalty, 0, 100);
       if (order) cs.order = domGrow(cs.order, order, capO);
@@ -8053,7 +8074,7 @@
   function openRecruit(cityId) {
     const s = SK.state;
     const st = s.cities[cityId];
-    const cap = cityCap(st);
+    const cap = fillCap(st);   // v6.67 — 충원 목표 상한
     const pool = actorPoolBy(cityId, (g) => (g.tong || 60) + (g.cha || 60));
     if (!pool.length) {
       SK.sfx.play('deny');
@@ -8063,7 +8084,7 @@
     const tech = 1 + (SK.techPct ? SK.techPct('recruitPct') : 0) / 100;
     const est = (g) => {
       const recM0 = 1 + (policyFxOf(st).recruit || 0) + Math.min(0.4, cityTfx(cityId, 'recruit', 40) / 100);
-      const want = Math.round(1200 * conMul(cityId, g) * tech * recM0);
+      const want = Math.round(1000 * conMul(cityId, g) * tech * recM0);   // v6.67
       return Math.max(0, Math.min(want, cap - st.troops, Math.floor((st.pop - 6000) * 0.9)));
     };
     const rows = pool.map((g, i) => {
@@ -8081,7 +8102,7 @@
     }).join('');
     const m = SK.modal({
       kicker: `${CITY[cityId].name} 징병`, title: '누구를 보낼까',
-      body: `<p class="talent-note">금 150 · 군량 120이 들고, 보낸 장수의 이번 달 행동을 씁니다. 통솔·매력이 높을수록 더 많이 뽑고 민심 타격도 적습니다. <b>새로 뽑은 신병은 훈련도 ${RECRUIT_TRAIN}</b>이라, 많이 뽑을수록 성의 평균 훈련도(지금 ${Math.round(st.train == null ? 50 : st.train)})가 내려갑니다 — 전장 공·방 보정(지금 <b>${trainPctTxt(st.train)}</b>)도 그만큼 줄어듭니다. 뽑은 뒤 [병영 → 훈련]으로 다시 올리세요. 건물 담당 중인 장수를 고르면 그 배속은 지금 풀립니다.</p>
+      body: `<p class="talent-note">금 150 · 군량 75이 들고, 보낸 장수의 이번 달 행동을 씁니다. 통솔·매력이 높을수록 더 많이 뽑고 민심 타격도 적습니다. <b>새로 뽑은 신병은 훈련도 ${RECRUIT_TRAIN}</b>이라, 많이 뽑을수록 성의 평균 훈련도(지금 ${Math.round(st.train == null ? 50 : st.train)})가 내려갑니다 — 전장 공·방 보정(지금 <b>${trainPctTxt(st.train)}</b>)도 그만큼 줄어듭니다. 뽑은 뒤 [병영 → 훈련]으로 다시 올리세요. 건물 담당 중인 장수를 고르면 그 배속은 지금 풀립니다.</p>
         <div class="target-list">${rows}</div>`,
       wide: true, actions: [{ label: '취소' }],
     });
@@ -8458,7 +8479,7 @@
         { key: 'sortie', label: '출진 — 이웃 적성 공략', desc: '부대를 편성해 전장으로 나갑니다' },
         { key: 'transport', label: '수송 — 병력·군량·장수 전출', desc: '후방 성에서 전방 성으로 병력·금·군량을 보내고 장수도 옮깁니다' },
         { key: 'train', label: '훈련 — 지휘관을 골라 병법 훈련', desc: '금 80 · 병사 훈련도(+7~11)와 장수 경험치가 함께 오릅니다' },
-        { key: 'recruit', label: '징병 — 장수를 골라 병력 모으기', desc: '금 150 · 군량 120 · 통솔·매력이 높은 장수가 더 많이 뽑습니다' },
+        { key: 'recruit', label: '징병 — 장수를 골라 병력 모으기', desc: '금 150 · 군량 75 · 통솔·매력이 높은 장수가 더 많이 뽑습니다' },
         /* v5.87b — 총도독 개방 완화 */
         { key: 'corps', label: '총도독(군단) — 성 1곳부터 위임', desc: '수도 밖 성 1곳만 있어도 총도독에게 맡겨 내정·수송·공략을 스스로 하게 합니다' },
       ],
@@ -10029,7 +10050,7 @@
       <div class="dev-head">
         <span class="dev-lv">Lv.${lv}<em>/5</em></span>
         <b class="dev-name">${LV_TEXT[lv]}</b>
-        <span class="dev-note${fullMul > 1 ? ' dev-full' : ''}"${fullMul > 1 ? ' title="주둔병이 최대 병력에 찬 동안 징병 대신 인구가 빨리 늡니다"' : ''}>${fullMul > 1 ? `주둔병 가득 · 인구 ${fullTxt}` : '병력 상한 = 인구 17%'}</span>
+        <span class="dev-note${fullMul > 1 ? ' dev-full' : ''}"${fullMul > 1 ? ' title="주둔병이 충원 상한에 찬 동안 징병 대신 인구가 빨리 늡니다"' : ''}>${fullMul > 1 ? `주둔병 가득 · 인구 ${fullTxt}` : '병력 상한 = 인구 17%의 88%'}</span>
       </div>
       <div class="dev-grid">
         ${devCard({ label: '인구', icon: 'pop', val: fmt(Math.round(cs.pop)), delta: `${pd >= 0 ? '+' : '−'}${fmt(Math.abs(pd))}/월`, pct: popCap ? cs.pop / popCap * 100 : 0, color: 'linear-gradient(90deg,#5f8b34,#8cbb54)', help: 'pop' })}
@@ -10043,7 +10064,7 @@
     if (capNote) capNote.onclick = (e) => { e.stopPropagation(); SK.sfx.play('ui'); SK.setCityTab('facility'); };
     const info = $('#city-info');
     if (info) {
-      const cap = cityCap(cs);
+      const cap = fillCap(cs);   // v6.67 — 징병이 멈추는 충원 상한(인구 17%의 88%)을 '최대 병력'으로 보여 준다
       const pct = Math.round(cs.troops / cap * 100);
       const govG = cityGens(cityId).find((g) => g.uid === cs.governor) || null;
       const govName = govG ? govG.name : '없음';
@@ -10081,7 +10102,7 @@
         : '';
       info.innerHTML = `<div class="ci-head"><b>성 요약</b><span>${c.name} · ${typeName(c.type)}</span></div>${cityTraitHtml(c, { facilities: true, compact: true, maxFac: 5 })}${defWarnHtml}
         <div class="ci-grid">
-          <div class="ci-cell"><span>최대 병력</span><b>${fmt(cap)}</b><em>인구 17%</em></div>
+          <div class="ci-cell"><span>최대 병력</span><b>${fmt(cap)}</b><em>인구 17%의 88%</em></div>
           <div class="ci-cell"><span>주둔병</span><b class="${pct >= 100 ? 'full' : ''}">${fmt(cs.troops)}</b><em>${pct}%${pct >= 100 ? ` · 가득 ${fullTxt}` : ''}</em></div>
           <div class="ci-cell wound${wound ? ' on' : ''}"><span>부상병</span><b>${fmt(wound)}</b>${wound ? `<button class="ci-heal" id="btn-heal-wounded" type="button">치료</button>` : '<em>없음</em>'}</div>
           <div class="ci-cell"><span>훈련도${helpDot('train')}</span><b title="전장 공·방 ${trainPctTxt(cs.train)} · 징병하면 신병(훈련도 25)만큼 내려갑니다">${Math.round(cs.train == null ? 50 : cs.train)}<i class="ci-train-pct">${trainPctTxt(cs.train)}</i></b></div>
@@ -11101,23 +11122,23 @@
     } },
     recruit: { name: '징병', run(cityId, actor) {
       const s = SK.state; const st = s.cities[cityId];
-      if (s.gold < 150 || s.food < 120) return fail('금이나 군량이 부족합니다. (필요 금 150 · 군량 120)');
-      const cap = cityCap(st);
-      if (st.troops >= cap) return fail(`인구 대비 병력 상한입니다. (최대 ${fmt(cap)} · 인구 17%)`);
+      if (s.gold < 150 || s.food < 75) return fail('금이나 군량이 부족합니다. (필요 금 150 · 군량 75)');
+      const cap = fillCap(st);                 // v6.67 — 충원 목표 상한(인구 17%의 88%)
+      if (st.troops >= cap) return fail(`인구 대비 병력 상한입니다. (최대 ${fmt(cap)} · 인구의 15%쯤)`);
       if (st.pop < 9000) return fail(`인구가 너무 적습니다. (인구 ${fmt(st.pop)})`);
       const m = conMul(cityId, actor);
       const rPct = 1 + (SK.techPct ? SK.techPct('recruitPct') : 0) / 100;
-      /* v5.21 — 징병량 절반(2,500 → 1,200 · 보너스 800 → 350). 비용은 금 150 · 군량 120 그대로 */
+      /* v6.67 — 징병 1회 1,200 → 1,000 (+20% 보너스 350 → 280), 군량 120 → 75 (중후반 병력 폭증·초반 군량 절벽 완화) */
       /* v5.40 — 정책·보물의 징병 배율 (전시 체제 +30% · 상업 중시 -15%) */
       const recM = 1 + (policyFxOf(st).recruit || 0) + Math.min(0.4, cityTfx(cityId, 'recruit', 40) / 100);
       /* v5.56 — 내정형 고유 특기 중 징병량 계열 */
       const recDom = 1 + cityPassivePct(cityId, 'recruit');
       /* v5.48 — 관아 머리의 통솔 → 징병량 (최대 +6%) */
       const recOff = 1 + officeBonusOf(cityId).tong;
-      const want = Math.min(Math.round((1200 + (roll(0.2) ? 350 : 0)) * m * rPct * recM * recOff * recDom), cap - st.troops, Math.floor((st.pop - 6000) * 0.9));
+      const want = Math.min(Math.round((1000 + (roll(0.2) ? 280 : 0)) * m * rPct * recM * recOff * recDom), cap - st.troops, Math.floor((st.pop - 6000) * 0.9));
       if (want < 300) return fail('징병할 수 있는 인구가 부족합니다.');
       const drop = clamp(5 - Math.round(((actor ? actor.cha : 60) - 60) * 0.04), 2, 7);
-      s.gold -= 150; s.food -= 120;
+      s.gold -= 150; s.food -= 75;
       /* v5.56 — 신병이 섞여 훈련도가 내려간다 (병력 비례 가중 평균) */
       const tch = recruitTrainAfter(st, want);
       st.troops += want;
@@ -11630,7 +11651,7 @@
       kicker: `${CITY[cityId].name} 병영`,
       title: '군사를 일으킨다',
       body: `<div class="menu-list">
-        <button data-b="recruit">징병 — 금 150 · 군량 120 · 병력 1,200+ (통솔·매력 보정)</button>
+        <button data-b="recruit">징병 — 금 150 · 군량 75 · 병력 1,000+ (통솔·매력 보정)</button>
         <button data-b="train">훈련 — 금 80 · 병사 훈련도 +7~11 · 장수 경험치</button>
         ${wound ? `<button data-b="heal">부상병 치료 — ${fmt(wound)}명 회복중 · 금 ${fmt(healCost)}</button>` : ''}
       </div>
@@ -13541,7 +13562,7 @@
   SK.runDelegation = runDelegation;
 
   /* ══════════════════════════════════════════════════════════════
-     v6.9a — 편의 상품 『자동 내정 패스』(pass_auto_city)
+     v6.9a — 편의 상품 『자동 내정·고속 패스』(pass_auto_city) — v6.67에서 배속 ×3·×4 해금까지 포함
      · 보유한 **모든 성**에서 이번 달에 아직 행동하지 않은 장수를 차례로 써서
        그 성의 형편(민심·병력·훈련도·성벽·금·군량)에 맞는 내정·징병·보급을 한 번에 지시한다.
      · 성마다 자기 금고(cs.gold·cs.food)로 계산하고, 끝나면 HUD·금고를 다시 칠한다.
@@ -13621,7 +13642,7 @@
     const s = SK.state;
     if (!s) return null;
     if (SK.DLC && typeof SK.DLC.hasPass === 'function' && !SK.DLC.hasPass('pass_auto_city')) {
-      SK.toast('『자동 내정 패스』를 보유해야 쓸 수 있습니다.');
+      SK.toast('『자동 내정·고속 패스』를 보유해야 쓸 수 있습니다.');
       return null;
     }
     const rep = autoCityReport();
@@ -13674,7 +13695,7 @@
     SK.toast(autoCityLine(rep));
     SK.sfx.play('drum');
     SK.modal({
-      kicker: '자동 내정 패스',
+      kicker: '자동 내정·고속 패스',
       title: done.length ? '전체 자동 내정 보고' : '전체 자동 내정',
       body: body,
       wide: true,
@@ -13928,8 +13949,8 @@
       } else if (canRecruit && troopRoom) {
         push({ key: 'recruit', tone: 'urgent',
           title: `이웃 ${topFoe.name}의 병력 ${fmt(topFoe.troops)}이 우리 ${fmt(cs.troops)}${threatWord}`,
-          body: `성벽 ${Math.round(cs.def)}도 넉넉하지 않습니다. 병영에서 징병해 병력을 채우고(금 150 · 군량 120), ${domCapped(cs, 'def') ? `성벽은 지금 시설 상한이니 ${domCapActionLine(cs, 'def')}` : '다음 달에 성벽을 보수하십시오.'}`,
-          label: '병영 · 징병 (금 150 · 군량 120)', short: '징병' });
+          body: `성벽 ${Math.round(cs.def)}도 넉넉하지 않습니다. 병영에서 징병해 병력을 채우고(금 150 · 군량 75), ${domCapped(cs, 'def') ? `성벽은 지금 시설 상한이니 ${domCapActionLine(cs, 'def')}` : '다음 달에 성벽을 보수하십시오.'}`,
+          label: '병영 · 징병 (금 150 · 군량 75)', short: '징병' });
       } else if (!troopRoom) {
         /* v6.14d — 병력이 상한의 78% 이상: 더 징병하기보다 훈련으로 버틴다 */
         push({ key: 'train', tone: 'warn',
@@ -13951,7 +13972,7 @@
       push({ key: 'recruit', tone: 'info',
         title: `병력이 상한의 ${Math.round(cs.troops / cap * 100)}%입니다`,
         body: `이 성은 인구 ${fmt(cs.pop)}으로 ${fmt(cap)}까지 병력을 채울 수 있습니다. 징병으로 ${fmt(Math.min(capGap, 1200))}가량을 더 세울 수 있습니다.`,
-        label: '병영 · 징병 (금 150 · 군량 120)', short: '징병' });
+        label: '병영 · 징병 (금 150 · 군량 75)', short: '징병' });
     }
 
     if (s.food < 4500 && s.gold >= 100) {
@@ -16180,6 +16201,7 @@
           <li>이 세력까지 격파하면 <b>최종 천하통일</b>입니다 (후일담 크레딧 · 2회차 천하 대란).</li>
         </ul>
         <p class="bo-foot">한국 패키지([한반도 대난투], 상점 4,900원)는 반대 방향으로 진행됩니다 — 한반도에서 시작해 중원 보스를 부릅니다.</p>
+        ${SK.upsellBossCards ? SK.upsellBossCards(side) : ''}
       </div>`,
       actions: [{ label: '맞서 싸운다', primary: true, onClick: () => { if (SK.showMap) SK.showMap(); } }],
     });
@@ -22203,9 +22225,11 @@
          월정산 숫자와 병력 유지가 매달 35명씩 어긋났다. */
       /* v5.48 — 관아 머리의 통솔 → 매달 자동 징집량 (최대 +6%)
          v5.81 — 모병 특기(adm.conscript) → +N% */
-      const draftGain = Math.round(160 * base * (1 + officeBonusOf(c.id).tong) * (1 + cityAdminPct(c.id, 'conscript')));
+      const draftGain = Math.round(130 * base * (1 + officeBonusOf(c.id).tong) * (1 + cityAdminPct(c.id, 'conscript')));   // v6.67 — 160→130
       const troopsBefore = st.troops;
-      st.troops = clamp(st.troops + draftGain, 0, cityCap(st));
+      /* v6.67 — 자동 징집도 fillCap 까지만(옛 세이브 병력은 깎지 않는다) */
+      const fc = fillCap(st);
+      if (st.troops < fc) st.troops = clamp(st.troops + draftGain, 0, fc);
       pop += Math.max(0, Math.round(st.troops - troopsBefore));
       st.pop = Math.min(cityPopCap(c), st.pop);
       if ((st.def < Math.min(100, domCapOf(st, 'def'))) && Math.random() < 0.25) st.def = domGrow(st.def, 1, domCapOf(st, 'def'));
@@ -22341,6 +22365,15 @@
        장수 봉급은 그 장수가 있는 성에서, 군주 녹봉은 수도에서 낸다. ── */
     const payroll = payrollOf(s);
     const goldNet = tax + marketGold + rankGold - payroll;
+    /* v6.67 — 월정산 상단 요약과 실제 금고 증감 일치: 주점 배속 등용비·탐색·건설·외교 같은
+       '월중 지출·거래'를 따로 세어(항목 합계 = 실제 증감) 요약도 실제 증감으로 보여 준다. */
+    /* v6.67 — 금 수치는 **보고 창을 만드는 순간**에 읽는다. 예전엔 이 자리(보고서 작성 전)에서
+       읽어, 그 뒤에 정산되는 태수 자동 내정·주점 배속 등용비·사건 지출이 요약에서 빠졌다.
+       그래서 상단 '금 순수지'와 실제 금고 증감이 달라 보였다. */
+    const goldNow = () => SK.totalGold(s);
+    /* v6.67 — 상단 요약도 '이 달 실제 금고'와 같은 값(goldActual)을 쓴다.
+       그 차액(goldOther)은 아래 '정산 중 지출·거래' 줄로 항목에 명시한다(주점 배속 등용·탐색·사건). */
+
     const payByCity = {};
     s.heroes.forEach((h) => {
       const cid = (h.city && s.cities[h.city] && s.cities[h.city].owner === PF()) ? h.city : s.playerCapital;
@@ -22510,7 +22543,11 @@
        나누어 '이 달 실제 병력(변동분 → 최종)'을 본문 맨 아래에 명시한다. */
     const troopKnown = Math.round(pop || 0) + Math.round(woundHeal || 0) - Math.round((famine && famine.lost) || 0);
     const troopOther = Math.round(troopDelta - troopKnown);
-    const showReport = () => SK.modal({
+    const showReport = () => {
+      /* v6.67 — 창을 여는 지점의 실제 금고로 계산한다(요약 = 항목 합계 = 실제 증감) */
+      const goldActual = goldNow() - goldStart;
+      const goldOther = goldActual - goldNet;
+      return SK.modal({
       delay: 900,
       dismissible: false,   // v5.25 — 바깥을 잘못 눌러 월정산이 닫혀도 뒤이을 사건(요격·침공·선택지)이 사라지지 않게
       scrollHint: true,     // v6.8a — 아래에 더 있다는 것을 그라데이션·화살표로 바로 알린다
@@ -22518,11 +22555,12 @@
       title: '월정산',
       body: `<div class="month-report">
         <div class="mr-sum">
-          <div class="mrs"><span>금 순수지</span><b class="${goldNet >= 0 ? 'plus' : 'minus'}">${goldNet >= 0 ? '+' : '−'}${fmt(Math.abs(goldNet))}</b><em>금고 ${fmt(SK.totalGold(s))}</em></div>
+          <div class="mrs"><span>금 순수지</span><b class="${goldActual >= 0 ? 'plus' : 'minus'}">${goldActual >= 0 ? '+' : '−'}${fmt(Math.abs(goldActual))}</b><em>금고 ${fmt(SK.totalGold(s))}</em></div>
           <div class="mrs"><span>군량 순수지</span><b class="${foodNet >= 0 ? 'plus' : 'minus'}">${foodNet >= 0 ? '+' : '−'}${fmt(Math.abs(foodNet))}</b><em>창고 ${fmt(SK.totalFood(s))}</em></div>
           <div class="mrs"><span>병력 증감</span><b class="${troopDelta >= 0 ? 'plus' : 'minus'}">${troopDelta >= 0 ? '+' : '−'}${fmt(Math.abs(troopDelta))}</b><em>${fmt(troopsNow)}명</em></div>
         </div>
         ${SK.domMonthLine ? SK.domMonthLine(s) : ''}
+        ${SK.upsellMonthHint ? SK.upsellMonthHint(s) : ''}
         ${govReportHtml(autoLog)}
         ${transitLog.length ? `<div class="mr-auto"><p class="mr-auto-title">수송·장수 이동 <em>1칸 = 1개월</em></p>
           ${transitLog.slice(0, 6).map((l) => `<div class="mr-auto-row"><b>${l.kind === 'lost' ? '되돌림' : '도착'}</b><span>${l.text}</span></div>`).join('')}${transitLog.length > 6 ? `<p class="mr-note">${transitLog.length - 6}건 더 있습니다.</p>` : ''}</div>` : ''}
@@ -22533,8 +22571,8 @@
         ${marketGold ? `<div class="mr-row"><span>시장 · 공방</span><b class="plus">금 +${fmt(marketGold)}</b></div>` : ''}
         <div class="mr-row"><span>군주 녹봉 <em>관작 ${rank.title} · 명성이 오를수록 늘어남</em></span><b class="plus">금 +${fmt(rankGold)}</b></div>
         <div class="mr-row"><span>장수 봉급 <em>${(s.heroes || []).length}명 · 등급·레벨</em></span><b class="minus">금 −${fmt(payroll)}</b></div>
-        <div class="mr-row total"><span>세수 − 봉급</span><b class="${goldNet >= 0 ? 'plus' : 'minus'}">${goldNet >= 0 ? '+' : '−'}${fmt(Math.abs(goldNet))}<em>전체 금고 ${fmt(SK.totalGold(s))}</em></b></div>
-        ${(SK.totalGold(s) - goldStart) !== goldNet ? `<div class="mr-row"><span>이 달 실제 금고 <em>사건·거래 포함</em></span><b class="${SK.totalGold(s) - goldStart >= 0 ? 'plus' : 'minus'}">${SK.totalGold(s) - goldStart >= 0 ? '+' : '−'}${fmt(Math.abs(SK.totalGold(s) - goldStart))}<em>${fmt(goldStart)} → ${fmt(SK.totalGold(s))}</em></b></div>` : ''}
+        ${goldOther ? `<div class="mr-row"><span>정산 중 지출·거래 <em>주점 배속 등용·탐색·사건</em></span><b class="${goldOther >= 0 ? 'plus' : 'minus'}">${goldOther >= 0 ? '+' : '−'}${fmt(Math.abs(goldOther))}</b></div>` : ''}
+        <div class="mr-row total"><span>이 달 실제 금고 <em>${fmt(goldStart)} → ${fmt(SK.totalGold(s))}</em></span><b class="${goldActual >= 0 ? 'plus' : 'minus'}">${goldActual >= 0 ? '+' : '−'}${fmt(Math.abs(goldActual))}<em>전체 금고 ${fmt(SK.totalGold(s))}</em></b></div>
         ${goldShort ? `<div class="mr-row famine"><span>금고가 비었습니다</span><b class="minus">봉급 ${fmt(goldShort)} 미지급</b></div>` : ''}
         <div class="mr-sec"><span>군량</span><em>${s.month === ECON.harvestMonth ? '가을 대수확' : `대수확까지 ${monthsUntilHarvest(s)}개월`}</em></div>
         <div class="mr-row"><span>병력 유지 <em>${fmt(troopsNow)}명 · 1,000명당 ${ECON.upkeepPer1000}</em></span><b class="minus">군량 −${fmt(upkeep)}</b></div>
@@ -22633,7 +22671,8 @@
         if (choiceEv) setTimeout(() => showChoiceEvent(choiceEv, flow), 200);
         else flow();
       } }],
-    });
+      });
+    };
     /* v5.78 — 이번 달(또는 지난 달)에 문을 닫은 세력이 있으면 월정산 창보다 먼저
        코믹 멸망 속보를 차례로 띄우고, 배너를 다 넘기면 월정산을 연다. */
     const falls = SK.takeFallQueue ? SK.takeFallQueue(s) : [];
@@ -22753,7 +22792,7 @@
       <p class="bg-note">시설 칸은 성 규모에 따라 6~10칸입니다. 같은 건물을 한 채 더 지을 때는 확인 창이 뜹니다. <b>관아는 이 칸을 쓰지 않는 성의 본부</b>로, [시설] 탭 맨 위 카드나 성 그림의 관아 간판으로 엽니다 — 본성은 군주, 지성은 태수가 자동 배속되어 정치·통솔·무력·지력·매력만큼 작은 가산점을 줍니다(최대 +6~8%, ? 버튼에 자세히).</p>`;
     const p3 = `<div class="bg-steps">
         <div class="bg-step"><span class="bg-num">1</span><div><b>금·민심 다지기</b><p>[시설 관리]에서 공터에 <b>시장·농원</b>을 짓고 장수를 배속하세요. 민심이 낮으면 [백성 위로].</p></div></div>
-        <div class="bg-step"><span class="bg-num">2</span><div><b>병사 모으기</b><p>[군사 → 징병](금 150 · 군량 120) 또는 지은 [병영]으로 주둔병을 채웁니다.</p></div></div>
+        <div class="bg-step"><span class="bg-num">2</span><div><b>병사 모으기</b><p>[군사 → 징병](금 150 · 군량 75) 또는 지은 [병영]으로 주둔병을 채웁니다.</p></div></div>
         <div class="bg-step"><span class="bg-num">3</span><div><b>출진해서 성 하나 차지</b><p>[군사 → 출진]에서 지도로 목표 성을 고르면 전장이 열립니다. 이웃한 성만 칠 수 있고, 미정찰 성은 [외교·계략 → 정찰]로 먼저 살피세요.</p></div></div>
       </div>
       <div class="bg-rule"><b>달을 넘기는 법</b><p>아래 <b>[다음 달]</b>을 누르면 세수·군량·건물 결산이 들어오고 장수의 행동이 새로 생깁니다. 장수는 한 달에 <b>한 번</b> — 건물 담당이거나 직접 명령 하나입니다.</p></div>`;

@@ -117,21 +117,50 @@
     return overlay;
   }
 
-  /* ── 광고 한 번 띄우기 ─────────────────────────────────── */
+  /* ── 광고 한 번 띄우기 ───────────────────────────────────
+     v6.67 — TWA/WebView 실기 방어:
+       · 이미 띄운 광고가 있으면 겹쳐 요청하지 않는다(showing 플래그).
+       · 네이티브가 onDismissed 를 안 불러도 20초 뒤 스스로 풀린다(앱이 멈춘 것처럼 보이지 않게).
+       · 브리지가 Promise 를 돌려주면 then/catch 로 실패를 기록한다.
+       · TWA(Chrome Custom Tab)에는 JS 브리지가 없다 — 그때는 'deferred' 로 남기고 로그에 이유를 적는다. */
+  var showing = false, showGuard = null;
+  function releaseShow(tag) {
+    if (showGuard) { clearTimeout(showGuard); showGuard = null; }
+    if (showing) log('전면 광고 닫힘 — ' + tag);
+    showing = false;
+  }
   function show(opts) {
+    if (showing) { log('전면 광고 요청 무시 — 이미 표시 중'); return 'busy'; }
     var b = bridge();
     if (b && !(opts && opts.forceWeb)) {
       try {
-        b.showInterstitial({ onDismissed: function () { log('네이티브 전면 광고 닫힘'); } });
+        showing = true;
+        showGuard = setTimeout(function () { releaseShow('콜백 없음 · 20초 타임아웃'); }, 20000);
+        var ret = b.showInterstitial({ onDismissed: function () { releaseShow('네이티브 콜백'); } });
+        if (ret && typeof ret.then === 'function') {
+          ret.then(function () { log('네이티브 전면 광고 요청 완료'); },
+            function (e) { log('브리지 비동기 실패 — ' + ((e && e.message) || e)); releaseShow('비동기 실패'); });
+        }
         log('네이티브 전면 광고 요청');
         return 'bridge';
       } catch (e) {
         log('브리지 실패 — ' + ((e && e.message) || e));
+        releaseShow('동기 예외');
       }
     }
     if (webTestMode() || (opts && opts.forceWeb)) { webModal(); return 'web'; }
-    log('전면 광고 예정 — 브리지·테스트 모드 없음(일반 웹 방문자에게는 띄우지 않음)');
+    log('전면 광고 예정 — 브리지·테스트 모드 없음(' + envName() + ')');
     return 'deferred';
+  }
+  /* v6.67 — 지금 화면이 어떤 껍데기인지 (출시 기술 점검용 로그) */
+  function envName() {
+    try {
+      if (g.AndroidAds) return 'AndroidAds 있음';
+      var r = String(g.document && g.document.referrer || '');
+      if (r.indexOf('android-app://') === 0) return 'TWA — JS 브리지 없음(네이티브 래퍼 필요)';
+      if (g.matchMedia && g.matchMedia('(display-mode: standalone)').matches) return 'standalone PWA — 브리지 없음';
+      return '일반 웹';
+    } catch (e) { return '알 수 없음'; }
   }
 
   /* ── 전투 결과 처리에서 부르는 자리 ─────────────────────
@@ -268,6 +297,8 @@
     rewardedBridge: function () { return !!rewardedBridge(); },
     passOff: passOff,
     bridge: function () { return !!bridge(); },
+    env: function () { return envName(); },
+    showing: function () { return showing; },
     count: function () { return readCount().n; },
     nextIn: function () { var n = readCount().n; return EVERY - (n % EVERY); },
     reset: function () { writeCount(0); log('판 카운터 초기화'); return true; },
@@ -278,6 +309,8 @@
     },
     log: function () { return logLines.slice(); },
     debug: {
+      env: function () { return envName(); },
+      bridgeTry: function () { return show({ forceWeb: false }); },
       show: function () { SK.Ads.forceWeb = true; return show({ forceWeb: true }); },
       battle: function () { return onBattleEnd({ win: true }); },
       rewarded: function () { return showRewarded({ forceWeb: true, onRewarded: function () {} }); },
