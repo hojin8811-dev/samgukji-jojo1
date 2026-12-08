@@ -4039,3 +4039,4 @@ v6.65에서 **입문 튜토리얼만** 새 내정 풀사이클로 바꿨더니, 
 
 - 스크린샷(로컬, `preview/` 는 `.gitignore`): `v666_caocao_00_map_step1.png` · `v666_caocao_01_city_step1.png` · `v666_caocao_09_주점등용결과.png` · `v666_caocao_10_마무리안내.png` · `v666_liubei_680_*`
 - 검수 스크립트: `tools/_v666_flow.py`(전 과정 클릭 · 인자로 세력/뷰포트) · `tools/_v666_edge.py`(가드·공터0·모달·다시보기) · `tools/_v666_save.py`(옛 세이브·legacy·완료)
+- 2026-12-08: QA 스크린샷 보관 폴더(preview/, report/evidence/)를 Pages 용량 확보를 위해 저장소에서 제거. 캡처는 로컬에만 보관.

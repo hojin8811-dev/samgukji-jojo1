@@ -51,3 +51,6 @@ work_shots_motion/
 
 # 검수 스크린샷(v6.62 호로관 통맵 검수) — 배포 대상 아님
 work_shots_v662/
+
+# QA 증빙 스크린샷(버전별) — Pages 용량 확보를 위해 2026-12-08 제거, 캡처는 로컬 보관
+/report/evidence/
