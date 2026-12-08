@@ -15159,7 +15159,9 @@ body.tut-on #screen-map .map-side, body.tut-on #screen-map .map-list { padding-b
   margin: 8px 0 0; padding: 8px 10px; border-radius: 10px;
   border: 1px solid rgba(246, 214, 120, 0.5); background: rgba(58, 44, 20, 0.55);
 }
-.ups-card b { display: block; font-size: 12px; color: #ffe08a; }
+.ups-card > b { display: block; font-size: 12px; color: #ffe08a; }
+.ups-card p b { display: inline; color: #ffe08a; }
+.ups-card p em { font-style: normal; color: #ffe08a; font-weight: 700; }
 .ups-card p { margin: 4px 0 5px; font-size: 11px; line-height: 1.45; color: #f2e3c2; word-break: keep-all; }
 .ups-card .ups-sub { display: block; font-size: 9.5px; color: #c9b48a; margin-bottom: 6px; }
 .ups-card .ua-go { display: block; width: 100%; text-align: center; }

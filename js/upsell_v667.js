@@ -115,8 +115,8 @@
       for (var i = 2; i <= 5; i += 1) if (SK.slotUnlocked && SK.slotUnlocked(i)) slotN += 1;
     } catch (e) { slotN = 0; }
     out += '<div class="ups-card save">' +
-      '<b>💾 이 순간, 남겨두기</b>' +
-      '<p>보스전은 한 판이 길고 되돌리기 어렵습니다. 지금을 세이브 슬롯에 저장해 두면 <b>언제든 이 직전으로</b> 돌아올 수 있습니다.</p>' +
+      '<b>◆ 이 순간, 남겨두기</b>' +
+      '<p>보스전은 한 판이 길고 되돌리기 어렵습니다. 지금을 세이브 슬롯에 저장해 두면 <em>언제든 이 직전으로</em> 돌아올 수 있습니다.</p>' +
       '<span class="ups-sub">1번 슬롯 무료 · 2~5번은 슬롯당 ' + price(1900) + ' (영구, ' + slotN + '/4 해금)</span>' +
       '<button type="button" class="ua-go" data-upsell="save-slot">슬롯에 저장</button>' +
       '</div>';
@@ -126,8 +126,8 @@
       try { has = !!(SK.DLC && SK.DLC.hasKorea && SK.DLC.hasKorea()); } catch (e) { has = false; }
       if (!has) {
         out += '<div class="ups-card korea">' +
-          '<b>🇰🇷 반대 방향의 대칭 캠페인 — [한반도 대난투]</b>' +
-          '<p>이번엔 <b>한반도 다섯 왕조 중 하나로 시작</b>해, 남쪽에서 올라가 업·평원 두 관문을 넘고 중원 보스를 부르는 반대 방향 이야기입니다. 같은 지도, 반대 출발점.</p>' +
+          '<b>◈ 반대 방향의 대칭 캠페인 — [한반도 대난투]</b>' +
+          '<p>이번엔 <em>한반도 다섯 왕조 중 하나로 시작</em>해, 남쪽에서 올라가 업·평원 두 관문을 넘고 중원 보스를 부르는 반대 방향 이야기입니다. 같은 지도, 반대 출발점.</p>' +
           '<span class="ups-sub">한국 패키지 ' + price(4900) + ' · 상점에서만 판매 (시나리오 화면에는 잠긴 카드도 두지 않습니다)</span>' +
           '<button type="button" class="ua-go" data-upsell="pack-korea">상점에서 보기</button>' +
           '</div>';
