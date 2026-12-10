@@ -18614,7 +18614,7 @@
             if (SK.afterFieldBattle) setTimeout(() => SK.afterFieldBattle(mid), 320);
             else SK.showMap();
           } },
-          { label: '이번 달 물러난다(회군)', ghost: true, onClick: () => {
+          { label: '이번 달 물러난다(회군)', onClick: () => {
             closeBattle();
             if (SK.fieldRetreat) SK.fieldRetreat(mid);
             else if (SK.showMap) SK.showMap();

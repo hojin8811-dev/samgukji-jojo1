@@ -20646,13 +20646,13 @@
         (gens.length && (ts.troops || 0) >= 1200 && !inv.intercepted) ? { label: '요격 출진', onClick: () => { setTimeout(() => openInterceptSortie(inv), 160); } } : null,
         near.length || rfg ? { label: rfg ? '지원군 다시' : '지원군 파견', onClick: () => { if (rfg) { cancelReinforce(); } setTimeout(() => openReinforce(inv.target), 140); } } : null,
         { label: '성에서 기다리기', onClick: () => deferSiege(inv) },
-        { label: '철수 (성 상실)', ghost: true, onClick: () => {
+        { label: '철수 (성 상실)', onClick: () => {
           SK.modal({
             kicker: c.name, title: '성을 내줍니다',
             body: `<p class="modal-p"><b>${c.name}</b>을(를) 적에게 넘기고 병력 85%와 장수를 가장 가까운 내 성으로 빼냅니다. <b>이 성은 곧 적의 성이 됩니다.</b></p><p class="modal-sub">성을 지키려면 [병력 남기기]를 누르세요.</p>`,
             actions: [
               { label: '병력 남기기', primary: true },
-              { label: '철수한다', ghost: true, onClick: () => { try { invModal.close(); } catch (e) { /* ignore */ } surrenderCity(inv); } },
+              { label: '철수한다', onClick: () => { try { invModal.close(); } catch (e) { /* ignore */ } surrenderCity(inv); } },
             ],
           });
         } },
