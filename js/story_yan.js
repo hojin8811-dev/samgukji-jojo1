@@ -908,6 +908,12 @@
     var box = document.getElementById('sy-era');
     if (!box) return;
     var list = (data && data.eras) || [];
+    /* v6.72a — 일반 유저의 연표에는 아직 하나도 열리지 않은 막(제5~7막 = 11~20화)을 두지 않는다.
+       막 제목·연도만 봐도 다음 이야기가 드러나므로 관리자 모드에서만 보인다. */
+    if (!adminOn()) {
+      var openList = list.filter(function (e) { return !isLockedEra(e.id); });
+      if (openList.length) list = openList;
+    }
     var era = eraOf(curEra) || list[0];
     if (!era) { box.innerHTML = ''; return; }
     var chips = list.map(function (e) {
