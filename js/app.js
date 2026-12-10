@@ -3331,9 +3331,10 @@
     const admin = !!(prog && prog.part2Open);
     const end = admin ? ((prog && prog.part2End) || 20) : partEnd;
     const sub = admin ? `스토리 모드 · 제1~2부 1~${end}화 해금` : `스토리 모드 · 제1부 1~${partEnd}화`;
+    /* v6.72 — 일반 유저에게 '제2부' 같은 다음 묶음 이름은 적지 않는다 ("N+1화부터 준비 중"만) */
     const meta = admin
       ? `클리어 ${clear}/${end} · 관리자 선행 (제2부 포함)`
-      : `클리어 ${clear}/${partEnd} · ${partEnd + 1}화(제2부)부터 준비 중`;
+      : `클리어 ${clear}/${partEnd} · ${partEnd + 1}화부터 준비 중`;
     /* v6.58 — 본판 S급 특전 리본 (사용자: "엄백오전을 깨면 본판 에스급 엄백호, 엄여, 우번까지") */
     let perkOn = false;
     try { perkOn = !!(SK.YanPerk && SK.YanPerk.isCleared && SK.YanPerk.isCleared()); } catch (e) { perkOn = false; }
