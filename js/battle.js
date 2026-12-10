@@ -116,13 +116,15 @@
       }
     } catch (e) { /* 광고 훅 실패가 결산을 막지 않는다 */ }
     /* v6.67 — 3판째 전면 광고가 뜬 그 결과 창에는 광고 제거 패스 1줄을 붙인다(광고가 닫힌 자리).
-       정책 §1-1: 광고는 진행을 막지 않고 5초 뒤 스킵되며, 패스는 그 광고를 영구히 없앤다. */
+       정책 §1-1: 광고는 진행을 막지 않고 5초 뒤 스킵되며, 패스는 그 광고를 영구히 없앤다.
+       v6.79 — 자리를 단추줄 **아래** 보조 줄로 내렸다. 예전처럼 결과 본문 끝에 금색 단추로
+       붙으면 '성하 야전 승리' 창의 첫 단추(패스 보기)처럼 보여, 실제 진행 단추가 뒤로 밀렸다. */
     try {
       if (adRes === 'shown' && SK.upsellResultLine) {
         const line = SK.upsellResultLine();
         const el = r && r.el ? r.el : null;
-        const box = el && el.querySelector('.result-modal');
-        if (line && box) box.insertAdjacentHTML('beforeend', line);
+        const acts = el && el.querySelector('.modal-actions');
+        if (line && acts) acts.insertAdjacentHTML('afterend', line);
       }
     } catch (e) { /* 유도 1줄 실패가 결과 창을 막지 않는다 */ }
     return r;
@@ -18607,15 +18609,15 @@
             else SK.showMap();
           } },
         ] : [
-          { label: '이번 달 물러난다(회군)', onClick: () => {
-            closeBattle();
-            if (SK.fieldRetreat) SK.fieldRetreat(mid);
-            else if (SK.showMap) SK.showMap();
-          } },
           { label: '성으로 공격한다', primary: true, onClick: () => {
             closeBattle();
             if (SK.afterFieldBattle) setTimeout(() => SK.afterFieldBattle(mid), 320);
             else SK.showMap();
+          } },
+          { label: '이번 달 물러난다(회군)', ghost: true, onClick: () => {
+            closeBattle();
+            if (SK.fieldRetreat) SK.fieldRetreat(mid);
+            else if (SK.showMap) SK.showMap();
           } },
         ],
         dismissible: false,

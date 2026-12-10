@@ -15484,3 +15484,82 @@ body.tut-on #screen-map .map-side, body.tut-on #screen-map .map-list { padding-b
 .obj-info .oi-what b { color: #8a3a12; }
 .obj-info .oi-tip { margin: 0 0 6px; font-size: 11px; line-height: 1.5; color: #6a5230; }
 .obj-info .oi-src { margin: 0; font-size: 10px; color: #8a7448; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   v6.79 — 실플레이 QA 수정분의 화면 보정
+   ① 출진 대상 카드 2열 (3·4번째 카드가 390px 밖으로 밀려 눌리지 않던 문제)
+   ② 닫힌 창 레이어가 터치를 가로채지 않게 (pointer-events)
+   ③ 창이 떠 있는 동안 하단 명령줄은 흐리게
+   ④ 결과 창의 과금 CTA는 단추줄 아래 보조 줄로
+   ⑤ 빈 성 경고 · 시설 목록 · 군단 성 선택 가시성
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ① 출진 대상 카드 — 한 줄 가로 스크롤 대신 2열 그리드 */
+.pk-list {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px; max-height: 186px; overflow-y: auto; overflow-x: hidden;
+  margin: 3px 0 1px; padding: 0 2px 2px 0; -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.pk-list::-webkit-scrollbar { width: 4px; }
+.pk-list::-webkit-scrollbar-thumb { background: #6b5426; border-radius: 4px; }
+.pk-card { min-width: 0; max-width: none; }
+.pk-card b { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-card em { white-space: nowrap; }
+.pk-card span {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  white-space: normal; overflow: hidden; line-height: 1.25; max-width: 100%;
+}
+
+/* ② 닫힌 창 레이어 — 페이드아웃 중에도 화면 전체를 덮어 터치를 가로챘다 */
+.modal-layer.out { pointer-events: none !important; }
+
+/* ③ 창이 떠 있는 동안은 하단 명령줄이 잠긴 것을 화면으로 알린다 */
+body.modal-on .city-commands,
+body.modal-on .map-bottom {
+  opacity: 0.42; filter: grayscale(0.55); pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+/* ④ 결과 창 과금 CTA — 결과 본문 안의 금색 단추 → 단추줄 아래 보조 문장 */
+.ups-adline {
+  display: block; margin: 5px 0 0; padding: 0 2px;
+  border: 0; background: none; box-shadow: none; text-align: right;
+  font-size: 9.5px; line-height: 1.4; color: #6a5230;
+}
+.ups-adline .ua-tx { font-size: 9.5px; color: #6a5230; }
+.ups-adline .ua-tx b { color: #5f4514; font-weight: 800; }
+.ups-adline .ua-go {
+  border: 0; background: none; box-shadow: none; padding: 0 0 0 5px;
+  font-size: 9.5px; font-weight: 800; color: #7a4a12; text-decoration: underline;
+}
+
+/* ⑤-1 출진 편성 — 남는 병력 0 경고 띠 */
+.deploy-blackout {
+  margin: 6px 0 2px; padding: 7px 9px; border-radius: 10px;
+  border: 1px solid #d9a13a; background: #fff3d4;
+  font-size: 10px; line-height: 1.45; color: #4a3d20; word-break: keep-all;
+}
+.deploy-blackout[hidden] { display: none; }
+.deploy-blackout b { display: block; font-size: 11.5px; color: #7a4a12; }
+.deploy-blackout span { display: block; margin-top: 1px; }
+.deploy-blackout.danger { border-color: #c0392b; background: #fdecea; }
+.deploy-blackout.danger b { color: #8c1a10; }
+.deploy-blackout.danger span b { display: inline; color: #8c1a10; }
+
+/* ⑤-2 시설 6/6 — 지은 건물 목록 */
+.fl-row .fl-lv { font-style: normal; font-size: 9.5px; font-weight: 900; color: #7a4a12; }
+.fl-tag { display: block; margin-top: 1px; font-style: normal; font-size: 9.5px; font-weight: 800; color: #6a5230; }
+.fl-tag.ready { color: #2f6d34; }
+.fl-tag.max { color: #8a5a12; }
+
+/* ⑤-3 군단(총도독) — 체크 안내를 [군단 창설] 단추 바로 위에 */
+.cp-form-foot { flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.cp-form-foot .cp-need {
+  flex: 1 1 100%; margin: 0 0 4px; text-align: right;
+  font-size: 10px; font-weight: 800; color: #8c1a10; word-break: keep-all;
+}
+.cp-form-foot .cp-need.ok { color: #2f6d34; }
+.cp-cities .cp-city { padding: 5px 7px; font-size: 11px; }
+.cp-cities .cp-city input { width: 15px; height: 15px; accent-color: #8a621e; }
+.cp-city.on { box-shadow: inset 0 0 0 1.5px rgba(125, 90, 22, 0.45); }

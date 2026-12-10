@@ -2616,7 +2616,42 @@
     SK.toast('⚔️ 자동 결산 중입니다 — 잠시만 기다려 주세요');
   }, true);
   SK.modalStack = SK.modalStack || [];
+  /* ══════════════════════════════════════════════════════════════
+     v6.79 — 창 레이어 정리 (투명 레이어가 터치를 가로채던 문제)
+     · 닫힌 창은 `out`(투명) 상태로 220ms 남아 화면 전체를 계속 덮었다.
+       그 사이·또는 어떤 이유로 남은 레이어가 있으면 성 화면 [군사] 같은
+       하단 단추가 '눌러도 무반응'이 된다(QA A-2·B-2 재현).
+     · 닫는 즉시 pointer-events:none + 레이어 즉시 제거, 그리고 새 창을 열기 전에
+       스택에 없는(고아) 레이어를 한 번 쓸어낸다.
+     · 창이 떠 있는 동안 하단 명령줄은 흐리게(body.modal-on) 해 '지금은 못 누른다'를
+       화면으로 알린다.
+     ══════════════════════════════════════════════════════════════ */
+  function syncModalOn() {
+    const on = !!document.querySelector('#modal-root .modal-layer:not(.out)');
+    document.body.classList.toggle('modal-on', on);
+    return on;
+  }
+  SK.syncModalOn = syncModalOn;
+  function pruneModalLayers() {
+    const root = $('#modal-root');
+    if (!root) return 0;
+    const live = new Set();
+    (SK.modalStack || []).forEach((l) => { if (l && l.el) live.add(l.el); });
+    let n = 0;
+    Array.prototype.slice.call(root.querySelectorAll('.modal-layer')).forEach((el) => {
+      if (!el.classList.contains('out') && live.has(el)) return;
+      el.style.pointerEvents = 'none';
+      el.classList.remove('in');
+      el.remove();
+      n += 1;
+    });
+    if (n) syncModalOn();
+    return n;
+  }
+  SK.pruneModalLayers = pruneModalLayers;
   SK.modal = function (opts) {
+    /* v6.79 — 남아 있던 투명 레이어를 먼저 걷어낸다(새 창·단추가 가려지지 않게) */
+    try { pruneModalLayers(); } catch (e) { /* ignore */ }
     if (opts && opts.delay) {
       const t = setTimeout(() => SK.modal(Object.assign({}, opts, { delay: 0 })), opts.delay);
       return { close() { clearTimeout(t); }, el: document.createElement('div') };
@@ -2690,6 +2725,10 @@
       const i = SK.modalStack.indexOf(layer);
       if (i >= 0) SK.modalStack.splice(i, 1);
       wrap.classList.add('out');
+      /* v6.79 — 사라지는 0.18초 동안에도 화면 전체를 덮어 터치를 가로챘다.
+         닫는 즉시 입력을 놓아주고, 페이드가 끝나면 DOM에서 지운다. */
+      wrap.style.pointerEvents = 'none';
+      try { syncModalOn(); } catch (e) { /* ignore */ }
       setTimeout(() => wrap.remove(), 220);
       /* v5.28 — 창을 닫은 뒤에도 기다리던 도착·침공 사건이 있으면 이어서 연다
          (포로 처리처럼 시간이 걸리는 창을 오래 열어 두어도 사건이 굳지 않게) */
@@ -2704,6 +2743,7 @@
     SK.modalStack.push(layer);
     wrap.addEventListener('click', (e) => { if (e.target === wrap && opts.dismissible !== false) close(); });
     root.appendChild(wrap);
+    try { syncModalOn(); } catch (e) { /* ignore */ }
     /* v6.41 — 우상단 원형 X (옻칠 창). 본문 머리에 따로 넣지 않아도 닫을 수 있다. */
     if (opts.closeX) {
       const x = document.createElement('button');
@@ -2785,6 +2825,9 @@
   SK.armPendingWatch = armPendingWatch;
   SK.show = function (id) {
     SCREENS.forEach((s) => $('#' + s).classList.toggle('active', s === id));
+    /* v6.79 — 화면이 바뀔 때 남아 있는 닫힌 창 레이어를 걷어낸다.
+       (성으로 돌아온 뒤 [군사]가 무반응이던 투명 레이어 가로챔 방지) */
+    try { pruneModalLayers(); syncModalOn(); } catch (e) { /* ignore */ }
     /* v6.76 — 표지를 떠나는 순간 아직 안 뜬 오프닝 자동 재생을 취소한다
        (이어하기·새로 시작·열전 입장 직후 0.9초 타이머가 지도 위에 오프닝을 덮던 문제) */
     if (id !== 'screen-title' && SK.opening && SK.opening.cancelAuto) {
@@ -6846,6 +6889,56 @@
   }
   SK.openBuildList = openBuildList;
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.79 — [시설 관리 → 내성 시설 보기]가 공터 0(6/6)일 때 토스트만 띄우고
+     끝나던 막다른 안내를 목록 창으로 바꿨다. 지은 건물을 Lv·담당·다음 증축과
+     함께 보여 주고, 누르면 그 건물의 증축·담당 창(openSlot)이 열린다.
+     (QA 2차 A — "공터가 없다"만 뜨고 증축은 3D 뷰에서 건물을 찾아 눌러야 했다)
+     ══════════════════════════════════════════════════════════════ */
+  function openFacilityList(cityId) {
+    if (SK.corpsGuard && SK.corpsGuard(cityId)) return false;
+    SK.setPurse(cityId);
+    const s = SK.state;
+    const cs = s.cities[cityId];
+    const c = CITY[cityId];
+    if (!cs || !c) return false;
+    ensureSlots(cs, c);
+    const built = [];
+    (cs.slots || []).forEach((sl, i) => { if (sl && sl.key) built.push({ sl, i }); });
+    const freeN = (cs.slots || []).filter((x) => x && !x.key).length;
+    const ups = upgradableSlots(cs);
+    const rows = built.map(({ sl, i }) => {
+      const def = SLOT_DEFS[sl.key] || { name: sl.key, icon: 'market', desc: '' };
+      const g = slotOwner(cityId, sl);
+      const depG = slotDeputy(cityId, sl);
+      const needEp = slotExpNeed(sl.lv);
+      const ep = Math.round(sl.exp || 0);
+      const epOk = ep >= needEp;
+      const cost = buildCost(sl, cityId);
+      const ready = epOk && sl.lv < 5;
+      const state = sl.lv >= 5 ? '<em class="fl-tag max">최고 등급</em>'
+        : ready ? `<em class="fl-tag ready">증축 가능 · 금 ${fmt(cost)}</em>`
+          : `<em class="fl-tag">경험 ${ep}/${needEp}</em>`;
+      return `<button class="build-row fl-row" data-slot="${i}">
+        <img src="${bldSrc(def.icon, sl.lv)}" onerror="${bldFallback(def.icon)}" alt="">
+        <div><b>${def.name} <em class="fl-lv">Lv.${sl.lv}</em></b><span>${g ? `담당 ${g.name}` : '담당 없음'}${depG ? ` · 부장 ${depG.name}` : ''} · 효과 ${Math.round(slotMul(cs, sl, g) * 100)}%</span>
+          ${state}</div>
+        <em class="br-cost">${sl.lv < 5 ? `Lv.${sl.lv + 1} 금 ${fmt(cost)}` : 'MAX'}</em></button>`;
+    }).join('');
+    const m = SK.modal({
+      kicker: `${c.name} · 시설 ${built.length}/6`, title: '지은 건물 · 증축',
+      body: `<p class="br-rec-note">공터 <b>${freeN}</b>곳 · 지은 건물 <b>${built.length}</b>곳${ups.length ? ` — 지금 증축할 수 있는 시설 <b>${ups.length}</b>곳` : ''}</p>
+        <p class="talent-note">건물을 누르면 <b>증축·담당 장수</b>를 고르는 창이 열립니다. 시설 경험은 담당 장수가 그 달 일할 때 쌓입니다.</p>
+        <div class="build-list">${rows || '<p class="cp-empty">아직 지은 건물이 없습니다.</p>'}</div>`,
+      wide: true, actions: [{ label: '닫기' }],
+    });
+    m.el.querySelectorAll('.fl-row').forEach((b) => {
+      b.onclick = () => { m.close(); setTimeout(() => openSlot(cityId, Number(b.dataset.slot)), 120); };
+    });
+    return true;
+  }
+  SK.openFacilityList = openFacilityList;
+
   function openBuildConfirm(cityId, idx, k, closeList) {
     const s = SK.state;
     const cs = s.cities[cityId];
@@ -8786,12 +8879,8 @@
       ensureSlots(cs, c);
       const idx = cs.slots.findIndex((sl) => !sl.key);
       if (idx >= 0) { openBuildList(cityId, idx); return; }
-      const box = $('#city-slots');
-      if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const ups = upgradableSlots(cs);
-      SK.toast(ups.length
-        ? `공터가 없습니다 — 증축할 수 있는 시설 ${ups.length}곳이 있습니다. 지은 건물을 눌러 증축하세요.`
-        : '공터가 없습니다 — 지은 건물을 눌러 증축·담당을 정하세요.');
+      /* v6.79 — 공터가 없어도 지은 건물 목록을 보여 준다(토스트만 띄우고 끝나지 않게) */
+      openFacilityList(cityId);
       return;
     }
     if (k === 'comfort') { openComfort(cityId); return; }
@@ -14549,7 +14638,7 @@
     const ok = pickCityOnMap({
       kicker: `${CITY[origin].name} 출진`,
       title: '어느 적성을 칠까',
-      hint: `금빛으로 표시된 <b>${ids.length}</b>개 적성 중 하나를 누르거나 <b>아래 성 카드</b>를 누르세요. 배지는 수비병 수(미정찰은 ?)입니다. <b>길로 바로 이어진 인접 1칸</b> 거점에만 출진할 수 있습니다.`,
+      hint: `금빛으로 표시된 <b>${ids.length}</b>개 적성 중 하나를 누르거나 <b>아래 성 카드</b>를 누르세요.${ids.length > 2 ? ' 카드는 <b>두 줄</b>로 펼쳐집니다.' : ''} 배지는 수비병 수(미정찰은 ?)입니다. <b>길로 바로 이어진 인접 1칸</b> 거점에만 출진할 수 있습니다.`,
       origin, ids, chips, items: cards,
       block: '이웃한(길로 직접 이어진) 적성에만 출진할 수 있습니다.',
       onPick: (id) => openDeploy(fromOf[id] || origin, id),
@@ -14683,10 +14772,12 @@
         <div><span>출진 보급</span><b id="dp-supply">군량 0</b></div>
         <div><span>부대</span><b id="dp-units">0부대</b></div>
       </div>
+      <!-- v6.79 — 남는 병력이 0(또는 위험 수준)일 때의 경고. 성을 비우면 다음 달 적 침공에 그대로 함락된다 -->
+      <div class="deploy-blackout" id="dp-leftwarn" hidden></div>
       <!-- v6.52 — 병력 배분 원터치 (모바일에서 −／＋를 수백 번 누르지 않게) -->
       <div class="dp-quick" role="group" aria-label="병력 배분 빠른 설정">
         <button type="button" class="dpq" data-q="even"><b>균등 배분</b><em>고른 장수에게 똑같이</em></button>
-        <button type="button" class="dpq" data-q="max"><b>최대 채우기</b><em>상한까지 한 번에</em></button>
+        <button type="button" class="dpq" data-q="max"><b>최대 채우기</b><em>주둔병 전부 — 성이 빕니다</em></button>
         <button type="button" class="dpq" data-q="clear"><b>비우기</b><em>편성 초기화</em></button>
       </div>
       <div class="deploy-risk" id="dp-risk" hidden></div>
@@ -14782,6 +14873,22 @@
           SK.toast(`행군 시작 — ${turns}개월 뒤 ${tc.name} 도착 · 지도에 행군 부대가 표시됩니다`);
           if (releasedSlots.length) SK.toast(`시설 배속 해제 — ${releasedSlots.join(' · ')}`);
           };
+          /* v6.79 — 성을 통째로 비우고 나가는 판은 한 번 더 묻는다.
+             (빈 성은 다음 달 적 침공에 그대로 함락된다 — QA B-1·C-3의 가장 큰 이탈 요인)
+             튜토리얼·병력이 적어 한 부대로 나가는 판(solo)은 흐름을 끊지 않게 묻지 않는다. */
+          const launchChecked = () => {
+            const empty = left() <= 0 && !solo && !(window.SKTUT && window.SKTUT.active);
+            if (!empty) { launch(); return; }
+            SK.modal({
+              kicker: '빈 성', title: '이 성이 비게 됩니다',
+              body: `<p class="modal-p"><b>${SK.CITY[origin].name}</b>에 남는 병력이 <b>0명</b>입니다. 행군해 있는 동안 적이 침공하면 막을 병력이 없어 <b>성을 그대로 잃습니다</b>.</p>
+                <p class="modal-sub">일부만 출진하면(장수 줄에서 병력을 줄이거나 몇 부대만 켜기) 성을 지키면서 공격할 수 있습니다.</p>`,
+              actions: [
+                { label: '병력 남기기', primary: true },
+                { label: '그대로 출진', onClick: () => launch() },
+              ],
+            });
+          };
           const riskWhole = (fc && fc.total ? fc.total : Math.round(ts.troops || 0));
           const riskNow = riskWhole / Math.max(1, totalCost());
           if (riskNow >= 1.5) {
@@ -14802,13 +14909,13 @@
               </div>`,
               actions: [
                 { label: '다시 편성', primary: true, onClick: () => { setTimeout(() => { if (SK.openDeployFor) SK.openDeployFor(origin, targetId); }, 120); } },
-                { label: '그래도 출진', onClick: () => { launch(); } },
+                { label: '그래도 출진', onClick: () => { launchChecked(); } },
               ],
               dismissible: true,
             });
             return;
           }
-          launch();
+          launchChecked();
         } },
       ],
     });
@@ -14823,6 +14930,21 @@
       if (supEl) { supEl.textContent = `군량 ${sup > 0 ? '−' : ''}${fmt(sup)}`; supEl.classList.toggle('bad', (s.cities[origin].food || 0) < sup); }
       m.el.querySelector('#dp-units').textContent = `${unitCount()}부대`;
       m.el.querySelector('#deploy-count').textContent = unitCount();
+      /* v6.79 — 남는 병력 경고. 성을 비우면 다음 달 침공에 그대로 함락된다. */
+      const leftWarn = m.el.querySelector('#dp-leftwarn');
+      if (leftWarn) {
+        const lv = left();
+        if (!totalCost()) { leftWarn.hidden = true; leftWarn.innerHTML = ''; }
+        else if (lv <= 0) {
+          leftWarn.className = 'deploy-blackout danger';
+          leftWarn.hidden = false;
+          leftWarn.innerHTML = `<b>⚠ 이 성이 빕니다 — 남는 병력 0명</b><span>행군 중에 적이 오면 막을 병력이 없어 <b>성을 그대로 잃습니다</b>. [균등 배분]을 쓰거나 장수 몇 명만 켜서 일부를 남기세요.</span>`;
+        } else if (lv < 1200) {
+          leftWarn.className = 'deploy-blackout warn';
+          leftWarn.hidden = false;
+          leftWarn.innerHTML = `<b>남는 병력 ${fmt(lv)}명</b><span>성이 거의 비었습니다 — 적 침공이 오면 수성전이 어렵습니다.</span>`;
+        } else { leftWarn.hidden = true; leftWarn.innerHTML = ''; }
+      }
       /* v6.8a — 출진 전력 비교: 우리가 데려가는 병력 vs 적 성 수비병(+전장 증원).
          1.5배 이상 열세면 붉은 '전멸 위험' 배지로 명확히 경고한다. */
       const riskEl = m.el.querySelector('#dp-risk');
@@ -20501,7 +20623,7 @@
     const rfgGens = rfg ? rfg.units.filter((u) => u.uid).length : 0;
     const rfgWait = (!rfgReady && rfgAll) ? Math.max(1, Number(rfgAll.arriveTurn || 0) - Number(s.turn || 1)) : 0;
     const woundNow = Math.round(ts.wounded || 0);
-    SK.modal({
+    const invModal = SK.modal({
       kicker: `${c.name} 위급`, title: `${SK.factionName(inv.faction)}의 침공`,
       body: `<div class="invasion-card">
         <h4>${SK.josa(f.name, 'i')} ${SK.josa(c.name, 'euro')} 진군했습니다</h4>
@@ -20515,14 +20637,25 @@
         <p class="talent-note">[수성전] — 격자 전장에서 성을 지킵니다. 출진 장수(제한 없음 · 한 부대 최소 2,000명)와 자리(외성·망루·내성)를 먼저 고릅니다. 이기면 적을 물리치고, 지면 성을 잃고 남은 병력·장수는 가까운 내 성으로 물러납니다.</p>
         <p class="talent-note">[요격 출진] — 성 밖 길목으로 나가 적을 먼저 맞아 싸웁니다. 이기면 <b>성벽 피해 없이</b> 침공을 꺾고 적 잔여 병력은 출발 성으로 쫓겨납니다. 지면 살아남은 병력이 성으로 돌아오고, 줄어든 적과 수성전을 치릅니다. 병력 1,200 이상이 필요합니다.</p>
         <p class="talent-note">[성에서 기다리기] — 싸우지 않고 성문을 걸어 잠급니다. 적은 다음 달 성 아래에 닿고, 수성전도 다음 달로 미뤄집니다 — 그동안 징병·원군·내 정비를 할 수 있습니다.</p>
-        <p class="talent-note">[철수] — 싸우지 않고 병력 85%와 장수를 가까운 내 성으로 빼고 성을 내줍니다.</p>
+        <p class="talent-note">[철수] — 싸우지 않고 병력 85%와 장수를 가까운 내 성으로 빼고 <b>성을 내줍니다</b>. 가장 마지막 선택지입니다.</p>
       </div>`,
+      /* v6.79 — 첫 자리에 가장 파괴적인 [철수]가 있던 순서를 바로잡았다.
+         진행·방어가 먼저, [철수](성 상실)는 맨 뒤·회색이며 한 번 더 확인한다. */
       actions: [
-        { label: '철수', onClick: () => surrenderCity(inv) },
-        near.length || rfg ? { label: rfg ? '지원군 다시' : '지원군 파견', onClick: () => { if (rfg) { cancelReinforce(); } setTimeout(() => openReinforce(inv.target), 140); } } : null,
-        (gens.length && (ts.troops || 0) >= 1200 && !inv.intercepted) ? { label: '요격 출진', onClick: () => { setTimeout(() => openInterceptSortie(inv), 160); } } : null,
-        { label: '성에서 기다리기', onClick: () => deferSiege(inv) },
         { label: rfg ? '수성전 (원군 합류)' : '수성전', primary: true, onClick: () => { setTimeout(() => openDefenseDeploy(inv), 140); } },
+        (gens.length && (ts.troops || 0) >= 1200 && !inv.intercepted) ? { label: '요격 출진', onClick: () => { setTimeout(() => openInterceptSortie(inv), 160); } } : null,
+        near.length || rfg ? { label: rfg ? '지원군 다시' : '지원군 파견', onClick: () => { if (rfg) { cancelReinforce(); } setTimeout(() => openReinforce(inv.target), 140); } } : null,
+        { label: '성에서 기다리기', onClick: () => deferSiege(inv) },
+        { label: '철수 (성 상실)', ghost: true, onClick: () => {
+          SK.modal({
+            kicker: c.name, title: '성을 내줍니다',
+            body: `<p class="modal-p"><b>${c.name}</b>을(를) 적에게 넘기고 병력 85%와 장수를 가장 가까운 내 성으로 빼냅니다. <b>이 성은 곧 적의 성이 됩니다.</b></p><p class="modal-sub">성을 지키려면 [병력 남기기]를 누르세요.</p>`,
+            actions: [
+              { label: '병력 남기기', primary: true },
+              { label: '철수한다', ghost: true, onClick: () => { try { invModal.close(); } catch (e) { /* ignore */ } surrenderCity(inv); } },
+            ],
+          });
+        } },
       ].filter(Boolean),
       dismissible: false,
     });
@@ -21503,10 +21636,9 @@
           <label>방침<select id="cp-policy"><option value="attack" ${draft.policy === 'attack' ? 'selected' : ''}>적극 공세 (수송·자동 출진)</option><option value="grow" ${draft.policy === 'grow' ? 'selected' : ''}>내정·수비 (징병·전방 보급)</option></select></label></div>
           <label class="cp-gov">총도독<select id="cp-gov">${govOpts}</select></label>
           <div class="cp-cities">${cityBoxes || '<p class="cp-empty">군단에 넣을 수 있는 성이 없습니다 — 수도는 직할로 남습니다.</p>'}</div>
-          <div class="cp-form-foot">${editingId ? `<button class="btn btn-paper" id="cp-cancel" type="button">편집 취소</button>` : ''}<button class="btn btn-primary" id="cp-save" type="button" ${canCreate ? '' : 'disabled'}>${editingId ? '군단 저장' : '군단 창설'}</button></div>
-          ${canCreate ? '' : (hasPickable
-            ? '<p class="cp-warn">군단에 맡길 성을 <b>1성 이상</b> 선택해야 합니다.</p>'
-            : '<p class="cp-warn">수도는 직할로 남습니다 — 성을 하나 더 차지하면 바로 군단을 세울 수 있습니다.</p>')}
+          <div class="cp-form-foot"><span class="cp-need${canCreate ? ' ok' : ''}">${canCreate
+            ? `✔ ${draft.cityIds.length}성 선택됨 — ${editingId ? '저장' : '창설'}할 수 있습니다`
+            : (hasPickable ? '☐ 위 성 목록에서 1곳 이상 체크하세요' : '수도 말고 성이 하나 더 있어야 합니다')}</span>${editingId ? `<button class="btn btn-paper" id="cp-cancel" type="button">편집 취소</button>` : ''}<button class="btn btn-primary" id="cp-save" type="button" ${canCreate ? '' : 'disabled'}>${editingId ? '군단 저장' : '군단 창설'}</button></div>
         </div>`;
 
       body.querySelector('#cp-name').oninput = (e) => { draft.name = e.target.value; };
