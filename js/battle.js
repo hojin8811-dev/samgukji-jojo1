@@ -37,8 +37,39 @@
      · 본편·수성·요격·행군은 세고, 열전(story)·연무장(arena)·관리자 AI 관전(aiWatch)·튜토리얼은 세지 않는다.
      · 한 전투에서 결과 창이 두 번 떠도(B._adsCounted) 한 번만 센다.
      · 광고 훅이 실패해도 전투 결산·화면은 그대로 — try/catch 로 감싼다. */
+  /* v6.74 — [자동 결산] 진행 표시.
+     사용자 제보: 결산을 누른 뒤 결과 창까지 아무 안내가 없어 멈춘 것처럼 보였다.
+     누르는 즉시 스피너 오버레이를 띄우고, 결과 창(battleModal) 또는 전장 정리에서 걷는다. */
+  let settleBusyTimer = null;
+  function settleBusy(on, msg) {
+    let el = document.getElementById('settle-busy');
+    if (!on) {
+      if (settleBusyTimer) { clearTimeout(settleBusyTimer); settleBusyTimer = null; }
+      if (el) el.hidden = true;
+      return;
+    }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'settle-busy';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      el.innerHTML = `<div class="sb-card"><div class="sb-spin" aria-hidden="true"></div>`
+        + `<b>자동 결산 진행 중…</b><span class="sb-msg"></span></div>`;
+      document.body.appendChild(el);
+    }
+    const m = el.querySelector('.sb-msg');
+    if (m) m.textContent = msg || '남은 전투를 AI가 마무리하고 있습니다 — 잠시만 기다려 주십시오';
+    el.hidden = false;
+    /* 안전망 — 큰 전투(12부대·14턴)는 결산에 1분 안팎 걸린다. 어떤 이유로 결과 창을 못 띄워도 2분 뒤에는 표시를 걷는다 */
+    if (settleBusyTimer) clearTimeout(settleBusyTimer);
+    settleBusyTimer = setTimeout(() => { const e2 = document.getElementById('settle-busy'); if (e2) e2.hidden = true; }, 120000);
+  }
+  SK.settleBusy = settleBusy;
+
   const battleModal = (opts) => {
     const o = Object.assign({ battleOk: true }, opts || {});
+    /* v6.74 — 결과 창이 뜨는 순간 '자동 결산 진행 중' 표시를 걷는다 */
+    try { settleBusy(false); } catch (e) { /* ignore */ }
     const body = String(o.body || '');
     const isWin = /result-modal win/.test(body);
     if (SK.confetti && isWin) SK.confetti(18);
@@ -1066,6 +1097,9 @@
              (예전에는 병력만 돌려보내 요격전이 통째로 사라졌다) */
           marchId: (intercept && intercept.marchId) || opts.marchId || null,
           intercept: !!intercept,
+          /* v6.74 — 무슨 전투였는지 갈래를 남긴다. 재접속 때 이 값으로 '그 전투'를 그대로 되살린다.
+             field = 성하 야전(길목 요격전) · clash = 길목 맞부딪혐 · intercept = 도중 요격 · siege/기타 = 공성·야전 */
+          kind: intercept ? (intercept.headOn ? 'clash' : (intercept.field ? 'field' : 'intercept')) : (isSiege ? 'siege' : type),
           raiders: intercept ? (intercept.troops || 0) : 0,
         };
         SK.save();
@@ -1079,7 +1113,9 @@
     if (opts.snap) { try { clearSnap(); } catch (e) { /* ignore */ } }
     if (resumed) { B.introDone = true; }
     SKBattle.refreshUI();
-    if (!resumed && !story) { try { saveSnap(); } catch (e) { /* ignore */ } }
+    /* v6.74 — 이어하기로 되살린 전장도 바로 다시 스냅샷을 남긴다.
+       (예전에는 첫 턴을 마치기 전에 또 나가면 스냅샷이 비어 다시 '이어하기'를 못 골랐다) */
+    if (!story) { try { saveSnap(); } catch (e) { /* ignore */ } }
     /* v5.89 — [건너뛰기]는 인트로를 건너뛰고 바로 자동 결산으로 들어간다 */
     if (skipMode || resumed) finishIntro(); else showIntro();
     /* v6.14e — 화면 없이 도는 자동결산이면 지도 위에 진행 배너를 띄운다 */
@@ -1120,7 +1156,8 @@
     }));
     const out = {
       origin: opts.origin, targetId: opts.targetId, type: type,
-      units: units, marchId: opts.marchId || null, reserve: Math.max(0, Math.round(opts.reserve || 0)),
+      units: units, marchId: opts.marchId || (opts.intercept && opts.intercept.marchId) || null,
+      reserve: Math.max(0, Math.round(opts.reserve || 0)),
       surprise: !!opts.surprise, lastStand: !!opts.lastStand,
     };
     if (opts.defense) {
@@ -1129,7 +1166,11 @@
     }
     if (opts.intercept) {
       out.intercept = { name: opts.intercept.name, troops: opts.intercept.troops, faction: opts.intercept.faction,
-        from: opts.intercept.from, genIds: (opts.intercept.genIds || []).slice(0, 8) };
+        from: opts.intercept.from, genIds: (opts.intercept.genIds || []).slice(0, 8),
+        /* v6.74 — 갈래를 함께 저장한다. 이 값이 빠져 이탈 복구 때 성하 야전이 '도중 요격'으로 바뀌었고,
+           승리 뒤 이어질 공성전 대신 다른 동선으로 갔다. marchId 도 함께 남겨 복구 뒤 승리가 같은 행군으로 이어진다. */
+        marchId: opts.intercept.marchId || null,
+        field: opts.intercept.field || null, headOn: opts.intercept.headOn || null };
     }
     if (opts.reinforce) {
       out.reinforce = { from: opts.reinforce.from, arriveTurn: opts.reinforce.arriveTurn || 0,
@@ -16475,6 +16516,17 @@
     /* v6.56 — 보조 부대의 "지원이 닿는 자리" 판단용 — 아군까지 걸어서 가는 거리 거리장 */
     const supAllyGoals = allies.filter((a) => a !== u && !SUPPORT_CLS_SET[a.cls]).map((a) => ({ x: a.x, y: a.y }));
     const fldAlly = (SUPPORT_CLS_SET[u.cls] && !home && supAllyGoals.length) ? walkField(u, supAllyGoals) : null;
+    /* v6.74 — 아군 최전선(목표까지 걸어서 가는 거리의 최솟값). 선봉 단독 돌입 판정에 쓴다 */
+    const pushGateBase = stormGateRow != null && !skipGateNow
+      && (fldFoe.dist(u.x, u.y) >= WALK_INF || (fldGate && fldGate.dist(u.x, u.y) < fldFoe.dist(u.x, u.y)));
+    const allyObjBest = (() => {
+      const vals = allies.filter((a) => a !== u && a.alive).map((a) => {
+        const fw = fldFoe.dist(a.x, a.y);
+        const gw = fldGate ? fldGate.dist(a.x, a.y) : WALK_INF;
+        return pushGateBase ? (gw < WALK_INF ? gw : fw) : (fw < WALK_INF ? fw : gw);
+      }).filter((v) => v < WALK_INF);
+      return vals.length ? Math.min.apply(null, vals) : null;
+    })();
     tiles.forEach((t) => {
       const here = t.x === u.x && t.y === u.y;
       foes.forEach((e) => {
@@ -16575,6 +16627,20 @@
       /* 목표 거리(걸어서). 둘 다 못 닿으면 직선거리를 보조 잣대로 쓴다 */
       const objW = pushGate ? gateW : ((foeW < WALK_INF) ? foeW : gateW);
       const altW = Math.min(d, gy);
+      /* v6.74 — 군주(총대장) 단독 돌입 방지: 아군 최전선보다 3칸 이상 앞서 나가는 칸을 감점한다.
+         (군주는 더 무겹게 — 이동력이 높아 혼자 성문 안으로 들어가 함정·집중포화를 맞았다)
+         · 성문을 두드리는 구간에서만 강하게, 문이 뚫린 뒤 추격전에서는 가볍게 (마무리가 느려지지 않게) */
+      if (!defRole && allyObjBest != null && objW < WALK_INF) {
+        const gap = allyObjBest - objW;
+        const approaching = stormGateRow != null && gateIntact() && !skipGateNow;
+        const w = u.cls === 'gunwoong' ? (approaching ? 16 : 6) : (approaching ? 9 : 4);
+        if (gap >= 3) score -= Math.min(approaching ? 60 : 20, (gap - 2) * w);
+      }
+      /* v6.74 — 성문 앞 대기열 방지: 바로 앞칸에 아군이 서 있는 자리를 비켜 옆 길로 분산한다 */
+      if (pushGate && stormGateRow != null && t.y > stormGateRow) {
+        const frontN = allies.filter((a) => a !== u && a.alive && a.y === t.y - 1 && Math.abs(a.x - t.x) <= 1).length;
+        if (frontN) score -= 5 * frontN;
+      }
       const gateX = ng ? ng.tile.x : stormGateX;
       if (pushGate && gateX != null) score -= Math.abs(t.x - gateX) * 0.35;
       /* v5.33 — 보조 병과(풍수사·군악대·무희·도사·책사)는 공성·요격·들판에서도 전방으로 돌진하지 않는다.
@@ -16675,8 +16741,12 @@
       const cap = captureValueAt(u, t.x, t.y);
       const capScore = Math.round(cap.val * capMul);
       score += capScore;
-      /* v6.47 — 아군 자동전투도 눈에 보이는 함정은 피해 간다 (전장 변수 배치 뒤 회귀) */
-      if (trapAvoidScore(u, t.x, t.y)) score -= 60;
+      /* v6.47 — 아군 자동전투도 눈에 보이는 함정은 피해 간다 (전장 변수 배치 뒤 회귀)
+         v6.74 — 단, 성문 바로 앞 통행로를 막은 함정은 건강한 부대가 밟아 치운다.
+         (그 함정을 피해 다니면 문 앞 1칸 병목에 줄을 서서 6턴을 태웠다) */
+      const trapPen = trapAvoidScore(u, t.x, t.y);
+      if (trapPen) score -= (trapClearWorth(u, t.x, t.y, stormGate) ? 0 : trapPen);
+      if (trapPen && trapClearWorth(u, t.x, t.y, stormGate)) score += 14;
       /* v6.26 — 무리한 돌격·고립 회피, 아군 최전선 유지, 열세 시 지형 방어 */
       if (!defRole) {
         const th = threatAt(u, t.x, t.y, foes);
@@ -17091,6 +17161,18 @@
     const o = objAt(x, y);
     if (!o || o.kind !== 'trap' || o.done) return 0;
     return trapSeenBy(e, o) ? 55 : 0;
+  }
+  /* v6.74 — 성문 바로 앞 통행로를 막은 함정은 밟아 치울 만한가.
+     · 문을 부수는 진영 + 문이 살아 있음 + 부대가 건강(HP 62% 이상) + 함정이 문에 붙어 있음
+     · 치우면 좁은 병목이 넓어져 후열이 줄을 서지 않는다(함정은 한 번 밟으면 사라진다) */
+  function trapClearWorth(u, x, y, stormGate) {
+    if (!u || !u.alive || !stormGate || !gateIntact()) return false;
+    const o = objAt(x, y);
+    if (!o || o.kind !== 'trap' || o.done) return false;
+    if ((u.hp || 0) / Math.max(1, u.maxHp) < 0.62) return false;
+    const g = activeGate();
+    if (!g) return false;
+    return g.tiles.some((gt) => manh(x, y, gt.x, gt.y) <= 1);
   }
   function enemyOilPlan(e) {
     if (!B || !B.objs || B.over || !e) return null;
@@ -19425,6 +19507,8 @@
   }
   function closeBattle() {
     clearBattleProgress();
+    /* v6.74 — 자동 결산 진행 표시도 함께 걷는다 */
+    try { settleBusy(false); } catch (e) { /* ignore */ }
     /* v6.14e — 지도 위 자동결산 진행 배너도 함께 걷는다 */
     if (SK.settleBar) SK.settleBar(false);
     /* v5.89 — 관전·자동결산 상태와 배속을 다음 전장으로 넘기지 않는다 */
@@ -19627,14 +19711,15 @@
     if (spd) spd.hidden = true;
     /* v6.14e — 이제 격자 전장이 보이므로 지도 위 결산 배너는 내린다 */
     if (SK.settleBar) SK.settleBar(false);
-    SK.toast('관전을 마칩니다 — 남은 전투는 자동 결산으로 진행합니다.');
+    /* v6.74 — 누르는 즉시 진행 표시를 띄우고, 한 프레임 뒤에 엔진을 돌린다(화면이 먼저 그려지게) */
+    settleBusy(true);
     autoOn = true;
     autoPending = null;
     autoClear();
     /* v6.14e — 붙잡아 둔 콜백을 버리지 않고 그대로 풀어 사슬을 잇는다(battle.js v6.14d 버그)
        예전에는 holdQ.length = 0 으로 폐기해, 적군 턴에서 멈춘 채 종료하면 적군 루프가
        끊긴 전투가 phase='enemy' 로 영구 정지했다. */
-    drainHoldQ(true);
+    setTimeout(() => { if (!B || B.over) { settleBusy(false); return; } drainHoldQ(true); }, 60);
   }
   SK.leaveSpectate = resolveSpectateNow;
 

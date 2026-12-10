@@ -581,7 +581,7 @@
   function econForecast(s) {
     s = s || SK.state;
     if (!s) return null;
-    let tax = 0, market = 0, farm = 0;
+    let tax = 0, market = 0, farm = 0, upkeep = 0;
     SK.CITY_LIST.forEach((c) => {
       const st = s.cities[c.id];
       if (!st || st.owner !== PF()) return;
@@ -592,14 +592,19 @@
       const yields = citySlotYields(c, st);
       market += yields.gold || 0;
       farm += yields.food || 0;
+      /* v6.74 — 유지비도 성 요약과 같은 '정산 후 병력' 기준을 쓴다.
+         예전에는 현재 병력(upkeepOf)으로 계산해, 성 화면의 '이 성의 한 달'(-130)과
+         상단 '월 군량'(-87)이 같은 성인데도 다른 숫자로 돌았다. */
+      upkeep += cityUpkeepSettled(c, st, yields);
     });
     const rank = SK.rankFor(s.fame);
     const payroll = payrollOf(s);
-    const upkeep = upkeepOf(s);
+    /* 행군 중인 병력은 성 밖에 있지만 군량은 먹는다 (성별로 나눌 수 없어 세력 합계에만 더한다) */
+    upkeep += Math.ceil(marchTroopsOf(s) / 1000 * ECON.upkeepPer1000);
     return {
       tax, market, rank: rank.salaryGold || 0, payroll, heroes: (s.heroes || []).length,
       goldNet: tax + market + (rank.salaryGold || 0) - payroll,
-      farm, upkeep, foodNet: farm - upkeep,
+      farm, upkeep, foodNet: farm - upkeep, marchUpkeep: Math.ceil(marchTroopsOf(s) / 1000 * ECON.upkeepPer1000),
       months: monthsUntilHarvest(s), harvest: s.month === ECON.harvestMonth ? 0 : harvestOf(s).total,
     };
   }
@@ -671,6 +676,21 @@
   }
   SK.citySlotYields = citySlotYields;
 
+  /* v6.74 — 그 성이 정산 때 실제로 내는 한 달 군량 유지비.
+     정산(advanceMonth)은 이번 달 자동 징집·병영 충원이 끝난 병력을 기준으로 유지비를 뺀다.
+     성 요약 칸·이 성의 한 달·상단 전 성 군량이 모두 이 한 값을 써서 숫자가 엇갈리지 않는다. */
+  function cityUpkeepSettled(c, cs, slot) {
+    const cap = fillCap(cs);
+    const troops = cs.troops || 0;
+    /* advanceMonth — 매달 자동 징집 130 × 도시 배율 × 관아 통솔 가산 (아래 draftAll 과 같은 식) */
+    const draftAll = Math.round(130 * econMul(c) * (1 + officeBonusOf(c.id).tong) * (1 + cityAdminPct(c.id, 'conscript')));
+    const afterDraft = clamp(troops + draftAll, 0, cap);
+    const barracks = Math.max(0, Math.round(Math.min(cap - afterDraft, (slot && slot.troops) || 0)));
+    const foodCut = Math.min(0.4, cityTfx(c.id, 'supply', 40) / 100);
+    return Math.ceil((afterDraft + barracks) / 1000 * ECON.upkeepPer1000 * (1 - foodCut));
+  }
+  SK.cityUpkeepSettled = cityUpkeepSettled;
+
   /* 성 요약 '이 성의 한 달' — 월 금 순수입 · 월 군량 수지 · 월 징병량 */
   function cityMonthForecast(cityId) {
     const s = SK.state;
@@ -696,9 +716,7 @@
     const afterDraft = clamp(troops + draftAll, 0, cap);
     const draft = Math.max(0, Math.round(afterDraft - troops));
     const barracks = Math.max(0, Math.round(Math.min(cap - afterDraft, slot.troops || 0)));
-    const foodCut = Math.min(0.4, cityTfx(cityId, 'supply', 40) / 100);
-    /* advanceMonth는 이번 달 징병·병영 충원이 끝난 병력으로 유지비를 뺀다 → 결산과 같게 '정산 후 병력' 기준 */
-    const upkeep = Math.ceil((troops + draft + barracks) / 1000 * ECON.upkeepPer1000 * (1 - foodCut));
+    const upkeep = cityUpkeepSettled(c, cs, slot);
     const harvest = (harvestOf(s).rows.find((r) => r.id === cityId) || { food: 0 }).food;
     return {
       tax: tax, market: slot.gold, payroll: payroll, rankGold: rankGold,
@@ -2154,14 +2172,31 @@
            행군이 아직 살아 있으면(요격전) 병력은 행군 안에 그대로 있으니
            출발 성으로 돌려보내지 않고, 요격 사건을 다시 예약한다. */
         const lm = bi.marchId ? (s.marches || []).find((m) => m.id === bi.marchId) : null;
-        if (lm) {
+        /* v6.74 — **스냅샷 먼저**: 요격전·성하 야전·공성전 어느 것이든 '진행하던 그 전투'로 돌아간다.
+           예전에는 행군이 살아 있으면 스냅샷을 무시하고 요격 사건을 다시 예약해,
+           같은 새로고침이 ① 7턴 그 자리 재개 ② 행군 1개월 뒤 그냥 도착 ③ 요격전을 건너뛰고 공성전 직행,
+           세 갈래로 갈렸다. 이제 (전투 시작 시 저장한) 스냅샷 + 행군 id 가 맞으면 그 전투를 그대로 되살린다. */
+        const snap0 = (window.SKBattle && SK.battleSnap) ? SK.battleSnap() : null;
+        const snapOk = !!(snap0 && snap0.opts && snap0.opts.targetId === bi.targetId
+          && String(snap0.opts.marchId || '') === String(bi.marchId || ''));
+        if (snapOk) {
+          /* 행군이 살아 있으면 병력은 행군 안에 있으므로 복귀 성은 행군 출발지 */
+          const home0 = lm ? lm.origin : bi.origin;
+          pendingBattleSnap = { snap: snap0, homeId: home0, troops: Math.round(bi.troops || 0),
+            from: lm ? lm.origin : bi.origin, marchId: bi.marchId || null };
+          /* 같은 행군의 사건이 대기열에 남아 있으면 꺼내 멀다 — 같은 전투를 두 번 열지 않게 */
+          if (s.pendingMarch && bi.marchId && s.pendingMarch.marchId === bi.marchId) s.pendingMarch = null;
+          if (Array.isArray(s.marchQueue)) s.marchQueue = s.marchQueue.filter((q) => !q || q.marchId !== bi.marchId);
+        } else if (lm) {
           if (bi.intercept) {
             if (!lm.raiders && bi.raiders) lm.raiders = bi.raiders;
             if (!lm.interceptType && bi.type) lm.interceptType = bi.type;
             s.battleRecover = { resume: 'intercept', city: lm.origin, target: lm.target, troops: 0 };
             /* 이미 같은 행군의 요격 사건이 대기 중이면 큐에 또 넣지 않는다 */
             const dupPending = s.pendingMarch && s.pendingMarch.marchId === lm.id;
-            if (!dupPending) marchQueuePush(s, 'intercept', lm.id);
+            /* v6.74 — 전투 갈래를 그대로 되살린다 (성하 야전이 '도중 요격'으로 바뀌지 않게) */
+            const qk = (bi.kind === 'field' || bi.kind === 'clash') ? bi.kind : 'intercept';
+            if (!dupPending) marchQueuePush(s, qk, lm.id);
           } else {
             marchQueuePush(s, 'arrive', lm.id);
             s.battleRecover = { resume: 'march', city: lm.origin, target: lm.target, troops: 0 };
@@ -2189,7 +2224,7 @@
                기존처럼 병력을 돌려보낸다(안전 장치 유지). */
             const snap = (window.SKBattle && SK.battleSnap) ? SK.battleSnap() : null;
             if (snap && snap.opts && snap.opts.targetId === bi.targetId) {
-              pendingBattleSnap = { snap: snap, homeId: hid, troops: Math.round(bi.troops), from: bi.origin };
+              pendingBattleSnap = { snap: snap, homeId: hid, troops: Math.round(bi.troops), from: bi.origin, marchId: bi.marchId || null };
             } else {
               home.troops = Math.min(cityCap(home), Math.round((home.troops || 0) + bi.troops));
               s.battleRecover = { city: hid, troops: Math.round(bi.troops), from: bi.origin };
@@ -2893,7 +2928,7 @@
       if (items.length) {
         const onPickCard = cfg.onPick;
         listEl.hidden = false;
-        listEl.innerHTML = items.map((it) => `<button type="button" class="pk-card${it.hot ? ' hot' : ''}" data-id="${it.id}">
+        listEl.innerHTML = items.map((it) => `<button type="button" class="pk-card${it.hot ? ' hot' : ''}" data-id="${it.id}"${it.title ? ` title="${it.title}"` : ''}>
           <b>${it.name}</b>${it.chip ? `<em>${it.chip}</em>` : ''}<span>${it.sub || ''}</span></button>`).join('');
         listEl.querySelectorAll('.pk-card').forEach((b) => {
           b.onclick = (e) => {
@@ -3175,8 +3210,19 @@
     const snap = info.snap;
     const cityName = CITY[snap.opts.targetId] ? CITY[snap.opts.targetId].name : '전장';
     const tn = (SK.BATTLE_TYPES[snap.opts.type] || {}).name || '전투';
+    /* v6.74 — 어느 전투가 남아 있는지 정확히 적는다 (요격전인지 공성전인지) */
+    const kindLabel = snap.opts.intercept
+      ? (snap.opts.intercept.headOn ? '맞공격 요격전' : (snap.opts.intercept.field ? '길목 요격전' : '도중 요격전'))
+      : (snap.opts.defense ? '수성전' : tn);
     const giveBack = () => {
       const home = s.cities && s.cities[info.homeId];
+      /* v6.74 — 길목 요격전처럼 행군이 살아 있는 전투를 포기하면 행군도 함께 거둔다.
+         (행군을 남겨 두면 도착 사건이 또 떠서 병력이 두 번 들어간다) */
+      if (info.marchId) {
+        s.marches = (s.marches || []).filter((m) => m.id !== info.marchId);
+        if (s.pendingMarch && s.pendingMarch.marchId === info.marchId) s.pendingMarch = null;
+        if (Array.isArray(s.marchQueue)) s.marchQueue = s.marchQueue.filter((q) => !q || q.marchId !== info.marchId);
+      }
       if (home && home.owner === PF() && info.troops > 0) {
         home.troops = Math.min(cityCap(home), Math.round((home.troops || 0) + info.troops));
         SK.save(); SK.refreshHud();
@@ -3184,19 +3230,21 @@
       }
     };
     const go = (skip) => {
+      if (skip && SK.settleBusy) SK.settleBusy(true);   // v6.74 — 누르는 즉시 진행 표시
       if (window.SKBattle && SK.resumeBattle) {
         const ok = SK.resumeBattle(snap, { skip: !!skip });
         if (ok) return;
       }
+      if (SK.settleBusy) SK.settleBusy(false);
       giveBack();
       SK.toast('전투를 다시 열지 못했습니다 — 병력을 성으로 돌려보냈습니다.');
     };
     const m = SK.modal({
       kicker: '전투 중 이탈', title: '전장이 남아 있습니다',
       body: `<div class="resume-card">
-        <div class="rc-top"><span class="rc-chip">${tn}</span><b>${cityName}</b><em>${Math.max(1, Math.round(Number(snap.turn) || 1))}턴째 · 멈춘 자리</em></div>
+        <div class="rc-top"><span class="rc-chip">${kindLabel}</span><b>${cityName}</b><em>${Math.max(1, Math.round(Number(snap.turn) || 1))}턴째 · 멈춘 자리</em></div>
         <p class="modal-p">전투가 끝나기 전에 앱을 닫거나 새로고침했습니다. <b>멈춘 그 자리에서 이어서</b> 싸우거나, <b>끝까지 자동으로 결산</b>할 수 있습니다.</p>
-        <p class="modal-sub">[병력 회수]를 고르면 지금까지처럼 이번 전투를 포기하고 출진 병력 ${fmt(info.troops)}명을 성으로 돌려보냅니다.</p>
+        <p class="modal-sub">이어하면 <b>${kindLabel}</b>부터 그대로 진행합니다${snap.opts.intercept && !snap.opts.intercept.headOn ? ' (이기면 예정대로 공성전으로 이어집니다)' : ''}. [병력 회수]를 고르면 이번 전투를 포기하고 출진 병력 ${fmt(info.troops)}명을 성으로 돌려보냅니다.</p>
       </div>`,
       actions: [
         { label: '병력만 회수', onClick: () => { m.close(); giveBack(); } },
@@ -4240,9 +4288,9 @@
       eg.textContent = `월 세수−봉급 ${eco.goldNet >= 0 ? '+' : '−'}${fmt(Math.abs(eco.goldNet))}`;
       eg.title = `도시 세수 ${fmt(eco.tax)} + 시장·공방 ${fmt(eco.market)} + 군주 녹봉 ${fmt(eco.rank)} − 장수 봉급 ${fmt(eco.payroll)} (그 달 지출 제외)`;
       eg.classList.toggle('down', eco.goldNet < 0);
-      ef.textContent = `월 군량 ${eco.foodNet >= 0 ? '+' : '−'}${fmt(Math.abs(eco.foodNet))}`;
+      ef.textContent = `${owned >= 2 ? '전 성 월 군량' : '월 군량'} ${eco.foodNet >= 0 ? '+' : '−'}${fmt(Math.abs(eco.foodNet))}`;
       ef.classList.toggle('down', eco.foodNet < 0);
-      ef.title = `병력 유지 −${fmt(eco.upkeep)} · 농원 +${fmt(eco.farm)}`;
+      ef.title = `전 성 합계 — 농원 생산 +${fmt(eco.farm)} · 병력 유지 −${fmt(eco.upkeep)}${eco.marchUpkeep ? ` (행군 중 병력 ${fmt(eco.marchUpkeep)} 포함)` : ''} · 한 성만 보려면 성 화면 '이 성의 한 달'`;
       const m = monthsUntilHarvest(s);
       const harv = harvestOf(s).total;
       eh.textContent = s.month === ECON.harvestMonth ? '🌾 대수확 거뒀음' : `🌾 대수확 ${m}개월`;
@@ -5861,9 +5909,16 @@
   };
   /* v5.35 — 시설 카드에 '담당 없음 · 수입 50%'가 병영·연병장·성벽에도 붙어 오해를 샀다.
      건물마다 실제로 반값이 되는 효과를 적어 준다. */
+  /* v6.74 — 시설 카드 효과 표기: 담당을 앉혀도 '수입 112%'처럼 효과가 계속 보이게 한다.
+     (예전에는 장수를 배속하는 순간 '수입 50%'가 사라지고 '부장 없음'만 남았다) */
   const SLOT_HALF = {
     market: '수입 50%', farm: '수확 50%', barracks: '모집 50%', training: '훈련 50%', academy: '수련 50%',
     patrol: '민심·치안 50%', tavern: '소문 50%', wall: '보수·방첩 50%', lab: '자동 첩보 정지', workshop: '수입 50% · 제작 정지',
+  };
+  /* 효과 이름 (카드 효과% 앞에 붙는 말) */
+  const SLOT_EFF_LABEL = {
+    market: '수입', farm: '수확', barracks: '모집', training: '훈련', academy: '수련',
+    patrol: '민심', tavern: '소문', wall: '보수', lab: '첩보', workshop: '수입',
   };
   SK.SLOT_DEFS = SLOT_DEFS;
   /* v5.17 — 도시 규모별 공터·시설 칸: 소도시 6 · 중도시 8 · 대도시 10
@@ -6376,6 +6431,9 @@
         const ep = slotExpRatio(sl);
         const full = sl.lv >= 5 || ep >= 1;
         const dep = slotDeputy(cityId, sl);
+        /* v6.74 — 담당이 있어도 이 건물의 효과 %를 함께 보여 준다 (예: 수입 112%) */
+        const effPct = Math.round(slotMul(cs, sl, g) * 100);
+        const effChip = g ? `<em class="sc-eff" title="담당 장수·증축·부장 보정까지 넣은 이 건물의 달 효과 — 담당 없을 때는 50%">${SLOT_EFF_LABEL[sl.key] || '효과'} ${effPct}%</em>` : '';
         /* v6.14b — 이 건물이 정하는 내정 수치가 상한에 닿았으면 카드에 '상한' 배지를 단다 */
         const capStat = { market: 'comm', farm: 'agri', patrol: 'order', wall: 'def' }[sl.key];
         const capOn = capStat ? domCapped(cs, capStat) : false;
@@ -6392,7 +6450,7 @@
           <div class="sc-main">
             <div class="sc-top"><b>${def.name}</b>${extra}<em>Lv.${sl.lv}</em></div>
             <div class="sc-exp${full && sl.lv < 5 ? ' full' : ''}"><i style="width:${Math.round(Math.min(1, ep) * 100)}%"></i></div>
-            <div class="sc-owner ${dep ? 'pair' : ''}">${g ? `<img class="sc-face ${SK.tcls(g)}" src="${SK.ptSrc(g.portrait)}" alt="">${g.name}` : (sl.key === 'academy' ? `<em class="sc-trainee">수련생 ${academyTraineesOf(sl).length}/${ACADEMY_MAX}명</em>` : `<em>담당 없음 · ${SLOT_HALF[sl.key] || '효과 50%'}</em>`)}${dep ? `<span class="sc-dep"><img class="sc-face ${SK.tcls(dep)}" src="${SK.ptSrc(dep.portrait)}" alt="">${dep.name}</span>` : (g ? '<em class="sc-dep-empty">부장 없음</em>' : '')}${(!g && readyN && sl.key !== 'academy') ? '<b class="sc-need">배속</b>' : ''}${full && sl.lv < 5 ? '<b class="sc-up">증축</b>' : ''}${capBadge}${(isFortLike(c) && (sl.fixed || isFortFixedKey(sl.key))) ? `<i class="sc-demolish off" data-fixed="${i}" role="button" tabindex="0" title="${typeName(c.type)} 고정 시설은 철거할 수 없습니다">고정</i>` : `<i class="sc-demolish" data-demolish="${i}" role="button" tabindex="0">철거</i>`}</div>
+            <div class="sc-owner ${dep ? 'pair' : ''}">${g ? `<img class="sc-face ${SK.tcls(g)}" src="${SK.ptSrc(g.portrait)}" alt="">${g.name}` : (sl.key === 'academy' ? `<em class="sc-trainee">수련생 ${academyTraineesOf(sl).length}/${ACADEMY_MAX}명</em>` : `<em>담당 없음 · ${SLOT_HALF[sl.key] || '효과 50%'}</em>`)}${(!g && readyN && sl.key !== 'academy') ? '<b class="sc-need">배속</b>' : ''}${full && sl.lv < 5 ? '<b class="sc-up">증축</b>' : ''}${capBadge}${(isFortLike(c) && (sl.fixed || isFortFixedKey(sl.key))) ? `<i class="sc-demolish off" data-fixed="${i}" role="button" tabindex="0" title="${typeName(c.type)} 고정 시설은 철거할 수 없습니다">고정</i>` : `<i class="sc-demolish" data-demolish="${i}" role="button" tabindex="0">철거</i>`}<span class="sc-status">${dep ? `<span class="sc-dep"><img class="sc-face ${SK.tcls(dep)}" src="${SK.ptSrc(dep.portrait)}" alt="">${dep.name}</span>` : (g ? '<em class="sc-dep-empty">부장 없음</em>' : '')}${effChip}</span></div>
           </div></button>`;
       }).join('')}</div>
       <p class="slot-note">건물을 누르면 증축·배속·수입을 봅니다. 성 그림의 이름표를 눌러도 같은 창이 열립니다.</p>`;
@@ -8104,33 +8162,52 @@
     });
   }
 
+  /* v6.74 — 징병량 계산은 이 한 곳만 쓴다 (징병 미리보기 · 실제 실행 공용).
+     미리보기가 관아 통솔 가산(recOff)·성 특기(recDom)를 빼고 계산해
+     '+1,254명' 미리보기 뒤 실제로는 '+1,329명'이 들어가던 문제를 없앤다.
+     · base = 행운 20% 보너스를 뺀 확정치 → 미리보기 숫자
+     · want = 이번 실행에 실제로 들어갈 수 (행운이면 base + 보너스) */
+  function recruitPlanOf(cityId, actor, opt) {
+    const o = opt || {};
+    const st = SK.state.cities[cityId];
+    const cap = fillCap(st);
+    const room = Math.max(0, cap - Math.round(st.troops || 0));
+    const popRoom = Math.floor((st.pop - 6000) * 0.9);
+    const mult = conMul(cityId, actor)
+      * (1 + (SK.techPct ? SK.techPct('recruitPct') : 0) / 100)
+      * (1 + (policyFxOf(st).recruit || 0) + Math.min(0.4, cityTfx(cityId, 'recruit', 40) / 100))
+      * (1 + officeBonusOf(cityId).tong)          // 관아 머리의 통솔 (최대 +6%)
+      * (1 + cityPassivePct(cityId, 'recruit'));  // 성 고유 특기
+    const fit = (n) => Math.max(0, Math.min(Math.round(n), room, popRoom));
+    const base = fit(ECON.recruitBase * mult);
+    const lucky = fit((ECON.recruitBase + 280) * mult);
+    return { base: base, lucky: lucky, want: o.luck ? lucky : base, luck: !!o.luck, cap: cap, room: room, mult: mult };
+  }
+  SK.recruitPlanOf = recruitPlanOf;
+
   function openRecruit(cityId) {
     const s = SK.state;
     const st = s.cities[cityId];
-    const cap = fillCap(st);   // v6.67 — 충원 목표 상한
     const pool = actorPoolBy(cityId, (g) => (g.tong || 60) + (g.cha || 60));
     if (!pool.length) {
       SK.sfx.play('deny');
       SK.toast('징병에 보낼 장수가 없습니다. (모두 이번 달 일을 마쳤습니다)');
       return;
     }
-    const tech = 1 + (SK.techPct ? SK.techPct('recruitPct') : 0) / 100;
-    const est = (g) => {
-      const recM0 = 1 + (policyFxOf(st).recruit || 0) + Math.min(0.4, cityTfx(cityId, 'recruit', 40) / 100);
-      const want = Math.round(1000 * conMul(cityId, g) * tech * recM0);   // v6.67
-      return Math.max(0, Math.min(want, cap - st.troops, Math.floor((st.pop - 6000) * 0.9)));
-    };
+    const est = (g) => recruitPlanOf(cityId, g);
     const rows = pool.map((g, i) => {
-      const want = est(g);
+      const plan = est(g);
+      const want = plan.base;
+      const luckTxt = plan.lucky > plan.base ? `<em class="tc-luck">20% 행운 +${fmt(plan.lucky - plan.base)}</em>` : '';
       const drop = clamp(5 - Math.round(((g.cha || 60) - 60) * 0.04), 2, 7);
       /* v5.56 — 이 장수를 보내면 성의 훈련도가 얼마나 내려가는지 미리 보여 준다 */
       const tch = recruitTrainAfter(st, want);
-      return `<button class="target-card" data-uid="${g.uid}">
+      return `<button class="target-card" data-uid="${g.uid}" title="이라 적힌 숫자가 그대로 들어갑니다 (20% 확률로 행운 보너스가 더 붙습니다)">
         <img class="tc-portrait gold ${SK.tcls(g)}" src="${SK.ptSrc(g.portrait)}" alt="">
         <div class="tc-main"><b>${g.name}${i === 0 ? ' <em class="duty-reco">추천</em>' : ''}</b>
           <span>${SK.CLASSES[g.cls].name} · Lv.${g.lv}${dutyTail(cityId, g)}</span></div>
         <div class="tc-troops"><span>통솔 ${g.tong} · 매력 ${g.cha || 60}</span><b>+${fmt(want)}명 · 민심 -${drop}</b>
-          ${tch.down ? `<em class="tc-train-down">훈련도 ${tch.before}→${tch.after} (−${tch.down})</em>` : `<em class="tc-train-down flat">훈련도 ${tch.before} 유지</em>`}</div>
+          ${tch.down ? `<em class="tc-train-down">훈련도 ${tch.before}→${tch.after} (−${tch.down})</em>` : `<em class="tc-train-down flat">훈련도 ${tch.before} 유지</em>`}${luckTxt}</div>
         <span class="tc-go">▸</span></button>`;
     }).join('');
     const m = SK.modal({
@@ -10124,7 +10201,7 @@
       const monthHtml = `<div class="ci-month">
         <div class="ci-mon-head"><b>이 성의 한 달</b><span>지금 상태로 다음 달 정산</span></div>
         <div class="cm-row"><span class="cm-lb">월 금 순수입</span><b class="cm-val ${mf.goldNet >= 0 ? 'plus' : 'minus'}">${sign(mf.goldNet)}</b><em class="cm-sub">${gSub}</em></div>
-        <div class="cm-row"><span class="cm-lb">월 군량 수지</span><b class="cm-val ${mf.foodNet >= 0 ? 'plus' : 'minus'}">${sign(mf.foodNet)}</b><em class="cm-sub" title="정산 때는 이번 달 징병이 끝난 병력으로 유지비를 뺀다">${fSub}${harvLine}</em></div>
+        <div class="cm-row"><span class="cm-lb">이 성 월 군량 수지</span><b class="cm-val ${mf.foodNet >= 0 ? 'plus' : 'minus'}">${sign(mf.foodNet)}</b><em class="cm-sub" title="정산 때는 이번 달 징병이 끝난 병력으로 유지비를 뺀다">${fSub}${harvLine}</em></div>
         <div class="cm-row"><span class="cm-lb">월 징병량</span><b class="cm-val ${mf.full ? 'full' : 'plus'}">${mf.full ? '가득' : '+' + fmt(mf.troopGain)}</b><em class="cm-sub">${tSub}</em></div>
       </div>`;
       /* v5.75 — 전방 성에 배치 장수가 1명 이하면 성 요약에 바로 경고를 띄운다 */
@@ -10139,7 +10216,7 @@
           <div class="ci-cell"><span>주둔병</span><b class="${pct >= 100 ? 'full' : ''}">${fmt(cs.troops)}</b><em>${pct}%${pct >= 100 ? ` · 가득 ${fullTxt}` : ''}</em></div>
           <div class="ci-cell wound${wound ? ' on' : ''}"><span>부상병</span><b>${fmt(wound)}</b>${wound ? `<button class="ci-heal" id="btn-heal-wounded" type="button">치료</button>` : '<em>없음</em>'}</div>
           <div class="ci-cell"><span>훈련도${helpDot('train')}</span><b title="전장 공·방 ${trainPctTxt(cs.train)} · 징병하면 신병(훈련도 25)만큼 내려갑니다">${Math.round(cs.train == null ? 50 : cs.train)}<i class="ci-train-pct">${trainPctTxt(cs.train)}</i></b></div>
-          <div class="ci-cell"><span>월 군량 유지</span><b class="minus">−${fmt(Math.ceil((cs.troops || 0) / 1000 * ECON.upkeepPer1000))}</b><em>이 성 병력 기준 · 1,000당 ${ECON.upkeepPer1000}</em></div>
+          <div class="ci-cell"><span>이 성 월 군량 유지</span><b class="minus">−${fmt(mf.upkeep)}</b><em>징병·충원까지 끝난 병력 기준 · 1,000당 ${ECON.upkeepPer1000}</em></div>
           <div class="ci-cell"><span>${s.month === ECON.harvestMonth ? '가을 대수확' : '대수확'}${helpDot('harvest')}</span><b>${s.month === ECON.harvestMonth ? '거둠' : `${monthsUntilHarvest(s)}개월`}</b><em>대수확 예상 +${fmt(harvestFood)}</em></div>
           <div class="ci-cell"><span>태수</span><b>${govName}${govIsLord ? ' <em>(군주)</em>' : ''}</b></div>
           <div class="ci-cell"><span>군사</span><b>${advName}</b></div>
@@ -11175,16 +11252,10 @@
       const cap = fillCap(st);                 // v6.67 — 충원 목표 상한(인구 17%의 88%)
       if (st.troops >= cap) return fail(`인구 대비 병력 상한입니다. (최대 ${fmt(cap)} · 인구의 15%쯤)`);
       if (st.pop < 9000) return fail(`인구가 너무 적습니다. (인구 ${fmt(st.pop)})`);
-      const m = conMul(cityId, actor);
-      const rPct = 1 + (SK.techPct ? SK.techPct('recruitPct') : 0) / 100;
-      /* v6.67 — 징병 1회 1,200 → 1,000 (+20% 보너스 350 → 280), 군량 120 → 75 (중후반 병력 폭증·초반 군량 절벽 완화) */
-      /* v5.40 — 정책·보물의 징병 배율 (전시 체제 +30% · 상업 중시 -15%) */
-      const recM = 1 + (policyFxOf(st).recruit || 0) + Math.min(0.4, cityTfx(cityId, 'recruit', 40) / 100);
-      /* v5.56 — 내정형 고유 특기 중 징병량 계열 */
-      const recDom = 1 + cityPassivePct(cityId, 'recruit');
-      /* v5.48 — 관아 머리의 통솔 → 징병량 (최대 +6%) */
-      const recOff = 1 + officeBonusOf(cityId).tong;
-      const want = Math.min(Math.round((ECON.recruitBase + (roll(0.2) ? 280 : 0)) * m * rPct * recM * recOff * recDom), cap - st.troops, Math.floor((st.pop - 6000) * 0.9));
+      /* v6.74 — 미리보기와 **같은 헬퍼**(recruitPlanOf)로 계산한다.
+         관아 통솔 가산·성 특기까지 미리보기에 그대로 들어가 숫자가 1명도 어긋나지 않는다. */
+      const plan = recruitPlanOf(cityId, actor, { luck: roll(0.2) });
+      const want = plan.want;
       if (want < 300) return fail('징병할 수 있는 인구가 부족합니다.');
       const drop = clamp(5 - Math.round(((actor ? actor.cha : 60) - 60) * 0.04), 2, 7);
       s.gold -= 150; s.food -= 75;
@@ -11196,7 +11267,9 @@
       st.trainAlert = tch.after < 70 ? 1 : 0;
       st.pop = Math.max(6000, st.pop - Math.round(want * 0.8));
       st.loyalty = clamp(st.loyalty - drop, 0, 100);
+      const luckGain = Math.max(0, plan.want - plan.base);
       return { msg: `징병 완료 — 수비병 +${fmt(want)} · 인구 -${fmt(Math.round(want * 0.8))} · 민심 -${drop}`
+        + (luckGain ? ` · 행운 +${fmt(luckGain)}` : '')
         + (tch.down ? ` · 훈련도 ${tch.before}→${tch.after}` : ''),
         hotKey: 'repair', hot: `병력 +${fmt(want)}${tch.down ? ` · 훈련도 −${tch.down}` : ''}`, exp: 12, train: tch.after };
     } },
@@ -11692,9 +11765,11 @@
     const cap = cityCap(cs);
     const room = Math.max(0, cap - Math.round(cs.troops || 0));
     const healCost = SK.healCostOf(Math.min(wound, room));
-    /* v5.56 — 징병하면 성 훈련도가 내려간다는 것을 누르기 전에 알려 준다 */
+    /* v5.56 — 징병하면 성 훈련도가 내려간다는 것을 누르기 전에 알려 준다
+       v6.74 — 징병량 예상치는 recruitPlanOf(징병 미리보기·실행 공용)의 최댓값을 쓴다 */
     const tnow = Math.round(cs.train == null ? 50 : cs.train);
-    const estAdd = Math.min(1550, room);
+    const bestRec = Math.max(0, ...cityGens(cityId).map((g) => recruitPlanOf(cityId, g).base));
+    const estAdd = Math.min(bestRec || room, room);
     const tch = recruitTrainAfter(cs, estAdd);
     const m = SK.modal({
       kicker: `${CITY[cityId].name} 병영`,
@@ -14320,7 +14395,10 @@
         id,
         name: c2.name || id,
         chip: known ? `수비병 ${shortNum(st2.troops)}` : '수비병 ?',
-        sub: `${armyName(fi) || '재야'} · 성벽 ${Math.round(st2.def || 0)} · ${(CITY[fromId] || {}).name || ''}에서`,
+        /* v6.74 — 문장을 끊지 않는다. 예전 카드가 '재야군 · 성벽 62 · 진류에서'로 끝나
+           무엇을 하러 가는지(몇 개월 걸리는지)가 빠졌다. 출발 성 → 이 성 · 행군 개월까지 적는다. */
+        sub: `${armyName(fi) || '재야'} · 성벽 ${Math.round(st2.def || 0)} · ${(CITY[fromId] || {}).name || ''}에서 ${marchTurns(fromId, id)}개월 행군`,
+        title: `${(CITY[fromId] || {}).name || '출발 성'} → ${c2.name || id} · ${marchTurns(fromId, id)}개월 뒤 도착`,
         hot: known && (st2.troops || 0) < (s.cities[origin].troops || 0) * 0.6,
       };
     });

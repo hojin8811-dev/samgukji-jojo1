@@ -482,6 +482,29 @@
     });
     return out;
   }
+  /* v6.74 — 이 성에서 **실제로 닿는** 내정 지원 기준만 적는다.
+     예전에는 성벽 상한이 80인 성(진류 · 성벽 시설 Lv.1/no 시설)에도
+     '성벽 85를 넘기면…'이 떠서 도달할 수 없는 목표를 보여 줬다.
+     상한에 막힌 항목은 빼고, 왜 빠졌는지는 title에서 알려 준다. */
+  function goalLineOf(cs, mode) {
+    var goals = mode === 'defense'
+      ? [{ n: '성벽', t: 85, cap: (SK.domCapOf ? SK.domCapOf(cs, 'def') : 100) }]
+      : [{ n: '훈련도', t: 75, cap: 100 },
+         { n: '치안', t: 80, cap: (SK.domCapOf ? SK.domCapOf(cs, 'order') : 100) },
+         { n: '상업·농업', t: 70, cap: (SK.domCapOf ? Math.min(SK.domCapOf(cs, 'comm'), SK.domCapOf(cs, 'agri')) : 100) }];
+    var reach = [], blocked = [];
+    goals.forEach(function (g) {
+      if (g.cap >= g.t) reach.push(g.n + ' ' + g.t);
+      else blocked.push(g.n + ' ' + g.t + '(상한 ' + g.cap + ')');
+    });
+    if (!reach.length) {
+      var top = Math.max.apply(null, goals.map(function (g) { return g.cap; }));
+      return { text: '내정 시설을 증축해야 전투 지원이 열립니다', why: blocked.join(' · ') + ' — [시설 관리]에서 증축하십시오' };
+    }
+    return { text: reach.join(' · ') + '를 넘기면 ' + (mode === 'defense' ? '성문 보강과 함정이 붙습니다' : '이 성에서 나간 전투가 쉬워집니다'),
+      why: blocked.length ? blocked.join(' · ') + ' — 그 수치는 지금 상한이라 [시설 관리]로 증축해야 열립니다' : '' };
+  }
+
   function supportStripHtml(cityId) {
     var s = SK.state;
     var cs = s && s.cities && s.cities[cityId];
@@ -506,8 +529,9 @@
     if (onlyAtk.length) groups += '<span class="ds-grp">출진</span>' + onlyAtk.map(chip).join('');
     if (onlyDef.length) groups += '<span class="ds-grp">수성</span>' + onlyDef.map(chip).join('');
     if (!groups) {
+      var gl = goalLineOf(cs, 'attack');
       return '<div class="dom-sup none">' + head +
-        '<span class="ds-tip">훈련도 75 · 치안 80 · 성벽 85를 넘기면 이 성에서 나간 전투가 쉬워집니다</span></div>';
+        '<span class="ds-tip"' + (gl.why ? ' title="' + gl.why + '"' : '') + '>' + gl.text + '</span></div>';
     }
     return '<div class="dom-sup">' + head + groups + '</div>';
   }
@@ -716,10 +740,8 @@
     if (!cs) return '';
     var sup = computeSupport(cs, mode || 'attack', siege !== false);
     if (!sup.list.length) {
-      return '<div class="dp-support none"><b>내정 지원</b><span>' +
-        (mode === 'defense'
-          ? '성벽 85를 넘기면 성문 보강과 함정이 붙습니다'
-          : '훈련도 75 · 치안 80 · 상업·농업 70을 넘기면 전투가 쉬워집니다') + '</span></div>';
+      var gl2 = goalLineOf(cs, mode === 'defense' ? 'defense' : 'attack');
+      return '<div class="dp-support none"><b>내정 지원</b><span' + (gl2.why ? ' title="' + gl2.why + '"' : '') + '>' + gl2.text + '</span></div>';
     }
     return '<div class="dp-support"><b>내정 지원</b>' +
       sup.list.map(function (x) {

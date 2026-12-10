@@ -15322,3 +15322,58 @@ body.tut-on #screen-map .map-side, body.tut-on #screen-map .map-list { padding-b
 .gen-card .gc-info:active { transform: translateY(1px); background: #f0e2c2; }
 .gen-card.done .gc-info { opacity: 1; filter: none; }
 .gen-card.done .gc-info { color: #4a3a1a; border-color: #b89a62; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   v6.74 — ① 시설 카드 효과 % 유지 (수입 112%) ② 배속 카드 행운 안내
+   ③ 토스트가 하단 버튼·창 액션을 가리지 않게 ④ 자동 결산 진행 오버레이
+   ══════════════════════════════════════════════════════════════════════ */
+/* ① 담당을 앉혀도 건물 효과가 사라지지 않는다 — 이름 옆에 '수입 112%' 알약 */
+.sc-owner .sc-eff {
+  flex: 0 0 auto; min-width: 0; max-width: none; font-style: normal;
+  font-size: 7.5px; font-weight: 800; color: #3f5f2a; letter-spacing: -0.02em;
+  background: rgba(238, 246, 226, 0.95); border: 1px solid #b9cf9a;
+  border-radius: 6px; padding: 0 3px; white-space: nowrap;
+}
+/* ② 징병 카드의 '20% 행운 +N' — 확정 숫자와 구분되게 옅은 금색 */
+.tc-troops .tc-luck {
+  display: block; font-style: normal; font-size: 8.5px; font-weight: 700;
+  color: #8a5f16; letter-spacing: -0.02em;
+}
+/* ③ 창이 열려 있을 때 토스트는 화면 위쪽으로 (예전 bottom 58px는 창 액션 버튼을 덮었다) */
+.toast.top {
+  top: calc(env(safe-area-inset-top) + 64px); bottom: auto;
+  transform: translate(-50%, -10px);
+}
+.toast.top.show { transform: translate(-50%, 0); }
+/* ④ [자동 결산]을 누른 뒤 결과 창까지 — 멈춘 것처럼 보이지 않게 진행 표시 */
+#settle-busy {
+  position: fixed; inset: 0; z-index: 96; display: flex; align-items: center; justify-content: center;
+  background: rgba(18, 14, 6, 0.42); -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px);
+  padding: 24px; text-align: center;
+}
+#settle-busy[hidden] { display: none; }
+#settle-busy .sb-card {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  min-width: 208px; max-width: 300px; padding: 18px 20px 16px; border-radius: 16px;
+  background: linear-gradient(180deg, #fdf4dd, #f0dfb6);
+  border: 1px solid #c9a35d; box-shadow: 0 14px 34px rgba(30, 20, 4, 0.45), inset 0 1px 0 #fffdf3;
+}
+#settle-busy .sb-spin {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 3px solid rgba(160, 124, 52, 0.28); border-top-color: #8a5f16;
+  animation: sbSpin 0.9s linear infinite;
+}
+@keyframes sbSpin { to { transform: rotate(360deg); } }
+#settle-busy b { font-family: var(--serif); font-size: 14px; font-weight: 900; color: #3a2a0c; }
+#settle-busy span { font-size: 10.5px; line-height: 1.4; color: #6a5230; }
+@media (prefers-reduced-motion: reduce) {
+  #settle-busy .sb-spin { animation-duration: 2.4s; }
+}
+/* ①-b 담당 줄 구조 — 이름 줄(배지·철거) / 상태 줄(부장 · 효과%) 두 줄로 고정해 카드 높이가 들쭉날쭉하지 않게 */
+.sc-owner .sc-status {
+  flex: 1 0 100%; display: flex; align-items: center; gap: 3px;
+  min-width: 0; overflow: hidden;
+}
+.sc-owner .sc-status:empty { display: none; }
+.city-slots .sc-owner .sc-demolish { margin-left: auto; }
+.city-slots .sc-owner .sc-status .sc-eff { margin-left: auto; }
