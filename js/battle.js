@@ -14934,7 +14934,10 @@
     btn.classList.toggle('off', !canUse);
     btn.classList.toggle('locked', noUlt);
     btn.classList.toggle('active', mode === 'ultTarget' && canUse);
-    btn.setAttribute('aria-disabled', canUse ? 'false' : 'true');
+    /* v6.73 — 쓸 수 없을 때도 누르면 '왜 못 쓰는지' 안내가 뜬다(공격·책략·군량·대기와 같다).
+       예전엔 aria-disabled='true'가 붙어 손으로 눌러도 반응이 없고, 자동화(Playwright)는
+       비활성으로 보고 클릭을 기다리다 멈췄다. 끄는 표시는 class(off·locked)만 쓴다. */
+    btn.removeAttribute('aria-disabled');
     btn.title = !u ? '부대를 고르면 필살기를 쓸 수 있습니다'
       : !spec ? (isSA ? '이 장수의 고유 필살기가 아직 없습니다' : '고유 필살기는 S·A급 장수가 씁니다')
         : used ? `「${spec.n}」 — 이 전투에서 사용 완료` : `「${spec.n}」 — 전투당 1회${spec.tier === 'A' ? ' (A급)' : ''}`;
@@ -14942,9 +14945,12 @@
     if (lab) lab.textContent = '필살기';
   }
 
-  function openUltMenu() {    const u = B && B.sel;
+  function openUltMenu() {
+    const u = B && B.sel;
     if (!B || B.phase !== 'ally' || B.over) return;
-    if (!u || u.side !== 'ally' || u.acted) { SK.toast('먼저 내 부대를 선택하세요.'); return; }
+    /* v6.73 — 다른 행동 단추와 같은 말로 안내한다(예전 '먼저 내 부대를 선택하세요.'). */
+    if (!u || u.side !== 'ally') { SK.toast('부대를 먼저 선택하세요.'); return; }
+    if (u.acted) { SK.toast('이미 행동을 마친 부대입니다.'); return; }
     const spec = ultOf(u);
     if (!spec) { SK.toast((unitTier(u) === 'S' || unitTier(u) === 'A') ? '이 장수의 고유 필살기가 아직 없습니다.' : '고유 필살기는 S·A급 장수가 씁니다.'); return; }
     if (u.ultUsed) { SK.toast(`「${spec.n}」은(는) 이 전투에서 이미 썼습니다.`); return; }

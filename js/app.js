@@ -60,13 +60,14 @@
      · 관아는 시설 칸(6/8/10)을 쓰지 않는 성의 본부 건물이다.
        본성은 군주가, 지성은 임명된 태수가 자동으로 머리 자리에 앉는다.
      · 배속은 이름표만 붙는 것이라 군주·태수의 이번 달 행동을 잠그지 않는다.
-     · 정치 → 생산(금 수입·농원 수확·병영 징병) 최대 +8%
+     · 정치 → 생산(금 수입·농원 수확·병영 징병) 최대 +7.2%
        통솔 → 징병량 · 훈련(훈련도·[훈련] 효율) 최대 +6%
        무력 → 순찰·치안(매달 치안 상승·도적 억제) 최대 +6%
        지력 → 계략(적 계략 방어 · 우리 첩보·계략 성공률) 최대 +6%
        매력 → 탐색·등용 최대 +6%
        40 이하는 0%, 40에서 0.12%씩 올라 60 +2.4% · 70 +3.6% · 80 +4.8% · 90 +6.0%
-       (정치만 100에서 +7.2%, 상한 +8%) — 밸런스가 무너지지 않을 만큼만 준다.
+       (정치만 100에서 +7.2%, 보물 보정까지 붙으면 상한 +8%) — 밸런스가 무너지지 않을 만큼만 준다.
+       v6.73 — 화면·도움말 문구도 100에서 실제로 닿는 +7.2%로 적는다(예전 '+8%'는 능력치 106.7이 필요했다).
      ══════════════════════════════════════════════════════════════ */
   const OFFICE_CAPS = { pol: 0.08, tong: 0.06, wu: 0.06, ji: 0.06, cha: 0.06 };
   SK.OFFICE_CAPS = OFFICE_CAPS;
@@ -341,6 +342,7 @@
        · 병력: 징병 1회 1,200 → 1,000, 병영 월 징집 140+100Lv → 110+80Lv, 자동 징집 160 → 130,
          그리고 성 병력 충원 상한을 인구 17%의 88%(TROOP_FILL)까지만 채운다(기존 세이브 병력은 깎지 않는다). */
     upkeepPer1000: 13,            // v6.67 — 19→13 (32% 완화): 초반 군량 절벽 해소
+    recruitBase: 1000,            // v6.73 — 징병 1회 기본치 (징병 실행·군사 조언 문구가 같은 값을 쓴다)
     startFoodMonths: 18.0,        // v6.67 — 13→18: 유지비를 13으로 낮춘 만큼 시작 군량 개월치를 올려 시작 창고(유비 2,100 안팎)를 그대로 둔다
     harvestMonth: 9,              // 0-indexed 10월
     harvestBase: 0.33,            // v6.67 — 0.30→0.33: 10월 대수확 +10%
@@ -563,9 +565,12 @@
       const foodM = 1 + Math.min(0.4, cityTfx(c.id, 'food', 40) / 100);
       /* v5.56 — 내정형 고유 특기 (예: 유언 「지역 개발」 — 그 성에 주둔하면 금·군량이 는다) */
       const domM = 1 + cityPassivePct(c.id, 'food');
+      /* v6.73 — 여군사 하연의 '군량 수확 +5%'가 농원 월 생산에만 붙고 10월 대수확에는 빠져 있었다.
+         여군사 보너스(SK.stratPct)는 성 특기 상한(15%)과 별개로 더한다. */
+      const stratFoodM = 1 + (SK.stratPct ? SK.stratPct('food') / 100 : 0);
       /* v5.48 — 관아 머리(군주·태수)의 정치가 대수확에도 그대로 붙는다 */
       const officeM = 1 + officeBonusOf(c.id).pol;
-      const v = Math.round(c.food * ECON.harvestBase * agriM * morM * (1 + farmM) * fPct * polM * foodM * officeM * domM * setHarvest);
+      const v = Math.round(c.food * ECON.harvestBase * agriM * morM * (1 + farmM) * fPct * polM * foodM * officeM * domM * setHarvest * stratFoodM);
       if (v > 0) { total += v; rows.push({ id: c.id, city: c.name, food: v, farm: Math.round(farmM * 100) }); }
     });
     return { total: total, rows: rows };
@@ -3315,8 +3320,14 @@
   ];
   const OPEN_SCENARIO_YEAR = 190;
   function scenarioLine(sc) {
-    const n = (sc.factions || []).length;
-    return `${n}개 세력 · 전 영웅 집합!`;
+    /* v6.73 — 카드 숫자를 개전 창('총 N명의 군주')과 같은 세는 법으로 맞춘다.
+       기본판(중원) 1막은 한반도 5세력이 봉인된 '한국 보스' 1세력으로 합쳐지므로
+       데이터 28개 세력 → 실제 24세력(중원 23 + 한국 보스 1)이 된다. */
+    const facs = sc.factions || [];
+    const koreaN = facs.filter((f) => (SK.factionGroup ? SK.factionGroup(f.id) : '') === '한국').length;
+    if (!koreaN) return `${facs.length}개 세력 · 전 영웅 집합!`;
+    const midN = facs.length - koreaN;
+    return `${midN + 1}개 세력(중원 ${midN} + 한국 보스) · 전 영웅 집합!`;
   }
 
   /* v6.25 — 2막 자리 = 열전 《엄백호전》 카드.
@@ -5364,7 +5375,7 @@
       </div>
       <div class="lg-exp"><i style="width:${expPct}%"></i><em>EXP ${g.exp || 0} / ${SK.expNeed(g.lv)}</em></div>
       <p class="lg-note">지휘 상한 내역 — 기본 ${fmt(capParts.base)} + 레벨 +${fmt(capParts.lvBonus)} + 관직 +${fmt(capParts.officeBonus)}${capParts.isLord ? ` + 명성 +${fmt(capParts.fameBonus)}` : ''} (최대 ${fmt(capParts.capMax)})</p>
-      <p class="lg-note">${SK.nextPromo(g.lv) ? `다음 승급 Lv.${SK.nextPromo(g.lv)} · ${SK.PROMO[g.cls] ? SK.PROMO[g.cls].names[Math.min(4, SK.PROMO[g.cls].names.length - 1)] : ''}` : '최고 승급 단계'}</p>
+      <p class="lg-note">${SK.nextPromo(g.lv) ? `다음 승급 Lv.${SK.nextPromo(g.lv)} · ${SK.classTitle(g.cls, SK.nextPromo(g.lv))}` : '최고 승급 단계'}</p>
       ${equipLines(g)}
       ${pass && pass.applied ? `<p class="lg-note lg-applied">${pass.applied}</p>` : ''}
       ${meritLine}
@@ -6728,6 +6739,13 @@
     const ep = Math.round(sl.exp || 0);
     const epOk = ep >= needEp;
     const free = dutyCandidates(cityId, cs, def).filter((h) => !g || h.uid !== g.uid);
+    /* v6.73 — 무배속(+5)이면 Lv.3 시장은 '130개월 뒤'로 적혀 고장처럼 읽혔다.
+       담당이 없을 때는 **추천 후보(가장 정치가 높은 장수)를 앉혔을 때**의 적립으로 개월 수를 알려 준다. */
+    const seRate = slotExpMonthly(cs, sl, g, depG);
+    const seLeft = Math.max(0, needEp - ep);
+    const seNoOwner = !g && !depG;
+    const seOwnerRate = Math.max(1, (free.length ? slotExpMonthly(cs, sl, free[0], null) : 0) || (16 + (sl.lv || 1) * 5));
+    const seMonths = Math.max(1, Math.ceil(seLeft / (seNoOwner ? seOwnerRate : seRate)));
     const targetRole = !g ? 'uid' : (!depG ? 'deputy' : null);
     const opts = free.map((h, i) => `<button class="target-card" data-uid="${h.uid}">
         <img class="tc-portrait ${SK.tcls(h)}" src="${SK.ptSrc(h.portrait)}" alt="">
@@ -6795,7 +6813,10 @@
         ${sl.lv < 5 ? `<div class="slot-expbox">
           <div class="se-head"><b>시설 경험</b><span>${ep} / ${needEp}</span></div>
           <div class="se-bar"><i style="width:${Math.round(Math.min(1, ep / needEp) * 100)}%"></i></div>
-          <p>${epOk ? '경험이 가득 찼습니다 — 증축할 수 있습니다.' : `지금은 달마다 약 +${slotExpMonthly(cs, sl, g, depG)}씩 찹니다 — <b>${Math.max(1, Math.ceil((needEp - ep) / Math.max(1, slotExpMonthly(cs, sl, g, depG))))}개월</b> 뒤 증축할 수 있습니다.${g ? '' : ' 담당 장수를 앉히면 훨씬 빨리 찹니다.'}`}</p>
+          <p>${epOk ? '경험이 가득 찼습니다 — 증축할 수 있습니다.'
+            : seNoOwner
+              ? `담당 장수가 없어 지금은 달마다 +${seRate}씩만 찹니다 — 담당을 앉히면 달마다 약 +${seOwnerRate}씩 차서 <b>약 ${seMonths}개월</b> 안에 증축할 수 있습니다.`
+              : `지금은 달마다 약 +${seRate}씩 찹니다 — <b>약 ${seMonths}개월</b> 뒤 증축할 수 있습니다.`}</p>
         </div>` : ''}
         <div class="menu-list">
           ${sl.lv < 5 ? `<button data-a="up" ${(s.gold < cost || !epOk) ? 'disabled' : ''}>증축 — 금 ${fmt(cost)} (Lv.${sl.lv + 1})${epOk ? '' : ' · 경험 부족'}</button>` : ''}
@@ -9886,18 +9907,18 @@
     train: { t: '훈련도', lines: [
       '이 성 병사들의 숙련도입니다. <b>전장에서는 50이 기준(100%)</b>이고, 50을 중심으로 <b>연속 비례</b>해서 공·방이 오르내립니다. <b>100 → 공·방 +12% · 치명 +4%p</b>, 75 → +6%, 50 → 0%, 25 → −5%, 0 → −10%.',
       '<b>[병영 → 훈련]</b> 또는 연병장으로 올립니다. 출진할 때 이 수치가 부대 훈련도로 그대로 넘어갑니다.',
-      '<b>징병하면 훈련도가 내려갑니다.</b> 새로 뽑은 신병은 훈련도 <b>25</b>이라, 기존 수비병과 병력 비례로 섮입니다 — 예: 훈련도 80에 3,000명이 있는 성에서 1,200명을 뽑으면 <b>80 → 64</b>. 뽑은 뒤에는 [훈련]으로 다시 올리세요. (태수 자동 내정도 훈련도가 72 밑으로 떨어지면 훈련을 먼저 합니다)',
+      '<b>징병하면 훈련도가 내려갑니다.</b> 새로 뽑은 신병은 훈련도 <b>25</b>이라, 기존 수비병과 병력 비례로 섮입니다 — 예: 훈련도 80에 3,000명이 있는 성에서 1,000명을 뽑으면 <b>80 → 66</b>. 뽑은 뒤에는 [훈련]으로 다시 올리세요. (태수 자동 내정도 훈련도가 72 밑으로 떨어지면 훈련을 먼저 합니다)',
     ] },
     harvest: { t: '10월 대수확', lines: ['한 해 군량은 10월에 한 번에 들어옵니다. 농업도·민심·농원 Lv가 많을수록 많이 걷습니다.', '그 전까지는 <b>농원 증축(시설 관리)</b>·[탐색]·[군량 상인]으로 버티고, 병력 유지비는 매달 나갑니다.'] },
     tax: { t: '세율', lines: ['세금을 많이 걷으면 금은 빨리 모이지만 민심이 달마다 떨어집니다.', '낮게 두면 당장 금은 줄어도 민심이 올라 다음 달 세수와 인구가 늘어납니다.'] },
-    pop: { t: '인구', lines: ['인구가 많을수록 <b>최대 병력 상한(인구의 17%)</b>과 <b>월 세수</b>가 커집니다.', '민심이 높으면 매달 인구가 빨리 늘고, 전쟁·기근·낮은 민심이면 줄어듭니다.', '<b>민심·치안이 함께 60을 넘는 순간부터 인구 증가가 비례해 붙고, 둘 다 90 이상이면 최대 1.7배(＋70%)</b>까지 빨라집니다. 인구 상한은 성 등급이 정합니다.', '<b>주둔병이 최대 병력까지 가득 차면</b> 징병은 멈추지만, 그동안 <b>인구가 ×1.35~×1.50으로 더 빨리</b> 늘어나 상한이 올라갑니다(병영 Lv.5 ×1.50 · 병영이 없으면 ×1.35). 민심·치안 가속과 함께 적용됩니다.'] },
+    pop: { t: '인구', lines: ['인구가 많을수록 <b>최대 병력 상한(인구 17%의 88%, 약 15%)</b>과 <b>월 세수</b>가 커집니다.', '민심이 높으면 매달 인구가 빨리 늘고, 전쟁·기근·낮은 민심이면 줄어듭니다.', '<b>민심·치안이 함께 60을 넘는 순간부터 인구 증가가 비례해 붙고, 둘 다 90 이상이면 최대 1.7배(＋70%)</b>까지 빨라집니다. 인구 상한은 성 등급이 정합니다.', '<b>주둔병이 최대 병력까지 가득 차면</b> 징병은 멈추지만, 그동안 <b>인구가 ×1.35~×1.50으로 더 빨리</b> 늘어나 상한이 올라갑니다(병영 Lv.5 ×1.50 · 병영이 없으면 ×1.35). 민심·치안 가속과 함께 적용됩니다.'] },
     agri: { t: '농업', lines: ['<b>10월 대수확 때 들어오는 군량(쌀) 양</b>을 키웁니다.', '<b>시설 관리 → 농원 증축</b>이나 [농원] 담당 배속, 장수 내정(개간)으로 올립니다.', '<b>시설 상한</b> — 농업은 <b>농원 Lv</b>이 정합니다: Lv.1 <b>60</b> · Lv.2 <b>75</b> · Lv.3 <b>90</b> · Lv.4~5 <b>100</b>. 상한에 닿으면 개간이 막히니 농원을 증축하세요(농원이 없는 성은 Lv.1인 60 — [시설 관리]에서 먼저 건설).'] },
     comm: { t: '상업', lines: ['<b>매달 들어오는 금(세금) 수입</b>을 키웁니다.', '[상업 진흥]이나 [시장] 담당 배속으로 올립니다.', '<b>시설 상한</b> — 상업은 <b>시장 Lv</b>이 정합니다: Lv.1 <b>60</b> · Lv.2 <b>75</b> · Lv.3 <b>90</b> · Lv.4~5 <b>100</b>. 상한에 닿으면 상업 명령이 막히니 시장을 증축하세요(시장이 없는 성은 [시설 관리]에서 먼저 건설).'] },
     office: { t: '관아 — 성의 본부', lines: [
       '관아는 <b>시설 칸(6/8/10)을 쓰지 않는 성의 본부 건물</b>입니다. 본성은 <b>군주</b>가, 지성은 임명한 <b>태수</b>가 자동으로 관아 머리에 앉습니다(태수가 없으면 [태수 임명]으로 배속).',
       '머리 자리에 앉았다고 그 달 행동을 잠그지는 않습니다 — 군주·태수는 내정도 출진도 그대로 할 수 있습니다.',
       '<b>수도(본성) 자동 내정</b> — 기본은 꺼짐입니다. 관아의 <b>[수도 자동 내정]</b>을 켜면 달이 바뀔 때 수도도 태수 자동 내정과 같은 규칙(증축 → 방침별 징병·훈련·개간)으로 내정합니다. 성이 많아진 중후반에 손이 덜 힘듭니다.',
-      '능력치마다 <b>소폭 가산점</b>이 붙습니다(40 이하 0%, 90에서 상한): <b>정치 → 생산</b>(금 수입·농원 수확·병영 징병, 최대 +8%) · <b>통솔 → 징병·훈련</b>(최대 +6%) · <b>무력 → 순찰·치안</b>(매달 치안·도적 억제, 최대 +6%) · <b>지력 → 계략</b>(적 계략 방어·우리 첩보 성공, 최대 +6%) · <b>매력 → 탐색·등용</b>(최대 +6%).',
+      '능력치마다 <b>소폭 가산점</b>이 붙습니다(40 이하 0%, 통솔·무력·지력·매력은 90에서 +6%): <b>정치 → 생산</b>(금 수입·농원 수확·병영 징병, 100에서 <b>+7.2%</b>) · <b>통솔 → 징병·훈련</b>(최대 +6%) · <b>무력 → 순찰·치안</b>(매달 치안·도적 억제, 최대 +6%) · <b>지력 → 계략</b>(적 계략 방어·우리 첩보 성공, 최대 +6%) · <b>매력 → 탐색·등용</b>(최대 +6%).',
       '가산점은 성벽·치안과 합처도 <b>계략 방어 80% 상한</b>을 넘지 못합니다 — 밸런스가 무너지지 않도록 최대치를 작게 잡았습니다.',
     ] },
   };
@@ -10860,10 +10881,17 @@
           <span class="gc-line2">${role === SK.CLASSES[g.cls].name ? role : `${role} · ${SK.CLASSES[g.cls].name}`}</span>
           <span class="gc-nums">${statTag(g, 'tong', '통')}${statTag(g, 'wu', '무')}${statTag(g, 'ji', '지')}${statTag(g, 'pol', '정')}${statTag(g, 'cha', '매')}<i class="loy">충<b>${Math.round(loyalOf(g))}</b></i></span>
         </span>
+        <button class="gc-info" data-info="1" type="button" aria-label="${g.name} 정보 — 특기·보물·인연" title="${g.name} 정보 (특기·보물·인연)">i</button>
       </div>`;
     }).join('') || '<p class="empty-gens">주둔한 장수가 없습니다. 주점에서 인재를 등용하세요.</p>'}</div>`;
     el.querySelectorAll('.gen-card, .gl-all').forEach((b) => {
-      b.onclick = () => { if (b.dataset.all) { SK.openRoster('gen'); return; } onGenChip(b.dataset.uid); };
+      b.onclick = (ev) => {
+        if (b.dataset.all) { SK.openRoster('gen'); return; }
+        /* v6.73 — 카드 오른쪽 ⓘ 는 이번 달 행동을 마친 장수도 정보(특기·보물·인연)를 연다 */
+        const inf = ev && ev.target && ev.target.closest ? ev.target.closest('.gc-info') : null;
+        if (inf) { onGenChipInfo(b.dataset.uid); return; }
+        onGenChip(b.dataset.uid);
+      };
     });
     renderApBar(gens);
   }
@@ -10873,13 +10901,22 @@
     if (!g) return;
     if (g.actedThisMonth) {
       SK.sfx.play('deny');
-      SK.toast(`${josa(g.name, 'eun')} 이번 달 행동을 마쳤습니다.`);
+      /* v6.73 — 행동을 마친 장수도 특기·보물·인연은 볼 수 있게 경로를 알려 준다 */
+      SK.toast(`${josa(g.name, 'eun')} 이번 달 행동을 마쳤습니다 — ⓘ 를 누르면 장수 정보를 봅니다.`);
       return;
     }
     if (g.uid === cityActorUid) { showHeroInfo(uid); return; }
     cityActorUid = uid;
     SK.sfx.play('ui');
     renderCityGens(SK.state.lastCity);
+  }
+  /* v6.73 — ⓘ = 행동 여부와 상관없이 장수 상세(특기·보물·인연)를 연다.
+     (예전에는 이번 달 행동을 마친 장수는 몇 번을 눌러도 토스트만 떠서 정보를 볼 수 없었다) */
+  function onGenChipInfo(uid) {
+    const g = SK.state.heroes.find((h) => h.uid === uid);
+    if (!g) return;
+    if (SK.sfx) SK.sfx.play('ui');
+    showHeroInfo(uid);
   }
 
   /* 장수 상태판 — 공용 행동력 숫자 대신 담당·대기·완료로 보여 준다 (v5)
@@ -11147,7 +11184,7 @@
       const recDom = 1 + cityPassivePct(cityId, 'recruit');
       /* v5.48 — 관아 머리의 통솔 → 징병량 (최대 +6%) */
       const recOff = 1 + officeBonusOf(cityId).tong;
-      const want = Math.min(Math.round((1000 + (roll(0.2) ? 280 : 0)) * m * rPct * recM * recOff * recDom), cap - st.troops, Math.floor((st.pop - 6000) * 0.9));
+      const want = Math.min(Math.round((ECON.recruitBase + (roll(0.2) ? 280 : 0)) * m * rPct * recM * recOff * recDom), cap - st.troops, Math.floor((st.pop - 6000) * 0.9));
       if (want < 300) return fail('징병할 수 있는 인구가 부족합니다.');
       const drop = clamp(5 - Math.round(((actor ? actor.cha : 60) - 60) * 0.04), 2, 7);
       s.gold -= 150; s.food -= 75;
@@ -13915,7 +13952,10 @@
     const foes = nb.filter((n) => !n.mine).sort((a, b) => b.troops - a.troops);
     const friends = nb.filter((n) => n.mine);
     const talents = tavernPool(cityId);
-    return { s, cs, gens, ready, nb, foes, friends, cap: cityCap(cs), talents };
+    /* v6.73 — 조언의 '병력 상한'은 실제로 징병이 멈추는 값(fillCap = 인구 17%의 88%)이어야 한다.
+       예전엔 cityCap(17% 원값)을 써서 성 요약(6,283)과 조언(7,140)이 갈렸고,
+       조언을 믿고 징병하면 '인구 대비 병력 상한입니다(최대 6,283)'로 막혔다. */
+    return { s, cs, gens, ready, nb, foes, friends, cap: fillCap(cs), talents };
   }
 
   function buildAdvice(sit) {
@@ -13973,7 +14013,7 @@
         /* v6.14d — 병력이 상한의 78% 이상: 더 징병하기보다 훈련으로 버틴다 */
         push({ key: 'train', tone: 'warn',
           title: `병력이 상한의 ${troopPct}% — 이제 징병은 헛수고입니다`,
-          body: `이웃 ${topFoe.name}의 병력 ${fmt(topFoe.troops)}이 우리 ${fmt(cs.troops)}${threatWord}. 그래도 병력은 인구의 17%인 ${fmt(cap)}에서 멈추고, 더 징병하면 인구가 줄어 상한이 오히려 내려갑니다. 연병장 훈련(금 80)으로 훈련도를 올리고 ${domCapped(cs, 'def') ? domCapActionLine(cs, 'def') : '성벽을 보수해'} 버티십시오.`,
+          body: `이웃 ${topFoe.name}의 병력 ${fmt(topFoe.troops)}이 우리 ${fmt(cs.troops)}${threatWord}. 그래도 병력은 인구 17%의 88%인 ${fmt(cap)}에서 멈추고, 더 징병하면 인구가 줄어 상한이 오히려 내려갑니다. 연병장 훈련(금 80)으로 훈련도를 올리고 ${domCapped(cs, 'def') ? domCapActionLine(cs, 'def') : '성벽을 보수해'} 버티십시오.`,
           label: '병영 · 훈련 (금 80)', short: '훈련' });
       } else if (s.gold >= 120 && cs.def < 95) {
         push({ key: 'repair', tone: 'urgent',
@@ -13989,7 +14029,7 @@
     } else if (capGap > cap * 0.32 && canRecruit) {
       push({ key: 'recruit', tone: 'info',
         title: `병력이 상한의 ${Math.round(cs.troops / cap * 100)}%입니다`,
-        body: `이 성은 인구 ${fmt(cs.pop)}으로 ${fmt(cap)}까지 병력을 채울 수 있습니다. 징병으로 ${fmt(Math.min(capGap, 1200))}가량을 더 세울 수 있습니다.`,
+        body: `이 성은 인구 ${fmt(cs.pop)}으로 최대 병력 ${fmt(cap)}(인구 17%의 88%)까지 채울 수 있습니다. 징병 한 번으로 ${fmt(Math.min(capGap, ECON.recruitBase))}가량을 더 세울 수 있습니다.`,
         label: '병영 · 징병 (금 150 · 군량 75)', short: '징병' });
     }
 
@@ -21883,7 +21923,7 @@
           <b>승격하면</b>
           <span>시설 ${slotCount(meta.type)} → <b>${slotCount(rule.next)}칸</b></span>
           <span>인구 상한 ${fmt(cityPopCap(meta))} → <b>${fmt(cityPopCap({ type: rule.next }))}</b></span>
-          <span>최대 병력(인구 17%) ${fmt(Math.floor((cs.pop || 0) * CAP_RATE))} → 인구가 자라는 만큼 <b>${fmt(Math.floor(cityPopCap({ type: rule.next }) * CAP_RATE))}</b>까지</span>
+          <span>최대 병력(인구 17%의 88%) ${fmt(fillCap(cs))} → 인구가 자라는 만큼 <b>${fmt(Math.floor(cityPopCap({ type: rule.next }) * CAP_RATE * TROOP_FILL))}</b>까지</span>
           <span>월 수입 배율 ${econMul(meta)} → <b>${econMul({ type: rule.next })}</b> · 성벽 ${(SK.siegeRingsOfCity ? SK.siegeRingsOfCity(meta) : 1)}중 → <b>${SK.siegeRingsOfCity ? SK.siegeRingsOfCity({ type: rule.next }) : 1}중</b> · 명성 +${FAME_GAIN.upgradeCity}</span>
         </div>
         ${check.ok ? '<p class="cup-note">조건을 모두 채웠습니다. 승격하면 되돌릴 수 없습니다.</p>'
@@ -22780,8 +22820,8 @@
     { ico: '💰', name: '금', sub: '돈', tag: '시장·세수로 매달', tone: 'gold',
       text: '건물 건설·증축, 징병·훈련, 외교·계략에 씁니다.' },
     { ico: '🌾', name: '쌀', sub: '군량', tag: '10월 대수확', tone: 'green',
-      text: '병력 1,000명당 매달 20씩 유지비로 나갑니다. 10월에 한 해치가 한 번에 들어옵니다. 바닥나면 민심이 떨어지고 병사가 이탈합니다.' },
-    { ico: '🛡️', name: '병력', sub: '군사', tag: '인구의 17%까지', tone: 'blue',
+      text: `병력 1,000명당 매달 ${ECON.upkeepPer1000}씩 유지비로 나갑니다. 10월에 한 해치가 한 번에 들어옵니다. 바닥나면 민심이 떨어지고 병사가 이탈합니다.` },
+    { ico: '🛡️', name: '병력', sub: '군사', tag: '인구 17%의 88%까지', tone: 'blue',
       text: '성을 지키고 출진하는 힘입니다. [군사 → 징병]이나 [병영]에서 모읍니다.' },
     { ico: '😊', name: '민심', sub: '백성의 마음', tag: '70↑ 보너스 · 40↓ 손실', tone: 'rose',
       text: '70 이상이면 세수 <b>+15%</b>, 40 아래면 세수 <b>−15%</b>에 소란·병력 이탈이 생깁니다. [시설 관리 → 백성 위로](금 100)와 낮은 세율로 올립니다.' },
@@ -22792,13 +22832,13 @@
     { ico: '🏪', name: '시장', stat: '정치', text: '매달 금을 법니다. Lv이 오를수록 크게 늡니다.' },
     { ico: '🌱', name: '농원', stat: '정치', text: '10월 가을 대수확을 키웁니다 (매달 조금씩 비축).' },
     { ico: '⚔️', name: '병영', stat: '통솔', text: '매달 수비병을 모읍니다. 부상병 치료도 여기서.' },
-    { ico: '🏋️', name: '연병장', stat: '통솔', text: '훈련도를 올리고 대기 장수를 수련시킵니다.' },
+    { ico: '🏋️', name: '연병장', stat: '통솔', text: '주둔 병사의 <b>훈련도·사기</b>를 올립니다(장수 육성은 수련관).' },
     { ico: '🔔', name: '순찰소', stat: '매력', text: '민심과 <b>치안</b>을 올립니다 — 계략 방어의 바탕.' },
     { ico: '🕵️', name: '첩보소', stat: '지력', text: '매달 3칸 안 적성을 가까운 순으로 자동 정찰·이간·유언비어 (담당 없으면 정지).' },
     { ico: '🥋', name: '공방', stat: '정치', text: '6개월마다 보물 1개를 만듭니다. 금 수입도.' },
     { ico: '🏯', name: '성벽', stat: '통솔', text: '성을 지키고 적 계략을 막습니다 (성벽만 최대 55%).' },
     { ico: '🍶', name: '주점', stat: '매력', text: '재야 인재가 모입니다 — 등용과 탐색의 창구.' },
-    { ico: '🏛️', name: '관아', stat: '본부', text: '시설 칸을 쓰지 않는 성의 본부입니다. <b>본성은 군주, 지성은 태수</b>가 자동으로 앉아 다섯 능력치만큼 <b>소폭 가산점</b>을 줍니다 — 정치→생산(최대 +8%) · 통솔→징병·훈련 · 무력→순찰·치안 · 지력→계략 · 매력→탐색·등용(각 +6%). 배속되어도 그달 행동·출진은 그대로.' },
+    { ico: '🏛️', name: '관아', stat: '본부', text: '시설 칸을 쓰지 않는 성의 본부입니다. <b>본성은 군주, 지성은 태수</b>가 자동으로 앉아 다섯 능력치만큼 <b>소폭 가산점</b>을 줍니다 — 정치→생산(100에서 <b>+7.2%</b>) · 통솔→징병·훈련 · 무력→순찰·치안 · 지력→계략 · 매력→탐색·등용(각 최대 +6%). 배속되어도 그달 행동·출진은 그대로.' },
   ];
 
   function introBody(cid) {
@@ -22816,7 +22856,7 @@
         <span class="bg-ico sm">${b.ico}</span>
         <div><b>${b.name}</b><i>${b.stat}</i><p>${b.text}</p></div></div>`).join('')}</div>
       <div class="bg-rule"><b>가장 중요한 규칙</b><p>건물은 <b>빈 칸이 아니라 장수를 배속해야</b> 100% 효과가 나고 매달 자랍니다. 담당이 없으면 절반(첩보소는 정지)이고, <b>부장</b>을 앉히면 +45%가 더 붙습니다. 건물을 누르면 배속·증축 창이 열립니다.</p></div>
-      <p class="bg-note">시설 칸은 성 규모에 따라 6~10칸입니다. 같은 건물을 한 채 더 지을 때는 확인 창이 뜹니다. <b>관아는 이 칸을 쓰지 않는 성의 본부</b>로, [시설] 탭 맨 위 카드나 성 그림의 관아 간판으로 엽니다 — 본성은 군주, 지성은 태수가 자동 배속되어 정치·통솔·무력·지력·매력만큼 작은 가산점을 줍니다(최대 +6~8%, ? 버튼에 자세히).</p>`;
+      <p class="bg-note">시설 칸은 성 규모에 따라 6~10칸입니다. 같은 건물을 한 채 더 지을 때는 확인 창이 뜹니다. <b>관아는 이 칸을 쓰지 않는 성의 본부</b>로, [시설] 탭 맨 위 카드나 성 그림의 관아 간판으로 엽니다 — 본성은 군주, 지성은 태수가 자동 배속되어 정치·통솔·무력·지력·매력만큼 작은 가산점을 줍니다(정치 100에서 +7.2% · 나머지는 90에서 +6%, ? 버튼에 자세히).</p>`;
     const p3 = `<div class="bg-steps">
         <div class="bg-step"><span class="bg-num">1</span><div><b>금·민심 다지기</b><p>[시설 관리]에서 공터에 <b>시장·농원</b>을 짓고 장수를 배속하세요. 민심이 낮으면 [백성 위로].</p></div></div>
         <div class="bg-step"><span class="bg-num">2</span><div><b>병사 모으기</b><p>[군사 → 징병](금 150 · 군량 75) 또는 지은 [병영]으로 주둔병을 채웁니다.</p></div></div>
@@ -22918,7 +22958,7 @@
         <div class="help-item"><b>기술 연구</b><p>군사·치안·경제·개발·정무·계략 6계열 24종입니다. 앞 단계를 먼저 연구하면 다음이 열리고, 공격·방어·세수·군량·징병·성벽 효과가 실제 전투와 내정에 반영됩니다. 연구는 <b>성 안 시설과 상관없이</b> 상단 [기술 연구]에서 금으로 언제든 할 수 있습니다(첩보소는 연구 시설이 아닙니다).</p></div>
         <div class="help-item"><b>명성과 관작</b><p>지도 위 관작 표식(현령·태수·자사…)을 누르면 승진 진행도가 열립니다. 명성은 달이 바뀔 때, 성을 함락할 때, 인물을 등용할 때 오르고, 관작이 오르면 매달 받는 군주 녹봉과 거느릴 수 있는 병력이 늘어납니다.</p></div>
         <div class="help-item"><b>미정찰 적성</b><p>첩자가 닿지 않은 성은 병력·성벽·민심·장수가 <b>? (미정찰)</b>로 보입니다. 도시 팝업의 [정찰 보내기]나 외교·계략의 [정찰]로 ${SK.SCOUT_SPAN} 동안 성안을 살필 수 있습니다.</p></div>
-        <div class="help-item"><b>인구와 징병</b><p>징병은 그 성의 인구에서 병사를 빼옵니다. 주둔병은 인구의 ${Math.round(SK.CAP_RATE * 100)}%를 넘을 수 없고, 징병하면 민심이 내려갑니다(매력이 높으면 덜 내려갑니다). 민심이 70 이상이면 세수와 인구가 더 늘고, 40 아래면 줄어듭니다.</p></div>
+        <div class="help-item"><b>인구와 징병</b><p>징병은 그 성의 인구에서 병사를 빼옵니다. 주둔병은 인구 ${Math.round(SK.CAP_RATE * 100)}%의 ${Math.round(SK.TROOP_FILL * 100)}%(약 15%)를 넘을 수 없고, 징병하면 민심이 내려갑니다(매력이 높으면 덜 내려갑니다). 민심이 70 이상이면 세수와 인구가 더 늘고, 40 아래면 줄어듭니다.</p></div>
         <div class="help-item"><b>군사 조언</b><p>관아나 행동력 줄의 [군사] 버튼으로 군사를 임명하면, 그 성의 민심·병력·성벽·재정과 이웃 적성·주점 인재를 읽어 지금 필요한 일을 조언합니다. 조언은 행동력을 쓰지 않고, '조언대로 진행'을 눌러야 실행됩니다. 대기 장수에게 남은 내정을 통째로 맡기려면 관아의 [대기 장수 일괄 내정]을 쓰십시오.</p></div>
         <div class="help-item"><b>장수 명부</b><p>메뉴나 도시 장수 줄의 [전체]로 장수·보물·배치를 한눈에 봅니다. 머리글을 누르면 정렬됩니다. 이름 옆 <b>Lv.N</b> 배지의 가느다란 막대가 <b>다음 책략 해금(Lv.10·20·30)까지 남은 거리</b>이고, [레벨] 머리글을 누르면 레벨순으로 정렬합니다.</p></div>
         <div class="help-item"><b>전장 이동</b><p>부대를 누르면 파란 타일이 나타납니다. 타일을 누르면 부대가 한 칸씩 걸어서 이동하고, 붉은 적을 눌러 공격합니다. <b>한 번 이동한 부대는 그 턴에 다시 움직일 수 없습니다</b> — 공격·책략·군량·대기 중 하나를 고르고, 이동을 물리고 싶으면 <b>폰의 뒤로가기</b>로 제자리로 돌아오면 됩니다. 화면을 끌면 24~32칸 전장을 넓게 볼 수 있고, 우측 상단 미니맵을 누르면 그 자리로 바로 갑니다. 미니맵 위 <b>⤢ 확대</b>를 누르면 미니맵이 두 배 가까이 커져 마을·본진·성문 위치를 한눈에 봅니다(다시 누르면 원래 크기).</p></div>

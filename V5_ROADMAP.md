@@ -1,6 +1,18 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-12-10 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=235`
+기준: 2026-12-10 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=236`
+
+## ✅ v6.73 — 🛠 전수 QA 항목 일괄 수정 (2026-12-10 · `?v=236`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 징병 상한 | 조언·도움말·증축 창을 실제 상한 `fillCap`(인구 17%의 88%)으로 통일, `troopPct`·`troopRoom` 판정도 같은 값 | `js/app.js` `citySituation`·`buildAdvice`·HELP_TIPS |
+| 징병 권유 | 조언의 `1,200` → `ECON.recruitBase`(1,000) — 징병 실행과 같은 상수 | `js/app.js` `ECON`·`buildAdvice` |
+| 여군사 | 하연 `군량 수확 +5%`를 10월 대수확(`harvestOf`)에도 반영 | `js/app.js` `harvestOf` |
+| 장수 상세 | '다음 승급' 직함을 `SK.classTitle(cls, nextPromo(lv))`로(고정 인덱스 4 제거) | `js/app.js` `showHeroInfo` |
+| 장수 카드 | [ⓘ] 단추 — 행동 완료 장수도 특기·보물·인연 열람 | `js/app.js` `renderCityGens`·`onGenChipInfo` · `css/game.css` |
+| 전투 | [필살기] `aria-disabled` 제거 + `부대를 먼저 선택하세요` 안내 | `js/battle.js` `paintUltButton`·`openUltMenu` |
+| 문구 | 1막 카드 `24개 세력(중원 23 + 한국 보스)` · 가이드 유지비 13 · 연병장·관아(+7.2%) · 훈련도 예시 1,000명 80→66 · 시설 경험 안내 | `js/app.js` |
 
 ## ✅ v6.72a — 📝 엄백호전 유저·관리자 문구 분리(연표 칩까지) · 🎨 글씨 대비 전수 보정 (2026-12-10 · `?v=235`)
 
