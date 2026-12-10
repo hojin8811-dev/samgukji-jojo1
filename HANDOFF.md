@@ -4458,8 +4458,9 @@ if (key === 'comfort' || key === 'recruit' || key === 'train') {
 ### ⑪ 가로 844×390 (`css/game.css`, `index.html`)
 - 세로 화면 전용 안내에서 `#app{visibility:hidden}`·`html,body{overflow:hidden}` 로 뒤 화면 잔상을 없애고, 안내 아이콘을 인라인 SVG 로(이모지 글리프 깨짐 제거). 실측: 안내만 보이고 `#app` visibility hidden · 가로/세로 스크롤 넘침 0.
 
-### ⑫ 여군사 전신 겹침
+### ⑫ 여군사 안내 겹침 (`js/strat_tour_v653.js`, `css/game.css`)
 - `.stt.card-top .stt-hero` 높이 50vh → 30vh(최대 210px) — 안내 카드가 위쪽일 때 내정 카드 가운데를 덮지 않는다.
+- 지도 화면에서는 `.stt-card.map-safe { bottom: 148px }` 로 카드를 올려 **하단 지도 배지(총도독·세력일람)를 덮지 않게** 했다(실측: 배지 중심의 elementFromPoint 가 카드 → 배지로 바뀜, 총도독 창 정상 열림).
 
 ### 라이브 확인 (`tools/_v675_live.py` · `_v675_live2.py`)
 - `https://hojin8811-dev.github.io/samgukji-jojo1/?v=238` HTTP 200 · 표지 `v6.75` · `js/battle.js?v=238` · Pages 빌드 `1e7bb63` built

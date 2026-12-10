@@ -519,6 +519,11 @@
     card.classList.toggle('bottom', !nearBottom);
     root.classList.toggle('card-top', nearBottom);
     root.classList.toggle('no-target', !rect);
+    /* v6.75 — 지도 화면에서는 안내 카드가 아래 지도 배지(세력일람·총도독)를 덮지 않게 위로 올린다 */
+    try {
+      var onMap = !!document.querySelector('#screen-map.active');
+      card.classList.toggle('map-safe', onMap);
+    } catch (e) { /* ignore */ }
   }
   function placeLine(rect) {
     var svg = root.querySelector('.stt-line');

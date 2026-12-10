@@ -15436,3 +15436,6 @@ body.tut-on #screen-map .map-side, body.tut-on #screen-map .map-list { padding-b
 .city-warn { flex-wrap: wrap; align-items: flex-start; }
 .city-warn > span:nth-of-type(2) { flex: 1 1 auto; min-width: 0; }
 .city-warn small { flex: 1 1 100%; margin-left: 20px; }
+/* v6.75 — 지도에서 여군사 안내 카드가 하단 지도 배지를 덮지 않게 (배지 줄 위로) */
+.stt .stt-card.map-safe { bottom: calc(148px + env(safe-area-inset-bottom)); }
+.stt .stt-card.map-safe.top { bottom: auto; }
