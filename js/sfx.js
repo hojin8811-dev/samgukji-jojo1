@@ -15,6 +15,8 @@
 
   function ready() {
     if (muted) return null;
+    /* v6.75 — 자동 결산(화면 없이 도는 전투)은 소리를 만들지 않는다 */
+    if (SK.__sfxQuiet) return null;
     const H = hub();
     if (!H) return null;
     const a = H.ensure ? H.ensure() : H.ctx;

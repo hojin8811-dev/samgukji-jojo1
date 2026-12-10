@@ -2177,16 +2177,24 @@
            같은 새로고침이 ① 7턴 그 자리 재개 ② 행군 1개월 뒤 그냥 도착 ③ 요격전을 건너뛰고 공성전 직행,
            세 갈래로 갈렸다. 이제 (전투 시작 시 저장한) 스냅샷 + 행군 id 가 맞으면 그 전투를 그대로 되살린다. */
         const snap0 = (window.SKBattle && SK.battleSnap) ? SK.battleSnap() : null;
-        const snapOk = !!(snap0 && snap0.opts && snap0.opts.targetId === bi.targetId
-          && String(snap0.opts.marchId || '') === String(bi.marchId || ''));
+        /* v6.75 — 행군 id를 스냅샷의 여러 자리(최상위·intercept·field)에서 모아 비교한다.
+           이 값을 한 곳만 보다가 요격전 스냅샷의 marchId를 놓쳐, 이어하기가 복구 검사에 실패하고
+           요격전을 통째로 건너뛰거나(적 병력이 성으로 복귀) 공성전을 1턴부터 다시 열었다. */
+        const snapMarch0 = (snap0 && snap0.opts)
+          ? (snap0.opts.marchId || (snap0.opts.intercept && snap0.opts.intercept.marchId) || null) : null;
+        const biMarch = bi.marchId || null;
+        const sameTarget = !!(snap0 && snap0.opts && snap0.opts.targetId === bi.targetId);
+        const sameMarch = (snapMarch0 == null && biMarch == null)
+          || (snapMarch0 != null && biMarch != null && String(snapMarch0) === String(biMarch));
+        const snapOk = !!(sameTarget && (sameMarch || (!!bi.intercept && !!snap0.opts.intercept)));
         if (snapOk) {
           /* 행군이 살아 있으면 병력은 행군 안에 있으므로 복귀 성은 행군 출발지 */
           const home0 = lm ? lm.origin : bi.origin;
           pendingBattleSnap = { snap: snap0, homeId: home0, troops: Math.round(bi.troops || 0),
-            from: lm ? lm.origin : bi.origin, marchId: bi.marchId || null };
+            from: lm ? lm.origin : bi.origin, marchId: biMarch || snapMarch0 };
           /* 같은 행군의 사건이 대기열에 남아 있으면 꺼내 멀다 — 같은 전투를 두 번 열지 않게 */
-          if (s.pendingMarch && bi.marchId && s.pendingMarch.marchId === bi.marchId) s.pendingMarch = null;
-          if (Array.isArray(s.marchQueue)) s.marchQueue = s.marchQueue.filter((q) => !q || q.marchId !== bi.marchId);
+          if (s.pendingMarch && biMatchMarch(s.pendingMarch.marchId, biMarch, snapMarch0)) s.pendingMarch = null;
+          if (Array.isArray(s.marchQueue)) s.marchQueue = s.marchQueue.filter((q) => !q || !biMatchMarch(q.marchId, biMarch, snapMarch0));
         } else if (lm) {
           if (bi.intercept) {
             if (!lm.raiders && bi.raiders) lm.raiders = bi.raiders;
@@ -2197,6 +2205,14 @@
             /* v6.74 — 전투 갈래를 그대로 되살린다 (성하 야전이 '도중 요격'으로 바뀌지 않게) */
             const qk = (bi.kind === 'field' || bi.kind === 'clash') ? bi.kind : 'intercept';
             if (!dupPending) marchQueuePush(s, qk, lm.id);
+          } else if (sameTarget) {
+            /* v6.75 — 공성전인데 스냅샷의 행군 id만 어긋난 경우: 도착 사건을 다시 넣어
+               1턴·초기 병력으로 되돌리지 않고, 멈춘 그 전투로 되살린다. */
+            pendingBattleSnap = { snap: snap0, homeId: lm.origin, troops: Math.round(bi.troops || 0),
+              from: lm.origin, marchId: biMarch || snapMarch0 };
+            s.battleRecover = { resume: 'siege', city: lm.origin, target: lm.target, troops: 0 };
+            if (s.pendingMarch && s.pendingMarch.marchId === lm.id) s.pendingMarch = null;
+            if (Array.isArray(s.marchQueue)) s.marchQueue = s.marchQueue.filter((q) => !q || q.marchId !== lm.id);
           } else {
             marchQueuePush(s, 'arrive', lm.id);
             s.battleRecover = { resume: 'march', city: lm.origin, target: lm.target, troops: 0 };
@@ -3968,7 +3984,7 @@
       </div>`,
       actions: [
         { label: '다른 세력 고르기', onClick: () => {} },
-        { label: '이 세력으로 시작!', primary: true, onClick: () => { mm.close(); beginScenario(sc, factionId); } },
+        { label: '이 세력으로 시작!', primary: true, onClick: () => { mm.close(); guardNewGame(() => beginScenario(sc, factionId)); } },
       ],
     });
     /* 지도를 그리고, 내 거점 위에 반짝임을 얹는다 (모달이 뜬 뒤에) */
@@ -3993,6 +4009,21 @@
   }
   SK.openFactionPreview = openFactionPreview;
 
+  /* v6.75 — 저장된 천하가 아직 안 불러와진 상태에서 새 천하를 열려 하면 한 번 묻는다.
+     (새 천하를 열면 기존 저장이 덮어쓰여 사라진다 — 연무장·링크 진입 같은 곁길에서의 사고 방지) */
+  function guardNewGame(next) {
+    if (!SK.hasSave() || SK.state) { next(); return; }
+    const m = SK.modal({
+      kicker: '저장', title: '저장된 천하가 있습니다',
+      body: '<p class="modal-p">이어서 하던 천하가 저장되어 있습니다.<br><b>새로 시작하면 지금까지의 진행이 사라집니다.</b></p>',
+      actions: [
+        { label: '이어하기', primary: true, onClick: () => { m.close(); try { if (SK.load()) SK.startGame(false); } catch (e) { /* ignore */ } } },
+        { label: '새로 시작', onClick: () => { m.close(); next(); } },
+      ],
+    });
+  }
+  SK.guardNewGame = guardNewGame;
+
   /* 난이도 줄 — 세력 선택 화면 위쪽 */
   function renderDiffRow() {
     /* v5.81 — 보통 / 어려움 / 패왕. 세력 선택 화면과 시나리오 선택 화면 두 곳에 같은 줄을 그린다. */
@@ -4010,6 +4041,11 @@
   SK.renderDiffRow = renderDiffRow;
 
   function beginScenario(sc, factionId) {
+    /* v6.75 — 본 세이브 보호: 새 천하를 열기 전에 지금 저장을 '직전 저장'으로 한 벌 남긴다. */
+    try {
+      const prevSave = localStorage.getItem(SAVE_KEY);
+      if (prevSave) localStorage.setItem(SAVE_KEY + '-prev', prevSave);
+    } catch (e) { /* 저장 공간 부족은 무시 */ }
     SK.state = newState(sc, factionId);
     /* v6.13 — 2회차 천하 대란: 직전 회차의 드림팀·보물을 새 판에 얹는다 */
     const carry = carryGet();
@@ -4718,6 +4754,20 @@
     if (!gens.length) cityActorUid = null;
     ensureSlots(st, c);
     $('#city-weather').textContent = `${monthWeather(s)} · ${st.loyalty > 75 ? '민심 안정' : st.loyalty > 50 ? '민심 보통' : '민심 흉흉'}`;
+    /* v6.75 — 민심 위험 경고: 40 이하(소란·병력 이탈) / 25 이하(폭동·함락 직전)를 성 화면 위에 띄운다.
+       예전에는 민심이 바닥까지 떨어져도 화면에 아무 경고가 없어 이유 없이 병력이 줄었다. */
+    (function paintLoyalWarn() {
+      const el = document.getElementById('city-warn');
+      if (!el) return;
+      const v = Math.round(Number(st.loyalty) || 0);
+      if (v > 40) { el.hidden = true; el.textContent = ''; return; }
+      const crit = v <= 25;
+      el.hidden = false;
+      el.classList.toggle('crit', crit);
+      el.innerHTML = `<span aria-hidden="true">${crit ? '🔴' : '⚠️'}</span>`
+        + `<span><b>${c.name} 민심 ${v}</b> — ${crit ? '폭동 직전! 병력이 새어 나갑니다' : '백성 위로나 순찰소로 올리세요'}</span>`
+        + `<small>${crit ? '25 이하면 매달 병력·금이 줄어듭니다' : '40 이하면 매달 민심 −1'}</small>`;
+    })();
     const cr = $('#city-rank');
     if (cr) cr.textContent = SK.rankFor(s.fame).title;
     const cd = $('#city-date');
@@ -8568,13 +8618,13 @@
     diplomacy: {
       name: '외교·계략', sub: '이간·항복·동맹',
       items: [
-        { key: 'scout', label: '정찰 — 적성 첩보(어느 지역이든)', desc: `금 ${scoutCost()} + 대기 장수 1명의 행동 — 3~5개월 동안 적성 내부를 봅니다` },
-        { key: 'recruitScout', label: '정찰된 적성 등용 — 적장 회유', desc: '금 100 · 3칸 안에서 정찰해 둔 적성의 장수를 충성도·성공률 보고 데려옵니다 (이간계로 충성을 깎으면 확률↑)' },
-        { key: 'estrange', label: '이간계 — 적 장수 지목', desc: `금 ${ESTRANGE_COST} · 적 성의 장수 한 명을 지목해 충성을 깎고, 50 이하면 바로 회유합니다` },
-        { key: 'surrender', label: '항복 권고 — 싸움 없이 성 받기', desc: '금 300 · 규모 차가 큰 약소 세력에 사자를 보내 성을 넘겨받습니다' },
-        { key: 'spy', label: '계략 — 적성 수비 약화', desc: '금 100 · 적성 수비병과 성벽을 깎습니다' },
-        { key: 'rumor', label: '유언비어 — 적성 민심 흔들기', desc: '금 80 · 적성 민심과 병력을 깎습니다' },
-        { key: 'peace', label: '동맹·휴전 — 불가침 맺기', desc: '금 200/600 · 6개월 휴전(친화도 40+) 또는 12개월 동맹(친화도 65+)' },
+        { key: 'scout', label: '정찰 — 적성 첩보(어느 지역이든)', desc: `금 ${scoutCost()} · 대기 장수 1명 — 3~5개월 동안 적성 내부를 봅니다` },
+        { key: 'recruitScout', label: '정찰된 적성 등용 — 적장 회유', desc: '금 100 · 대기 장수 1명 · 정찰 완료 + 거리 3칸 이내 적성의 장수를 충성도·성공률 보고 데려옵니다' },
+        { key: 'estrange', label: '이간계 — 적 장수 지목', desc: `금 ${ESTRANGE_COST} · 대기 장수 1명 · 거리 3칸 이내 적성의 장수 충성을 깎고, 50 이하면 바로 회유합니다` },
+        { key: 'surrender', label: '항복 권고 — 싸움 없이 성 받기', desc: '금 300 · 대기 장수 1명 · 규모 차가 큰 약소 세력에 사자를 보내 성을 넘겨받습니다' },
+        { key: 'spy', label: '계략 — 적성 수비 약화', desc: '금 100 · 대기 장수 1명 · 적성 수비병과 성벽을 깎습니다' },
+        { key: 'rumor', label: '유언비어 — 적성 민심 흔들기', desc: '금 80 · 대기 장수 1명 · 적성 민심과 병력을 깎습니다' },
+        { key: 'peace', label: '동맹·휴전 — 불가침 맺기', desc: '금 200/600 · 대기 장수 1명 · 6개월 휴전(친화도 40+) 또는 12개월 동맹(친화도 65+)' },
         /* v5.87b — 친화도 외교 */
         { key: 'affinity', label: '친화도 외교 — 증정·교환', desc: '금·쌀을 증정하거나 교환해 세력 친화도를 올립니다 (휴전 40+ · 동맹 65+)' },
       ],
@@ -9000,7 +9050,7 @@
     const ok = pickCityOnMap({
       kicker: `${CITY[cityId].name} 이간계`,
       title: '어느 성을 흔들까',
-      hint: '금빛 적성을 누르세요. 금 120과 장수 한 명의 이번 달 행동을 씹니다. 지력이 높으면 성사가 쉽습니다.',
+      hint: '금빛 적성을 누르세요. 금 120 · 대기 장수 1명 · 내 성에서 거리 3칸 이내 적성에만 이간계를 펼칠 수 있습니다. 지력이 높으면 성사가 쉽습니다.',
       origin: cityId, ids: targets, chips,
       block: '내 성에서 3칸 이내 적성에만 이간계를 펼칠 수 있습니다.',
       onPick: (id) => openEstrangeGen(cityId, id),
@@ -9219,7 +9269,7 @@
     const ok = pickCityOnMap({
       kicker: `${CITY[cityId].name} 외교`,
       title: '어느 세력에 항복을 권할까',
-      hint: `${actorLine(actor, 'cha')} · 금 ${fmt(Math.max(150, Math.round(300 * (1 - cityAdminPct(cityId, 'diploCost')))))}을 들여 사자를 보냅니다(기본 300, 행정 특기 할인 반영). 배지는 우리 병력 대비 그 세력 전체 병력의 배수와 예상 성사입니다. 배수가 클수록·세력이 작을수록 쉽습니다.`,
+      hint: `${actorLine(actor, 'cha')} · 금 ${fmt(Math.max(150, Math.round(300 * (1 - cityAdminPct(cityId, 'diploCost')))))}과 대기 장수 1명의 이번 달 행동을 듭니다 (기본 300 · 행정 특기 할인 반영). 배지는 우리 병력 대비 그 세력 전체 병력의 배수와 예상 성사입니다. 배수가 클수록·세력이 작을수록 쉽습니다.`,
       origin: cityId, ids: cand.map((c) => c.id), chips,
       block: '지금은 항복을 권할 수 없는 거점입니다.',
       onPick: (id) => surrenderStrike(cityId, id, mine),
@@ -17518,6 +17568,12 @@
     if (s.marchQueue.some((q) => q.marchId === marchId)) return;
     s.marchQueue.push({ kind, marchId });
   }
+  /* v6.75 — 대기열 항목이 이 전투의 행군인가 (null 끼리는 같다고 보지 않는다) */
+  function biMatchMarch(id, a, b) {
+    const q = id == null ? '' : String(id);
+    if (!q) return false;
+    return (a != null && q === String(a)) || (b != null && q === String(b));
+  }
   function marchQueueDrop(s, marchId) {
     if (!s || !s.marchQueue) return;
     s.marchQueue = s.marchQueue.filter((q) => q.marchId !== marchId);
@@ -21244,7 +21300,9 @@
     let editingId = null;
     let draft = { name: '', govUid: '', policy: 'attack', cityIds: [] };
     const myCities = () => playerCityList();
-    const myHeroes = () => (s.heroes || []).filter((h) => !h.captured && !h.marchId);
+    /* v6.75 — 군주는 총도독이 될 수 없다 (수도 직할과 같은 이유로 정복의 중심이다).
+       예전에는 후보 목록에 조조 같은 군주가 그대로 떠서 '수도는 총도독 불가' 안내와 어끝났다. */
+    const myHeroes = () => (s.heroes || []).filter((h) => !h.captured && !h.marchId && !SK.isLordHero(h, s));
 
     const m = SK.modal({
       kicker: '군령 · 총도독', title: '총도독(군단) 위임', wide: true,
@@ -21297,7 +21355,7 @@
       const body = m.el.querySelector('#corps-body');
       body.innerHTML = `
         <div class="cp-sum"><span>보유 성 <b>${cities.length}</b></span><span>군단 <b>${corpN}</b></span><span>직할 <b>${direct.length}</b> <em>(수도 포함)</em></span></div>
-        <p class="talent-note">총도독을 세운 군단은 달이 바뀔 때 <b>스스로 내정·징병</b>하고, 후방 성의 병력·금·군량을 <b>전방 성으로 보내며</b>, 전력이 모이면 이웃 적성을 <b>직접 공략</b>합니다. 결과는 월정산에 보고됩니다. 수도는 군단에 넣을 수 없습니다(직할 1곳 보장).</p>
+        <p class="talent-note">총도독을 세운 군단은 달이 바뀔 때 <b>스스로 내정·징병</b>하고, 후방 성의 병력·금·군량을 <b>전방 성으로 보내며</b>, 전력이 모이면 이웃 적성을 <b>직접 공략</b>합니다. 결과는 월정산에 보고됩니다. 수도는 군단에 넣을 수 없습니다(직할 1곳 보장). <b>군주는 총도독이 될 수 없습니다.</b></p>
         <div class="cp-list">${corpsHtml}</div>
         <div class="cp-form">
           <div class="cp-form-head"><b>${editingId ? '군단 수정' : '새 군단 편성'}</b><em>${draft.cityIds.length} / ${CORPS_CITY_MAX}성 선택 · 1성 이상</em></div>
@@ -21337,6 +21395,8 @@
         s.corps.forEach((cp) => { if (cp.id !== editingId) (cp.cityIds || []).forEach((id) => other.add(id)); });
         if (ids.some((id) => other.has(id))) { SK.toast('다른 군단에 들어간 성이 있습니다.'); return; }
         if (!draft.govUid) { SK.toast('총도독으로 세울 장수를 고르세요.'); return; }
+        const govPicked = (s.heroes || []).find((h) => h.uid === draft.govUid);
+        if (govPicked && SK.isLordHero(govPicked, s)) { SK.toast('군주는 총도독이 될 수 없습니다 — 다른 장수를 고르세요.'); return; }
         if (editingId) {
           const cp = s.corps.find((x) => x.id === editingId);
           if (cp) { cp.name = draft.name.trim() || cp.name; cp.governorId = draft.govUid; cp.cityIds = ids; cp.policy = draft.policy; }
@@ -22689,6 +22749,22 @@
     const troopKnown = Math.round(pop || 0) + Math.round(woundHeal || 0) - Math.round((famine && famine.lost) || 0);
     const troopOther = Math.round(troopDelta - troopKnown);
     const showReport = () => {
+      /* v6.75 — 민심 경고: 40 이하(소란·매달 −1)와 25 이하(폭동 직전) 성을 월정산 맨 위에 모아 적는다 */
+      const loyalWarn = [];
+      SK.CITY_LIST.forEach((c) => {
+        const cs = s.cities[c.id];
+        if (!cs || cs.owner !== PF()) return;
+        const v = Math.round(Number(cs.loyalty) || 0);
+        if (v <= 40) loyalWarn.push({ id: c.id, name: c.name, val: v });
+      });
+      loyalWarn.sort((a, b) => a.val - b.val);
+      const loyalCrit = loyalWarn.some((w) => w.val <= 25);
+      const loyalHtml = loyalWarn.length ? `<div class="mr-loyal-warn${loyalCrit ? ' crit' : ''}">
+          <span aria-hidden="true">${loyalCrit ? '🔴' : '⚠️'}</span>
+          <div><b>민심 위험 — ${loyalWarn.map((w) => `${w.name} ${w.val}`).join(' · ')}</b><br>
+          ${loyalCrit ? '<b>25 이하는 폭동 직전</b> — 매달 병력·금이 새어 나갑니다. ' : '40 이하면 매달 민심이 −1씩 더 떨어집니다. '}
+          [시설 관리 → 백성 위로](금 100 · 대기 장수 1명)나 순찰소 증축으로 올리세요.</div>
+        </div>` : '';
       /* v6.67 — 창을 여는 지점의 실제 금고로 계산한다(요약 = 항목 합계 = 실제 증감) */
       const goldActual = goldNow() - goldStart;
       const goldOther = goldActual - goldNet;
@@ -22705,6 +22781,7 @@
           <div class="mrs"><span>병력 증감</span><b class="${troopDelta >= 0 ? 'plus' : 'minus'}">${troopDelta >= 0 ? '+' : '−'}${fmt(Math.abs(troopDelta))}</b><em>${fmt(troopsNow)}명</em></div>
         </div>
         ${SK.domMonthLine ? SK.domMonthLine(s) : ''}
+        ${loyalHtml}
         ${SK.upsellMonthHint ? SK.upsellMonthHint(s) : ''}
         ${govReportHtml(autoLog)}
         ${transitLog.length ? `<div class="mr-auto"><p class="mr-auto-title">수송·장수 이동 <em>1칸 = 1개월</em></p>

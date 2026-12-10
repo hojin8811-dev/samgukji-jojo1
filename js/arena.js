@@ -245,9 +245,16 @@
     const o = opt || {};
     const s = SK.state;
     if (!s) {
-      SK.modal({ kicker: '천하 연무장', title: '먼저 천하를 시작해 주세요',
-        body: '<p class="modal-p">연무장은 <b>내가 키운 장수들</b>로 겨루는 자리입니다. 세력을 하나 고르고 나서 다시 열어 주세요.</p>',
-        actions: [{ label: '닫기' }, { label: '새로 시작', primary: true, onClick: () => SK.startGame(true) }] });
+      /* v6.75 — 저장이 있는데 아직 불러오지 않은 상태라면 [새로 시작] 대신 [이어하기]를 권한다.
+         (예전엔 여기서 새 천하를 열어 기존 세이브가 덮어쓰여 사라질 수 있었다) */
+      const hasSave = !!(SK.hasSave && SK.hasSave());
+      SK.modal({ kicker: '천하 연무장', title: hasSave ? '저장된 천하가 있습니다' : '먼저 천하를 시작해 주세요',
+        body: hasSave
+          ? '<p class="modal-p">연무장은 <b>내가 키운 장수들</b>로 겨루는 자리입니다. 저장된 천하를 이어서 바로 겨룰 수 있습니다.<br><span class="modal-sub">새로 시작하면 지금까지의 진행이 사라집니다.</span></p>'
+          : '<p class="modal-p">연무장은 <b>내가 키운 장수들</b>로 겨루는 자리입니다. 세력을 하나 고르고 나서 다시 열어 주세요.</p>',
+        actions: hasSave
+          ? [{ label: '닫기' }, { label: '이어하기', primary: true, onClick: () => { try { if (SK.load()) { SK.startGame(false); setTimeout(() => open(o), 900); } } catch (e) { /* ignore */ } } }]
+          : [{ label: '닫기' }, { label: '새로 시작', primary: true, onClick: () => SK.startGame(true) }] });
       return;
     }
     const code = myCode();
@@ -352,11 +359,16 @@
     const s = SK.state;
     if (!s) {
       try { localStorage.setItem(PEND_KEY, code); } catch (e) { /* ignore */ }
+      const hasSave = !!(SK.hasSave && SK.hasSave());
       SK.modal({
         kicker: '천하 연무장', title: '상대의 덱이 도착했습니다',
         body: `<div class="arena-arrive"><b>${dec.label || '상대 덱'}</b><span>${dec.deck.length}명 · ${dec.round}회차</span>
-          <p class="modal-p">연무장에 나가려면 <b>내 장수</b>가 필요합니다. 아래 [천하 시작]으로 새 천하를 열면 <b> 바로 이 덱과 겨루는 연무장</b>이 열립니다.</p></div>`,
-        actions: [{ label: '나중에' }, { label: '천하 시작', primary: true, onClick: () => SK.startGame(true) }],
+          <p class="modal-p">연무장에 나가려면 <b>내 장수</b>가 필요합니다. ${hasSave
+            ? '저장된 천하를 이어서 바로 겨룰 수 있습니다. <b>새로 시작하면 지금까지의 진행이 사라집니다.</b>'
+            : '아래 [천하 시작]으로 새 천하를 열면 <b> 바로 이 덱과 겨루는 연무장</b>이 열립니다.'}</p></div>`,
+        actions: hasSave
+          ? [{ label: '나중에' }, { label: '이어하기', primary: true, onClick: () => { try { if (SK.load()) SK.startGame(false); } catch (e) { /* ignore */ } } }]
+          : [{ label: '나중에' }, { label: '천하 시작', primary: true, onClick: () => SK.startGame(true) }],
       });
       return;
     }

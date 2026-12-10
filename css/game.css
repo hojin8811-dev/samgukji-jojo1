@@ -15377,3 +15377,62 @@ body.tut-on #screen-map .map-side, body.tut-on #screen-map .map-list { padding-b
 .sc-owner .sc-status:empty { display: none; }
 .city-slots .sc-owner .sc-demolish { margin-left: auto; }
 .city-slots .sc-owner .sc-status .sc-eff { margin-left: auto; }
+
+/* ═══════════════ v6.75 · 개전 대사·가로 안내·민심 경고 ═══════════════ */
+/* ① 개전 대사: [건너뛰기]/[자동 결산] 단추를 대사 카드 밖 맨 위 줄에 고정하고,
+   카드가 하단 명령줄을 덮지 않게 위로 올린다. 대사 중에는 명령줄을 흐리게(잠금). */
+.battle-overlay.intro-mode { padding-bottom: calc(138px + env(safe-area-inset-bottom)); }
+.battle-overlay .intro-top {
+  position: absolute; top: 8px; left: 10px; right: 10px; z-index: 5;
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-end; gap: 6px;
+}
+.battle-overlay .intro-top .intro-skip,
+.battle-overlay .intro-top .intro-settle { align-self: auto; }
+.intro-settle {
+  flex: 0 0 auto; padding: 7px 12px; border-radius: 999px;
+  background: linear-gradient(180deg, #f6d98a, #d9a83e);
+  border: 1.4px solid #8a5f16; color: #2e2208; font-size: 11.5px; font-weight: 900;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+}
+.intro-settle:active { transform: translateY(1px); }
+.intro-card .ic-box, .event-card .ev-main { max-height: 42vh; overflow-y: auto; }
+#screen-battle.intro-on .battle-bottom { opacity: 0.34; filter: saturate(0.6); pointer-events: none; }
+/* ⑥ 가로 844×390 — 세로 화면 전용 안내 뒤로 표지가 비쳐 잘려 보이지 않게 정리 */
+@media (orientation: landscape) and (max-height: 560px) {
+  html, body { overflow: hidden; }
+  #app { visibility: hidden; }
+  #rotate-guard { visibility: visible; }
+  #rotate-guard .rg-phone { display: none; }
+  #rotate-guard .rg-icon { display: block; width: 58px; height: 58px; margin: 0 auto 10px; }
+}
+/* ④ 민심 경고 — 성 화면 상단 칩 + 월정산 경고 줄 */
+.city-warn {
+  position: relative; z-index: 7; margin: 6px 8px 0;
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 10px; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(96, 32, 20, 0.94), rgba(70, 20, 12, 0.96));
+  border: 1.2px solid #e8a06a; color: #ffe6c8;
+  font-family: var(--serif); font-size: 11.5px; font-weight: 900;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+}
+.city-warn[hidden] { display: none; }
+.city-warn.crit { border-color: #ff8a6a; background: linear-gradient(180deg, rgba(120, 26, 14, 0.96), rgba(84, 14, 8, 0.98)); }
+.city-warn b { color: #ffd9a8; }
+.city-warn small { font-weight: 700; font-size: 10px; color: #ffd2b0; }
+.mr-loyal-warn {
+  display: flex; align-items: flex-start; gap: 7px;
+  margin: 8px 0 2px; padding: 8px 10px; border-radius: 10px;
+  background: rgba(150, 44, 26, 0.12); border: 1px solid rgba(168, 68, 58, 0.5);
+  font-size: 11px; line-height: 1.5; color: #6d2a1c;
+}
+.mr-loyal-warn b { font-family: var(--serif); font-size: 11.5px; color: #8c2b18; }
+.mr-loyal-warn.crit { background: rgba(168, 44, 26, 0.2); border-color: #a8443a; }
+/* v6.75 — 개전 대사 중에는 상단 HUD도 함께 흐려 대사·단추만 또렷하게 (하단 명령줄과 같은 처리) */
+#screen-battle.intro-on .battle-top,
+#screen-battle.intro-on .battle-armies { opacity: 0.34; filter: saturate(0.6); pointer-events: none; }
+/* v6.75 — 여군사 안내 카드가 위쪽에 뜰 때 전신 일러스트가 내정 카드 가운데를 덮지 않게 조금 줄인다 */
+.stt.card-top .stt-hero { height: 30vh; max-height: 210px; }
+/* v6.75 — 민심 경고 띠: 아이콘+문구 한 줄, 안내(small)는 아래 줄로 */
+.city-warn { flex-wrap: wrap; align-items: flex-start; }
+.city-warn > span:nth-of-type(2) { flex: 1 1 auto; min-width: 0; }
+.city-warn small { flex: 1 1 100%; margin-left: 20px; }

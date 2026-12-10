@@ -66,6 +66,28 @@
   }
   SK.settleBusy = settleBusy;
 
+  /* v6.75 — [자동 결산] 진행률: 지금 몇 턴째인지·양쪽 부대 수를 진행 표시와 관전 바에 적는다.
+     (예전에는 '잠시만 기다려 주십시오'만 떠서 46턴짜리 큰 전투에서 멈췄는지 알 수 없었다) */
+  function paintSettleProgress() {
+    if (!B) return;
+    const lim = battleTurnLimit() || 0;
+    const t = Math.max(1, Number(B.turn) || 1);
+    const allies = B.units.filter((u) => u.side === 'ally' && u.alive).length;
+    const foes = B.units.filter((u) => u.side === 'enemy' && u.alive).length;
+    const msg = `${lim ? `${Math.min(t, lim)} / ${lim}턴` : `${t}턴째`} 진행 중… · 아군 ${allies}부대 / 적 ${foes}부대`;
+    const el = document.getElementById('settle-busy');
+    if (el && !el.hidden) {
+      const m = el.querySelector('.sb-msg');
+      if (m) m.textContent = msg;
+    }
+    const bar = document.querySelector('#spectate-bar .sb-msg');
+    if (bar && skipMode) bar.textContent = msg;
+    /* 검수용 — 페이지에 마지막 진행 문구를 남긴다 */
+    B._settleMsg = msg;
+    return msg;
+  }
+  SK.settleProgress = paintSettleProgress;
+
   const battleModal = (opts) => {
     const o = Object.assign({ battleOk: true }, opts || {});
     /* v6.74 — 결과 창이 뜨는 순간 '자동 결산 진행 중' 표시를 걷는다 */
@@ -541,6 +563,8 @@
     /* v6.12 — [자동결산]은 격자 전장에 들어가지 않는다. 같은 전투 엔진을 화면 없이
        돌려 승패·피해·포로·점령을 그대로 계산하고 결과 창만 띄운다. */
     headlessMode = !!opts.skip;
+    /* v6.75 — 자동 결산은 소리를 내지 않는다 (수천 번의 타격음을 만드는 비용도 줄인다) */
+    try { SK.__sfxQuiet = headlessMode; } catch (e) { /* ignore */ }
     specPaused = false;
     holdQ.length = 0;
     closeGenInfo();   // v5.53 — 앞 전투의 《장수 정보》 창이 새 전장에 남지 않게
@@ -832,7 +856,7 @@
       arena: arena,           // v6.13 — 연무장 대전 표식 (승패·결산이 이 표식을 먼저 본다)
       event: story ? null : SK.pickEvent(target, defGens),
       objective: defense ? '성을 지켜라 — 적을 전멸시켜라' : def.objective, started: false, moveAnim: null, deployed: opts.units, introDone: false,
-      bondSeen: {}, intercept, marchId: opts.marchId || null, defense: defense, lastStand: !!opts.lastStand,
+      bondSeen: {}, intercept, marchId: opts.marchId || (intercept && (intercept.marchId || (intercept.field && intercept.field.marchId) || (intercept.invasion && intercept.invasion.marchId))) || null, defense: defense, lastStand: !!opts.lastStand,
       /* v6.12 — 총도독(군단)이 뺀 성이면 함락 직후 그 군단 관할로 붙인다 */
       corpsId: opts.corpsId || null,
       /* v5.30 — 야간 전장: 야영 기습전은 밤에 습격하는 전투로 친다.
@@ -1094,8 +1118,12 @@
           heroes: (opts.units || []).filter((u) => u.uid).map((u) => u.uid),
           at: Date.now(),
           /* v5.40 — 요격전이면 어느 행군이 막힌 것인지 남긴다.
-             (예전에는 병력만 돌려보내 요격전이 통째로 사라졌다) */
-          marchId: (intercept && intercept.marchId) || opts.marchId || null,
+             (예전에는 병력만 돌려보내 요격전이 통째로 사라졌다)
+             v6.75 — 갈래마다(marchId·field·invasion) 다른 자리에 있던 행군 id를 한 곳으로 모은다 */
+          marchId: (opts.marchId
+            || (intercept && (intercept.marchId
+              || (intercept.field && intercept.field.marchId)
+              || (intercept.invasion && intercept.invasion.marchId)))) || null,
           intercept: !!intercept,
           /* v6.74 — 무슨 전투였는지 갈래를 남긴다. 재접속 때 이 값으로 '그 전투'를 그대로 되살린다.
              field = 성하 야전(길목 요격전) · clash = 길목 맞부딪혐 · intercept = 도중 요격 · siege/기타 = 공성·야전 */
@@ -1156,7 +1184,12 @@
     }));
     const out = {
       origin: opts.origin, targetId: opts.targetId, type: type,
-      units: units, marchId: opts.marchId || (opts.intercept && opts.intercept.marchId) || null,
+      /* v6.75 — 행군 id는 어느 갈래(성하 야전·맞부딪힘·도중 요격·침공 요격)에서든 빠지지 않게 모아 담는다.
+         이 값이 비면 재접속 때 '진행하던 그 전투'를 못 찾아 요격전을 통째로 건너뛰었다. */
+      units: units, marchId: opts.marchId
+        || (opts.intercept && (opts.intercept.marchId
+            || (opts.intercept.field && opts.intercept.field.marchId)
+            || (opts.intercept.invasion && opts.intercept.invasion.marchId))) || null,
       reserve: Math.max(0, Math.round(opts.reserve || 0)),
       surprise: !!opts.surprise, lastStand: !!opts.lastStand,
     };
@@ -1198,6 +1231,9 @@
           i: u.id, side: u.side, name: u.name, cls: u.cls,
           hp: Math.round(u.hp), maxHp: Math.round(u.maxHp), mp: Math.round(u.mp || 0),
           x: u.x, y: u.y, acted: !!u.acted, alive: !!u.alive, boss: !!u.boss,
+          /* v6.75 — 사기까지 남긴다. (예전엔 이탈 복구 뒤 사기만 80으로 다시 계산돼
+             개전 직후 86이던 사기가 80으로 떨어졌다) */
+          morale: Math.round(Number(u.morale == null ? 80 : u.morale)),
         })),
       };
       localStorage.setItem(SNAP_KEY, JSON.stringify(data));
@@ -1251,6 +1287,7 @@
       u.y = u.ry = clamp(Math.round(Number(su.y) || 0), 0, ROWS - 1);
       u.turnStartX = u.x; u.turnStartY = u.y;
       u.acted = !!su.acted; u.alive = su.alive !== false && u.hp > 0;
+      if (su.morale != null) u.morale = clamp(Math.round(Number(su.morale) || 0), 0, u.moraleMax || 100);
       if (su.boss) u.boss = true;
     });
     B.reachCache = null;
@@ -2857,6 +2894,9 @@
 
   function draw() {
     if (!ctx) return;
+    /* v6.75 — 자동 결산(화면 없이 엔진만 도는 전투)은 그리지 않는다.
+       46턴·12부대 결산에서 캔버스 채우기/글자 그리기가 시간의 대부분을 먹었다. */
+    if (headlessMode) return;
     /* v6.60 — 부대가 늘어나면 그 부대들의 포즈 그림을 미리 받아 둔다 (첫 타격에 그림이 비지 않게) */
     if (B && (!B._poseN || B._poseN !== B.units.length)) { B._poseN = B.units.length; preloadPoses(B.units); }
     const w = canvas.width / dpr, h = canvas.height / dpr;
@@ -6420,10 +6460,15 @@
     if (info.trapN) gim.push('함정 ' + info.trapN);
     if (gA || gE) gim.push('군량고');
     if (gim.length) {
-      wait(() => {
+      /* v6.75 — 개전 대사가 떠 있는 동안에는 이 안내를 띄우지 않는다 (대사 글자를 가렸다).
+         대사가 끝난 뒤로 미룬다. */
+      let tries = 0;
+      const showVar = () => {
         if (!B || B.over) return;
+        if (!B.introDone && tries++ < 40) { wait(showVar, 900); return; }
         SK.toast('⚙ 전장 변수 — ' + gim.join(' · ') + ' · 군량고를 뺏으면 상대 사기가 급락합니다');
-      }, 1800);
+      };
+      wait(showVar, 1800);
     }
     return info;
   }
@@ -6522,14 +6567,22 @@
      예전에는 대각선 이웃의 목적 칸만 지형·점유를 검사해서, 성벽·산·물·망루·부대 두 칸이
      맞닿은 모서리 사이로 비집고 지나갈 수 있었다(이동 표시·실제 이동·AI 판단이 제각각).
      대각선일 때 양옆 직교 칸 중 하나라도 막혀 있으면 그 대각선은 쓰지 않는다. */
+  /* v6.75 — 아군 부대는 '길을 비켜 주지' 않아도 지나갈 수 있다 (적 부대는 여전히 막힌다).
+     외길·성문 앞에서 앞선 아군이 통행을 막아 후열이 20턴씩 묶이던 정체의 근본 원인. */
+  function unitAtTile(x, y, self) {
+    if (!B) return null;
+    return B.units.find((o) => o.alive && o !== self && o.x === x && o.y === y) || null;
+  }
+  function foeBlockAt(u, x, y) {
+    const o = unitAtTile(x, y, u);
+    return !!(o && o.side !== u.side);
+  }
   function moveCellBlocked(u, x, y, opt) {
     if (!B || x < 0 || y < 0 || x >= COLS || y >= ROWS) return true;
     const ch = B.tiles[y][x];
     const gatePass = !!(opt && opt.throughGate && ch === 'G' && gateTileAt(x, y));
     const terrainBlocked = !gatePass && moveCost(u.cls, ch, x, y, u.side, u) >= 90;
-    return terrainBlocked
-      || B.units.some((o) => o.alive && o !== u && o.x === x && o.y === y)
-      || towerBlockAt(x, y);
+    return terrainBlocked || foeBlockAt(u, x, y) || towerBlockAt(x, y);
   }
   function diagonalBlocked(u, x, y, nx, ny, opt) {
     return nx !== x && ny !== y
@@ -6547,7 +6600,8 @@
     const out = new Set();
     while (q.length) {
       const [x, y, c] = q.shift();
-      if (c > 0) out.add(key(x, y));
+      /* v6.75 — 아군이 서 있는 칸은 '지나갈 수만' 있다: 도달 칸(설 수 있는 칸)에는 넣지 않는다 */
+      if (c > 0 && !unitAtTile(x, y, u)) out.add(key(x, y));
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
         const nx = x + dx, ny = y + dy;
@@ -6556,7 +6610,7 @@
         const ch = B.tiles[ny][nx];
         const cost = moveCost(u.cls, ch, nx, ny, u.side, u);
         if (cost >= 90) continue;
-        if (B.units.some((o) => o.alive && o.x === nx && o.y === ny)) continue;
+        if (foeBlockAt(u, nx, ny)) continue;         // v6.75 — 적 부대만 통과 불가 (아군 칸은 지나갈 수 있다)
         if (towerBlockAt(nx, ny)) continue;          // v5.91 — 살아 있는 망루 칸은 지나갈 수 없다
         const nc = c + cost;
         if (nc > cap) continue;
@@ -8788,12 +8842,15 @@
   /* ───────────── 이동 · 전투 애니메이션 ───────────── */
   function findPath(u, tx, ty) {
     if (!u || (u.x === tx && u.y === ty)) return [];
+    /* v6.75 — 목적지에 다른 부대가 서 있으면 갈 수 없다 (아군이라도 설 수는 없다) */
+    if (unitAtTile(tx, ty, u)) return [];
     const key = (x, y) => x + ',' + y;
     const dist = new Map();
     const prev = new Map();
     dist.set(key(u.x, u.y), 0);
     const open = [{ x: u.x, y: u.y, c: 0 }];
-    const blocked = (x, y) => B.units.some((o) => o.alive && o !== u && o.x === x && o.y === y) || towerBlockAt(x, y);
+    /* v6.75 — 아군 칸은 지나갈 수 있다 (적 부대·망루만 막는다) */
+    const blocked = (x, y) => foeBlockAt(u, x, y) || towerBlockAt(x, y);
     let found = false;
     let guard = 0;
     while (open.length && guard++ < 900) {
@@ -8854,6 +8911,19 @@
     opts = opts || {};
     const done = opts.onDone || function () { };
     if (!path || !path.length) { done(); return; }
+    /* v6.75 — 자동 결산은 걷는 연출 없이 그 자리에서 도착시킨다 (연출 대기 시간 단축) */
+    if (headlessMode) {
+      u.rx = u.x; u.ry = u.y;
+      for (let i = 0; i < path.length; i++) {
+        const s = path[i];
+        if (s[0] !== u.x) faceToward(u, s[0] - u.x);
+        u.x = s[0]; u.y = s[1];
+        syncBoat(u);
+      }
+      u.rx = u.x; u.ry = u.y; u.hop = 0;
+      setTimeout(done, 0);
+      return;
+    }
     u.rx = u.x; u.ry = u.y;
     /* v5.51 — 보폭은 dt(프레임) 쪽에서 ÷배속되므로 여기서는 원래 ms를 그대로 넣는다.
        (양쪽에 모두 나누면 서로 상쇄돼 연출이 빨라지지 않는다) */
@@ -15456,9 +15526,17 @@
   function showUnitInfo(t) { return inspectUnit(t, { open: true }); }
 
   /* ───────────── 턴 종료·AI ───────────── */
-  function endTurn() {
+  function endTurn(opts) {
     /* v5.60 — 검수용 잠금: 72종 책략을 차례로 펼치는 동안 턴이 넘어가지 않게 한다 */
     if (B && B.lockTurn) { B.phase = 'ally'; return; }
+    /* v6.75 — [자동] 진행 중에는 [턴 종료]를 받지 않는다.
+       (예전에는 autoStep 이 부대 사이로 비는 busy=false 틈에 턴 종료가 삼켜져
+        남은 아군 부대가 그 턴 행동을 통째로 잃었다) */
+    const fromAuto = !!(opts && opts.fromAuto);
+    if (autoOn && !fromAuto) {
+      SK.toast('자동 행군 중입니다 — [자동]을 끄면 턴을 직접 넘길 수 있습니다.');
+      return;
+    }
     if (!B || B.over || B.phase !== 'ally' || busy) return;
     clearAutoEnd();
     B.phase = 'enemy';
@@ -15513,7 +15591,18 @@
     autoClear();
     const btn = document.querySelector('.act.auto');
     if (btn) btn.classList.remove('active');
+    paintEndTurnBtn();
     if (msg) SK.toast(msg);
+  }
+
+  /* v6.75 — [턴 종료] 단추를 [자동] 상태에 맞춰 그린다 (자동 중엔 꺼진 모양 + 눌러도 안내) */
+  function paintEndTurnBtn() {
+    const el = document.getElementById('btn-end-turn');
+    if (!el) return;
+    const off = !!autoOn && !skipMode && !spectateMode;
+    el.classList.toggle('off', off);
+    el.setAttribute('aria-disabled', off ? 'true' : 'false');
+    el.title = off ? '자동 행군 중 — [자동]을 끄면 턴을 직접 넘길 수 있습니다' : '아군 턴을 끝내고 적군 차례로 넘깁니다';
   }
 
   function toggleAuto(force) {
@@ -15523,6 +15612,7 @@
     const btn = document.querySelector('.act.auto');
     if (btn) btn.classList.toggle('active', autoOn);
     paintSpeedBtn();
+    paintEndTurnBtn();
     if (autoOn) {
       SK.toast(`자동 행군 — 아군 턴을 스스로 마칩니다. (배속 ${speedLabel()})`);
       autoTimer = wait(autoStep, 320);
@@ -16149,7 +16239,8 @@
     });
     if (!goal.size) return none;
     const occ = new Set();
-    B.units.forEach((v) => { if (v && v.alive && v !== u) occ.add(v.y * W + v.x); });
+    /* v6.75 — 길 찾기 거리장도 아군 칸은 통과할 수있게 (외길 정체 해소). 적 부대만 벽이다 */
+    B.units.forEach((v) => { if (v && v.alive && v !== u && v.side !== u.side) occ.add(v.y * W + v.x); });
     const selfKey = u.y * W + u.x;
     for (let c = 0; c <= maxC; c++) {
       const arr = bucket[c];
@@ -16774,13 +16865,26 @@
     });
     if (pick) pick.why = pickWhy;
     /* v6.43 — 제자리 왕복 방지: 목표 쪽으로 나아지지 않는 한 칸 이동은 버리고 그 자리에서 버린다.
-       (벽 아래·비탈에서 좌우로 한 칸씩 오가며 턴을 태우던 것을 막는다) */
+       (벽 아래·비탈에서 좌우로 한 칸씩 오가며 턴을 태우던 것을 막는다)
+       v6.75 — 단, 같은 자리에서 2턴을 넘게 묶이면 조금이라도 나은 칸(대안 거리·점수)으로는 움직인다.
+       (외길·성문 앞에서 아군끼리 서로 기다리며 20턴을 태우던 정체를 끊는다. 목표 거리도,
+        대안 거리도 나아지지 않는 순수 왕복은 그대로 막는다) */
     if (pick && pick.kind === 'move' && (pick.x !== u.x || pick.y !== u.y)
       && hereScore != null
       && pick.obj >= hereObj && (pick.alt == null || pick.alt >= hereAlt)
       && (pick.score - hereScore) < 1.5) {
-      pick = { x: u.x, y: u.y, score: hereScore, kind: 'move', cap: 0, why: 'hold-line' };
-      pickWhy = 'hold-line';
+      const held = Math.max(0, Number(u._holdN) || 0);
+      const betterAlt = pick.alt != null && hereAlt != null && pick.alt < hereAlt;
+      const betterScore = (pick.score - hereScore) > 0.4;
+      if (held < 2 || !(betterAlt || betterScore)) {
+        u._holdN = held + 1;
+        pick = { x: u.x, y: u.y, score: hereScore, kind: 'move', cap: 0, why: 'hold-line' };
+        pickWhy = 'hold-line';
+      } else {
+        pick.why = pickWhy = 'push-through';
+      }
+    } else if (pick && pick.kind === 'move') {
+      u._holdN = 0;
     }
     return aiNote(u, pick);
   }
@@ -16812,7 +16916,7 @@
     const u = B.units.find((v) => v.side === 'ally' && v.alive && !v.acted);
     if (!u) {
       if (busy) { autoTimer = wait(autoStep, 300); return; }
-      endTurn();
+      endTurn({ fromAuto: true });
       autoTimer = wait(autoStep, 600);   // 적군 페이즈가 끝나면 다시 아군 턴을 잡는다
       return;
     }
@@ -16889,6 +16993,7 @@
 
   function enemyPhase() {
     if (B.over) return;
+    paintSettleProgress();   // v6.75 — 자동 결산 진행률(턴·부대 수)
     sitePhase(true);          // v5.17 — 적 턴 시작: 본진·점령 마을 위 부대 회복
     if (B.over) return;
     objPhase();               // v6.0 — 군량고·무기고 위에 선 부대 점령
@@ -16962,7 +17067,7 @@
           }
         });
         B.phase = 'ally';
-        /* v6.28 — 아군 턴이 열릴 때마다 성 밖으로 새어 나간 수비대를 성 안으로 되돌린다 */
+        paintSettleProgress();   // v6.75 — 자동 결산 진행률(턴·부대 수)
         defenseKeepInside('turn-start');
         sitePhase(true);       // v5.17 — 아군 턴 시작: 본진·점령 마을 위 부대 회복
         if (B.over) return;
@@ -19515,6 +19620,7 @@
     spectateMode = false;
     skipMode = false;
     headlessMode = false;
+    try { SK.__sfxQuiet = false; } catch (e) { /* ignore */ }
     specPaused = false;
     holdQ.length = 0;
     paceBoost = 1;
@@ -19583,7 +19689,12 @@
   /* v5.89 — 인트로 종료 처리를 한 함수로 모은다 (관전·자동결산은 인트로 없이 바로 시작) */
   function finishIntro() {
     const ov = $('#battle-overlay');
-    if (ov) { ov.innerHTML = ''; ov.hidden = true; ov.onclick = null; }
+    if (ov) {
+      ov.innerHTML = ''; ov.hidden = true; ov.onclick = null;
+      ov.classList.remove('intro-mode');
+    }
+    const scrI = document.getElementById('screen-battle');
+    if (scrI) scrI.classList.remove('intro-on');
     if (!B) return;
     B.introDone = true;
     /* v6.6 — [화면을 끌어 이동] 안내는 전장을 열 때만 필요한 말이다.
@@ -19669,6 +19780,7 @@
     autoOn = true;
     autoPending = null;
     autoClear();
+    paintEndTurnBtn();
     autoTimer = wait(autoStep, 160);
     if (!headlessMode) SK.toast(skipMode ? '총도독 전투 — 결과까지 자동으로 결산합니다.' : '관전 — 아군도 AI가 지휘합니다. 직접 명령은 잠겼습니다.');
   }
@@ -19716,6 +19828,7 @@
     autoOn = true;
     autoPending = null;
     autoClear();
+    paintEndTurnBtn();   // v6.75 — 자동 중에는 [턴 종료]가 꺼진 모양
     /* v6.14e — 붙잡아 둔 콜백을 버리지 않고 그대로 풀어 사슬을 잇는다(battle.js v6.14d 버그)
        예전에는 holdQ.length = 0 으로 폐기해, 적군 턴에서 멈춘 채 종료하면 적군 루프가
        끊긴 전투가 phase='enemy' 로 영구 정지했다. */
@@ -19800,8 +19913,27 @@
     let i = 0;
     const ov = $('#battle-overlay');
     ov.hidden = false;
-    /* v5.65 — [건너뛰기 ⏭] — 전투마다 3~4번 터치해야 하던 인트로를 한 번에 넘긴다 */
-    const skipBtn = '<button type="button" class="intro-skip" aria-label="인트로 건너뛰기">건너뛰기 ⏭</button>';
+    ov.classList.add('intro-mode');
+    const scrI = document.getElementById('screen-battle');
+    if (scrI) scrI.classList.add('intro-on');
+    /* v5.65 — [건너뛰기 ⏭] — 전투마다 3~4번 터치해야 하던 인트로를 한 번에 넘긴다
+       v6.75 — 단추를 대사 카드 밖 맨 위 줄에 고정한다(카드가 길어 단추가 밀려나던 문제)
+       와 함께 [⏩ 자동 결산]을 함께 두어 개전 대사 중에도 바로 결산을 고를 수 있게 했다. */
+    const skipBtn = '<div class="intro-top">'
+      + '<button type="button" class="intro-skip" aria-label="인트로 건너뛰기">건너뛰기 ⏭</button>'
+      + '<button type="button" class="intro-settle" aria-label="대사를 건너뛰고 자동 결산">⏩ 자동 결산</button>'
+      + '</div>';
+    const introTap = (ev) => {
+      const t = ev && ev.target;
+      if (t && t.closest && t.closest('.intro-settle')) {
+        i = B.introLines.length;
+        finishIntro();
+        resolveSpectateNow();   // 개전 대사 중 [자동 결산] → 바로 결산
+        return true;
+      }
+      if (t && t.closest && t.closest('.intro-skip')) { i = B.introLines.length; render(); return true; }
+      return false;
+    };
     const render = () => {
       if (!B) return;
       if (i >= B.introLines.length) { finishIntro(); return; }
@@ -19822,7 +19954,7 @@
             <span class="ic-tap">터치하여 계속 ▸</span></div>
         </div>`;
         ov.onclick = (ev) => {
-          if (ev && ev.target && ev.target.closest && ev.target.closest('.intro-skip')) { i = B.introLines.length; render(); return; }
+          if (introTap(ev)) return;
           i += 1; render();
         };
         return;
@@ -19836,7 +19968,7 @@
         </div>
       </div>`;
       ov.onclick = (ev) => {
-        if (ev && ev.target && ev.target.closest && ev.target.closest('.intro-skip')) { i = B.introLines.length; render(); return; }
+        if (introTap(ev)) return;
         i += 1; render();
       };
     };
@@ -20325,6 +20457,8 @@
     askLeaveSpectate() { return askLeaveSpectate(); },
     refreshUI() {
       if (!B) return;
+      /* v6.75 — 자동 결산 중에는 화면이 없다: 진행률 문구만 갱신하고 DOM 다시그리기는 건너뛴다 */
+      if (headlessMode) { paintSettleProgress(); return; }
       const allies = B.units.filter((u) => u.side === 'ally' && u.alive);
       const enemies = B.units.filter((u) => u.side === 'enemy' && u.alive);
       $('#battle-name').textContent = B.name;
@@ -20371,6 +20505,7 @@
       $('#bar-ally').style.width = Math.round(allyStart ? allyHp / allyStart * 100 : 0) + '%';
       $('#bar-enemy').style.width = Math.round(enemyStart ? enemyHp / enemyStart * 100 : 0) + '%';
       /* v6.63 — [자동 결산] 버튼: 적을 3배 이상 눌렀거나 10턴을 넘기면 금빛으로 '지금 넘기면 빠르다'고 알린다 */
+      paintEndTurnBtn();   // v6.75 — [자동] 중에는 [턴 종료]가 꺼진 모양
       const settleEl = document.getElementById('btn-auto-settle');
       if (settleEl) {
         const hotNow = !B.over && enemyHp > 0 && (allyHp >= enemyHp * 3 || B.turn >= 10);
@@ -20470,7 +20605,9 @@
         /* v5.53 — 행동 가능 여부는 '내가 고른 부대'(B.sel)로 판단한다.
            적군을 보고 있을 때는 누구도 고르지 않은 것과 같다. */
         const canAct = !!B.sel && B.sel.side === 'ally' && !B.sel.acted;
-        document.querySelectorAll('.act').forEach((b) => b.classList.toggle('off', !canAct));
+        /* v6.75 — [턴 종료]는 '부대 선택'과 무관하게 [자동] 상태로만 꺼진다 (아래 paintEndTurnBtn) */
+        document.querySelectorAll('.act').forEach((b) => { if (b.id === 'btn-end-turn') return; b.classList.toggle('off', !canAct); });
+        paintEndTurnBtn();
         /* v5.36 — [군량] 버튼에 이 부대의 남은 횟수를 보여 준다: 군량 (2) / 군량 (0) 잠김 */
         /* v5.53 — 군량 버튼은 '실제로 명령을 받을 부대'(B.sel)의 남은 횟수를 보여 준다 */
         paintItemButton(B.sel || (u.side === 'ally' ? u : null));
