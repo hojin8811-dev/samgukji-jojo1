@@ -6923,10 +6923,10 @@
         <img src="${bldSrc(def.icon, sl.lv)}" onerror="${bldFallback(def.icon)}" alt="">
         <div><b>${def.name} <em class="fl-lv">Lv.${sl.lv}</em></b><span>${g ? `담당 ${g.name}` : '담당 없음'}${depG ? ` · 부장 ${depG.name}` : ''} · 효과 ${Math.round(slotMul(cs, sl, g) * 100)}%</span>
           ${state}</div>
-        <em class="br-cost">${sl.lv < 5 ? `Lv.${sl.lv + 1} 금 ${fmt(cost)}` : 'MAX'}</em></button>`;
+        <em class="br-cost">${sl.lv < 5 ? `Lv.${sl.lv + 1}` : 'MAX'}</em></button>`;
     }).join('');
     const m = SK.modal({
-      kicker: `${c.name} · 시설 ${built.length}/6`, title: '지은 건물 · 증축',
+      kicker: `${c.name} · 시설 ${built.length}/${(cs.slots || []).length}`, title: '지은 건물 · 증축',
       body: `<p class="br-rec-note">공터 <b>${freeN}</b>곳 · 지은 건물 <b>${built.length}</b>곳${ups.length ? ` — 지금 증축할 수 있는 시설 <b>${ups.length}</b>곳` : ''}</p>
         <p class="talent-note">건물을 누르면 <b>증축·담당 장수</b>를 고르는 창이 열립니다. 시설 경험은 담당 장수가 그 달 일할 때 쌓입니다.</p>
         <div class="build-list">${rows || '<p class="cp-empty">아직 지은 건물이 없습니다.</p>'}</div>`,
