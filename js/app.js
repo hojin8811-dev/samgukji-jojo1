@@ -4855,9 +4855,9 @@
       const slots = Object.keys(SK.SLOT_NAMES).map((sl) => {
         const id = hero.equip[sl];
         const t = id ? SK.TREASURE_BY_ID[id] : null;
-        return `<button class="tr-slot ${slot === sl ? 'sel' : ''}" data-slot="${sl}" style="--gc:${t ? SK.GRADE_COLOR[t.grade] : '#9a8a66'}">
+        return `<button class="tr-slot ${slot === sl ? 'sel' : ''}" data-slot="${sl}" style="--gc:${t ? SK.GRADE_COLOR[t.grade] : '#6d5a38'}">
           <span class="ts-type">${SK.SLOT_NAMES[sl]}</span>
-          <b style="color:${t ? SK.GRADE_COLOR[t.grade] : '#9a8a66'}">${t ? t.name : '비어 있음'}</b>
+          <b style="color:${t ? SK.GRADE_COLOR[t.grade] : '#6d5a38'}">${t ? t.name : '비어 있음'}</b>
           ${t ? `<em class="ts-grade">${t.grade}</em><span class="ts-bonus">${bonusLine(t)}</span><span class="ts-effect">${t.effect}</span>${fxLine(t, 'ts-fx')}` : ''}
         </button>`;
       }).join('');
@@ -12666,7 +12666,7 @@
       const where = SK.treasurePathText ? SK.treasurePathText(t) : '';
       const tst = SK.treasureStats ? (SK.treasureStats(t) || {}) : {};
       const statTxt = TRE_STAT_MAP.filter(([k]) => tst[k]).map(([k, n]) => `${n} ${tst[k] > 0 ? '+' : ''}${tst[k]}`).join(' · ');
-      return `<div class="cdx-row ${got ? 'got' : ''}" data-tid="${t.id}" role="button" tabindex="0" style="--gc:${SK.GRADE_COLOR[t.grade] || '#9a8a66'}">
+      return `<div class="cdx-row ${got ? 'got' : ''}" data-tid="${t.id}" role="button" tabindex="0" style="--gc:${SK.GRADE_COLOR[t.grade] || '#6d5a38'}">
         <span class="cdx-gd">${t.grade}</span>
         <div><b>${name}</b><small>${t.type}${t.effect ? ` · ${t.effect}` : ''}</small>${statTxt ? `<em class="cdx-stat-line">능력치 ${statTxt}</em>` : ''}${hint ? `<em class="cdx-hint">${hint}</em>` : ''}${where ? `<em class="cdx-where">노릴 곳 — ${where}</em>` : ''}</div>
         <em class="cdx-check" title="${got ? '보유' : '미보유'}">${got ? '✓' : '·'}</em>
@@ -12845,7 +12845,7 @@
       /* v6.4e — 도감 전체 열람: 미수집 보물도 이름·효과·능력치를 그대로 보여 준다 */
       title: t.name,
       body: `<div class="cdx-tre">
-        <div class="cdx-tre-top"><span class="cdx-gd" style="--gc:${SK.GRADE_COLOR[t.grade] || '#9a8a66'}">${t.grade}</span>
+        <div class="cdx-tre-top"><span class="cdx-gd" style="--gc:${SK.GRADE_COLOR[t.grade] || '#6d5a38'}">${t.grade}</span>
           <b>${t.type}</b><em>${hold}</em><em class="cdx-origin-tag">${t.origin === 'korea' ? '한국' : '삼국지'}</em></div>
         <p class="cdx-tre-effect">${t.effect || '효과 없음'}</p>
         <p class="cdx-tre-stat">${statTxt ? `능력치 ${statTxt}` : '능력치 보너스 없음'}</p>
