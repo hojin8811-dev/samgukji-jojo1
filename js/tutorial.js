@@ -212,6 +212,7 @@
     st.cities[HOME].food = HOME_FOOD;
     T.inBattle = false; T.won = false;
     T.done = { comfort: false, recruit: false, train: false, explore: false };
+    try { syncDone(); } catch (e) { /* ignore */ }
     T.tavern = null; T.monthSeen = false; T.monthDone = false; T.before5 = null;
     return st;
   }
@@ -736,16 +737,32 @@
   }
 
   /* ───────────── app.js 훅 수신 ───────────── */
+  /* v6.71 — '이번 판에서 실제로 한 내정 명령'은 **어느 단계에 있든** 세이브에 남긴다.
+     2단계에서 먼저 백성 위로를 해 두면 3단계에서 ✓가 안 붙어 같은 명령을 또 시키던
+     문제(사용자 12-10 제보 "튜토리얼에서 백성 위로 했는데 계속하게 함")를 막는다.
+     판정은 s.tutActs 한 곳에서만 하고, T.done 은 그 사본이다. */
+  var ACT_KEYS = { comfort: 1, recruit: 1, train: 1, explore: 1 };
+  function actMap(s) {
+    s = s || SK.state;
+    if (!s) return {};
+    if (!s.tutActs || typeof s.tutActs !== 'object') s.tutActs = {};
+    return s.tutActs;
+  }
+  function syncDone() {
+    var a = actMap();
+    Object.keys(ACT_KEYS).forEach(function (k) { if (a[k]) T.done[k] = true; });
+  }
   function noteAction(key, cityId) {
     if (!T.active) return;
     if (!T.step) return;
-    if (key === 'comfort' || key === 'recruit' || key === 'train') {
-      if (T.step === 3) { T.done[key] = true; render(); }
-      return;
-    }
-    if (key === 'explore') {
-      if (T.step === 4) { T.done.explore = true; render(); }
-    }
+    if (!ACT_KEYS[key]) return;
+    var first = !T.done[key];
+    T.done[key] = true;
+    actMap()[key] = Number((SK.state && SK.state.turn) || 1);
+    try { SK.save(); } catch (e) { /* ignore */ }
+    if (!first) return;
+    render();
+    try { tick(); } catch (e) { /* ignore */ }
   }
   function noteTavern(log) {
     if (!T.active) return;

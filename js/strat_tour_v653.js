@@ -860,7 +860,10 @@
     var o = flow(s);
     if (!o || o.tour === 1) return;
     if (key === 'comfort' || key === 'recruit' || key === 'train' || key === 'explore') {
-      o.marks[key] = Number(s.turn) || 1;
+      var tk = Number(s.turn) || 1;
+      /* v6.71 — 자동 내정·위임처럼 같은 달에 여러 번 불러도 저장·다시그리기는 한 번만 */
+      if (o.marks[key] === tk) return;
+      o.marks[key] = tk;
       o.marksAt = o.marksAt || {};
       o.marksAt[key] = { turn: Number(s.turn) || 1, city: cityId || '' };
       try { if (SK.save) SK.save(); } catch (e) { /* ignore */ }

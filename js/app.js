@@ -13268,6 +13268,8 @@
         if (!res) { idle = '금·군량이 모자라 다음 내정을 못 했습니다'; break; }
         if (res.pending) break;
         done[key] = (done[key] || 0) + 1;
+        /* v6.71 — 자동 내정으로 굴린 징병·훈련도 튜토리얼·여군사 안내에 알린다 (백성 위로는 comfortCity가 직접) */
+        if (key !== 'comfort') tutNote(key, c.id);
         actor.actedThisMonth = true;
         if (res.exp) SK.gainExp(actor, res.exp);
         let shortTxt = tidy(res.short, name);
@@ -13548,6 +13550,8 @@
       }
       if (!res || res.pending) break;
       done[key] = (done[key] || 0) + 1;
+      /* v6.71 — 군사 위임으로 굴린 징병·훈련도 튜토리얼·여군사 안내에 알린다 */
+      if (key !== 'comfort') tutNote(key, cityId);
       actor.actedThisMonth = true;
       if (res.exp) SK.gainExp(actor, res.exp);
       log.push({ actor, key, msg: res.msg || (CMDS[key] ? CMDS[key].name : '내정') });
@@ -13614,6 +13618,8 @@
         }
         if (!res || res.pending) { idle = '금·군량이 모자라 다음 내정을 못 했습니다'; break; }
         done[key] = (done[key] || 0) + 1;
+        /* v6.71 — 패스 자동 내정으로 굴린 징병·훈련도 안내에 알린다 */
+        if (key !== 'comfort') tutNote(key, c.id);
         actor.actedThisMonth = true;
         if (res.exp) SK.gainExp(actor, res.exp);
         used[actor.uid] = actor.name;
@@ -14130,6 +14136,16 @@
      영지의 시설 칸이 처음부터 꽉 차 있어(공터 0) '시장·농원 건설/증축'을 시키면
      비싼 증축을 강요하던 3단계를 가벼운 행동 한 번으로 바꾸기 위한 값이다.
      세이브에는 s.domDone 하나만 더한다(옛 세이브는 없음 → 0부터). */
+  /* v6.71 — 튜토리얼(입문)·전략 가이드(본편)에 '이 명령을 실제로 마쳤다'를 알리는 **단일 통로**.
+     사람이 누른 명령(domMark)과 자동 내정·군사 위임이 사람 대신 굴린 명령이 같이 쓴다.
+     (v6.70까지는 domMark 안에서만 알려서, 자동 내정·군사 위임으로 징병·훈련을 해도
+      본편 여군사 안내 3단계가 계속 '하세요'로 남았다) */
+  function tutNote(key, cityId) {
+    if (window.SKTUT && SKTUT.noteAction) { try { SKTUT.noteAction(key, cityId); } catch (e) { /* ignore */ } }
+    if (SK.stratTour && SK.stratTour.noteAction) { try { SK.stratTour.noteAction(key, cityId); } catch (e) { /* ignore */ } }
+  }
+  SK.tutNote = tutNote;
+
   function domMark(key, cityId) {
     const s = SK.state;
     if (!s) return;
@@ -14137,8 +14153,7 @@
     s.domDoneAt = { key: key || '', city: cityId || '', turn: s.turn || 1 };
     /* v6.65 — 입문 튜토리얼: 실제로 끝낸 내정 명령(위로·징병·훈련)을 배너에 알린다
        v6.66 — 본편 여군사 안내(js/strat_tour_v653.js) 3단계도 같은 신호를 받는다 */
-    if (window.SKTUT && SKTUT.noteAction) { try { SKTUT.noteAction(key, cityId); } catch (e) { /* ignore */ } }
-    if (SK.stratTour && SK.stratTour.noteAction) { try { SK.stratTour.noteAction(key, cityId); } catch (e) { /* ignore */ } }
+    tutNote(key, cityId);
   }
   SK.domMark = domMark;
   SK.domDoneOf = function (s) { return Number((s || SK.state || {}).domDone) || 0; };
@@ -23388,6 +23403,8 @@
       }
       if (!res || res.pending) break;
       done[key] = (done[key] || 0) + 1;
+      /* v6.71 — 관리자 올자동·관찰자 대리로 굴린 명령도 안내에 알린다 */
+      if (key !== 'comfort') tutNote(key, cityId);
       actor.actedThisMonth = true;
       if (res.exp) SK.gainExp(actor, res.exp);
     }

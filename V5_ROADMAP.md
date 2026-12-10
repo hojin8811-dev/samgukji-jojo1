@@ -1,6 +1,16 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-12-10 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=231`
+기준: 2026-12-10 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=232`
+
+## ✅ v6.71 — 🎓 입문 튜토리얼 완료 판정(먼저 해 둔 내정 명령 인정) (2026-12-10 · `?v=232`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 완료 판정 | 단계와 분리 — 실제로 한 명령을 `s.tutActs`(키별 실행 달)에 남기고, 3·4단계는 그 기록만 본다 | `js/tutorial.js` `noteAction`·`syncDone` |
+| 자동 통과 | 2단계에서 위로·징병·훈련 3종을 다 해 두면 3단계를 건너뛰고 4단계로 | `js/tutorial.js` `tick` |
+| 알림 통로 | `tutNote()` 단일화 + 자동 내정·군사 위임·관리자 자동의 징병·훈련도 통지 | `js/app.js` `tutNote`·`domMark`·`runDelegation`·`autoCity`·`devObsDelegate` |
+| 안내 중복 | 같은 달 같은 명령 재통지 시 저장·다시그리기 생략 | `js/strat_tour_v653.js` `noteAction` |
+| 검수 | 입문 1→6단계 42/42 PASS · 제보 재현 8/8 PASS · 콘솔 0 · 4xx 0 | 작업 환경 `qa_tut_full.py`·`qa_early_guide.py` |
 
 ## ✅ v6.70 — ⚡ 전투 배속 ×1↔×2 순환 · ⚔️ 일반 공격 격돌 무대 제거 (2026-12-10 · `?v=231`)
 
