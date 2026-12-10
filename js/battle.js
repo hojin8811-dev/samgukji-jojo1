@@ -6049,6 +6049,55 @@
     if (!B || !B.objs) return null;
     return B.objs.find((o) => o.x === x && o.y === y) || null;
   }
+  /* v6.78 — 전장 오브젝트 칸을 눌렀을 때의 설명 창.
+     이름·지금 상태·효과·터지는 조건을 한 번에 보여 준다(예전에는 '빈 칸입니다'만 떴다). */
+  function showObjInfo(o) {
+    if (!o) return;
+    const mine = o.owner === 'ally' ? '아군' : (o.owner === 'enemy' ? '적군' : null);
+    const info = {
+      oil: {
+        name: '기름통', icon: '⛽',
+        now: o.done ? '이미 터졌습니다' : '아직 터지지 않았습니다 — 이 칸으로 걸어갈 수 없습니다',
+        what: '<b>공격이나 화공이 바로 옆 칸(상하좌우)에 닿으면 폭발</b>합니다. 폭발하면 <b>2칸 안(마름모) 모든 부대</b>가 최대 병력의 18%+180만큼 큰 피해를 입고, 적은 확정 <b>혼란 2턴</b>과 사기 −12가 붙습니다.',
+        tip: '갈대밭으로 불이 옮겨붙고, 4칸 안의 다른 기름통도 연쇄로 터집니다(최대 3단). 적 책사도 아군 무리에 붙은 기름통을 노려 쏩니다 — 옆 칸의 적을 공격하거나(공격 시 옆 기름통이 함께 터짐), 화공 책략을 기름통 옆 적에게 쓰면 터뜨릴 수 있습니다.',
+      },
+      trap: {
+        name: o.known ? '함정(간파됨)' : '함정', icon: '🕳',
+        now: o.done ? '이미 발동했습니다' : (o.known ? '간파했습니다 — 피해 없이 치울 수 있습니다' : '아직 간파하지 못했습니다'),
+        what: '밟으면 발동해 부상·혼란과 사기 하락을 입습니다.',
+        tip: '책사·군사 병과가 3칸 안에 서면 간파해 치웁니다. 간파 전에는 그 칸을 피해 돌아가십시오.',
+      },
+      granary: {
+        name: '군량고', icon: '🏺',
+        now: mine ? `${mine} 소유` : '아직 주인 없음',
+        what: '부대가 이 칸에 서면 그 편이 차지합니다. 차지하면 <b>그 편 전 부대 병력 8% 회복</b> + <b>상대 전 부대 사기 급락</b>(−18).',
+        tip: '적 군량고를 차지하면 적 사기가 무너집니다. 화공(불)이 닿으면 태워서 차지할 수도 있습니다.',
+      },
+      armory: {
+        name: '무기고', icon: '🛡',
+        now: mine ? `${mine} 소유` : '아직 주인 없음',
+        what: '부대가 이 칸에 서면 그 편이 차지합니다. 차지하면 <b>그 편 전 부대 공격 +10%(3턴)</b>.',
+        tip: '병력이 비슷한 교전에서는 무기고를 먼저 밟는 쪽이 이깁니다.',
+      },
+      beacon: {
+        name: '봉화대', icon: '🔥',
+        now: mine ? `${mine} 소유` : '아직 주인 없음',
+        what: '밟고 선 편이 가져갑니다. 차지하면 그 편 부대가 사기·시야 이득을 받습니다.',
+        tip: '불이 닿으면 탑니다.',
+      },
+    }[o.kind];
+    if (!info) return;
+    $('#battle-tip').textContent = `${info.name} — ${info.what.replace(/<[^>]+>/g, '')}`;
+    battleModal({
+      kicker: '전장 지형',
+      title: `${info.icon} ${info.name}`,
+      body: `<div class="obj-info"><p class="oi-now">${info.now}</p>
+        <p class="oi-what">${info.what}</p>
+        <p class="oi-tip">${info.tip}</p>
+        <p class="oi-src">칸을 누르면 이 안내가 다시 나옵니다.</p></div>`,
+      actions: [{ label: '닫기', primary: true }],
+    });
+  }
   function objValueOf(o, side) {
     if (!o || !side) return 0;
     /* 기름통·함정은 차지하는 것이 아니라 피하는 것 — AI 목표값 0 */
@@ -12737,6 +12786,13 @@
     }
     if (!t && towerRubbleAt(x, y)) { SK.toast('부서진 망루의 잔해입니다.'); return; }
 
+    /* v6.78 — 전략 오브젝트(기름통·함정·군량고·무기고·봉화대) 칸을 누르면 그 칸의 정보를 띄운다.
+       사용자 제보: 기름통이 놓인 칸을 눌러도 '빈 칸입니다'만 나와 무엇인지, 어떻게 터지는지 알 수 없었다. */
+    if (!t) {
+      const objHit = objAt(x, y);
+      if (objHit) { showObjInfo(objHit); return; }
+    }
+
     if (t && t.side === 'ally') {
       /* v6.52b — 내 부대 칸의 위쪽(머리 위·경계)을 눌렀을 때, 그 부대를 제자리 재선택하며
          [공격]·[이동] 모드가 풀려 '바로 위 칸' 명령이 안 찍히던 문제를 살린다. */
@@ -17102,6 +17158,12 @@
           /* v6.63 — 턴 제한 초과를 '아군 전멸'로 뭉개지 않는다. 사유를 남기고,
              살아 있는 부대는 defeat()가 본성 병력·부상병으로 보존한다. */
           if (!storyMet) {
+            /* v6.78 — 성하 야전·길목 요격전(우리가 성 밖에서 적을 치는 전투)에서 턴 제한에 걸렸을 때,
+               아군이 아직 적의 2배 이상 전력을 갖고 있으면 '턴 제한 패배'가 아니라 적을 몰아낸 것으로 본다.
+               제보: 아군 8,000 vs 적 1,200(6.6배) 자동 결산이 30턴 제한으로 패배하고 피해 9,221이 찍혔다.
+               (수가 많은 쪽은 소규모 적을 정리하는 데 시간이 걸리는데, 지고 나서도 성·금·명성이 남아
+                '압도적 병력이 왜 졌나'가 설명되지 않던 자리) */
+            if (fieldRetreatWin()) { B.winReason = '적 퇴각 — 남은 전력 우위'; return victory(); }
             if (!B.winReason) B.winReason = '턴 제한';
             return defeat();
           }
@@ -18323,7 +18385,9 @@
     /* v5.35 — 요격으로 꺾은 성은 두 달간 다시 노려지지 않는다 */
     if (inv.target && SK.markInvasionRepelled) SK.markInvasionRepelled(inv.target, s);
     const prisoners = rollPrisoners();
-    /* v6.76 — 승리 확정 즉시 순찰소 명부에 저장(포로 증발 방지) */
+    /* v6.76 — 승리 확정 즉시 순찰소 명부에 저장(포로 증발 방지)
+       v6.78 — 명부에 넣은 **바로 그 자리에서** 저장한다. 뒤이은 결산 코드가 예외로 끊겨도
+       (성·금·명성이 저장된 뒤 포로만 사라지던 제보) 포로 기록은 세이브에 남는다. */
     holdCaptives(prisoners, inv.target || B.targetId || null);
     SK.save();
     SKBattle.refreshUI();
@@ -18738,8 +18802,7 @@
     if (!s || !g) return null;
     s.prisoners = s.prisoners || [];
     const found = s.prisoners.find((p) => p.gid === g.id);
-    if (found) return found;
-    /* v5.17 — 몸값 제안은 "누가 잡았나"가 아니라 "원 소속 세력"이 보낸다.
+    if (found) return found;    /* v5.17 — 몸값 제안은 "누가 잡았나"가 아니라 "원 소속 세력"이 보낸다.
        사로잡은 순간의 상대 세력을 by에 남겨 두고, 그 세력이 멸망했으면 외교 제안을 끊는다.
        v6.26 — 전장 세력(B.faction)이 비어 있거나 중립(연무·열전)이면 장수 자신의 소속으로 채운다. */
     const bf = (B && B.faction) || '';
@@ -18779,11 +18842,15 @@
     return out;
   }
   SK.holdCaptives = holdCaptives;
-  /* 아직 처리 선택을 안 받은 포로들 (재접속 뒤 이어서 처리할 때 쓴다) */
-  function freshCaptives() {
+  /* 아직 처리 선택을 안 받은 포로 기록 (재접속 뒤 이어서 처리할 때 쓴다) */
+  function freshRecs() {
     const s = SK.state;
     if (!s || !Array.isArray(s.prisoners)) return [];
-    return s.prisoners.filter((p) => p && p.fresh).map((p) => SK.GEN_BY_ID[p.gid]).filter(Boolean);
+    return s.prisoners.filter((p) => p && p.fresh);
+  }
+  /* 아직 처리 선택을 안 받은 포로들 — 장수 명부에서 찾은 것만 */
+  function freshCaptives() {
+    return freshRecs().map((p) => SK.GEN_BY_ID[p.gid]).filter(Boolean);
   }
   function dropFresh(gid) {
     const s = SK.state;
@@ -18799,25 +18866,29 @@
   /* 재접속 뒤 처리하지 않은 포로를 한 번 더 묻는다 (없으면 false) */
   let freshPromptTries = 0;
   SK.promptFreshCaptives = function () {
-    const list = freshCaptives();
-    if (!list.length) return false;
+    const recs = freshRecs();
+    if (!recs.length) return false;
+    /* v6.78 — 장수 명부에서 못 찾는 기록이 섞여 있어도 안내는 뜨게 한다(이름은 기록에서 읽는다) */
+    const list = recs.map((p) => SK.GEN_BY_ID[p.gid]).filter(Boolean);
+    const names = recs.map((p) => (SK.GEN_BY_ID[p.gid] || p).name).filter(Boolean);
     if (SK.battleLive && SK.battleLive()) return false;
-    /* 다른 창(월정산·도착·개전 등)이 떠 있으면 그 창이 닫힌 뒤로 미룬다(최대 6번) */
-    if (document.querySelector('#modal-root .modal-layer')) {
-      if (freshPromptTries < 6) { freshPromptTries += 1; setTimeout(() => { try { SK.promptFreshCaptives(); } catch (e) { /* ignore */ } }, 1500); }
+    /* 다른 창(월정산·도착·개전 등)이 떠 있으면 그 창이 닫힌 뒤로 미룬다(최대 14번 = 약 21초) */
+    if (document.querySelector('#modal-root .modal-layer') || document.querySelector('#battle-overlay:not([hidden])')) {
+      if (freshPromptTries < 14) { freshPromptTries += 1; setTimeout(() => { try { SK.promptFreshCaptives(); } catch (e) { /* ignore */ } }, 1500); }
       return false;
     }
     freshPromptTries = 0;
+    const lead = list[0] || null;
     setTimeout(() => {
       SK.modal({
         kicker: '포로 처리',
-        title: `처리하지 않은 포로 ${list.length}명`,
-        body: `<div class="prison-card"><img class="prison-port ${SK.tcls(list[0])}" src="${SK.ptSrc(SK.genPortrait(list[0]))}" alt="">
-          <div class="prison-main"><b>${list.map((g) => g.name).join(' · ')}</b>
+        title: `처리하지 않은 포로 ${recs.length}명`,
+        body: `<div class="prison-card">${lead ? `<img class="prison-port ${SK.tcls(lead)}" src="${SK.ptSrc(SK.genPortrait(lead))}" alt="">` : ''}
+          <div class="prison-main"><b>${names.join(' · ')}</b>
           <p>전투에서 사로잡은 장수입니다 — 순찰소 명부에 확정되어 있습니다.<br>지금 <b>등용 · 석방(몸값 금) · 억류</b>를 고르거나, 나중에 순찰소에서 처리할 수 있습니다.</p></div></div>`,
         actions: [
-          { label: '나중에 (순찰소에 둔다)', ghost: true, onClick: () => { list.forEach((g) => dropFresh(g.id)); SK.save(); SK.toast(`포로 ${list.length}명은 순찰소에 남아 있습니다 — [포로]에서 처리할 수 있습니다.`); } },
-          { label: '지금 처리', primary: true, onClick: () => { prisonCity = (SK.state && SK.state.lastCity) || null; setTimeout(() => openPrisoners(list), 120); } },
+          { label: '나중에 (순찰소에 둔다)', ghost: true, onClick: () => { recs.forEach((p) => { p.fresh = false; }); SK.save(); SK.toast(`포로 ${recs.length}명은 순찰소에 남아 있습니다 — [포로]에서 처리할 수 있습니다.`); } },
+          { label: '지금 처리', primary: true, onClick: () => { prisonCity = (SK.state && SK.state.lastCity) || null; setTimeout(() => openPrisoners(list.length ? list : null), 120); } },
         ],
         dismissible: false,
       });
@@ -19330,8 +19401,11 @@
     /* v5.78 — 마지막 성이면 군주 포함 전원 포로 (2명 제한·군주 제외 해제) */
     const prisoners = rollPrisoners(fallenFaction ? { all: true, genIds: prevGenIds } : null);
     B.prisoners = prisoners;
-    /* v6.76 — 승리 확정 순간 순찰소 명부에 저장한다. 결과 창을 닫지 않고 앱을 종료해도 포로가 살아남는다. */
+    /* v6.76 — 승리 확정 순간 순찰소 명부에 저장한다. 결과 창을 닫지 않고 앱을 종료해도 포로가 살아남는다.
+       v6.78 — 이 자리에서 한 번 더 저장한다. 뒤따르는 퇴각·경험치·전란 피해 계산이 도중에 끊겨도
+       함락(성·금·명성)과 포로가 같은 세이브에 함께 남는다. */
     holdCaptives(prisoners, B.targetId);
+    SK.save();
     /* v6.12 — 총도독(군단) 출진으로 얻은 성은 그 군단 관할에 들어간다 */
     if (B.corpsId && SK.corpsAttachCity) { try { SK.corpsAttachCity(s, B.corpsId, B.targetId); } catch (e) { /* ignore */ } }
     /* v5.77 — 함락한 성 장수 중 포로로 잡히지 않은 이들은 그 세력의 남은 성으로 퇴각한다.
@@ -19426,6 +19500,18 @@
      공성·수성처럼 성문을 부수는 전투는 성문 몇 겹을 뚫을 시간이 필요해 +6턴을 준다.
      (사용자 지적: 보통 난이도에서 10배 병력을 보내도 턴 제한에 걸려 '아군 전멸'로 끝났다)
      HUD와 턴 넘김 판정이 같은 값을 쓰도록 한 곳에서만 계산한다. */
+  /* v6.78 — 턴 제한 시 '적 퇴각' 판정. 성 밖에서 우리가 적을 치는 전투(성하 야전·길목 요격·침공 요격)에서만,
+     살아 있는 아군 총병력이 적의 2배 이상이면 적이 길을 비킨 것으로 본다.
+     공성·수성전·열전·연무장은 종전과 똑같이 '턴 제한 패배'다. */
+  function fieldRetreatWin() {
+    if (!B || !B.intercept || B.defense || B.story || B.arena) return false;
+    const sum = (side) => (B.units || []).filter((u) => u.side === side && u.alive)
+      .reduce((a, u) => a + Math.max(0, u.hp || 0), 0);
+    const ally = sum('ally'), foe = sum('enemy');
+    if (!(ally > 0)) return false;
+    return ally >= Math.max(600, foe * 2);
+  }
+
   function battleTurnLimit() {
     if (!B) return 0;
     if (B.turnLimit) return B.turnLimit;
@@ -19593,7 +19679,8 @@
     prisonCity = B.targetId;
     const prisoners = rollPrisoners();
     B.prisoners = prisoners;
-    /* v6.76 — 수성전 승리도 순찰소 명부에 먼저 저장 */
+    /* v6.76 — 수성전 승리도 순찰소 명부에 먼저 저장
+       v6.78 — 명부에 넣은 즉시 저장(같은 이유) */
     holdCaptives(prisoners, B.targetId);
     SK.save();
     SK.refreshHud();

@@ -12541,7 +12541,11 @@
     const news = [];
     const rank = { S: 900, A: 650, B: 450, C: 300 };
     s.prisoners = s.prisoners.filter((rec) => {
-      if (!rec || !SK.GEN_BY_ID[rec.gid]) return false;
+      /* v6.78 — 장수 명부에서 찾지 못하는 포로 기록도 **지우지 않는다**.
+         예전에는 이 자리에서 조용히 삭제되어, 세이브에 남아 있던 포로가 달이 바뀌는 순간
+         0명이 됐다(포로 증발 제보). 모르는 기록은 탈출·몸값 판정만 건너뛰고 명부에 그대로 둔다. */
+      if (!rec) return false;
+      if (!SK.GEN_BY_ID[rec.gid]) { rec.unknown = true; return true; }
       rec.months = (rec.months || 0) + 1;
       rec.recruitTried = false;
       const drop = 4 + Math.floor(Math.random() * 3);
@@ -12626,7 +12630,13 @@
     const cha = (lordG && lordG.charm) || 62;
     const rows = s.prisoners.map((rec, i) => {
       const g = SK.GEN_BY_ID[rec.gid];
-      if (!g) return '';
+      /* v6.78 — 명부에서 못 찾는 기록도 '이름은 남긴 채' 줄을 만든다 (포로가 0명처럼 보이던 문제) */
+      if (!g) {
+        return `<div class="prison-row"><div class="pr-main"><b>${rec.name || '알 수 없는 장수'} <i class="pr-tier t${rec.tier || 'C'}">${rec.tier || 'C'}</i></b>
+          <span>${CITY[rec.city] ? CITY[rec.city].name : '성'} 억류 · 충성 ${rec.loyal == null ? 70 : rec.loyal} · 장수 명부에 없는 기록</span>
+          <em class="pr-esc">기록 보존 중 — 이번 달 탈출·몸값 판정은 건너뜁니다</em></div>
+          <div class="pr-btns"><button class="pr-free" data-free="${i}">석방</button></div></div>`;
+      }
       const cs = s.cities[rec.city];
       const chance = prisonEscapeChance(rec, cs);
       const hireP = prisonHireChance(rec, cha);
@@ -18215,13 +18225,48 @@
      ⚠ 우리 군단(총도독)·AI끼리의 1.15배 자살 방지 규칙은 **그대로** 둔다 —
        아군도 무리하게 들이받아 병력을 가는 것을 막는 규칙이므로 건드리지 않는다(사용자 지시). */
   const PLAYER_RAID_BIG_ARMY = 25000;
-  function playerRaidEnough(commit, targetCs) {
+  /* v6.78 — 성 전력(cityPower = 병력 + 성벽×6 + 300)만 보고 1.15배를 요구하면,
+     수비 병력이 얇은 성은 성벽·상수항 때문에 문턱이 병력의 1.7배까지 올라간다.
+     실측: 왕랑(패왕) · 회계 수비 1,500 · 인접 엄백호 4,000~5,000 → 동원 2,400 < 문턱 2,602 로
+     아홉 달 동안 침공 예고조차 서지 않았다(사용자 제보: 패왕 난이도 게임오버 도달 불가).
+     이제 문턱을 '전력 1.15배'와 '주둔 병력 1.25배' 중 **낮은 쪽**으로 잡고,
+     어려움·패왕은 난이도 공세 배율의 절반만큼 문턱을 더 낮춘다.
+     · 병력이 큰 성(예: 40,000 + 성벽 95)은 전력 문턱이 그대로라 자살 침공 방지는 유지된다.
+     · 병력이 얇은 성만 문턱이 내려가, 실제로 1.25배 이상 모은 AI는 내려온다. */
+  function playerRaidEnough(commit, targetCs, s) {
     const c = Math.round(commit || 0);
     if (c >= PLAYER_RAID_BIG_ARMY) return true;
-    return c >= cityPower(targetCs) * AI_MIN_ATTACK_MUL;
+    const powerNeed = cityPower(targetCs) * AI_MIN_ATTACK_MUL;
+    const troopsNeed = Math.max(900, Math.round(((targetCs && targetCs.troops) || 0) * 1.25));
+    let need = Math.min(powerNeed, troopsNeed);
+    try {
+      const aggr = (typeof diffOf === 'function') ? (diffOf(s || SK.state).aggr || 1) : 1;
+      if (aggr > 1) need /= (1 + (aggr - 1) * 0.3);
+    } catch (e) { /* ignore */ }
+    return c >= need;
   }
   SK.PLAYER_RAID_BIG_ARMY = PLAYER_RAID_BIG_ARMY;
   SK.playerRaidEnough = playerRaidEnough;
+  /* v6.78 — 예고할 때의 동원 병력과 실제 출진 병력을 같은 식으로 계산한다.
+     예고는 '성 병력의 0.7', 실제 출진은 '0.55 + 합류 0.45' 로 달라서
+     예고했다가 다음 달 '병력이 모자라 거두었습니다'로 취소되는 일이 있었다. */
+  function playerInvasionSrcs(s, fromId, helperIds, cap) {
+    const as = s.cities[fromId];
+    const srcs = [{ id: fromId, part: Math.round(((as && as.troops) || 0) * 0.55) }];
+    (helperIds || []).forEach((id) => {
+      const hs = s.cities[id];
+      if (!hs) return;
+      srcs.push({ id, part: Math.round(Math.max(0, ((hs.troops || 0) - AI_CITY_RESERVE)) * 0.45) });
+    });
+    let commit = srcs.reduce((a, x) => a + Math.max(0, x.part), 0);
+    if (cap && commit > cap) {
+      const k = cap / commit;
+      srcs.forEach((x) => { x.part = Math.round(Math.max(0, x.part) * k); });
+      commit = srcs.reduce((a, x) => a + x.part, 0);
+    }
+    return { srcs, commit };
+  }
+  SK.playerInvasionSrcs = playerInvasionSrcs;
   /* v6.29 — 적 AI와 총도독이 **같은 기준**으로 공격을 판단한다.
      ① 성 주둔 병렬(troops − AI_CITY_RESERVE) ≥ 2,000 — 최소 공격 병렬
      ② 성 훈련도 ≥ 45 — 바닥 훈련도로는 나가지 않는다
@@ -19135,18 +19180,24 @@
         /* v6.42 — 인접 성에 병력이 꽉 차 있으면(합계 25,000+ 또는 성 평균이 상한의 70%+) 동원 비율을
            0.7 → 0.82로 넉넉히 잡는다. 성 상한(5~6만)을 다 채운 적이 3.5~4.2만밖에 못 보내
            영원히 못 넘던 교착을 푼다. (crewCapAvg·bigHost 판정은 v6.42b에서 위로 올렸다) */
-        const commitTroops = Math.min(capTroops, Math.round(sum * (bigHost ? 0.82 : 0.7) * (0.9 + 0.25 * (aggr - 1) + (pc.id === weakestId ? 0.06 : 0) + (softT ? 0.05 : 0))));
+        /* v6.78 — 예고 병력은 실제 출진식(playerInvasionSrcs: 선봉 0.55 + 합류 0.45)으로 계산한다.
+           예전에는 sum×0.7 로 어림해, 예고는 통과하고 다음 달 실제 출진에서
+           '병력이 모자라 거두었습니다'로 취소되는 일이 있었다. */
+        const helpers = crew.filter((c) => c.id !== lead.id).slice(0, 2).map((c) => c.id);
+        const est = playerInvasionSrcs(s, lead.id, helpers, capTroops);
+        const commitTroops = Math.max(0, Math.round(est.commit * (bigHost ? 1.12 : 1) * (0.9 + 0.25 * (aggr - 1) + (pc.id === weakestId ? 0.06 : 0) + (softT ? 0.05 : 0))));
         /* v6.26 — 실제로 보낼 병력이 성 전력의 1.15배 미만이면 무모한 침공이다.
            이번 성은 건너뛰고 병력을 모으거나 더 약한 성을 노린다.
            v6.42 — 단 적이 25,000명 이상 대군을 모았으면 예외 — 대군이 못 넘는 성은 아예 없으므로 나간다.
+           v6.78 — 문턱 비교는 '전력 1.15배 vs 주둔 병력 1.25배 중 낮은 쪽'(playerRaidEnough).
            (우리 군단·AI끼리의 1.15배 규칙은 그대로다. 적 → 플레이어 성 침공만 완화) */
-        if (!playerRaidEnough(commitTroops, s.cities[pc.id])) return;
+        if (!playerRaidEnough(commitTroops, s.cities[pc.id], s)) return;
         found.push({
           from: lead.id, target: pc.id, faction: fid, ratio, need,
           raid: pc.id === weakestId || softT,
-          troops: commitTroops,
+          troops: Math.min(capTroops, Math.max(commitTroops, Math.round(est.commit))),
           cap: capTroops,
-          helpers: crew.filter((c) => c.id !== lead.id).slice(0, 2).map((c) => c.id),
+          helpers,
         });
       });
     });
@@ -19210,22 +19261,16 @@
         if (koreaBorderBlocked(s, w.faction, w.target)) return;        /* v5.13 — 예고한 인접+주변 성이 함께 출진한다 (경고 병력과 실제 병력이 어긋나지 않게)
            v5.35 — 예고한 상한(w.cap)을 넘지 않게 출진분을 비례해서 깎는다 */
         const helpers = (w.helpers || []).filter((id) => { const hs = s.cities[id]; return hs && hs.owner === w.faction; });
-        const srcs = [{ cs: as, part: Math.round((as.troops || 0) * 0.55) }];
-        helpers.forEach((id) => {
-          const hs = s.cities[id];
-          srcs.push({ cs: hs, part: Math.round(Math.max(0, (hs.troops || 0) - AI_CITY_RESERVE) * 0.45) });
-        });
-        let commit = srcs.reduce((a, x) => a + Math.max(0, x.part), 0);
+        /* v6.78 — 예고와 같은 식(playerInvasionSrcs)으로 동원 병력을 계산한다 (예고↔실제 어긋남 제거) */
         const cap = w.cap || Math.max(1200, Math.round(cityPower(ts) * INVASION_POWER_CAP));
-        if (commit > cap) {
-          const k = cap / commit;
-          srcs.forEach((x) => { x.part = Math.round(Math.max(0, x.part) * k); });
-          commit = srcs.reduce((a, x) => a + x.part, 0);
-        }
+        const est = playerInvasionSrcs(s, w.from, helpers, cap);
+        const srcs = est.srcs.map((x) => ({ cs: s.cities[x.id], part: x.part }));
+        const commit = est.commit;
         /* v6.26 — 예고한 뒤라도 실제 동원 병력이 성 전력의 1.15배 미만이면 거둔다
            v6.42 — 단 적이 25,000명 이상 대군이면 예외 (예고했는데 또 거두면 영원히 오지 않는다)
+           v6.78 — 문턱은 playerRaidEnough 가 '전력 1.15배 vs 주둔 병력 1.25배' 중 낮은 쪽으로 본다
            이 줄도 적 → 플레이어 성 침공 경로 전용이다 (우리 군단·AI끼리와 무관) */
-        if (!playerRaidEnough(commit, ts)) {
+        if (!playerRaidEnough(commit, ts, s)) {
           news.push({ kind: 'warn', text: `${SK.josa(SK.factionName(w.faction), 'i')} 병력이 모자라 ${SK.josa(CITY[w.target].name, 'eul')} 침공을 거두었습니다` });
           return;
         }

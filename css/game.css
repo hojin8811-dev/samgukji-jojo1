@@ -15443,3 +15443,44 @@ body.tut-on #screen-map .map-side, body.tut-on #screen-map .map-list { padding-b
 /* v6.75 — 지도에서 여군사 안내 카드가 하단 지도 배지를 덮지 않게 (배지 줄 위로) */
 .stt .stt-card.map-safe { bottom: calc(148px + env(safe-area-inset-bottom)); }
 .stt .stt-card.map-safe.top { bottom: auto; }
+
+/* ═══════════════ v6.78 · 개전 대사 HUD 가림 수정 ═══════════════ */
+/* 사용자 제보: 개전 대사 중 [건너뛰기]가 배속(×1)·도움말 옆에 붙고,
+   [⏩ 자동 결산]이 적 병력 바를 덮었다. 원인은 #battle-overlay 가 #screen-battle 전체
+   (상단 HUD·병력 바·하단 명령줄 포함)를 inset:0 으로 덮은 것.
+   이제 오버레이는 .battle-stage 안에만 깔린다(index.html 이동) — HUD·명령줄은 오버레이 밖이다. */
+.battle-stage > .battle-overlay {
+  inset: 0;
+  padding: 8px 12px 12px;
+  border-radius: 0;
+}
+/* 단추는 대사 카드 바로 위 오른쪽 한 줄 — 카드가 길어도 밀리지 않고 HUD 와도 겹치지 않는다 */
+.battle-overlay.intro-mode { padding-bottom: 12px; }
+.battle-overlay .intro-top {
+  position: static; top: auto; left: auto; right: auto;
+  display: flex; flex-direction: row; flex-wrap: nowrap;
+  justify-content: flex-end; align-items: center; gap: 8px;
+  flex: 0 0 auto;
+}
+.battle-overlay .intro-top .intro-skip,
+.battle-overlay .intro-top .intro-settle { align-self: center; }
+/* 대사 중에는 전장 안쪽 단추·안내(자동 결산·조작 팁·미니맵)를 감춘다 — 카드와 겹치지 않게 */
+#screen-battle.intro-on .battle-settle,
+#screen-battle.intro-on .battle-tip,
+#screen-battle.intro-on .battle-minimap,
+#screen-battle.intro-on .battle-zoom { opacity: 0; pointer-events: none; }
+@media (max-height: 720px) {
+  /* 390×680 처럼 낮은 화면: 카드 최대 높이를 줄여 단추 줄과 합쳐도 전장을 다 먹지 않게 */
+  .intro-card .ic-box, .event-card .ev-main { max-height: 38vh; }
+}
+/* ═══════════════ v6.78 · 전장 오브젝트(기름통·함정 등) 안내 창 ═══════════════ */
+.obj-info { font-family: var(--sans); }
+.obj-info .oi-now {
+  margin: 0 0 6px; padding: 5px 9px; border-radius: 8px;
+  background: rgba(96, 60, 18, 0.1); border: 1px solid rgba(138, 95, 22, 0.35);
+  font-size: 11.5px; font-weight: 900; color: #6a4a10;
+}
+.obj-info .oi-what { margin: 0 0 6px; font-size: 12px; line-height: 1.5; color: #3a2f1a; }
+.obj-info .oi-what b { color: #8a3a12; }
+.obj-info .oi-tip { margin: 0 0 6px; font-size: 11px; line-height: 1.5; color: #6a5230; }
+.obj-info .oi-src { margin: 0; font-size: 10px; color: #8a7448; }
