@@ -1,6 +1,15 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-12-10 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=230`
+기준: 2026-12-10 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=231`
+
+## ✅ v6.70 — ⚡ 전투 배속 ×1↔×2 순환 · ⚔️ 일반 공격 격돌 무대 제거 (2026-12-10 · `?v=231`)
+
+| 갈래 | 내용 | 코드 |
+| --- | --- | --- |
+| 배속 순환 | 패스 미보유(상한 ×2)가 ×2에서 누르면 ×1로 복귀 — `next = autoSpeed >= speedCapNow() ? 1 : autoSpeed + 1` | `js/battle.js` `toggleSpeed()` |
+| 격돌 무대 | 기본 끔 — 일반 공격·병과 책략 모두 전장 바로 타격. `clashAllowed`는 `clashPref === true`일 때만 | `js/battle.js` `clashAllowed()`·`clashPref` |
+| [1:1] 칩 | 3단(자동/항상/끔) → 2단(끔 ↔ 켬) · 켜면 예전 무대, localStorage `sk_clash_stage` '1'/'0' | `js/battle.js` `clashPaintToggle()` |
+| 검수 | 배속 토스트 3회·모달 0 · 평타 ×2/×1 무대 0 · 실제 탭 공격 · 턴 종료 적군→아군 · 일기토 정상 · 콘솔 0 · 4xx 0 | `qa_sg669.py`(작업 환경) |
 
 ## ✅ v6.69 — 🛠 출진 편성 '명장 출진' 줄 레이아웃 · 🌙 월정산 소식 가독성 (2026-12-10 · `?v=230`)
 

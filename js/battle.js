@@ -9762,8 +9762,10 @@
 
   /* ══════════════════════════════════════════════════════════════
      v6.60 — 조조전식 「1:1 격돌 무대」 (Clash Stage)
-     · ×1 배속에서는 타격이 들어올 때마다, ×2 배속에서는 보스·네임드·숙적의
-       '한 판의 큰 장면'만 무대를 연다. ×3 이상은 무대 없이 전장 연출만 (빠른 자동전투).
+     · v6.69 — 기본은 꺼짐이다. 일반 공격·병과 책략 모두 스킬처럼 **전장 위에서 바로 때리고**,
+       격돌 무대는 전장 오른쪽 [1:1] 칩으로 유저가 직접 켤 때만 열린다.
+       (예전엔 ×1에서 매 타격, ×2에서 보스·네임드의 큰 장면마다 화면이 무대로 바뀌어
+        전투 흐름이 끊겼다 — 사용자 지시 2026-12-10)
      · 무대는 연출만 맡는다 — 피해·턴·판정은 엔진이 이미 낸 그대로 쓰고,
        무대가 전투 진행을 붙잡지 않는다(탭하면 즉시 닫힌다).
      · 왼쪽은 늘 우리 편, 오른쪽은 상대. 공격하는 쪽이 상대에게 파고들고,
@@ -9772,7 +9774,7 @@
      ══════════════════════════════════════════════════════════════ */
   let clashEls = null;
   let clash = null;
-  let clashPref = null;      // null = 자동(×1 매 타격 · ×2 보스/네임드) · true = 항상 · false = 끔
+  let clashPref = false;     // v6.69 — 기본 꺼짐(전장 타격) · true = [1:1] 칩으로 직접 켬
   let clashSeq = 0;
   let clashFrozen = false;   /* 검수용: 무대를 닫지 않고 붙잡아 둔다 (SKBattle.debug.clashFreeze) */
   const CLASH_BARK_ATK = ['받아라!', '한 수 갑니다!', '뚫는다!', '정면으로!', '이리 오너라!'];
@@ -9782,30 +9784,25 @@
 
   function clashPrefLoad() {
     try {
-      const v = localStorage.getItem('sk_clash_stage');
-      if (v === '0') clashPref = false;
-      else if (v === '1') clashPref = true;
-    } catch (e) { /* 저장이 막힌 브라우저 */ }
+      /* v6.69 — 기본은 끔. 예전 저장값 '0'(끔)·''(자동)은 모두 끔으로 읽고, '1'(항상)만 켬. */
+      clashPref = (localStorage.getItem('sk_clash_stage') === '1');
+    } catch (e) { clashPref = false; /* 저장이 막힌 브라우저 */ }
   }
   function clashPrefSave() {
     try {
-      localStorage.setItem('sk_clash_stage', clashPref === false ? '0' : (clashPref === true ? '1' : ''));
+      localStorage.setItem('sk_clash_stage', clashPref === true ? '1' : '0');
     } catch (e) { /* ignore */ }
   }
   clashPrefLoad();
 
-  /* 지금 이 타격에 무대를 열 것인가 */
+  /* 지금 이 타격에 무대를 열 것인가 — v6.69 기본은 열지 않는다 */
   function clashAllowed(a, d, opts) {
     if (!a || !d || !B || B.over) return false;
     if (headlessMode || skipMode) return false;          // 자동결산·건너뛰기에는 열지 않는다
     if (typeof document === 'undefined') return false;
-    if (clashPref === false) return false;
-    if (clashPref === true) return true;
-    const sp = Math.max(1, autoSpeed || 1);
-    if (sp <= 1) return true;                            // ×1 — 매 타격
-    if (sp > 2) return false;                            // ×3 이상 — 전장 연출만
-    return !!(a.boss || d.boss || (opts && opts.rival)
-      || (namedUnit(a) && namedUnit(d)) || (a.uid && d.uid));   // ×2 — 큰 장면만
+    /* v6.69 — 일반 공격·병과 책략 모두 전장에서 바로 때린다. 무대는 [1:1] 칩으로 켠 유저만.
+       (진짜 일기토·설전은 openDuel → js/duel_action.js 가 따로 연다 — 여기서 열지 않는다) */
+    return clashPref === true;
   }
 
   function clashBackdropOf(a, d) {
@@ -9906,23 +9903,21 @@
       b.textContent = '1:1';
       b.addEventListener('click', (e) => {
         e.preventDefault(); e.stopPropagation();
-        clashPref = (clashPref === null) ? true : (clashPref === true ? false : null);
+        clashPref = !clashPref;
         clashPrefSave();
         clashPaintToggle();
         if (SK.sfx) SK.sfx.play('ui');
-        const msg = clashPref === true ? '격돌 무대 — 항상 (배속과 무관하게 매 타격)'
-          : clashPref === false ? '격돌 무대 — 끔 (전장 연출만)'
-            : '격돌 무대 — 자동 (×1 매 타격 · ×2 보스·네임드)';
+        const msg = clashPref === true ? '격돌 무대 — 켬 (타격마다 1:1 무대 · 다시 누르면 전장 타격)'
+          : '격돌 무대 — 끔 (전장에서 바로 타격)';
         if (SK.toast) SK.toast(msg);
       });
       zoom.insertBefore(b, zoom.firstChild);
     }
-    b.classList.toggle('auto', clashPref === null);
+    b.classList.toggle('auto', false);
     b.classList.toggle('always', clashPref === true);
-    b.classList.toggle('off', clashPref === false);
-    b.title = clashPref === true ? '1:1 격돌 무대 — 항상 켜짐 (누르면 끔)'
-      : clashPref === false ? '1:1 격돌 무대 — 꺼짐 (누르면 자동)'
-        : '1:1 격돌 무대 — 자동: ×1 매 타격 · ×2 보스·네임드 (누르면 항상)';
+    b.classList.toggle('off', clashPref !== true);
+    b.title = clashPref === true ? '1:1 격돌 무대 — 켜짐 (누르면 전장에서 바로 타격)'
+      : '1:1 격돌 무대 — 꺼짐 · 전장에서 바로 타격 (누르면 1:1 무대 켜기)';
     b.setAttribute('aria-label', b.title);
   }
 
@@ -15447,16 +15442,12 @@
   function toggleSpeed() {
     /* v5.17 — 대형 전장(24·28·32칸)에서는 전투가 길어 ×3 단계를 더한다
        v5.26 — ×4까지. ×3·×4는 한 판에 몇 분씩 걸리는 대형 수성전·32×32 전장용
-       v6.67 — ×3·×4는 패스 보유자만. 미보유자가 그 자리에서 누르면 패스 안내를 띄운다. */
-    const next = autoSpeed >= 4 ? 1 : autoSpeed + 1;
-    if (next > speedCapNow()) {
-      speedPref = autoSpeed;
-      paintSpeedBtn();
-      if (SK.upsellSpeedPass) { try { SK.upsellSpeedPass(); } catch (e) { if (SK.toast) SK.toast('×3·×4 고속 배속은 『자동 내정·고속 패스』를 사면 열립니다.'); } }
-      else if (SK.toast) SK.toast('×3·×4 고속 배속은 『자동 내정·고속 패스』를 사면 열립니다.');
-      SK.sfx.play('deny');
-      return autoSpeed;
-    }
+       v6.67 — ×3·×4는 패스 보유자만.
+       v6.69 — 무료 상한(×2)에서 누르면 ×1로 돌아온다. 예전엔 ×2에서 누르면 늘
+         '패스' 안내만 떠서 ×1로 되돌릴 수 없었다(패스 안내는 툴팁·상점·자동 내정 배지에 남는다). */
+    const cap = speedCapNow();
+    let next = (autoSpeed >= cap) ? 1 : autoSpeed + 1;
+    if (next > cap) next = 1;                      // 안전망 — 상한을 넘는 값은 만들지 않는다
     autoSpeed = next;
     speedPref = autoSpeed;
     paintSpeedBtn();
@@ -20462,7 +20453,7 @@
       clashInfo() {
         const e = clashEls;
         return {
-          pref: clashPref === null ? 'auto' : (clashPref ? 'always' : 'off'),
+          pref: clashPref === true ? 'always' : 'off',
           open: !!(e && e.root && !e.root.hidden),
           active: !!clash,
           a: clash ? clash.a.name : null,
@@ -20486,9 +20477,9 @@
         return clashFrozen;
       },
       clashForce(v) {
-        clashPref = (v === 'always') ? true : (v === 'off' ? false : null);
+        clashPref = (v === 'always' || v === true || v === 'on');
         clashPaintToggle();
-        return clashPref === null ? 'auto' : (clashPref ? 'always' : 'off');
+        return clashPref ? 'always' : 'off';
       },
       setGagForce(v) { gagForce = (v == null ? null : Number(v)); return gagForce; },
       killSide(side, n) {
