@@ -16617,7 +16617,23 @@
        두드렸다. 많은 거리장으로 '걸어서 닿는 적'이 하나라도 있으면 문 공략 후보를 없다. */
     const fldFoe = walkField(u, foes.map((e) => ({ x: e.x, y: e.y })));
     const foeReachable = foes.length > 0 && fldFoe.dist(u.x, u.y) < WALK_INF;
-    const skipGateNow = skipGate || foeReachable;
+    /* v6.77 — 사용자 제보: 복양(13,221 vs 2,140)·금성 공성 `[자동 결산]`에서 46턴 동안
+       아무도 성문을 두드리지 않아 문 HP가 시작값 그대로였다(남은 성문 6개 · 1,451/1,451).
+       원인은 v6.56의 '걸어서 닿는 적이 있으면 문 공략 후보를 없앤다' 규칙 — 문 밖에서 성 안의
+       적까지 '걸어서' 가는 길은 결국 그 성문인데, 적이 닿기만 하면 문 후보가 통째로 사라져
+       성 밖 부대가 문 앞에서 서로 눈치만 봤다(전투 결과: 턴 제한 46턴 · 함락 실패).
+       이제 공격 측이 성 밖이고 아직 뚫린 문이 없으면, 적이 걸어서 닿더라도 성문 공략을 계속한다.
+       (문이 하나라도 뚫려 그 길로 적에게 갈 수 있으면 예전처럼 문을 두드리지 않는다 — v6.56 유지) */
+    const gateNowObj = (stormGate && gateIntact()) ? activeGate() : null;
+    /* v6.77 — '성 밖' 판정은 좌표가 아니라 성벽이다. 우리와 적 사이를 가른 성문 줄(blockGate)이
+       살아 있는데 그 줄에 뚫린 문이 하나도 없으면, 적에게 가려면 이 문을 부숴야 한다.
+       (같은 줄에 이미 뚫린 문이 있으면 그 길로 간다 — v6.56 유지. 2중 성벽 성은 바깥 줄이
+        뚫려 있어도 안쪽 줄은 따로 판정해, 안쪽 성벽에 숨은 적을 문 앞에서 기다리지 않는다) */
+    const blockGate = (!B.defense && stormGate) ? (B.gates || [B.gate]).find(
+      (g) => g && g.hp > 0 && foes.some((e) => (u.y > g.row) !== (e.y > g.row))) || null : null;
+    const sameRowOpen = !!blockGate && (B.gates || [B.gate]).some((g) => g && g.hp <= 0 && g.row === blockGate.row);
+    const mustBreakGate = !!(blockGate && !sameRowOpen);
+    const skipGateNow = skipGate || (foeReachable && !mustBreakGate);
     /* v5.88 — 공성 공격 AI: 가장 바깥에 남은 성문(B.gate)이 살아 있는 동안에는
        · 문 너머(안쪽 성벽 뒤)의 먼 적을 쫓지 않고
        · 문 하나에 병력을 집결시켜 집중 돌파한다. 문이 뚫리면 다음 문으로 이어진다. */
@@ -16646,7 +16662,9 @@
     const fldAlly = (SUPPORT_CLS_SET[u.cls] && !home && supAllyGoals.length) ? walkField(u, supAllyGoals) : null;
     /* v6.74 — 아군 최전선(목표까지 걸어서 가는 거리의 최솟값). 선봉 단독 돌입 판정에 쓴다 */
     const pushGateBase = stormGateRow != null && !skipGateNow
-      && (fldFoe.dist(u.x, u.y) >= WALK_INF || (fldGate && fldGate.dist(u.x, u.y) < fldFoe.dist(u.x, u.y)));
+      && (mustBreakGate
+        || fldFoe.dist(u.x, u.y) >= WALK_INF
+        || (fldGate && fldGate.dist(u.x, u.y) < fldFoe.dist(u.x, u.y)));
     const allyObjBest = (() => {
       const vals = allies.filter((a) => a !== u && a.alive).map((a) => {
         const fw = fldFoe.dist(a.x, a.y);
@@ -16745,7 +16763,8 @@
          열린 문 너머의 적이 닿으면 적이 목표, 아니면 아직 살아 있는 성문이 목표다. */
       const foeW = foeWalkAt(t.x, t.y);
       const gateW = (stormGateRow != null && !skipGateNow) ? gateWalkAt(t.x, t.y) : WALK_INF;
-      const pushGate = stormGateRow != null && !skipGateNow && (foeW >= WALK_INF || gateW < foeW);
+      const pushGate = stormGateRow != null && !skipGateNow
+        && (mustBreakGate ? gateW < WALK_INF : (foeW >= WALK_INF || gateW < foeW));
       /* v5.88 — 공성 공격수는 적과의 거리보다 '가장 바깥 문까지의 거리'로 움직인다 (문 앞 집결) */
       let score;
       if (pushGate && gateW < WALK_INF) score = -gateW * 1.6 - Math.min(foeW < WALK_INF ? foeW : 8, 8) * 0.25;
@@ -16913,15 +16932,29 @@
       const held = Math.max(0, Number(u._holdN) || 0);
       const betterAlt = pick.alt != null && hereAlt != null && pick.alt < hereAlt;
       const betterScore = (pick.score - hereScore) > 0.4;
-      if (held < 2 || !(betterAlt || betterScore)) {
+      /* v6.77 — 성문을 두드리는 진영이 성 밖에서 해자·2중 성벽을 돌아가야 하는 판에서는
+         한 칸 움직여도 목표 거리가 줄지 않는 구간이 계속 나온다(돌아가는 길이라 직선·보행
+         거리 모두 그대로). 예전엔 held 가 2를 넘어도 대안 거리·점수가 나아지지 않으면 영원히
+         hold-line 으로 굳어, 공성 [자동 결산]에서 부대가 성 밖에서 46턴을 태웠다.
+         이제 (문을 부수는 진영이거나 아직 칠 수 있는 적이 없으면) held>=2 뒤에는 '방금 떠난
+         칸으로 되돌아가는 이동'만 막고 계속 움직인다 — 두 칸 왕복은 그대로 막고, 5턴을 넘게
+         묶이면 그 제한도 풀어 막다른 골목에서 영구 정지하지 않게 한다. */
+      const from = u._prevFrom;
+      const notBacktrack = !from || from.x !== pick.x || from.y !== pick.y;
+      const detourOn = mustBreakGate || !foeReachable;
+      const detourOk = !!(held >= 2 && ((detourOn && notBacktrack) || (mustBreakGate && held >= 5)));
+      if ((held < 2 || !(betterAlt || betterScore)) && !detourOk) {
         u._holdN = held + 1;
         pick = { x: u.x, y: u.y, score: hereScore, kind: 'move', cap: 0, why: 'hold-line' };
         pickWhy = 'hold-line';
       } else {
         pick.why = pickWhy = 'push-through';
+        u._prevFrom = { x: u.x, y: u.y };
+        if (held >= 5) { u._holdN = 0; u._prevFrom = null; }
       }
     } else if (pick && pick.kind === 'move') {
       u._holdN = 0;
+      u._prevFrom = { x: u.x, y: u.y };
     }
     return aiNote(u, pick);
   }
@@ -18782,7 +18815,7 @@
         title: `처리하지 않은 포로 ${list.length}명`,
         body: `<div class="prison-card"><img class="prison-port ${SK.tcls(list[0])}" src="${SK.ptSrc(SK.genPortrait(list[0]))}" alt="">
           <div class="prison-main"><b>${list.map((g) => g.name).join(' · ')}</b>
-          <p>전투에서 사로잡은 장수입니다 — 순찰소 명부에 확정되어 있습니다.<br>지금 등용·석방(몸값 금)·억류를 고르거나, 나중에 순찰소에서 처리할 수 있습니다.</p></div></div>`,
+          <p>전투에서 사로잡은 장수입니다 — 순찰소 명부에 확정되어 있습니다.<br>지금 <b>등용 · 석방(몸값 금) · 억류</b>를 고르거나, 나중에 순찰소에서 처리할 수 있습니다.</p></div></div>`,
         actions: [
           { label: '나중에 (순찰소에 둔다)', ghost: true, onClick: () => { list.forEach((g) => dropFresh(g.id)); SK.save(); SK.toast(`포로 ${list.length}명은 순찰소에 남아 있습니다 — [포로]에서 처리할 수 있습니다.`); } },
           { label: '지금 처리', primary: true, onClick: () => { prisonCity = (SK.state && SK.state.lastCity) || null; setTimeout(() => openPrisoners(list), 120); } },

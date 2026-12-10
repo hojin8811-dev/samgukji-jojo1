@@ -3432,8 +3432,12 @@ b { font-weight: 700; }
 .prison-card { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
 .prison-port { width: 84px; height: 104px; object-fit: cover; border-radius: 6px; border: 2px solid #a8443a; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); }
 .prison-main { flex: 1 1 auto; min-width: 0; }
-.prison-main b { display: block; font-size: 16px; }
-.prison-main span { display: block; font-size: 11px; color: var(--ink-soft); }
+.prison-main > b { display: block; font-size: 16px; }
+.prison-main > span { display: block; font-size: 11px; color: var(--ink-soft); }
+/* v6.77 — 카드 본문 <p> 안의 <b>(등용·석방·억류)는 문장 속에서 굵게만. 예전엔 위 규칙이
+   문단 속 <b>까지 block·16px 로 키워 '지금 / 등용 / · / 석방(몸값 금) / · / 억류'처럼
+   한 단어씩 세로로 끊겨 보였다. */
+.prison-main p b { display: inline; font-size: inherit; color: inherit; font-weight: 900; }
 .prison-main p { margin: 5px 0 0; font-size: 11.5px; line-height: 1.45; }
 .prison-loy { position: relative; display: block; height: 11px; margin: 5px 0 0; border-radius: 6px; background: rgba(90, 70, 40, 0.18); overflow: hidden; }
 .prison-loy i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #a8443a, #d98a63); }
