@@ -206,12 +206,30 @@
   function noAutoByQuery() {
     try { return /(^|[?&])noopening=1(&|$)/.test(location.search || ''); } catch (e) { return false; }
   }
+  /* v6.76 — 이어하기(또는 슬롯 불러오기)로 이미 하던 천하가 있으면 오프닝을 다시 틀지 않는다.
+     예전에는 표지에서 [이어하기]를 누르면 데이터 로딩이 끝나 지도로 넘어가기 전(0.9초)에
+     오프닝 타이머가 먼저 터져, 이어서 하던 판 위에 오프닝이 덮였다(QA 제보 '이어하기 시 오프닝 재재생'). */
+  function hasSaveNow() {
+    try { return !!(SK.hasSave && SK.hasSave()); } catch (e) { return false; }
+  }
+  /* 시작·이어하기·새로 시작 등 표지를 떠나는 순간 예약된 자동 재생을 취소한다 */
+  function cancelAuto() {
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+    autoDone = true;
+  }
   function maybeAuto() {
     if (autoDone || isOpen()) return false;
     if (seen() || noAutoByQuery()) return false;
+    if (hasSaveNow()) return false;          // v6.76 — 이어할 판이 있으면 띄우지 않는다
+    if (SK && SK.__storyRecoverPending) return false;   // v6.76 — 열전 복구 창이 먼저다
     /* 표지가 먼저 그려진 뒤에 살짝 늦게 — 앱이 뜨자마자 검은 화면이 덮이지 않게 */
     autoTimer = setTimeout(function () {
+      autoTimer = null;
       if (autoDone || isOpen()) return;
+      /* v6.76 — 타이머가 터지기 전에 이미 표지를 떠났으면(지도·전장·열전 등) 재생하지 않는다 */
+      var scrNow = document.querySelector('#screen-title.active');
+      if (!scrNow) { autoDone = true; return; }
+      if (SK && SK.__storyRecoverPending) { autoDone = true; return; }
       autoDone = true;
       /* 게임이 먼저 띄운 창(세계관·월정산 등)이 있으면 방해하지 않고 넘긴다 */
       if (modalOpen()) return;
@@ -226,6 +244,7 @@
     open: open,
     close: close,
     isOpen: isOpen,
+    cancelAuto: cancelAuto,
     seen: seen,
     slides: SLIDES.length,
     /* 점검용 — 지금 몇 번째 컷인가 */

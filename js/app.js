@@ -2469,7 +2469,14 @@
           SK.startGame(false);
           SK.toast('저장을 불러왔습니다.');
         };
-        SK.modal({ title: '불러오기', body: '<p class="modal-p">지금 진행 중인 내용은 사라집니다. 불러올까요?</p>', actions: [{ label: '취소' }, { label: '불러오기', primary: true, onClick: go }] });
+        /* v6.76 — 확인 창 제목과 단추가 둘 다 '불러오기'라 같은 이름이 두 번 보였다.
+           제목은 '무엇으로 돌아가는지'(슬롯/자동 저장)로, 단추는 [취소]·[불러오기]로 구분한다. */
+        SK.modal({
+          kicker: '세이브 · 불러오기',
+          title: isAuto ? '자동 저장을 불러올까요?' : `슬롯 ${i} 저장을 불러올까요?`,
+          body: `<p class="modal-p">지금 진행 중인 내용은 사라집니다. 불러올까요?</p>`,
+          actions: [{ label: '취소' }, { label: '불러오기', primary: true, onClick: go }],
+        });
       };
     });
     m.el.querySelectorAll('[data-del]').forEach((b) => {
@@ -2778,6 +2785,11 @@
   SK.armPendingWatch = armPendingWatch;
   SK.show = function (id) {
     SCREENS.forEach((s) => $('#' + s).classList.toggle('active', s === id));
+    /* v6.76 — 표지를 떠나는 순간 아직 안 뜬 오프닝 자동 재생을 취소한다
+       (이어하기·새로 시작·열전 입장 직후 0.9초 타이머가 지도 위에 오프닝을 덮던 문제) */
+    if (id !== 'screen-title' && SK.opening && SK.opening.cancelAuto) {
+      try { SK.opening.cancelAuto(); } catch (e) { /* ignore */ }
+    }
     /* v5.46 — 성 화면으로 넘어왔으면(어떤 경로든) 1년차 1월 첫 진입 입문서를 검사한다 */
     if (id === 'screen-city' && SK.maybeAutoIntro) SK.maybeAutoIntro();
   };
@@ -3272,6 +3284,71 @@
   }
   SK.showBattleResume = showBattleResume;
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.76 — 열전 전투 이탈 복구 (3택)
+     · 열전(유비전·엄백호전)에서 전투 중 새로고침하면 본편과 달리 아무 창도 없이
+       표지로 튕겨 그 판 진행이 통째로 사라졌다(QA 제보).
+     · 이제 battle.js가 열전 전투도 스냅샷으로 남기고, 앱을 열 때
+       [이어하기 / 자동 결산 / 열전으로] 를 물는다.
+     ══════════════════════════════════════════════════════════════ */
+  function storySnapOf(snap) {
+    if (!snap || !snap.opts || !snap.opts.story) return null;
+    const st = snap.opts.story;
+    const chapter = st.chapter || null;
+    if (!chapter) return null;
+    return { chapter: chapter, moduleId: st.moduleId || st.id || null, name: st.name || '열전' };
+  }
+  SK.storySnapOf = storySnapOf;
+  function storyModOf(moduleId) {
+    return (moduleId && SK.storyModules && SK.storyModules[moduleId]) || SK.StoryYan || null;
+  }
+  let storyRecoverTries = 0;
+  SK.checkStoryBattleRecover = function () {
+    const snap = (window.SKBattle && SK.battleSnap) ? SK.battleSnap() : null;
+    const st = storySnapOf(snap);
+    if (!st) { SK.__storyRecoverPending = false; return false; }
+    if (SK.battleLive && SK.battleLive()) return false;
+    if (document.querySelector('#modal-root .modal-layer')) {
+      SK.__storyRecoverPending = true;
+      if (storyRecoverTries < 8) { storyRecoverTries += 1; setTimeout(() => { try { SK.checkStoryBattleRecover(); } catch (e) { /* ignore */ } }, 1500); }
+      return false;
+    }
+    storyRecoverTries = 0;
+    SK.__storyRecoverPending = true;
+    setTimeout(() => {
+      SK.__storyRecoverPending = false;
+      const label = snap.opts.story.name || '열전';
+      const go = (skip) => {
+        const mod = storyModOf(st.moduleId);
+        if (!mod || !mod.resumeBattle) { SK.toast('열전 데이터를 불러오지 못했습니다 — 열전 화면에서 다시 출진해 주세요.'); return; }
+        if (skip && SK.settleBusy) SK.settleBusy(true);
+        Promise.resolve(mod.resumeBattle(st.chapter, snap, { skip: !!skip })).then((ok) => {
+          if (ok) return;
+          if (SK.settleBusy) SK.settleBusy(false);
+          SK.toast('전투를 다시 열지 못했습니다 — 열전 화면을 엽니다.');
+          try { if (SK.clearBattleSnap) SK.clearBattleSnap(); } catch (e) { /* ignore */ }
+          if (mod.open) mod.open();
+        }).catch(() => { if (SK.settleBusy) SK.settleBusy(false); SK.toast('전투를 다시 열지 못했습니다.'); });
+      };
+      const m = SK.modal({
+        kicker: '전투 중 이탈 · 열전',
+        title: '열전 전장이 남아 있습니다',
+        body: `<div class="resume-card">
+          <div class="rc-top"><span class="rc-chip">열전</span><b>${label}</b><em>${Math.max(1, Math.round(Number(snap.turn) || 1))}턴째 · 멈춘 자리</em></div>
+          <p class="modal-p">열전 전투가 끝나기 전에 앱을 닫거나 새로고침했습니다. <b>멈춘 그 자리에서 이어서</b> 싸우거나, <b>끝까지 자동으로 결산</b>할 수 있습니다.</p>
+          <p class="modal-sub">[열전으로]를 고르면 이번 전투를 포기하고 열전 화면으로 돌아갑니다(그 화는 클리어되지 않습니다).</p>
+        </div>`,
+        actions: [
+          { label: '열전으로', onClick: () => { m.close(); try { if (SK.clearBattleSnap) SK.clearBattleSnap(); } catch (e) { /* ignore */ } const mod = storyModOf(st.moduleId); if (mod && mod.open) setTimeout(() => mod.open(), 160); } },
+          { label: '자동 결산', onClick: () => { m.close(); setTimeout(() => go(true), 140); } },
+          { label: '이어하기', primary: true, onClick: () => { m.close(); setTimeout(() => go(false), 140); } },
+        ],
+        dismissible: false,
+      });
+    }, 420);
+    return true;
+  };
+
   /* ───────────── 시작 ───────────── */
   /* v5.98 — 데이터 로딩만 따로 묶는다 (튜토리얼이 표지에서 바로 시작할 때도 같은 준비를 거친다) */
   async function ensureData() {
@@ -3351,6 +3428,8 @@
           });
         }, 420);
       }
+      /* v6.76 — 전투 결과 창을 닫기 전에 앱을 종료해 처리하지 못한 포로가 있으면 여기서 다시 묻는다 */
+      setTimeout(() => { try { if (SK.promptFreshCaptives) SK.promptFreshCaptives(); } catch (e) { /* ignore */ } }, 900);
     }, 260);
   }
 
@@ -4188,20 +4267,24 @@
     if (!s || !s.cities) return;
     /* v5.11 — 상단 HUD는 지금 성의 금고 + 세력 전체 합계를 함께 보여 준다
        v5.95 — s.gold가 실제로 잡히는 성(purseCs와 같은 순서)을 그대로 쓴다. purseCity와
-         보고 있는 성(lastCity)이 어긋나도 상단 숫자와 실제 소비 금고가 서로 다르지 않게. */
+         보고 있는 성(lastCity)이 어긋나도 상단 숫자와 실제 소비 금고가 서로 다르지 않게.
+       v6.76 — 지도 상단은 **전 성 합계 한 값**만 적는다(성 화면은 그 성 + `/ 전체`). */
     const purseId = purseIdOf(s);
     const pcs = purseId ? s.cities[purseId] : null;
     const tg = SK.totalGold(s), tf = SK.totalFood(s);
     const mg = $('#map-gold'), mf = $('#map-food');
-    if (mg) mg.textContent = fmt(pcs ? pcs.gold : 0);
-    if (mf) mf.textContent = fmt(pcs ? pcs.food : 0);
+    /* v6.76 — 지도 상단 금·군량은 **전 성(세력 전체) 합계**로 통일한다.
+       예전에는 금·군량만 '마지막에 연 성' 창고를 적고 병력만 전 세력 합이라,
+       3성 이상 판에서 상단 숫자와 월정산 전체 금고가 10배까지 어긋났다(사용자·QA 제보).
+       성 하나하나의 창고는 성 화면(#city-gold · / 전체)과 성 카드에서 본다. */
+    if (mg) mg.textContent = fmt(tg);
+    if (mf) mf.textContent = fmt(tf);
     const gtot = $('#map-gold-total'), ftot = $('#map-food-total');
-    /* 성이 하나뿐이라 합계가 같으면 보조 표기는 감춘다 (좁은 상단 줄 보호) */
-    if (gtot) { const same = pcs && Math.round(tg) === Math.round(pcs.gold || 0); gtot.textContent = same ? '' : `/ ${fmt(tg)}`; gtot.title = '전체 성 금고 합계'; }
-    if (ftot) { const same = pcs && Math.round(tf) === Math.round(pcs.food || 0); ftot.textContent = same ? '' : `/ ${fmt(tf)}`; ftot.title = '전체 성 창고 합계'; }
+    if (gtot) { gtot.textContent = ''; gtot.title = '전체 성 금고 합계'; }
+    if (ftot) { ftot.textContent = ''; ftot.title = '전체 성 창고 합계'; }
     const gcell = $('#map-gold-cell'), fcell = $('#map-food-cell');
-    if (gcell) gcell.title = `${purseId ? CITY[purseId].name : '현재 성'} 금고 ${fmt(pcs ? pcs.gold : 0)} · 전체 ${fmt(tg)}`;
-    if (fcell) fcell.title = `${purseId ? CITY[purseId].name : '현재 성'} 창고 ${fmt(pcs ? pcs.food : 0)} · 전체 ${fmt(tf)}`;
+    if (gcell) gcell.title = `전 성 금고 합계 ${fmt(tg)}${pcs ? ` — ${CITY[purseId].name} 창고 ${fmt(pcs.gold)}` : ''}`;
+    if (fcell) fcell.title = `전 성 창고 합계 ${fmt(tf)}${pcs ? ` — ${CITY[purseId].name} 창고 ${fmt(pcs.food)}` : ''}`;
     /* v5.95 — 성 화면(#city-gold·#city-gold-total·#city-food·#city-food-total)도 함께 갱신한다.
        포상·성 승격·등용처럼 openCity를 다시 부르지 않는 금 소비에서도 성 화면 머리 숫자가
        즉시 줄어들게 하려는 것 (사용자 요청 '금은 실시간으로 사용할 때마다'). */
@@ -12589,6 +12672,7 @@
           SK.sfx.play('ui'); SK.toast(`${g.name} — 설득 성공! 충성 55로 합류했습니다.`);
         } else {
           rec.loyal = clamp((rec.loyal || 70) + 2, 0, 100);
+          rec.fresh = false;   // v6.76 — 설득해 봤으면 '미처리 포로' 안내는 끝난다
           SK.sfx.play('deny'); SK.toast(`${g.name} — “아직은 아닙니다.” 설득 실패.`);
         }
         SK.save(); refresh();
@@ -14621,7 +14705,9 @@
       actions: [
         /* v5.36 — 지도에서 넘어왔으므로 '돌아가기'는 출발 성 화면으로 (예전에는 지도에 남았다) */
         { label: '돌아가기', onClick: () => { if (s.cities[origin] && s.cities[origin].owner === PF()) SK.openCity(origin); else SK.showMap(); } },
-        { label: '출진!', primary: true, onClick: () => {
+        { label: '출진!', primary: true, keepOpen: true, onClick: () => {
+          /* v6.76 — 출진 창을 닫지 않고 검사한다(keepOpen). 예전에는 창이 먼저 닫혀
+             '부대를 한 개 이상 편성하세요' 토스트만 뜨고 편성이 사라져 처음부터 다시 골라야 했다. */
           /* v5.80 — 이번 달에 이미 행동한 장수가 섞여 있으면 출진을 막는다 */
           const stuck = Object.keys(pick).map((uid) => heroOf(uid)).filter((h) => h && h.actedThisMonth);
           if (stuck.length) {
@@ -14631,8 +14717,12 @@
             SK.toast(`${stuck.map((h) => h.name).join(', ')} — 이번 달 행동을 이미 마쳤습니다. 목록에서 빼 두었습니다.`);
             return;
           }
-          if (!unitCount()) { SK.toast('부대를 한 개 이상 편성하세요.'); return; }
-          if (totalCost() > avail) { SK.toast(`보유 병력이 ${fmt(totalCost() - avail)} 부족합니다. 부대를 줄이세요.`); return; }
+          if (!unitCount()) {
+            SK.sfx.play('deny');
+            SK.toast('부대를 한 개 이상 편성하세요 — 아래 장수 줄을 눌러 출진을 켜거나 병종 부대를 ＋로 더하세요.');
+            return;
+          }
+          if (totalCost() > avail) { SK.sfx.play('deny'); SK.toast(`보유 병력이 ${fmt(totalCost() - avail)} 부족합니다. 부대를 줄이세요.`); return; }
           /* v5.11 — 출진 보급은 그 성 창고에서 (병력 1,000당 미 5)
              v5.81 — 병참 수송로(행정 특기)가 있는 성은 보급 소모가 준다 */
           const supply = Math.ceil(totalCost() / 1000 * 5 * (1 - cityAdminPct(origin, 'supply')));
@@ -14643,6 +14733,8 @@
           }
           /* v6.8a — 적이 1.5배 이상 많으면 한 번 더 확인하고 나간다 (첫 출진 전멸 경고) */
           const launch = () => {
+          /* v6.76 — 실제로 출진할 때만 편성 창을 닫는다 */
+          try { m.close(); } catch (e) { /* 이미 닫혔으면 그냥 넘어간다 */ }
           s.cities[origin].food = Math.max(0, (s.cities[origin].food || 0) - supply);
           /* v5.88 — 시설에 배속된 장수도 이번 달 미행동이면 출진한다.
              출진을 확정하면 그 건물 배속만 자동으로 풀린다(장수는 성을 비운다). */
@@ -14684,6 +14776,9 @@
           const riskNow = riskWhole / Math.max(1, totalCost());
           if (riskNow >= 1.5) {
             SK.sfx.play('deny');
+            /* v6.76 — 전력 열세 확인 창을 띄우기 전에 편성 창을 닫는다(keepOpen)
+               — 두 창이 겹치거나 [다시 편성]이 편성 창을 두 번 열지 않게. */
+            try { m.close(); } catch (e) { /* ignore */ }
             SK.modal({
               kicker: '전력 열세', title: '이대로 출진할까요?',
               body: `<div class="risk-confirm">
@@ -24014,6 +24109,8 @@
     loadPassives();
     bind();
     if (hasSaveOnBoot()) $('#btn-continue').hidden = false;
+    /* v6.76 — 열전 전투가 도중에 끊겼으면 표지에서 [이어하기/자동 결산/열전으로]를 먼저 묻는다 */
+    setTimeout(() => { try { if (SK.checkStoryBattleRecover) SK.checkStoryBattleRecover(); } catch (e) { /* ignore */ } }, 650);
     /* v5.25 — 표지 수치(거점·병과·장수)를 실제 데이터로 다시 적는다 */
     Promise.all([loadCities(), loadClasses(), loadGenerals()]).then(() => { refreshTitleFoot(); paintContinueNote(); }).catch(() => {});
   });

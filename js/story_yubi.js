@@ -443,6 +443,8 @@
   SK.StoryYubi = {
     open: open, close: close, isOpen: function () { return isOpen; }, progress: progress, preload: preload,
     startChapter: startChapter, unlock: reveal, devMenu: devMenu,
+    /* v6.76 — 전투 이탈 복구 (스냅샷 → 그 화 다시 열기 · 이벤트 진행 상태) */
+    resumeBattle: resumeBattle, snapState: snapState, applySnapState: applySnapState,
     /* battle.js 가 부르는 두 자리 — 열전 전투의 이벤트와 결산 */
     battleTick: battleTick, battleEnd: battleEnd,
     /* v6.20 — 아군이 걸음을 옮길 때마다 매복 구역 진입을 본다 (battle.js moveUnit) */
@@ -1809,8 +1811,58 @@
     return { hp: troopsOf(castId), mp: mp };
   }
 
+  /* ═══════════════ v6.76 — 열전 전투 이탈 복구 ═══════════════
+     · 전투 중 새로고침해도 [이어하기 / 자동 결산 / 열전으로] 3택으로 돌아온다.
+     · battle.js 스냅샷에 화 id와 이벤트 진행 상태(stageState)를 남기고,
+       다시 열 때 이 모듈이 화 데이터로 전장을 세운 뒤 스냅샷 좌표·HP를 입힌다. */
+  function snapState() {
+    if (!stageState) return null;
+    return {
+      chapter: stageState.chapter || null,
+      joinDone: !!stageState.joinDone, bossDone: !!stageState.bossDone,
+      rivalDone: !!stageState.rivalDone, goalDone: !!stageState.goalDone,
+      reinforced: !!stageState.reinforced, reinforceBlocked: !!stageState.reinforceBlocked,
+      party: (stageState.party || []).slice(),
+      amb: (stageState.amb || []).map(function (a) { return { done: !!(a && a.done), revealed: !!(a && a.revealed) }; }),
+      duels: (stageState.duels || []).map(function (d) { return { done: !!(d && d.done), missing: !!(d && d.missing) }; }),
+    };
+  }
+  function applySnapState(o) {
+    if (!stageState || !o) return;
+    ['joinDone', 'bossDone', 'rivalDone', 'goalDone', 'reinforced', 'reinforceBlocked'].forEach(function (k) {
+      if (o[k] != null) stageState[k] = !!o[k];
+    });
+    if (o.party && o.party.length) stageState.party = o.party.slice();
+    if (o.amb && stageState.amb) {
+      stageState.amb = stageState.amb.map(function (a, i) {
+        var b = (o.amb || [])[i] || {};
+        return { done: !!b.done, revealed: !!b.revealed };
+      });
+    }
+    if (o.duels && stageState.duels) {
+      stageState.duels = stageState.duels.map(function (d, i) {
+        var b = (o.duels || [])[i] || {};
+        return { done: !!b.done, missing: !!b.missing };
+      });
+    }
+  }
+  function resumeBattle(chId, snap, opt) {
+    return load().then(function (ok) {
+      if (!ok) return false;
+      refreshHeroes();
+      var ch = chapterOf(chId);
+      if (!ch || !ch.stage) return false;
+      chapterNow = ch;
+      curEra = ch.era || curEra;
+      beginBattle(ch, { snap: snap, skip: !!(opt && opt.skip) });
+      return true;
+    });
+  }
+
   function beginBattle(ch, bopt) {
     bopt = bopt || {};
+    /* v6.76 — 이탈 복구: 스냅샷과 함께 다시 열면 보급을 또 쓰지 않고, 그 판의 화 이벤트 진행 상태를 되살린다 */
+    var snap = bopt.snap || null;
     var stage = (data.stage || {})[ch.stage] || {};
     if (!SK.startBattle) { if (SK.toast) SK.toast('전장을 열 수 없습니다.'); return; }
     /* v6.19 — 출진 편성: 무대 고정 인원 + 등용 동료(편성에서 뺀 사람 제외) */
@@ -1831,6 +1883,7 @@
       amb: ambushGroups(stage).map(function () { return { done: false, revealed: false }; }), reinforced: false,
       duels: ((ch && ch.duels) || []).map(function () { return { done: false }; }) };
     if (planArg && planArg.ambush === 'known') planArg.knownAtStart = true;
+    if (snap && snap.storyState) applySnapState(snap.storyState);
     var heroes = party.map(heroById).filter(Boolean);
     /* 합류 예정 장수는 부대에는 없지만 heroes 풀에는 있어야 전투 중 addStoryAlly 가 찾는다 */
     if (joinCast && !joinAlready) {
@@ -1845,7 +1898,7 @@
       if (sup.rice || sup.wine) spec.moraleBonus = sup.rice * 5 + sup.wine * 10;
       return spec;
     });
-    if (sup.rice || sup.wine) {
+    if (!snap && (sup.rice || sup.wine)) {
       spendSupply();
       if (SK.toast) SK.toast('🍚 보급 소모 — HP +' + Math.round(12 * sup.rice) + '% · 사기 +' + (sup.rice * 5 + sup.wine * 10));
     }
@@ -1866,6 +1919,7 @@
       },
       units: units,
       skip: !!bopt.skip,
+      snap: snap || undefined,
     });
     isOpen = false;
     try { window.skTrack && window.skTrack('story_start', { chapter: ch.id }); } catch (e) { /* ignore */ }

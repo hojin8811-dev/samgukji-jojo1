@@ -585,7 +585,9 @@
     const def = SK.BATTLE_TYPES[type] || SK.BATTLE_TYPES.siege;
     /* v5.97 — 이 전투를 다시 열 때 필요한 최소 정보만 남긴다 (이탈 복구용 스냅샷) */
     /* v6.37 — 관리자 AI 전쟁 관전은 플레이어 전투가 아니라 스냅샷·재개 대상이 아니다 */
-    const snapOpts = (arena || story || opts.aiWatch) ? null : snapOptsOf(opts, type);
+    /* v6.76 — 열전 전투도 스냅샷·복구 대상이다(QA: 열전은 새로고침하면 표지로 튕겨 진행 유실).
+       story 스냅샷에는 모듈·화 id만 남기고, 다시 열 때는 열전 모듈이 화 데이터로 전장을 다시 세운다. */
+    const snapOpts = (arena || opts.aiWatch) ? null : snapOptsOf(opts, type);
     /* v5.11 — 공성·수성 통일: 같은 성이면 공격/방어 모두 같은 성벽 맵을 쓴다.
        도시 등급이 높을수록 성벽이 1중 → 2중 → 3중으로 겹친다. */
     /* v6.0 — 수상 공성·산성 공략도 공성 계열이다 (성문·성벽·겹성벽 규칙을 그대로 쓴다) */
@@ -1137,13 +1139,23 @@
     const feedEl = document.querySelector('#battle-feed');
     if (feedEl) feedEl.innerHTML = '';
     /* v5.97 — 저장된 스냅샷으로 다시 연 전장이면 턴·병력·좌표를 되살리고 인트로는 건너뛴다 */
+    /* v6.76 — 열전: 먼저 전투 중에 등장한 복병·증원·합류 장수를 다시 세운 뒤에
+       스냅샷 좌표·HP를 입힌다(먼저 입히면 없는 부대를 못 찾아 복병이 사라진다). */
+    if (opts.snap && Array.isArray(opts.snap.storyUnits)) {
+      restoringStory = true;
+      try {
+        opts.snap.storyUnits.forEach((su) => {
+          if (!su) return;
+          try { if (su.t === 'ally') addStoryAlly(su.spec); else storySpawnFoe(su.spec, su.at, su.opt || {}); } catch (e) { /* 한 부대가 안 살아나도 복구는 계속 */ }
+        });
+      } finally { restoringStory = false; }
+    }
     const resumed = opts.snap ? applySnap(opts.snap) : false;
     if (opts.snap) { try { clearSnap(); } catch (e) { /* ignore */ } }
     if (resumed) { B.introDone = true; }
-    SKBattle.refreshUI();
     /* v6.74 — 이어하기로 되살린 전장도 바로 다시 스냅샷을 남긴다.
        (예전에는 첫 턴을 마치기 전에 또 나가면 스냅샷이 비어 다시 '이어하기'를 못 골랐다) */
-    if (!story) { try { saveSnap(); } catch (e) { /* ignore */ } }
+    try { saveSnap(); } catch (e) { /* ignore */ }
     /* v5.89 — [건너뛰기]는 인트로를 건너뛰고 바로 자동 결산으로 들어간다 */
     if (skipMode || resumed) finishIntro(); else showIntro();
     /* v6.14e — 화면 없이 도는 자동결산이면 지도 위에 진행 배너를 띄운다 */
@@ -1209,6 +1221,14 @@
       out.reinforce = { from: opts.reinforce.from, arriveTurn: opts.reinforce.arriveTurn || 0,
         units: (opts.reinforce.units || []).map((u) => ({ kind: u.kind, uid: u.uid, cls: u.cls, name: u.name, troops: u.troops })) };
     }
+    /* v6.76 — 열전 스냅샷: 화 데이터 전체 대신 모듈·화 id만 남긴다(다시 열 때 모듈이 화 데이터로 전장을 세운다) */
+    if (opts.story) {
+      out.story = {
+        moduleId: opts.story.moduleId || opts.story.id || null,
+        chapter: (opts.story.chapter && opts.story.chapter.id) || opts.story.chapter || null,
+        name: opts.story.name || '',
+      };
+    }
     return out;
   }
   /* 지금 전투 상태를 요약해 저장한다 (아군 턴 시작·첫 배치) */
@@ -1236,6 +1256,14 @@
           morale: Math.round(Number(u.morale == null ? 80 : u.morale)),
         })),
       };
+      /* v6.76 — 열전: 전투 중 등장한 복병·증원·합류 장수와 화 이벤트 진행 상태를 함께 남긴다 */
+      if (B.story) {
+        data.storyUnits = (B.storySpawns || []).slice(0, 40);
+        try {
+          const sm = storyMod();
+          if (sm && sm.snapState) data.storyState = sm.snapState();
+        } catch (e) { /* 모듈이 없으면 상태만 빠진다 */ }
+      }
       localStorage.setItem(SNAP_KEY, JSON.stringify(data));
     } catch (e) { /* 저장 공간 부족·시크릿 모드 */ }
   }
@@ -1856,7 +1884,9 @@
   }
 
   /* v6.15 — 열전: 전투 중 아군 장수 합류 (1화 우번).
-     합류한 턴에는 움직이지 않고 다음 아군 턴부터 조종한다. */
+     합류한 턴에는 움직이지 않고 다음 아군 턴부터 조종한다.
+     v6.76 — 전투 이탈 복구용으로 합류 부대 정보를 B.storySpawns 에 남긴다. */
+  let restoringStory = false;   // v6.76 — 스냅샷 복구 중에는 연출·기록을 하지 않는다
   function addStoryAlly(spec) {
     if (!B || B.over || !spec) return null;
     const pool = (B.story && B.story.heroes) || (SK.state && SK.state.heroes) || [];
@@ -1872,10 +1902,13 @@
     B.units.push(u);
     initStatus(u);
     if (u.tier == null) u.tier = SK.tierForLv(u.lv);
-    addFx({ kind: 'ring', x: (u.x + 0.5) * TILE, y: (u.y + 0.5) * TILE, life: 900, color: '210,190,255' });
-    addFx({ kind: 'burst', x: (u.x + 0.5) * TILE, y: (u.y + 0.5) * TILE, life: 700, color: '190,170,255' });
-    addFloat((u.x + 0.5) * TILE, (u.y + 0.05) * TILE, `${u.name} 합류!`, '#d8c6ff', { back: true });
-    feed(`${u.name}이(가) 아군으로 합류했습니다`, 'good');
+    if (!restoringStory) {
+      try { (B.storySpawns = B.storySpawns || []).push({ t: 'ally', spec: { uid: spec.uid, troops: spec.troops } }); } catch (e) { /* ignore */ }
+      addFx({ kind: 'ring', x: (u.x + 0.5) * TILE, y: (u.y + 0.5) * TILE, life: 900, color: '210,190,255' });
+      addFx({ kind: 'burst', x: (u.x + 0.5) * TILE, y: (u.y + 0.5) * TILE, life: 700, color: '190,170,255' });
+      addFloat((u.x + 0.5) * TILE, (u.y + 0.05) * TILE, `${u.name} 합류!`, '#d8c6ff', { back: true });
+      feed(`${u.name}이(가) 아군으로 합류했습니다`, 'good');
+    }
     SKBattle.refreshUI();
     return { name: u.name, x: u.x, y: u.y, cls: u.cls, lv: u.lv, troops: Math.round(u.hp) };
   }
@@ -6556,9 +6589,13 @@
     if (opt.morale) u.morale = clamp((u.morale == null ? MORALE_BASE : u.morale) + opt.morale, 0, u.moraleMax || 100);
     if (opt.confuse) { u.ail = u.ail || {}; u.ail.confuse = Math.max(u.ail.confuse || 0, 2); }
     if (opt.name) u.name = opt.name;
-    addFx({ kind: 'burst', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, life: 640, color: '255,140,110' });
-    addFloat((x + 0.5) * TILE, (y + 0.05) * TILE, `${u.name} 등장!`, '#ffb0a0', { back: true });
-    feed(`${u.name}이(가) 전장에 나타났습니다`, 'bad');
+    /* v6.76 — 전투 이탈 복구용: 복병·증원으로 등장한 부대의 원본 spec을 남긴다 */
+    if (!restoringStory) {
+      try { (B.storySpawns = B.storySpawns || []).push({ t: 'foe', spec: sp, at: { x: x, y: y }, opt: Object.assign({}, opt) }); } catch (e) { /* ignore */ }
+      addFx({ kind: 'burst', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, life: 640, color: '255,140,110' });
+      addFloat((x + 0.5) * TILE, (y + 0.05) * TILE, `${u.name} 등장!`, '#ffb0a0', { back: true });
+      feed(`${u.name}이(가) 전장에 나타났습니다`, 'bad');
+    }
     SKBattle.refreshUI();
     return { name: u.name, x: u.x, y: u.y, cls: u.cls, lv: u.lv, hp: Math.round(u.hp), confuse: !!(u.ail && u.ail.confuse) };
   }
@@ -17088,8 +17125,8 @@
         }
         banner('아군 페이즈', 'ally');
         SKBattle.refreshUI();
-        /* v5.97 — 아군 턴이 시작될 때마다 복구용 스냅샷을 갱신한다 */
-        if (!skipMode && !B.story) saveSnap();
+        /* v5.97 — 아군 턴이 시작될 때마다 복구용 스냅샷을 갱신한다 (v6.76 — 열전도 포함) */
+        if (!skipMode) saveSnap();
         const startAllyTurn = () => {
           if (!B || B.over) return;
           const first = B.units.find((u) => u.side === 'ally' && u.alive && !u.acted);
@@ -18254,6 +18291,8 @@
     /* v5.35 — 요격으로 꺾은 성은 두 달간 다시 노려지지 않는다 */
     if (inv.target && SK.markInvasionRepelled) SK.markInvasionRepelled(inv.target, s);
     const prisoners = rollPrisoners();
+    /* v6.76 — 승리 확정 즉시 순찰소 명부에 저장(포로 증발 방지) */
+    holdCaptives(prisoners, inv.target || B.targetId || null);
     SK.save();
     SKBattle.refreshUI();
     const targetName = inv.target && SK.CITY[inv.target] ? SK.CITY[inv.target].name : '성';
@@ -18684,9 +18723,84 @@
   }
   SK.addPrisoner = addPrisoner;
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.76 — 승전 확정 포로 확정 저장 (포로 증발 방지)
+     · 예전에는 사로잡은 장수를 메모리(B.prisoners)에만 두고
+       승전 창의 [포로를 처리한다]를 눌러야 s.prisoners에 들어갔다.
+       그 전에 앱을 닫거나 새로고침하면 포로가 0명으로 사라졌다(QA 제보).
+     · 이제 승리 결산 시점에 순찰소 명부에 바로 넣고 `fresh`(아직 선택 안 받음)만 남긴다.
+       나중에 [포로를 처리한다]를 누르면 이 기록을 찾아 그대로 등용·석방·억류를 처리하고,
+       처리하지 않았으면 순찰소에 남은 포로로 그대로 유지된다(달마다 탈출·설득 규칙 적용).
+     ══════════════════════════════════════════════════════════════ */
+  function holdCaptives(list, cityId) {
+    const s = SK.state;
+    if (!s || !Array.isArray(list) || !list.length) return [];
+    const out = [];
+    list.forEach((g) => {
+      if (!g) return;
+      const rec = addPrisoner(g, cityId);
+      if (!rec) return;
+      rec.fresh = true;
+      rec.freshAt = Date.now();
+      out.push(rec);
+    });
+    return out;
+  }
+  SK.holdCaptives = holdCaptives;
+  /* 아직 처리 선택을 안 받은 포로들 (재접속 뒤 이어서 처리할 때 쓴다) */
+  function freshCaptives() {
+    const s = SK.state;
+    if (!s || !Array.isArray(s.prisoners)) return [];
+    return s.prisoners.filter((p) => p && p.fresh).map((p) => SK.GEN_BY_ID[p.gid]).filter(Boolean);
+  }
+  function dropFresh(gid) {
+    const s = SK.state;
+    if (!s || !Array.isArray(s.prisoners)) return;
+    const rec = s.prisoners.find((p) => p && p.gid === gid);
+    if (rec) rec.fresh = false;
+  }
+  function releaseRec(gid) {
+    const s = SK.state;
+    if (!s || !Array.isArray(s.prisoners)) return;
+    s.prisoners = s.prisoners.filter((p) => !(p && p.gid === gid));
+  }
+  /* 재접속 뒤 처리하지 않은 포로를 한 번 더 묻는다 (없으면 false) */
+  let freshPromptTries = 0;
+  SK.promptFreshCaptives = function () {
+    const list = freshCaptives();
+    if (!list.length) return false;
+    if (SK.battleLive && SK.battleLive()) return false;
+    /* 다른 창(월정산·도착·개전 등)이 떠 있으면 그 창이 닫힌 뒤로 미룬다(최대 6번) */
+    if (document.querySelector('#modal-root .modal-layer')) {
+      if (freshPromptTries < 6) { freshPromptTries += 1; setTimeout(() => { try { SK.promptFreshCaptives(); } catch (e) { /* ignore */ } }, 1500); }
+      return false;
+    }
+    freshPromptTries = 0;
+    setTimeout(() => {
+      SK.modal({
+        kicker: '포로 처리',
+        title: `처리하지 않은 포로 ${list.length}명`,
+        body: `<div class="prison-card"><img class="prison-port ${SK.tcls(list[0])}" src="${SK.ptSrc(SK.genPortrait(list[0]))}" alt="">
+          <div class="prison-main"><b>${list.map((g) => g.name).join(' · ')}</b>
+          <p>전투에서 사로잡은 장수입니다 — 순찰소 명부에 확정되어 있습니다.<br>지금 등용·석방(몸값 금)·억류를 고르거나, 나중에 순찰소에서 처리할 수 있습니다.</p></div></div>`,
+        actions: [
+          { label: '나중에 (순찰소에 둔다)', ghost: true, onClick: () => { list.forEach((g) => dropFresh(g.id)); SK.save(); SK.toast(`포로 ${list.length}명은 순찰소에 남아 있습니다 — [포로]에서 처리할 수 있습니다.`); } },
+          { label: '지금 처리', primary: true, onClick: () => { prisonCity = (SK.state && SK.state.lastCity) || null; setTimeout(() => openPrisoners(list), 120); } },
+        ],
+        dismissible: false,
+      });
+    }, 420);
+    return true;
+  };
+
   function openPrisoners(list, idx, log) {
     const s = SK.state;
-    const all = list || (B && B.prisoners) || [];
+    /* v6.76 — 인자 없이 열렸으면 '아직 처리 안 한 포로'(s.prisoners.fresh)를 다시 읽는다 */
+    let all = list;
+    if (!all) {
+      const fresh = freshCaptives();
+      all = (fresh && fresh.length) ? fresh : ((B && B.prisoners) || []);
+    }
     const cityId = prisonCity || (B && B.targetId) || s.lastCity;
     const i = idx == null ? 0 : idx;
     const lines = log || [];
@@ -18740,6 +18854,8 @@
         let line = '';
         if (act === 'hire') {
           if (Math.random() < pRec) {
+            /* v6.76 — 승리 때 순찰소 명부에 먼저 넣어 둔 기록을 등용 성공과 함께 지운다(중복 없음) */
+            releaseRec(g.id);
             const hero = makeHeroByGen(g, cityId);
             /* v6.42c — 이미 우리 장수인 인물을 또 들이지 않는다.
                (v5.82의 SK.addHero 가드가 이 길로만 빠져 있어서, 생포→등용을 거듭하면
@@ -18761,6 +18877,7 @@
             /* v6.22 — 등용 실패는 그냥 풀어 주지 않고 순찰소(포로 명부)에 억류한다.
                v6.27 — 자리 상한이 없어졌으므로 사실상 언제나 억류된다(판 상태가 없을 때만 풀어 준다). */
             const rec = addPrisoner(g, cityId);
+            if (rec) rec.fresh = false;   // v6.76 — 처리 선택을 받았으니 더 묻지 않는다
             const cityName = (cityId && SK.CITY[cityId]) ? SK.CITY[cityId].name : '성';
             if (rec) {
               line = `<b>${g.name}</b> — “지금은 마음이 동하지 않소.” 등용 실패. ${cityName} 순찰소에 가뒀습니다(3개월 탈출 불가 · 매달 설득 가능).`;
@@ -18773,6 +18890,7 @@
             }
           }
         } else if (act === 'free') {
+          releaseRec(g.id);   // v6.76 — 석방이면 순찰소 기록도 지운다
           if (SK.setPurse) SK.setPurse(cityId);
           s.gold += gold;
           s.fame += 3;
@@ -18783,6 +18901,7 @@
         } else {
           /* v5.11 — 처형 대신 포로 억류: 첫 3개월 탈출 불가, 이후 매달 확률 탈출 */
           const rec = addPrisoner(g, cityId);
+          if (rec) rec.fresh = false;   // v6.76 — 억류로 확정
           line = rec
             ? `<b>${g.name}</b> — 포로 억류. ${cityId && SK.CITY[cityId] ? SK.CITY[cityId].name : '성'} 순찰소에 가뒀습니다. 3개월은 탈출하지 못하고, 그 뒤로는 순찰소·치안이 높을수록 탈출이 어려워집니다.`
             : `<b>${g.name}</b> — 억류하지 못해 풀어 주었습니다.`;
@@ -19179,6 +19298,8 @@
     /* v5.78 — 마지막 성이면 군주 포함 전원 포로 (2명 제한·군주 제외 해제) */
     const prisoners = rollPrisoners(fallenFaction ? { all: true, genIds: prevGenIds } : null);
     B.prisoners = prisoners;
+    /* v6.76 — 승리 확정 순간 순찰소 명부에 저장한다. 결과 창을 닫지 않고 앱을 종료해도 포로가 살아남는다. */
+    holdCaptives(prisoners, B.targetId);
     /* v6.12 — 총도독(군단) 출진으로 얻은 성은 그 군단 관할에 들어간다 */
     if (B.corpsId && SK.corpsAttachCity) { try { SK.corpsAttachCity(s, B.corpsId, B.targetId); } catch (e) { /* ignore */ } }
     /* v5.77 — 함락한 성 장수 중 포로로 잡히지 않은 이들은 그 세력의 남은 성으로 퇴각한다.
@@ -19440,6 +19561,8 @@
     prisonCity = B.targetId;
     const prisoners = rollPrisoners();
     B.prisoners = prisoners;
+    /* v6.76 — 수성전 승리도 순찰소 명부에 먼저 저장 */
+    holdCaptives(prisoners, B.targetId);
     SK.save();
     SK.refreshHud();
     if (window.SKMap) { try { SKMap.refresh(); } catch (e) { /* ignore */ } }
