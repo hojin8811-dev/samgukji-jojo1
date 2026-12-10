@@ -3358,21 +3358,32 @@
 
   /* v6.57 — 3막 자리 = 열전 《🌾 유비전》 카드.
      · 2막 엄백호전 카드와 같은 모양(같은 클래스)이고, 입구만 #screen-yubi 로 간다.
-     · 제1부(1~5화) 공개 · 총 60화 · 5화씩 순차 업데이트. 진도는 유비전 전용 저장에서 읽는다. */
+     · 진도는 유비전 전용 저장에서 읽는다.
+     v6.68 — 내부 계획(총 화수 · 다음 열전 이름 · 5화씩 업데이트 주기)은 관리자 모드에서만 적는다.
+       일반 유저에게는 2막 엄백호전 카드와 같은 톤(제1~N부 1~15화 · 16화부터 준비 중)으로만 보여 준다. */
   function storyYubiCard() {
     const prog = (SK.StoryYubi && SK.StoryYubi.progress) ? SK.StoryYubi.progress() : null;
     const clear = prog ? prog.clear : 0;
     const total = (prog && prog.total) || 60;
     const rel = (prog && prog.playable) || 5;
-    const admin = !!(prog && prog.part2Open && SK.adminMode);
+    const admin = !!(SK.isAdmin && SK.isAdmin());
+    /* 공개된 화 수만큼 '제1~N부' 를 만든다(5화 = 한 부) — 15화면 제1~3부 */
+    const parts = Math.max(1, Math.ceil(rel / 5));
+    const partTxt = parts === 1 ? '제1부' : `제1~${parts}부`;
+    const sub = admin
+      ? `스토리 모드 · 총 ${total}화 · 유비전 1~15화 → 유장전`
+      : `스토리 모드 · ${partTxt} 1~${rel}화`;
+    const meta = admin
+      ? `클리어 ${clear}/${rel} · 5화씩 순차 업데이트`
+      : `클리어 ${clear}/${rel} · ${rel + 1}화부터 준비 중`;
     return `<button class="scbn story" id="sc-story-yubi" data-story="2" type="button" style="--ac:#7a4b1f">
         <span class="scbn-art"><img src="assets/scenarios/scen_208.webp" alt="" /></span>
         <span class="scbn-new" aria-hidden="true">${admin ? 'DEV' : 'NEW'}</span>
         <span class="scbn-body">
           <span class="scbn-year">3막</span>
           <span class="scbn-name">🌾 유비전</span>
-          <span class="scbn-sub">스토리 모드 · 총 ${total}화 · 유비전 1~15화 → 유장전</span>
-          <span class="scbn-meta">클리어 ${clear}/${rel} · 5화씩 순차 업데이트</span>
+          <span class="scbn-sub">${sub}</span>
+          <span class="scbn-meta">${meta}</span>
         </span>
         <span class="scbn-go" aria-hidden="true">›</span>
       </button>`;
@@ -3524,7 +3535,7 @@
   /* v5.3 — 세력 선택은 모달이 아니라 시나리오 화면과 같은 먹·나무결·금테 전용 화면(#screen-faction)이다 */
   /* v6.4a — 시나리오 한 줄 소개는 귀엽고 코믹한 톤 (거친 표현만 순화) */
   const SC_NOTE = {
-    190: '살아남는 건 하나뿐 — 도망치기 없기! 한 판 붙어 보자~',
+    190: '살아남는 건 하나뿐 — 정면 승부, 한 판 붙어 보자~',
     200: '발밑에 금 그어 놓고 "여긴 내 거!" 영토 쟁탈전.',
     208: '배를 다 묶어 놨다… 화공 한 방, 진짜 될까?',
     220: '이제 셋만 남았어요. 치킨도 셋이 나눠 먹는데!',
@@ -3979,7 +3990,7 @@
         title: sc ? sc.title : '천하 대난투 개전!',
         body: `<div class="intro-modal">
           <div class="intro-portrait tf ${SK.tcls(lord)}"><img src="${SK.ptSrc(lord ? SK.genPortrait(lord) : 'caocao')}" alt=""></div>
-          <p class="dm-open">총 <b>${aliveN}</b>명의 군주가 데스매치를 시작한다.<br><b>도망치기 없기! 한 판 붙어 보자~</b></p>
+          <p class="dm-open">총 <b>${aliveN}</b>명의 군주가 데스매치를 시작한다.<br><b>정면 승부! 한 판 붙어 보자~</b></p>
           <p>“${SK.quoteOf(f.lord, 'deploy') || '천하는 넓고, 내 길은 멀다.'}”</p>
           <ul>
             <li><b>세력</b> ${f.name || '-'} · ${f.lord || '-'}</li>
@@ -3990,7 +4001,7 @@
           ${carryRes ? `<p class="sc-carry">🔁 <b>${s.round}회차 천하 대란</b> — 직전 천하의 장수 <b>${carryRes.added + carryRes.upgraded}명</b>이 보물과 함께 수도에 합류했습니다. 적 장수는 전원 S급 특기로 무장합니다.</p>` : ''}
           ${sc && sc.historyNote ? `<p class="sc-summary">${sc.historyNote}</p>` : ''}
         </div>`,
-        actions: [{ label: '가즈아 — 시작!', primary: true }],
+        actions: [{ label: '난투 시작!', primary: true }],
       });
     }, 320);
     /* v5.88 — 시작 달 연표 카드(시공초월 소식)도 띄우지 않는다. 개전 데스매치 창 1회만 남긴다.

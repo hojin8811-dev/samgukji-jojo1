@@ -693,6 +693,7 @@
   }
   function render() {
     if (!data) return;
+    var ser = seriesInfo();
     /* v6.57 — 16화(유비 객사)를 지나면 열전 이름이 《유장전》으로 바뀐다 */
     try {
       var head = document.querySelector('#screen-yubi .sy-heading b');
@@ -700,22 +701,35 @@
         var nc = nextChapter();
         var arc = (nc && Number(nc.no) >= ARC_SWITCH_NO);
         head.textContent = arc ? '🌾 유장전' : '🌾 유비전';
+        /* v6.68 — '총 60화 대장정' 같은 내부 계획 문구는 관리자 모드에서만 적는다 */
         var sm = document.querySelector('#screen-yubi .sy-heading small');
-        if (sm) sm.textContent = arc ? '열전 · 유비의 동생들, 익주를 잇다' : '열전 · 총 60화 대장정';
+        if (sm) sm.textContent = arc ? '열전 · 유비의 동생들, 익주를 잇다'
+          : (adminOn() ? '열전 · 총 ' + ser.total + '화 대장정' : '열전 · 도원결의에서 천하까지');
+        var chSm = document.querySelector('#screen-yubi [data-pane="chapters"] .sy-sec-h small');
+        if (chSm) chSm.textContent = adminOn()
+          ? '총 ' + ser.total + '화 · 5화씩 순차 업데이트'
+          : '1화부터 차례로';
+        var roadH = document.querySelector('#screen-yubi [data-pane="road"] .sy-sec-h');
+        if (roadH) roadH.textContent = adminOn()
+          ? '줄거리 · ' + ser.total + '화 대장정'
+          : '줄거리 · 세 형제의 길';
       }
     } catch (e) { /* ignore */ }
     var badge = document.getElementById('yb-clear-badge');
     if (badge) {
-      /* v6.24 — '10화로 끝'이 아니라 '1부 5 / 10 · 총 50화' 로 보이게 */
-      var ser = seriesInfo();
+      /* v6.24 — '10화로 끝'이 아니라 '1부 5 / 10' 으로 보이게 */
       /* v6.60 — 3부까지 구현되면 '제1~3부' (series.part3End) */
       /* v6.67 — 실제 공개 범위(ser.released)로 판단 — 관리자 선행분 때문에 배지가 앞서 나가지 않게 */
       var partTxt = (ser.part3End && ser.released >= ser.part3End) ? '제1~3부'
         : (ser.released > ser.partEnd ? '제1~2부' : ser.part);
-      badge.textContent = partTxt + ' ' + clearCount() + '/' + ser.released + ' · 총 ' + ser.total + '화';
-      badge.title = '열전 클리어 기록 — ' + ser.part + ' ' + clearCount() + ' / ' + ser.released
-        + (ser.released < ser.implemented ? ' (관리자 선행 ' + ser.implemented + '화)' : '')
-        + ' · 전체 ' + ser.total + '관문 중 ' + ser.remain + '관문 남음';
+      /* v6.68 — 총 화수는 관리자 모드에서만 붙인다 */
+      badge.textContent = partTxt + ' ' + clearCount() + '/' + ser.released
+        + (adminOn() ? ' · 총 ' + ser.total + '화' : '');
+      badge.title = adminOn()
+        ? '열전 클리어 기록 — ' + ser.part + ' ' + clearCount() + ' / ' + ser.released
+          + (ser.released < ser.implemented ? ' (관리자 선행 ' + ser.implemented + '화)' : '')
+          + ' · 전체 ' + ser.total + '관문 중 ' + ser.remain + '관문 남음'
+        : '열전 클리어 기록 — ' + partTxt + ' ' + clearCount() + ' / ' + ser.released + '화';
     }
     renderCoin();
     renderEra();
@@ -802,9 +816,13 @@
     var box = document.getElementById('yb-chapters');
     if (!box) return;
     /* v6.57 — 60화 대장정을 한 번에 늘어놓지 않는다: 지금 출진할 수 있는 화 + 다음 묶음 5화까지만
-       카드로 보여 주고, 그 뒤는 아래 '다음 이야기' 예고 카드가 맡는다(5화씩 순차 업데이트). */
+       카드로 보여 주고, 그 뒤는 아래 '다음 이야기' 예고 카드가 맡는다(5화씩 순차 업데이트).
+       v6.68 — 다음 묶음 미리보기 카드는 관리자 모드에만. 일반 유저는 공개된 화까지만 보고
+       다음 이야기는 예고 카드 하나로만 만난다(16화 '유비전이 유장전이 되는 밤' 스포 방지). */
     var aheadEnd = nextUnbuiltNo() + 4;
-    var shown = (data.chapters || []).filter(function (c) { return !!c.stage || (Number(c.no) || 0) <= aheadEnd; });
+    var shown = (data.chapters || []).filter(function (c) {
+      return !!c.stage || (adminOn() && (Number(c.no) || 0) <= aheadEnd);
+    });
     var listHtml = shown.map(function (c) {
       var playable = !!c.stage;
       /* v6.37 — 제4부(16~20화)는 출시 전 일반 유저에게 잠금. 관리자 모드에서는 열린다 */
@@ -828,7 +846,10 @@
       } else if (playable && !open) {
         btn = '<p class="sy-ch-note">앞 화를 먼저 클리어하면 열립니다.</p>';
       } else {
-        btn = '<p class="sy-ch-note">5화씩 순차 업데이트 — 다음 묶음은 제' + (nextUnbuiltNo()) + '~' + aheadEnd + '화입니다.</p>';
+        /* v6.68 — '다음 묶음은 제16~20화' 같은 운영 문구는 관리자 모드에서만 */
+        btn = adminOn()
+          ? '<p class="sy-ch-note">5화씩 순차 업데이트 — 다음 묶음은 제' + (nextUnbuiltNo()) + '~' + aheadEnd + '화입니다.</p>'
+          : '<p class="sy-ch-note">다음 이야기를 준비하고 있습니다. 기록·레벨·보물은 그대로 이어집니다.</p>';
       }
       var rw = c.reward || {};
       var rwTxt = (rw.treasure && treasureOf(rw.treasure))
@@ -852,17 +873,25 @@
         + btn
         + '</article>';
     }).join('');
-    /* 다음 묶음(제6~10화 …) 예고 카드 — 60화 중 지금 몇 화가 열렸는지 한눈에 */
+    /* 다음 묶음 예고 카드 — 관리자는 60화 전체 계획, 일반 유저는 다음 이야기 안내만 (v6.68) */
     var ser = seriesInfo();
-    var nextHtml = !ser.remain ? '' : '<article class="sy-ch next-part" data-part="next" aria-label="다음 부 예고">'
-      + '<div class="sy-ch-top"><span class="sy-ch-label soon">제' + ser.nextNo + '~' + ser.total + '화</span>'
-      + '<b class="sy-ch-title">' + esc(ser.nextTitle) + '</b>'
-      + '<em class="sy-ch-lock">🔒 ' + esc(ser.nextWhen) + '</em></div>'
-      + '<p class="sy-ch-act">총 ' + ser.total + '화 중 ' + ser.implemented + '화 구현 · 남은 ' + ser.remain + '화 · 5화씩 순차 업데이트</p>'
-      + (ser.nextDesc ? '<p class="sy-ch-teaser">' + esc(ser.nextDesc) + '</p>' : '')
-      + partsRows(ser, 'sy-ch-nextlist')
-      + '<p class="sy-ch-note">제' + ser.nextNo + '화부터 다음 업데이트에서 이어집니다. 여기까지의 기록·레벨·보물은 그대로 이어집니다.</p>'
-      + '</article>';
+    var nextHtml = !ser.remain ? '' : (adminOn()
+      ? '<article class="sy-ch next-part" data-part="next" aria-label="다음 부 예고">'
+        + '<div class="sy-ch-top"><span class="sy-ch-label soon">제' + ser.nextNo + '~' + ser.total + '화</span>'
+        + '<b class="sy-ch-title">' + esc(ser.nextTitle) + '</b>'
+        + '<em class="sy-ch-lock">🔒 ' + esc(ser.nextWhen) + '</em></div>'
+        + '<p class="sy-ch-act">총 ' + ser.total + '화 중 ' + ser.implemented + '화 구현 · 남은 ' + ser.remain + '화 · 5화씩 순차 업데이트</p>'
+        + (ser.nextDesc ? '<p class="sy-ch-teaser">' + esc(ser.nextDesc) + '</p>' : '')
+        + partsRows(ser, 'sy-ch-nextlist')
+        + '<p class="sy-ch-note">제' + ser.nextNo + '화부터 다음 업데이트에서 이어집니다. 여기까지의 기록·레벨·보물은 그대로 이어집니다.</p>'
+        + '</article>'
+      : '<article class="sy-ch next-part" data-part="next" aria-label="다음 이야기 예고">'
+        + '<div class="sy-ch-top"><span class="sy-ch-label soon">다음 이야기</span>'
+        + '<b class="sy-ch-title">' + esc(ser.nextTitle) + '</b>'
+        + '<em class="sy-ch-lock">🔒 준비 중</em></div>'
+        + '<p class="sy-ch-act">지금 ' + ser.released + '화까지 열려 있습니다</p>'
+        + '<p class="sy-ch-note">제' + ser.nextNo + '화부터 이어집니다. 기록·레벨·보물은 그대로 이어집니다.</p>'
+        + '</article>');
     box.innerHTML = listHtml + nextHtml;
     box.querySelectorAll('.sy-ch-go').forEach(function (b) {
       b.onclick = function (e) {
@@ -881,9 +910,24 @@
   function renderRoad() {
     var box = document.getElementById('yb-road');
     if (!box) return;
-    box.innerHTML = (data.roadmap || []).map(function (r, i) {
+    var ser = seriesInfo();
+    /* v6.68 — 일반 유저에게는 공개된 부까지만 적는다(16화 '유비 객사 → 유장전' 같은 앞날 스포 방지).
+       관리자 모드는 12부 전체와 세계관 항목까지 그대로 본다. */
+    var openParts = Math.max(1, Math.ceil(ser.released / 5));
+    var rows = (data.roadmap || []).filter(function (r, i) {
+      if (adminOn()) return true;
+      var m = /^제(\d+)부/.exec(String(r.title || ''));
+      if (!m) return i === (data.roadmap || []).length - 1;   /* 마지막 세계관 항목만 따로 남긴다 */
+      return Number(m[1]) <= openParts;
+    });
+    var html = rows.map(function (r, i) {
       return '<li><span class="sy-rd-n">' + (i + 1) + '</span><div><b>' + esc(r.title) + '</b><small>' + esc(r.note) + '</small></div></li>';
     }).join('');
+    if (!adminOn()) {
+      html += '<li><span class="sy-rd-n">…</span><div><b>다음 이야기</b>'
+        + '<small>지금은 제' + openParts + '부까지 열려 있습니다. 다음 이야기도 곧 이어집니다.</small></div></li>';
+    }
+    box.innerHTML = html;
   }
 
 
@@ -2400,26 +2444,36 @@
     var f = ch.finale || {};
     var ser = seriesInfo();
     var nm = (data.cast || {}).liubei || {};
+    var admin = adminOn();
     var cleared = clearCount();
-    var pct = Math.round(cleared / Math.max(1, ser.total) * 100);
+    /* v6.68 — 일반 유저에게는 전체 화수·다음 열전 이름(내부 계획)을 적지 않는다 */
+    var denom = admin ? ser.total : ser.released;
+    var pct = Math.round(cleared / Math.max(1, denom) * 100);
     /* v6.59 — 묶음 표기(제1장/제2장 …)를 화 데이터가 정한다 (제2부 10화 완결에서 '제1장'이 남던 것) */
     var partLabel = f.partLabel || ('제1장 1~' + ser.released + '화');
+    var kicker = admin ? (f.kicker || ser.finaleKicker) : (f.label || ('묶음 완결 · 제' + ch.no + '화'));
+    var thanksTxt = f.thanks || ser.finaleThanks
+      || '오늘의 묶음을 끝까지 함께해 주셔서 감사합니다. 레벨·보물·등용은 다음 묶음으로 그대로 이어집니다.';
+    if (!admin && /유장전|총\s*\d+\s*화|순차 업데이트|구현/.test(thanksTxt)) {
+      thanksTxt = '제' + ch.no + '화까지 끝까지 함께해 주셔서 감사합니다. 레벨·보물·등용은 다음 이야기로 그대로 이어집니다.';
+    }
     SK.modal({
-      kicker: esc(f.kicker || ser.finaleKicker || ('묶음 완결 · 제' + ch.no + '화')),
+      kicker: esc(kicker),
       title: '🏁 ' + esc(f.title || '유비전 — 오늘의 묶음을 마쳤습니다'),
       wide: true,
       body: '<div class="sy-fin">'
         + '<div class="sy-fin-hero tf"><img src="' + SK.ptSrc(nm.portrait || 'gen_bobyung') + '" alt="유비"></div>'
         + '<p class="sy-fin-end">' + esc(f.text || '') + '</p>'
-        + '<div class="sy-fin-part"><div class="sy-fin-part-top"><b>' + esc(partLabel) + ' · ' + cleared + '/' + ser.total + '</b>'
-        + '<em>총 ' + ser.total + '화 중 ' + ser.remain + '화 남음</em></div>'
+        + '<div class="sy-fin-part"><div class="sy-fin-part-top"><b>' + esc(partLabel) + ' · ' + cleared + '/' + denom + '</b>'
+        + (admin ? '<em>총 ' + ser.total + '화 중 ' + ser.remain + '화 남음</em>' : '<em>묶음 완결</em>') + '</div>'
         + '<span class="sy-fin-bar"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></span></div>'
-        + '<div class="sy-fin-row"><span>군자금 ' + coinOf() + '</span><span>도원 식구 ' + members().length + '인</span><span>다음 묶음 제' + ser.nextNo + '~' + Math.min(ser.total, ser.nextNo + 4) + '화</span></div>'
+        + '<div class="sy-fin-row"><span>군자금 ' + coinOf() + '</span><span>도원 식구 ' + members().length + '인</span>'
+        + '<span>' + (admin ? '다음 묶음 제' + ser.nextNo + '~' + Math.min(ser.total, ser.nextNo + 4) + '화' : '다음 이야기 준비 중') + '</span></div>'
         + '<div class="sy-fin-next"><b>다음 이야기 · 제' + ser.nextNo + '화부터</b>'
-        + '<p>' + esc(ser.nextDesc || ser.nextTitle) + '</p>'
-        + partsRows({ parts: (ser.parts || []).slice(0, 3) }, 'sy-fin-next-parts')
+        + '<p>' + esc(admin ? (ser.nextDesc || ser.nextTitle) : '다음 이야기를 준비하고 있습니다. 지금까지의 기록·레벨·보물은 그대로 이어집니다.') + '</p>'
+        + (admin ? partsRows({ parts: (ser.parts || []).slice(0, 3) }, 'sy-fin-next-parts') : '')
         + '</div>'
-        + '<p class="sy-fin-thanks">' + esc(f.thanks || ser.finaleThanks || '오늘의 묶음을 끝까지 함께해 주셔서 감사합니다. 레벨·보물·등용은 다음 묶음으로 그대로 이어집니다.') + '</p>'
+        + '<p class="sy-fin-thanks">' + esc(thanksTxt) + '</p>'
         + '</div>',
       actions: [
         { label: '📖 열전으로', primary: true, onClick: function () { open(); } },
