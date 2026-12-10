@@ -4650,6 +4650,7 @@ if (key === 'comfort' || key === 'recruit' || key === 'train') {
 | 기름통 안내 | `⛽ 기름통` 창 표시(이름·상태·효과·폭발 조건) |
 | 왕랑 패왕 AI 침공 | turn 3 침공 예고·4,005명 출진 → 수성전 진입 |
 | 공통 | 콘솔 오류 0 · pageerror 0 · HTTP 4xx 0 · 가로 넘침 0 · 표지 `v6.78` · css/js `?v=241` |
+| **라이브** `?v=241` (`_v678_live.py`·`_v678_live_battle.py`) | 표지 `v6.78` · `battle.js?v=241` · 새 함수(`showObjInfo`·`fieldRetreatWin`·`playerInvasionSrcs`) 로드 · 지도·전투 개전 화면 콘솔 0 · `__errs` 0 · 390 넘침 0 · **개전 단추·카드 겹침 0/0/0**(스샷 `preview/v678/live_intro_390x844.png`) |
 
 ### 사용자 판단이 필요한 변경
 - **③ 턴 제한 '적 퇴각' 판정**은 규칙 변경이다(2배 이상 전력이면 턴 제한 패배를 승리로). 원치 않으시면 이 한 줄(`if (fieldRetreatWin()) ...`)만 빼면 종전대로 돌아간다.
