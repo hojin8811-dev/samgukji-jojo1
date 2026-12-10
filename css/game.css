@@ -15174,3 +15174,84 @@ body.tut-on #screen-map .map-side, body.tut-on #screen-map .map-list { padding-b
   font-size: 6px; font-weight: 900; line-height: 1.3; padding: 0 3px; border-radius: 5px;
   color: #5a3410; background: linear-gradient(180deg, #ffe1a4, #e0a94a); border: 1px solid #8a621e;
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   v6.69 — 🛠 출진 편성 '명장 출진' 줄 레이아웃 (모바일 390·360 한 글자씩
+   세로로 꺾이던 문제) + 🌙 월정산 어두운 목판 위에 글씨가 묻히던 구역
+
+   ① 명장 출진(.hero-pick)은 초상을 왼쪽에 두고 오른쪽을 2단으로 나눈다.
+      · 윗줄 — 이름·직함·Lv·소속/상태 배지 (+ 오른쪽 끝 선택 체크)
+      · 아랫줄 — 무·지·통 알약 (+ 오른쪽 끝 병력 스텝퍼 − n +)
+      예전에는 무·지·통 + 스텝퍼 + 체크가 한 줄에 다 붙어 이름 칸이
+      19px까지 줄어 '서서'가 '서/서'처럼 세로로 깨졌다.
+   ② 기능은 그대로 — 줄 클릭 토글, −／＋ 길게 누르기, 병력 숫자 직접 입력,
+      locked(이번 달 행동 완료)·busy(시설 배속)·on/off 스타일, data-uid.
+   ══════════════════════════════════════════════════════════════════════ */
+#modal-root .deploy-list .hero-pick {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "pt main  check"
+    "pt stats step";
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 3px;
+  padding: 6px 7px 6px 6px;
+}
+#modal-root .deploy-list .hero-pick > img {
+  grid-area: pt; align-self: center;
+  width: 34px; height: 34px;
+}
+#modal-root .deploy-list .hero-pick .hp-main { grid-area: main; min-width: 0; }
+#modal-root .deploy-list .hero-pick .hp-main b {
+  display: block; font-size: 12px; line-height: 1.2;
+}
+#modal-root .deploy-list .hero-pick .hp-main span {
+  display: block; font-size: 9px; line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#modal-root .deploy-list .hero-pick .hp-badges {
+  display: flex; flex-wrap: wrap; gap: 3px; row-gap: 2px; margin-top: 3px;
+}
+#modal-root .deploy-list .hero-pick .hp-stats { grid-area: stats; justify-self: start; min-width: 0; }
+#modal-root .deploy-list .hero-pick .hp-stats span { white-space: nowrap; }
+#modal-root .deploy-list .hero-pick .hp-step { grid-area: step; justify-self: end; flex-wrap: nowrap; }
+#modal-root .deploy-list .hero-pick .hp-check { grid-area: check; justify-self: end; }
+/* 아주 좁은 화면(≤350px)에서는 알약·스텝퍼를 한 단계 줄여 이름 칸을 지킨다 */
+@media (max-width: 350px) {
+  #modal-root .deploy-list .hero-pick { grid-template-columns: 34px minmax(0, 1fr) auto; column-gap: 5px; }
+  #modal-root .deploy-list .hero-pick .hp-stats { gap: 2px; }
+  #modal-root .deploy-list .hero-pick .hp-stats span { padding: 1px 3px; font-size: 8px; }
+  #modal-root .deploy-list .hero-pick .hp-step { gap: 2px; }
+  #modal-root .deploy-list .hero-pick .hp-step button { width: 22px; }
+  #modal-root .deploy-list .hero-pick .hp-step .hp-count { min-width: 36px; padding: 2px 3px; }
+}
+
+/* ② 월정산 — 어두운 옻칠 목판 본문에서 '천하 소식' 줄(#4a3a1a)이
+   바탕(#1a1410)에 묻혀 거의 보이지 않았다. 다른 구역과 같은 상아색 계열로. */
+#modal-root .lq-dark .mr-ai { border-top-color: rgba(201, 162, 85, 0.32); }
+#modal-root .modal.lq-dark p.mr-ai-title { color: #e8cf95; }
+#modal-root .lq-dark .mr-ai-row { color: #ddcba6; }
+#modal-root .lq-dark .mr-ai-row em { color: #c9a255; }
+#modal-root .lq-dark .mr-ai-row b { color: #f0d79a; }
+#modal-root .lq-dark .mr-ai-row .plus { color: #8fd6a0; }
+#modal-root .lq-dark .mr-ai-row .minus { color: #f0917c; }
+#modal-root .lq-dark .mr-ai-row i { color: #b7a37a; font-style: normal; }
+
+/* ③ 월정산 '건물 현황' — 어두운 목판 위에서 이 카드만 회색으로 뜨고
+   제목(.mr-grow-title 은 <p>)이 공통 문단 색(#ddcba6)을 받아 밝은 바탕에
+   밝은 글씨로 사라졌다. 옆의 돌발 사건 카드와 같은 종이 카드로 맞추고
+   글씨는 종이 위 먹색으로 되돌린다. */
+#modal-root .lq-dark .mr-grow {
+  background: linear-gradient(100deg, #fdf1d6, #f6e0b6);
+  border-color: #d9a86a;
+}
+#modal-root .modal.lq-dark p.mr-grow-title { color: #47673c; }
+#modal-root .lq-dark .mr-grow-title em { color: #7d6a44; }
+#modal-root .lq-dark .mr-grow-row { color: #4a3d20; }
+#modal-root .lq-dark .mr-grow-row b { color: #33280f; }
+#modal-root .lq-dark .mr-grow-row b i { color: #7d6a44; }
+#modal-root .lq-dark .mr-grow-row em { color: #4b5f38; }
+#modal-root .lq-dark .mr-grow-row em i { color: #7d6a44; }
+#modal-root .lq-dark .mr-grow-row.up em { color: #2e6f40; }
+#modal-root .lq-dark .mg-bar { background: #e0cfa8; }
