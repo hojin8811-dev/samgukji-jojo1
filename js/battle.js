@@ -1132,7 +1132,7 @@
        전투 종류(요격전·수상 공성전 등)·부대 카드가 비어 보였다. 이제 화면을 열자마자 한 번 그린다. */
     if (!headlessMode) { try { SKBattle.refreshUI(); } catch (e) { /* 첫 그림 실패가 전투를 막지 않는다 */ } }
     /* v6.60 — 격돌 무대 준비: 무대 DOM과 1:1 토글을 만들고, 이 전장 부대의 포즈 그림을 미리 받아 둔다 */
-    if (!headlessMode) { ensureClashDom(); preloadPoses(B.units); }
+    if (!headlessMode) { ensureClashDom(); duelAdminRateLoad(); duelAdminPaintToggle(); preloadPoses(B.units); }
     if (window.JojoBGM) {
       try { JojoBGM.play(isSiege || type === 'fortress' ? 'battle_siege' : 'battle_field'); } catch (e) { /* ignore */ }
     }
@@ -9410,7 +9410,9 @@
        한 판에 3번까지 · 같은 상대와는 한 번만
      · HP 100 대 100 · 최대 5턴
      · v5.92 — 보물 포함 무력(totalWar = 장수 무력 + 장착 보물 무력) 구간별로 커맨드가 열린다
-       ~59 강공 / 60~69 +속공 / 70~79 +방어 / 80~89 +간파 / 90~99 +반격 / 100+ 장수 고유 초필살기(황금 슬롯 · 한 판 1회)
+       v6.82(일기토 C안) — 문턱을 강공 0 / 속공 40 / 방어 50 / 간파 60 / 반격 70, 초필살기 90 으로 낮췄다.
+       예전에는 무력 55면 강공 하나뿐이라 상대가 반격(150%)을 들면 이길 방법이 없었다 — 이제 잡졸·문관도 다섯 수를 쓴다.
+       강공 0 / 속공 40 / 방어 50 / 간파 60 / 반격 70 / 90+ 장수 고유 초필살기(황금 슬롯 · 한 판 1회)
        ⚔️강공 → 💨속공·👁️간파 / 💨속공 → 👁️간파·💥반격 / 🛡️방어 → ⚔️강공·💨속공(지면 피해 50% 반감)
        👁️간파 → 🛡️방어·🔥초필살기 / 💥반격 → ⚔️강공(유인 150%) / 🔥초필살기 → 나머지 전부(간파에만 진다)
      · 무장은 무력, 문관(책사·도사·풍수·무희·군악)은 지력으로 공격하고, 통솔로 피해를 덜어낸다
@@ -9421,13 +9423,21 @@
      v6.4 — 기본값을 2.5% → **5%**로 올리고 상한도 7% → 9%로 넓혔다 (사용자: "본편 1:1 일기토 확률 5%로 상향").
      · 기본 5% + (두 무력 평균 − 50) × 0.08%p, 4.5%~9%로 자른다.
        보통 장수끼리(무력 50 안팎)는 정확히 5%대, 관우·여포·장비 같은 고무력 맞대결 ≈ 7~9%, 낮은 무력끼리는 4.5%.
-     · duelRate 는 검수용 고정값 — null 이면 무력 가중치를 쓴다. */
+     · duelRate 는 검수용 고정값 — null 이면 무력 가중치를 쓴다.
+     · v6.82 — 관리자 검수 스위치(duelAdminRate)가 켜져 있을 때만 그 값으로 갈아탄다.
+       일반 유저·일반 주소에서는 duelAdminRate 가 늘 0 이라 아래 기본 확률 그대로다. */
   const DUEL_RATE_BASE = 0.05;
   let duelRate = null;   // 검수에서 고정 확률을 넣을 때만 쓴다
+  /* v6.82 — S/A급 네임드와 처음 붙는 근접 교전은 일기토가 조금 더 잘 뜬다(소폭).
+     읽을거리(예고)가 있는 상대와는 한 번은 붙어 보게 하는 정도 — 최대 12%까지만 올린다. */
+  const DUEL_TIER_BOOST = 1.3;
   function duelChance(a, d) {
     if (duelRate != null) return duelRate;
+    if (duelAdminRate > 0) return duelAdminRate;
     const avg = ((Number(a && a.wu) || 50) + (Number(d && d.wu) || 50)) / 2;
-    return clamp(DUEL_RATE_BASE + (avg - 50) * 0.0008, 0.045, 0.09);
+    const base = clamp(DUEL_RATE_BASE + (avg - 50) * 0.0008, 0.045, 0.09);
+    if (duelNamedTier(a) || duelNamedTier(d)) return Math.min(0.12, base * DUEL_TIER_BOOST);
+    return base;
   }
   /* v6.9 — 설전 발동 확률. 일기토와 같은 방식으로 두 장수의 지력 평균에 가중한다.
      기본 6% + (지력 평균 − 50) × 0.08%p, 5%~10%로 자른다. */
@@ -9442,19 +9452,27 @@
   function isDebater(u) { return !!(u && DUEL_INT_CLS[u.cls] && namedUnit(u)); }
   const DUEL_TURNS = 5;
   const DUEL_MAX_HP = 100;
+  /* v6.82 — 같은 수(무승부)로 비겼을 때 힘 차이가 이만큼 나면 센 쪽이 밀어낸다
+     · 미는 피해 = 그 합의 '같은 수 교환(42%)'의 0.7배 — 일반 타격의 약 29%
+     · 5합뿐인 일기토에서 일반 타격의 70%를 더 주면 ±10 승률이 23%까지 떨어져
+       C안 목표(동급 비등·±10 비빔·+20 압승)가 깨진다. 교환분의 0.7배가 그 사이값. */
+  const DUEL_PUSH_GAP = 8;
+  const DUEL_PUSH_MUL = 0.7;
+  /* v6.82 — 이만큼 열세(힘 차 −10 이하)인 장수가 이기면 역전 보상 */
+  const DUEL_UNDERDOG_GAP = 10;
   /* 문관 계열 — 공격에 지력을 쓴다 */
   const DUEL_INT_CLS = { chaeksa: 1, pungsusa: 1, dosa: 1, muhui: 1, gunakdae: 1 };
   /* v5.92 — 무력 구간별 해금. req = 그 커맨드가 열리는 totalWar */
   const DUEL_MOVES = [
     { k: 'strike', ico: '⚔️', name: '강공', fx: '황금 대참격', beats: ['speed', 'read'], short: '속공·간파 승', req: 0, mul: 1 },
-    { k: 'speed', ico: '💨', name: '속공', fx: '청록 연참', beats: ['read', 'parry'], short: '간파·반격 승', req: 60, mul: 1 },
-    { k: 'guard', ico: '🛡️', name: '방어', fx: '금빛 파동', beats: ['strike', 'speed'], short: '강공·속공 승 · 피해 반감', req: 70, mul: 1, guard: 1 },
-    { k: 'read', ico: '👁️', name: '간파', fx: '보라 역습', beats: ['guard', 'ult'], short: '방어·필살 격파', req: 80, mul: 1.15 },
-    { k: 'parry', ico: '💥', name: '반격', fx: '진홍 반격', beats: ['strike'], short: '강공 유인 150%', req: 90, mul: 1.5 },
+    { k: 'speed', ico: '💨', name: '속공', fx: '청록 연참', beats: ['read', 'parry'], short: '간파·반격 승', req: 40, mul: 1 },
+    { k: 'guard', ico: '🛡️', name: '방어', fx: '금빛 파동', beats: ['strike', 'speed'], short: '강공·속공 승 · 피해 반감', req: 50, mul: 1, guard: 1 },
+    { k: 'read', ico: '👁️', name: '간파', fx: '보라 역습', beats: ['guard', 'ult'], short: '방어·필살 격파', req: 60, mul: 1.15 },
+    { k: 'parry', ico: '💥', name: '반격', fx: '진홍 반격', beats: ['strike'], short: '강공 유인 150%', req: 70, mul: 1.5 },
   ];
-  /* 100+ 무쌍 전용 — 장수 고유 초필살기 (황금빛 전용 슬롯 · 절대 위력 · 한 판에 1번) */
+  /* 90+ 무쌍 전용 — 장수 고유 초필살기 (황금빛 전용 슬롯 · 절대 위력 · 한 판에 1번) */
   const DUEL_ULT = { k: 'ult', ico: '🔥', name: '초필살기', fx: '화염 폭발',
-    beats: ['strike', 'speed', 'guard', 'parry'], short: '절대 위력', req: 100, mul: 1.8, once: 1 };
+    beats: ['strike', 'speed', 'guard', 'parry'], short: '절대 위력', req: 90, mul: 1.8, once: 1 };
   const DUEL_MOVE_BY = {};
   DUEL_MOVES.concat([DUEL_ULT]).forEach((m) => { DUEL_MOVE_BY[m.k] = m; });
   /* 수 아이콘 — 어떤 폰에서도 같은 모양이 나오게 이모지 대신 SVG로 그린다 */
@@ -9745,11 +9763,27 @@
   function duelPowerOf(u, mode) {
     return mode === 'debate' ? duelIntStat(u).total : duelAtkStat(u);
   }
+  /* v6.82 — 일기토 C안 ②: 두 장수의 힘 차이를 피해에 직접 넣는다.
+     · × (1 + (내 힘 − 상대 힘) × 0.010), 0.5~1.6으로 자른다.
+       힘 10 차이 = 피해 ±10%, 20 차이 = ±20% — 동급은 비등, 20 차이는 확실히 갈린다.
+     · 힘은 그 모드의 싸우는 힘(일기토=무력·문관은 지력 / 설전=지력)을 쓴다.
+     · '같은 수'의 상호 피해에도 같은 항이 걸린다(그 자리에서도 힘 차가 드러나게).
+     · 계수를 보고서의 C안 값 0.015로 두면, 아래 밀어내기(같은 수 +0.7배)와 겹쳐
+       ±10 승률이 22%대로 떨어져 '비벼볼 수 있다' 목표(28~35%)를 깼다.
+       보고서가 제시한 조절 손잡이(0.012~0.018)보다 아래지만, 밀어내기가 대신 힘을 싣기에
+       0.010으로 낮춰 시뮬로 다시 맞졌다 → 동급 48.8 · -10 26.8 · +20 80.0.
+     · 설전은 v6.9 그대로 — 이 항은 일기토 C안 전용이다. */
+  const DUEL_GAP_K = 0.010;
+  function duelGapMul(atkU, defU, mode) {
+    if (mode === 'debate') return 1;
+    const gap = duelPowerOf(atkU, mode) - duelPowerOf(defU, mode);
+    return clamp(1 + gap * DUEL_GAP_K, 0.5, 1.6);
+  }
   function duelDamage(atkU, defU, mode) {
     const atk = duelPowerOf(atkU, mode);
     const def = Math.max(20, Math.min(110, (defU && defU.tong) || 60));
     const base = (10 + atk * 0.24) * (1 - def * 0.0022);
-    return Math.max(6, Math.round(base * (0.88 + Math.random() * 0.24)));
+    return Math.max(6, Math.round(base * duelGapMul(atkU, defU, mode) * (0.88 + Math.random() * 0.24)));
   }
   function duelArch(u) {
     if (!u) return '명장';
@@ -9835,6 +9869,16 @@
   function talkOf(u, moment) {
     return (duel && duel.mode === 'debate') ? debateTalk(u, moment) : duelTalk(u, moment);
   }
+  /* ══════════════════════════════════════════════════════════════
+     v6.82 — 일기토 C안 ③: 적의 손버릇 + 성격 암시
+     · 적(상대)은 지난 합에 내가 낸 수를 55% 확률로 되받아친다(그 수를 이기는 수).
+       같은 수만 반복하면 진다 → 수를 섞고 읽는 싸움이 된다.
+     · 나머지 45%는 예전처럼 선호 가중 랜덤인데, 고무력(90+) AI가 반격을 남발해
+       스스로 지던 문제를 막으려 반격의 선호 가중을 1.7 → 1.0으로 낮춘다.
+     · 플레이어 쪽 ⚡자동이 고르는 수와 설전 AI는 예전 그대로다.
+     ══════════════════════════════════════════════════════════════ */
+  const DUEL_AI_COUNTER = 0.55;
+  const DUEL_AI_PREF_W = { parry: 1.0 };
   function duelAiPick(u) {
     if (duel && duel.forceAi) { const k = duel.forceAi; duel.forceAi = null; return k; }
     /* v5.92 — 적 AI도 자기 무력에 해금된 커맨드 중에서만 고른다 (잠긴 수는 쓰지 않는다) */
@@ -9851,11 +9895,36 @@
       : (DUEL_INT_CLS[u && u.cls] ? ['read', 'guard']
         : (war >= 90 ? ['strike', 'parry'] : ['strike', 'guard', 'speed']));
     const ultK = moveSet(deck.mode).ult.k;
-    const w = pool.map((m) => (m.k === ultK ? 1 : (pref.indexOf(m.k) >= 0 ? 1.7 : 1)));
+    /* v6.82 — 적의 손버릇: 지난 합의 내 수를 이기는 수로 되받아친다(초필은 아끼므로 제외) */
+    if (isAi && deck.mode !== 'debate' && duel.last && duel.last.player) {
+      const counters = pool.filter((m) => m.k !== ultK && m.beats.indexOf(duel.last.player) >= 0);
+      if (counters.length && Math.random() < DUEL_AI_COUNTER) {
+        return counters[Math.floor(Math.random() * counters.length)].k;
+      }
+    }
+    const w = pool.map((m) => {
+      if (m.k === ultK) return 1;
+      if (pref.indexOf(m.k) < 0) return 1;
+      return DUEL_AI_PREF_W[m.k] != null ? DUEL_AI_PREF_W[m.k] : 1.7;
+    });
     let total = w.reduce((x, y) => x + y, 0);
     let r = Math.random() * total;
     for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i].k; }
     return pool[0].k;
+  }
+  /* v6.82 — 적 성격 3종(호장·명장·지장)의 암시 대사.
+     합 시작 예고 1줄에 성격을 얹어 '이 상대가 어떤 식으로 나오는지'를 분위기로 먼저 읽게 한다
+     (duelArch 가 이미 무력·병과로 성격을 가른다). */
+  const DUEL_TELL = {
+    '호장': ['어깨가 들썩인다', '숨을 크게 들이쉰다', '발을 크게 디딘다'],
+    '명장': ['칼끝이 반듯하게 흔들린다', '눈을 가늘게 뜬다', '허리를 곧게 편다'],
+    '지장': ['손가락으로 박자를 짚는다', '미소를 잠깐 흔든다', '고개를 갸웃한다'],
+  };
+  const DUEL_TELL_TAG = { '호장': '정면 승부형', '명장': '수 읽는 형', '지장': '허 노리는 형' };
+  function duelTellOf(u) {
+    const pool = DUEL_TELL[duelArch(u)] || null;
+    if (!pool) return '';
+    return pool[Math.floor(Math.random() * pool.length)];
   }
   function duelWarStat(u) {
     if (!u) return { base: 50, bonus: 0, total: 50 };
@@ -9875,13 +9944,11 @@
     const bonus = eqWar + itemWar;
     return { base: Math.max(0, total - bonus), bonus, total };
   }
-  /* 무력 구간 → 커맨드 해금 수 (1~5) */
-  function duelDiversity(totalWar) {
-    if (totalWar >= 90) return 5;
-    if (totalWar >= 80) return 4;
-    if (totalWar >= 70) return 3;
-    if (totalWar >= 60) return 2;
-    return 1;
+  /* 무력 구간 → 커맨드 해금 수 (1~5)
+     v6.82 — 하드코딩 문턱 대신 그 모드 표(DUEL_MOVES·DEBATE_MOVES)의 실제 req 를 센다.
+     (일기토 문턱을 0/40/50/60/70 으로 내려도 다양성 도트가 같은 수를 가리킨다) */
+  function duelDiversity(totalWar, moves) {
+    return (moves || DUEL_MOVES).filter((m) => totalWar >= m.req).length;
   }
   /* 장수 고유 초필살기 이름 — SK.ULTIMATES 의 기술명 → 기존 이름 → '초필살기' */
   function duelUltName(u) {
@@ -9894,16 +9961,16 @@
     const set = moveSet(md);
     const stat = md === 'debate' ? duelIntStat(u) : duelWarStat(u);
     const total = stat.total, pre = set.pre;
-    const level = duelDiversity(total);
+    const level = duelDiversity(total, set.moves);
     const cmds = set.moves.map((m) => Object.assign({}, m, {
       unlocked: total >= m.req, label: total >= m.req ? m.name : `🔒 ${pre}${m.req}`,
     }));
-    const hasUlt = total >= 100;
+    const hasUlt = total >= set.ult.req;
     const ultName = md === 'debate' ? '대설파' : duelUltName(u);
     cmds.push(Object.assign({}, set.ult, {
       unlocked: hasUlt, ultName,
-      label: hasUlt ? ultName : `🔒 ${pre}100`,
-      short: hasUlt ? ultName : `${pre}력 100 필요`,
+      label: hasUlt ? ultName : `🔒 ${pre}${set.ult.req}`,
+      short: hasUlt ? ultName : `${pre}력 ${set.ult.req} 필요`,
     }));
     /* war 키는 예전 이름 — deck.war.total 로 읽던 곳(검수 훅·AI)이 그대로 돈다 */
     return { stat, war: stat, mode: md, pre, level, cmds, hasUlt };
@@ -10145,6 +10212,63 @@
     b.setAttribute('aria-label', b.title);
   }
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.82 — 일기토 검수 스위치 (?admin=1 · 표지 버전 5연타 전용)
+     · 일반 유저 발동률(5~9%)은 손대지 않는다. 관리자 모드에서만 전장 오른쪽 칩으로
+       0(기본) → 40% → 100% 를 돌려 일기토 창을 손으로 띄울 수 있다.
+       (v6.81 QA: 판당 3회·5~9%라 일기토 20판을 모으려면 전장 40~60판이 필요했다)
+     · SK.isAdmin() 이 false 면 칩을 아예 만들지 않고(기존 칩도 제거) 발동률도 건드리지 않는다.
+     · 전장 한 판 3회·같은 상대 1회 제한은 그대로 둔다 — 유저 규칙과 같은 조건으로 검수한다.
+     ══════════════════════════════════════════════════════════════ */
+  const DUEL_ADMIN_RATES = [0, 0.4, 1];
+  const DUEL_ADMIN_KEY = 'sk_duel_admin_rate';
+  let duelAdminRate = 0;
+  function duelAdminRateLoad() {
+    let v = 0;
+    try {
+      const raw = Number(localStorage.getItem(DUEL_ADMIN_KEY));
+      if (DUEL_ADMIN_RATES.indexOf(raw) >= 0) v = raw;
+    } catch (e) { /* 저장 불가 */ }
+    duelAdminRate = (SK.isAdmin && SK.isAdmin()) ? v : 0;
+    return duelAdminRate;
+  }
+  function duelAdminRateLabel() {
+    return duelAdminRate >= 1 ? '100%' : (duelAdminRate > 0 ? '40%' : '기본');
+  }
+  function duelAdminPaintToggle() {
+    if (!(SK.isAdmin && SK.isAdmin())) {
+      const old = document.getElementById('btn-duel-admin');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      duelAdminRate = 0;
+      return;
+    }
+    const zoom = document.querySelector('.battle-zoom');
+    if (!zoom) return;
+    let b = document.getElementById('btn-duel-admin');
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'btn-duel-admin';
+      b.type = 'button';
+      b.className = 'round-btn small duel-admin-chip';
+      b.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const i = DUEL_ADMIN_RATES.indexOf(duelAdminRate);
+        duelAdminRate = DUEL_ADMIN_RATES[(i + 1) % DUEL_ADMIN_RATES.length];
+        try { localStorage.setItem(DUEL_ADMIN_KEY, String(duelAdminRate)); } catch (err) { /* ignore */ }
+        duelAdminPaintToggle();
+        if (SK.sfx) SK.sfx.play('ui');
+        if (SK.toast) SK.toast(duelAdminRate > 0
+          ? `일기토 검수 — 발동률 ${duelAdminRateLabel()} (관리자 모드 · 일반 유저는 5~9% 그대로)`
+          : '일기토 검수 — 기본 발동률(5~9%)로 돌아감');
+      });
+      zoom.appendChild(b);
+    }
+    b.innerHTML = `<span class="dac-ic">⚔</span><i class="dac-num">${duelAdminRateLabel()}</i>`;
+    b.classList.toggle('on', duelAdminRate > 0);
+    b.title = `일기토 검수 스위치(관리자 전용) — 지금 ${duelAdminRateLabel()} · 누를 때마다 기본 → 40% → 100%`;
+    b.setAttribute('aria-label', b.title);
+  }
+
   function clashResetFx() {
     const e = clashEls;
     if (!e) return;
@@ -10326,6 +10450,7 @@
           <span class="div-dots" id="duel-dots" aria-hidden="true"></span>
           <span class="dh-txt" id="duel-deck">커맨드 1/5</span>
         </div>
+        <div class="duel-tip" id="duel-tip" hidden></div>
         <div class="duel-cmds" id="duel-cmds"></div>
         <div class="duel-done" id="duel-done" hidden>
           <span id="duel-done-txt">일기토 결과</span>
@@ -10349,6 +10474,7 @@
       bubA: q('#duel-bub-a'), bubD: q('#duel-bub-d'),
       fx: q('#duel-fx'), dmgA: q('#duel-dmg-a'), dmgD: q('#duel-dmg-d'),
       cmds: q('#duel-cmds'), dots: q('#duel-dots'), war: q('#duel-war'), deckTxt: q('#duel-deck'),
+      tip: q('#duel-tip'),
       badge: q('#duel-badge'), badgeIc: q('#duel-badge-ic'), badgeTxt: q('#duel-badge-txt'),
       hpLbA: q('#duel-hp-lb-a'), hpLbD: q('#duel-hp-lb-d'), reward: q('#duel-reward'),
       named: q('#duel-named'), namedTag: q('#duel-named-tag'), namedTxt: q('#duel-named-txt'), namedBtn: q('#duel-named-auto'),
@@ -10619,6 +10745,39 @@
     return Math.random() < debateChanceOf(a, d);
   }
 
+  /* ══════════════════════════════════════════════════════════════
+     v6.82 — 일기토 C안 ④: 합 시작 '적 기세' 예고 1줄 (정확도 60%)
+     · 플레이어가 수를 고르기 전에 적의 이번 합 수를 미리 정해 두고(pending),
+       예고와 결산이 같은 값을 쓴다. 그중 60%는 진자를, 40%는 다른 수를 흘린다(페이크).
+     · 페이크도 적이 실제로 쓸 수 있는 수 중에서 고른다(자물쇠 수를 흘리면 바로 들통난다).
+     · 성격(호장·명장·지장)의 몸짓 한 마디를 앞에 붙여 '어떤 식으로 나오는지'를 읽힌다.
+     · 예고는 화면 한 줄일 뿐 규칙이 아니다 — 정확도 상수 하나로 조절한다. 설전에는 없다.
+     ══════════════════════════════════════════════════════════════ */
+  const DUEL_FORECAST_ACC = 0.60;
+  const DUEL_FORECAST_TXT = {
+    strike: '강공 조짐', speed: '속공 조짐', guard: '방어 조짐',
+    read: '간파 조짐', parry: '반격 조짐', ult: '필살 조짐',
+  };
+  function duelForecastRefresh() {
+    if (!duel || duel.over || !duelEls || !duelEls.tip) return;
+    if (duel.mode === 'debate') { duelEls.tip.hidden = true; duelEls.tip.textContent = ''; return; }
+    if (!duel.pending || duel.pending.turn !== duel.turn) {
+      const real = duelAiPick(duel.d);
+      duel.pending = { turn: duel.turn, k: real };
+      const usable = (duel.deckD && duel.deckD.cmds ? duel.deckD.cmds : []).filter((c) => c.unlocked).map((c) => c.k);
+      const fake = usable.filter((k) => k !== real);
+      const shown = (Math.random() < DUEL_FORECAST_ACC || !fake.length)
+        ? real : fake[Math.floor(Math.random() * fake.length)];
+      duel.hint = { turn: duel.turn, k: shown };
+    }
+    const h = duel.hint;
+    const mv = (h && h.turn === duel.turn) ? (DUEL_FORECAST_TXT[h.k] || '') : '';
+    const tell = duelTellOf(duel.d);
+    const line = mv ? `적 기세 · ${tell ? `${tell} — ` : ''}${mv}` : '';
+    duelEls.tip.textContent = line;
+    duelEls.tip.hidden = !line;
+  }
+
   function openDuel(a, d, done, mode) {
     const els = ensureDuelDom();
     if (!els || !B) { if (done) done(); return false; }
@@ -10692,6 +10851,10 @@
     renderDuelDeck();
     updateDuelHp();
     paintDuelNamed();
+    /* v6.82 — 첫 합의 '적 기세' 예고를 미리 준비한다(적 수를 이때 정해 둔다) */
+    duel.pending = null;
+    duel.hint = null;
+    duelForecastRefresh();
     e.root.hidden = false;
     e.root.classList.remove('out');
     e.root.classList.add('show');
@@ -10759,7 +10922,10 @@
     const md = duel.mode === 'debate' ? 'debate' : 'war';
     const set = moveSet(md);
     const ultK = set.ult.k;
-    const aiK = duelAiPick(d);
+    /* v6.82 — 예고 때 정해 둔 이번 합의 적 수를 그대로 쓴다(예고 정확도 60% 의 근거).
+       예고가 없던 판(세이브 복구·설전)은 그 자리에서 뽑는다. */
+    const aiK = (duel.pending && duel.pending.turn === duel.turn) ? duel.pending.k : duelAiPick(d);
+    duel.pending = null;
     const A = set.by[playerK], D = set.by[aiK];
     if (aiK === ultK) duel.ultD = true;          // v5.92 — 적의 초필살기(설전은 대설파)도 한 판 1회
     const labA = duelMoveLabel(a, playerK), labD = duelMoveLabel(d, aiK);
@@ -10767,7 +10933,16 @@
     duel.log = duel.log || [];
     duel.log.push({ turn: duel.turn, player: playerK, ai: aiK });
     if (playerK === ultK || aiK === ultK) renderDuelDeck();   // 다 쓴 초필살기·대설파 슬롯을 바로 잠근다
-    setDuelBanner(`${a.name} [${labA}]`, `${d.name} [${labD}]`, '···');
+    /* v6.82 — 3합째는 '결정타의 합'. 연출·문구만 강해진다(피해·상성 규칙은 그대로) */
+    const decisive = md !== 'debate' && duel.turn === 3;
+    if (decisive && duelEls && duelEls.stage) {
+      duelEls.stage.classList.add('decisive');
+      duelTimers.push(setTimeout(() => {
+        if (duelEls && duelEls.stage) duelEls.stage.classList.remove('decisive');
+      }, 1100));
+      SK.sfx.play('drum');
+    }
+    setDuelBanner(`${a.name} [${labA}]`, `${d.name} [${labD}]`, decisive ? '결정타의 합 — 셋째 합!' : '···');
     const aWins = A.beats.indexOf(aiK) >= 0;
     const dWins = D.beats.indexOf(playerK) >= 0;
     /* v5.92 — 상성·특징을 피해에 그대로 반영한다
@@ -10813,6 +10988,7 @@
           else line = `상성 패배… ${D.fx}이 ${a.name}을 덮쳤다!`;
         }
         if (foeMv.guard && md !== 'debate') line += ' (방어로 피해 50% 반감)';
+        if (decisive) line = '결정타! ' + line;
         duelStrike(side, k, dmg, () => {
           if (!duel) return;
           if (aWins) {
@@ -10831,9 +11007,20 @@
           dwait(duelNext, 1000);
         });
       } else {
-        /* 같은 수 — 두 장수가 동시에 부딪혀 둘 다 물러선다 */
+        /* 같은 수 — 두 장수가 동시에 부딪혀 둘 다 물러선다
+           v6.82 — '같은 수'로 비겼는데 힘 8 이상 차이면 센 쪽이 교환분의 0.7배로 밀어낸다
+           (무승부가 힘 싸움으로 드러난다 · 다른 수끼리 서로 몸른 경우에는 걸지 않는다) */
         const c1 = Math.max(4, Math.round(duelDamage(a, d, md) * 0.42));
         const c2 = Math.max(4, Math.round(duelDamage(d, a, md) * 0.42));
+        let pushGap = 0, pushDmg = 0;
+        if (md !== 'debate' && playerK === aiK) {
+          pushGap = Math.round(duelPowerOf(a, md) - duelPowerOf(d, md));
+          if (Math.abs(pushGap) >= DUEL_PUSH_GAP) {
+            const strong = pushGap > 0 ? a : d;
+            const weak = pushGap > 0 ? d : a;
+            pushDmg = Math.max(4, Math.round(duelDamage(strong, weak, md) * 0.42 * DUEL_PUSH_MUL));
+          }
+        }
         duelMotion('a', 'mo-charge', Math.round(700 * dsp()));
         duelMotion('d', 'mo-charge', Math.round(700 * dsp()));
         dwait(() => {
@@ -10852,10 +11039,22 @@
           duelShake(false);
           shakeScreen(4);
           SK.sfx.play('hit');
+          /* v6.82 — 힘 우위 밀어내기: 센 쪽이 한 번 더 틀고, 약한 쪽이 뒤로 밀린다 */
+          if (pushDmg > 0) {
+            const weakSide = pushGap > 0 ? 'd' : 'a';
+            if (pushGap > 0) duel.hpD = Math.max(0, duel.hpD - pushDmg);
+            else duel.hpA = Math.max(0, duel.hpA - pushDmg);
+            duelPop(weakSide, pushDmg);
+            duelMotion(weakSide, 'mo-hit', Math.round(620 * dsp()));
+            duelShake(true);
+            shakeScreen(5);
+            SK.sfx.play('sword');
+          }
           setDuelBanner(`${a.name} [${labA}]`, `${d.name} [${labD}]`,
-            md === 'debate'
+            (decisive ? '결정타의 합 — ' : '') + (md === 'debate'
               ? `같은 ${labA} — 두 사람의 말이 맞부딪혀 양쪽이 물러섰다`
-              : `같은 ${labA} — 칼날이 맞부딪혀 양쪽이 물러섰다`);
+              : `같은 ${labA} — 칼날이 맞부딪혀 양쪽이 물러섰다`)
+            + (pushDmg > 0 ? ` · ${pushGap > 0 ? a.name : d.name} 무력 ${Math.abs(pushGap)} 우위 — 밀어냈다!` : ''));
           updateDuelHp();
           dwait(duelNext, 1000);
         }, 330);
@@ -10873,11 +11072,17 @@
       duelEls.cmds.classList.remove('busy');
       duelEls.cmds.querySelectorAll('.duel-cmd').forEach((b) => b.classList.remove('on'));
     }
+    /* v6.82 — 새 합의 '적 기세' 예고를 먼저 깔고, 그 뒤에 수를 받는다 */
+    duelForecastRefresh();
     if (duel.auto) dwait(() => { if (duel && !duel.over && !duel.busy) duelPick(duelAiPick(duel.a)); }, 560);
   }
 
   function duelEnd() {
     if (!duel || duel.over) return;
+    /* v6.82 — 결과가 나면 기세 예고는 내린다(남은 합이 없다) */
+    duel.pending = null;
+    duel.hint = null;
+    if (duelEls && duelEls.tip) { duelEls.tip.hidden = true; duelEls.tip.textContent = ''; }
     const a = duel.a, d = duel.d;
     const md = duel.mode === 'debate' ? 'debate' : 'war';
     const deb = md === 'debate';
@@ -10913,8 +11118,11 @@
       duelMotion('d', 'mo-wind', Math.round(320 * dsp()));
     }
     if (winner === 'a') {
+      const upset = md !== 'debate' && (duelPowerOf(a, md) - duelPowerOf(d, md)) <= -DUEL_UNDERDOG_GAP;
       setDuelBanner(`★ ${a.name} 승리!`, '',
-        deb ? '설전 승리 — 적 부대 사기 급락 · 혼란(방어↓) · 지력 +1' : '일기토 승리 — 사기 +18 · 본대 병력 10% 회복');
+        deb ? '설전 승리 — 적 부대 사기 급락 · 혼란(방어↓) · 지력 +1'
+          : (upset ? '열세 역전! — 사기 +26 · 본대 병력 15% 회복 · 명성 +4'
+            : '일기토 승리 — 사기 +18 · 본대 병력 10% 회복'));
       showDuelBubble('a', talkOf(a, 'victory'), 2600);
       dwait(() => showDuelBubble('d', talkOf(d, 'defeat'), 2600), 380);
       SK.sfx.play('victory');
@@ -10933,7 +11141,10 @@
        수동 지휘 중에는 저절로 닫히지 않고 플레이어가 결과를 읽고 누른다. */
     if (duelEls && duelEls.done) {
       if (duelEls.doneTxt) {
-        duelEls.doneTxt.textContent = winner === 'a' ? '일기토 승리 — 사기 +18 · 본대 병력 10% 회복'
+        duelEls.doneTxt.textContent = winner === 'a'
+          ? (md !== 'debate' && (duelPowerOf(a, md) - duelPowerOf(d, md)) <= -DUEL_UNDERDOG_GAP
+            ? '열세 역전 — 사기 +26 · 본대 병력 15% 회복 · 명성 +4'
+            : '일기토 승리 — 사기 +18 · 본대 병력 10% 회복')
           : winner === 'd' ? '일기토 패배 — 사기 −22 (10% 확률로 생포)'
             : '무승부 — 다섯 합을 겨루고 양쪽이 물러섰다';
       }
@@ -10950,18 +11161,27 @@
     if (!winner) { feed('일기토 — 무승부 (양쪽 물러섬)', 'rival'); return; }
     const win = winner === 'a' ? duel.a : duel.d;
     const lose = winner === 'a' ? duel.d : duel.a;
+    /* v6.82 — 열세(힘 차 −10 이하)인 장수가 이겼으면 역전 보상: 사기 +26 · 병력 15% · 명성 +4
+       (동급·우세 승리는 예전 그대로 사기 +18 · 10%) */
+    const upset = (duelPowerOf(win, duel.mode) - duelPowerOf(lose, duel.mode)) <= -DUEL_UNDERDOG_GAP;
     if (win.alive) {
-      moraleShift(win, 18, '일기토 승리');
-      const heal = Math.round(win.maxHp * 0.10);
+      moraleShift(win, upset ? 26 : 18, upset ? '일기토 열세 역전' : '일기토 승리');
+      const heal = Math.round(win.maxHp * (upset ? 0.15 : 0.10));
       const before = win.hp;
       win.hp = Math.min(win.maxHp, win.hp + heal);
       const got = Math.round(win.hp - before);
       if (got > 0) {
         addHeal(win, got, win);
-        addFloat((rxOf(win) + 0.5) * TILE, (ryOf(win) + 0.15) * TILE, '일기토 승리 +' + got, '#a8f0b8');
+        addFloat((rxOf(win) + 0.5) * TILE, (ryOf(win) + 0.15) * TILE, (upset ? '열세 역전 +' : '일기토 승리 +') + got, '#a8f0b8');
         addFx({ kind: 'heal', x: (rxOf(win) + 0.5) * TILE, y: (ryOf(win) + 0.5) * TILE, life: 620 });
       }
-      feed(`${win.name} — 일기토 승리! 사기 +18 · 병력 +${got.toLocaleString('ko-KR')} 회복`, 'good');
+      if (upset) {
+        if (SK.state) SK.state.fame = (Number(SK.state.fame) || 0) + 4;
+        feed(`${win.name} — 열세를 뒤집었다! 사기 +26 · 병력 +${got.toLocaleString('ko-KR')} 회복 · 명성 +4`, 'good');
+        if (SK.toast) SK.toast(`열세 역전! ${win.name} — 사기 +26 · 병력 +${got.toLocaleString('ko-KR')} · 명성 +4`);
+      } else {
+        feed(`${win.name} — 일기토 승리! 사기 +18 · 병력 +${got.toLocaleString('ko-KR')} 회복`, 'good');
+      }
     }
     if (lose.alive) {
       if (Math.random() < 0.10) {

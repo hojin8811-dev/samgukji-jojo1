@@ -15004,6 +15004,9 @@
     /* v6.80 — QA D-4: 미정찰 성은 카드에서 '수비병 ?'인데 편성 시트에서 실제 수비병(9,800)이
        그대로 보였다. 정찰 전에는 숫자·적장 이름을 적지 않고 '?'로 두어 수리를 맞춘다. */
     const scouted = isScouted(ts);
+    /* v6.82 — 합비 제보('병력 20,000인데 0부대') 확인용: 이번 달 행동을 마친 장수뿐이거나 주둔 장수가
+       없으면 자동 편성이 비어 0부대가 된다. 출진이 막힌 이유를 시트에 그대로 적는다. */
+    const lockedAll = pool.length > 0 && pool.every((h) => h.actedThisMonth);
     /* v5.65 — 화면의 수비병 수와 실제 전장 적 편성이 어긋나지 않게 총병력을 함께 적는다 */
     const fc = enemyFieldForecast(targetId, aiSup);
 
@@ -15036,6 +15039,9 @@
       <p class="deploy-why" id="dp-why">${solo
         ? `성 병력 <b>${fmt(avail)}</b>명 — ${fmt(UNIT_MIN)}명이 안 되니 이번엔 <b>한 부대</b>로 전부 나갑니다`
         : `부대 하나는 <b>최소 ${fmt(UNIT_MIN)}명</b> — 쪼개서 장수만 늘리는 꼼수를 막고, 부대가 한 방에 무너지지 않게 한 규칙입니다`}</p>
+      ${(lockedAll || !pool.length) ? `<p class="deploy-locknote">⏳ ${lockedAll
+        ? '이번 달 행동을 마친 장수뿐입니다 — 장수는 <b>다음 달</b>에 나갈 수 있습니다'
+        : '주둔 장수가 없습니다'} · 지금 나가려면 아래 <b>[병종 부대]</b>를 ＋로 더하세요(포차대 등 2,000명 단위)</p>` : ''}
       <p class="deploy-tip">${SK.BATTLE_TYPES[bt].skill} 병력이 곧 부대의 HP입니다. 장수 줄을 눌러 출진을 켜고 끄고, −／＋로 병력을 1명씩 조절하세요(길게 누르면 빠르게 오릅니다).</p>
       <div class="deploy-section"><span>명장 출진</span><em>부대 수 제한 없음 · 한 부대 최소 ${fmt(MIN_T)}</em></div>
       <div class="deploy-list" id="deploy-list">${pool.map((h) => heroPickRow(h, pick[h.uid] != null, pick[h.uid] != null ? pick[h.uid] : baseTroops(h))).join('') || '<p class="empty-gens">주둔 장수가 없습니다. 병종 부대만으로 출진할 수 있습니다.</p>'}</div>
@@ -15079,7 +15085,15 @@
           }
           if (!unitCount() || totalCost() <= 0) {
             SK.sfx.play('deny');
-            SK.toast('부대를 한 개 이상 편성하세요 — 아래 장수 줄을 눌러 출진을 켜거나 병종 부대를 ＋로 더하세요.');
+            SK.toast(lockedAll
+              ? '이번 달 행동을 마친 장수뿐입니다 — 장수는 다음 달에, 지금은 [병종 부대]를 ＋로 더해 출진하세요.'
+              : (!pool.length
+                ? '주둔 장수가 없습니다 — 아래 [병종 부대]를 ＋로 더하면 출진할 수 있습니다.'
+                : '부대를 한 개 이상 편성하세요 — 아래 장수 줄을 눌러 출진을 켜거나 병종 부대를 ＋로 더하세요.'));
+            /* v6.82 — 0부대일 때 병종 부대 줄이 화면 아래에 있어 '어디서 더하나' 했던 것:
+               안내와 함께 병종 부대 목록까지 스크롤해 준다 */
+            const rl = m.el.querySelector ? m.el.querySelector('#regiment-list') : null;
+            if (rl && rl.scrollIntoView) { try { rl.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { rl.scrollIntoView(); } }
             return;
           }
           if (totalCost() > avail) { SK.sfx.play('deny'); SK.toast(`보유 병력이 ${fmt(totalCost() - avail)} 부족합니다. 부대를 줄이세요.`); return; }
@@ -21133,7 +21147,17 @@
         row.querySelectorAll('.dz').forEach((b) => {
           b.onclick = (e) => {
             e.stopPropagation();
+            const hero = pool.filter((x) => x.uid === uid)[0];
             if (pick.indexOf(uid) < 0) { SK.toast('먼저 출진을 켜십시오.'); return; }
+            /* v6.82 — 이미 그 자리에 서 있는 장수의 자리 버튼을 누를 때 '무반응'으로 보이던 것:
+               같은 자리를 다시 골라도 화면이 그대로라 눌린 느낌이 없었다. 지금 자리를 한 번 더
+               알려 주고(토스트 + 버튼 깨박임), 다른 자리는 바꿔서 요약까지 바로 갱신한다. */
+            const before = zones[uid] || defZoneDefault(hero || {});
+            if (before === b.dataset.z) {
+              const zn = DEF_ZONES.filter((zz) => zz.key === b.dataset.z)[0];
+              SK.toast(`${(hero && hero.name) || '장수'} — 이미 ${zn ? zn.name : b.dataset.z}에 서 있습니다`);
+              return;
+            }
             zones[uid] = b.dataset.z;
             paint();
           };

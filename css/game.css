@@ -15733,3 +15733,63 @@ body.month-busy #month-busy-chip { display: flex; }
 #modal-root .modal.help-modal .help-item b { display: block; margin-bottom: 2px; }
 #modal-root .modal.help-modal .help-item p { margin: 0; }
 #modal-root .modal.has-help h3 { padding-right: 30px; }
+
+/* ══════════════════════════════════════════════════════════════
+   v6.82 — ⚔️ 일기토 C안: 적 기세 예고 1줄 · 3합 결정타 연출 · 관리자 검수 칩
+   · .duel-tip : 합이 시작될 때 적의 다음 수를 한 줄로 짐작하게 한다(정확도 60%)
+   · .duel-stage.decisive : 3합째 '결정타의 합'에만 잠깐 금빛 테를 두른다(규칙 무변경)
+   · .duel-admin-chip : ?admin=1 에서만 생기는 검수 스위치(0/40/100%)
+   ══════════════════════════════════════════════════════════════ */
+.duel-tip {
+  margin: 0 0 5px; padding: 2px 7px; border-radius: 7px;
+  font-size: 10px; font-weight: 900; letter-spacing: -0.2px;
+  color: #ffd9a8; text-align: center; line-height: 1.35;
+  background: linear-gradient(180deg, rgba(150, 60, 34, 0.34), rgba(92, 34, 18, 0.5));
+  border: 1px solid rgba(240, 158, 96, 0.46);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+.duel-tip[hidden] { display: none; }
+.duel-arena.debate .duel-tip { display: none; }
+@media (max-height: 740px) {
+  .duel-tip { font-size: 9px; padding: 1px 5px; margin-bottom: 4px; }
+}
+
+.duel-stage.decisive {
+  animation: dvDecisive 1.05s ease-out 1 both;
+}
+@keyframes dvDecisive {
+  0% { box-shadow: inset 0 0 0 rgba(255, 190, 80, 0); }
+  22% { box-shadow: inset 0 0 46px rgba(255, 176, 60, 0.62); }
+  100% { box-shadow: inset 0 0 0 rgba(255, 190, 80, 0); }
+}
+
+.battle-zoom .round-btn.duel-admin-chip {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0; line-height: 1;
+}
+.duel-admin-chip .dac-ic { font-size: 13px; color: #d8b46a; }
+.duel-admin-chip .dac-num { font-size: 8px; font-style: normal; font-weight: 900; color: #9b8a6c; }
+.duel-admin-chip.on { border-color: #ffb347; box-shadow: 0 0 9px rgba(255, 150, 50, 0.6), inset 0 1px 0 rgba(255, 220, 150, 0.2); }
+.duel-admin-chip.on .dac-ic { color: #ffcf7a; }
+.duel-admin-chip.on .dac-num { color: #ffe6b0; }
+
+/* ══════════════════════════════════════════════════════════════
+   v6.82 — 수성전 배치 '외성·망루·내성' 자리 버튼을 손가락 크기로
+   (27×19px 은 엄지로 누를 때 옆 칸을 치기 쉽고, 눌린 느낌도 없었다)
+   ══════════════════════════════════════════════════════════════ */
+.dr-zones .dz {
+  min-width: 36px; min-height: 30px; padding: 6px 6px; font-size: 10px;
+  transition: transform 0.08s, background 0.12s, box-shadow 0.12s;
+}
+.dr-zones .dz:active { transform: translateY(1px) scale(0.97); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22); }
+.dr-zones .dz.on:active { box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4), 0 0 0 2px rgba(71, 103, 60, 0.35); }
+
+/* v6.82 — 출진 편성 시트: 0부대가 되는 이유(이번 달 행동 완료 · 주둔 장수 없음)를 한 줄로 */
+.deploy-wrap .deploy-locknote {
+  margin: 6px 0 0; padding: 6px 8px; border-radius: 8px;
+  font-size: 10px; font-weight: 800; line-height: 1.4; color: #7a4a12;
+  background: rgba(232, 176, 84, 0.18); border: 1px solid rgba(184, 134, 47, 0.45);
+  word-break: keep-all;
+}
+.deploy-wrap .deploy-locknote b { color: #5d3410; }
