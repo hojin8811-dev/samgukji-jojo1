@@ -15241,8 +15241,8 @@
         let gateHint = '';
         if (gateAble) {
           gateHint = siegeN
-            ? `<div class="dr-gate good"><b>성문 돌파 유리</b><span>포차·발석 ${siegeN}부대 — 성벽 ${Math.round(ts.def)} · 문 ${ringN}겹을 두 배 속도로 침니다. 한 문에 집중하면 더 빠릅니다.</span></div>`
-            : `<div class="dr-gate bad"><b>성문 돌파 불리 — 포차대 없음</b><span>성벽 ${Math.round(ts.def)} · 문 ${ringN}겹을 근접 부대만으로 두드립니다 — 턴 제한 퇴각 위험이 큽니다. 아래 [병종 부대]에서 <b>포차대·발석차대</b>를 1~2부대 넣으면 문이 두 배 빨리 열립니다.</span></div>`;
+            ? `<div class="dr-gate good"><b>성문 돌파 유리</b><span>포차·발석 ${siegeN}부대 — 성벽 ${Math.round(ts.def)} · 문 ${ringN}겹을 두 배 속도로 침니다. 한 문에 집중!</span></div>`
+            : `<div class="dr-gate bad"><b>성문 돌파 불리 — 포차대 없음</b><span>성벽 ${Math.round(ts.def)} · 문 ${ringN}겹 — 근접만으로는 턴 제한 퇴각 위험. [병종 부대]의 <b>포차대·발석차대</b> 1~2부대면 문이 두 배 빨리 열립니다.</span></div>`;
         }
         riskEl.className = 'deploy-risk ' + cls;
         riskEl.hidden = false;
