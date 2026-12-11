@@ -250,6 +250,7 @@
   SK.battlePace = paceMs;
   const anims = [];            // 타일 단위 이동 · 돌격 애니메이션
   let shakeT = 0, shakeAmp = 0; // 화면 진동
+  let shakeTot = 240;           // v6.84 — 이번 흔들림의 전체 길이(ms). 짧은 타격은 120~180ms
   let bondTick = 0;
   let calloutTimer = null;
   let lastMovedUid = null;      // v5.39 — 이번 턴 마지막으로 이동한 아군 부대 (뒤로가기 이동 취소)
@@ -971,7 +972,7 @@
     const DEPLOY_RANK = { geombyung: 0, changbyung: 1, deunggabyung: 0, mudoga: 2, yasubyung: 2, sanjeok: 2, sujeok: 2, gibi: 2, gunwoong: 3,
       gungsu: 4, gunggi: 4, yeonnobyung: 4, pocha: 5, balseokcha: 5, chaeksa: 6, dosa: 6, pungsusa: 7, muhui: 7, gunakdae: 7 };
     enemies.sort((a, b) => (DEPLOY_RANK[a.cls] == null ? 3 : DEPLOY_RANK[a.cls]) - (DEPLOY_RANK[b.cls] == null ? 3 : DEPLOY_RANK[b.cls]));
-    placeSide(enemies, story ? storyEnemySlots(meta, cols, rows) : SK.enemySlots(type, rings, cols, rows), 'enemy', { blocked: spawnTaken });
+    placeSide(enemies, story ? storyEnemySlots(meta, cols, rows, story) : SK.enemySlots(type, rings, cols, rows), 'enemy', { blocked: spawnTaken });
     /* v5.31 — 사기·상태이상 초기화 (보물의 사기 +N·상태이상 저항이 여기서 붙는다) */
     B.units.forEach(initStatus);
     /* v6.0 — 전략 지형 상태: 연소 중인 갈대밭(B.fire)과 군량고·무기고(B.objs) */
@@ -1802,8 +1803,11 @@
     }));
     return out.length ? out : [[base.x, base.y]];
   }
-  function storyEnemySlots(meta, cols, rows) {
-    const base = (meta && meta.enemyBase) || { x: Math.floor(cols / 2), y: 2 };
+  function storyEnemySlots(meta, cols, rows, story) {
+    /* v6.84 — 무대 기본 자리(meta.enemyBase) 대신 막이 정한 자리를 쓸 수 있다.
+       (3막 적벽: 조조 진영이 갈대밭 밖 평지에 있어 화계가 의미 없던 문제 — plan.enemyBase) */
+    const pb = story && story.plan && Array.isArray(story.plan.enemyBase) ? story.plan.enemyBase : null;
+    const base = pb ? { x: pb[0], y: pb[1] } : ((meta && meta.enemyBase) || { x: Math.floor(cols / 2), y: 2 });
     const out = [];
     for (let dy = 0; dy <= 3; dy++) {
       for (let dx = -2; dx <= 2; dx++) {
@@ -2967,7 +2971,8 @@
     ctx.save();
     let ox = 0, oy = 0;
     if (shakeT > 0) {
-      const k = (shakeT / 240) * shakeAmp;
+      /* v6.84 — 흔들림 세기를 '남은 시간 / 전체 길이'로 재서, 길이를 짧게 준 타격도 같은 세기로 시작한다 */
+      const k = (shakeT / (shakeTot || 240)) * shakeAmp;
       ox = rnd(-k, k); oy = rnd(-k, k);
     }
     ctx.translate(cam.x + ox, cam.y + oy);
@@ -7958,7 +7963,7 @@
     }
     /* v6.55 — 같은 자리에 숫자가 거둠거둠 쌓이면 서로 엎어지지 않게 위로 올려 놓는다 */
     let lift = 0;
-    if (!o.back) {
+    if (!o.back && !o.noLift) {   // v6.84 — `약점!` 판처럼 자리를 직접 잡은 팝업은 밀어 올리지 않는다
       let near = 0;
       for (let i = 0; i < floats.length; i++) {
         const f = floats[i];
@@ -8191,7 +8196,136 @@
           ctx.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * 0.5, 3.5 * (1 - p) + 1, 0, Math.PI * 2);
           ctx.fill();
         }
-      } else if (f.kind === 'puff') {
+      } else if (f.kind === 'weakflash') {
+        /* v6.84 — 상성 유리 피격 섬광: 하얗게 퍼지는 마름모 고리 + 네 갈래 섬광 (0.32초) */
+        const c = f.color || '122,232,255';
+        const rr = TILE * (0.16 + p * 0.62);
+        ctx.strokeStyle = `rgba(255,255,255,${0.85 * (1 - p)})`;
+        ctx.lineWidth = 2.6 * (1 - p) + 0.8;
+        ctx.beginPath();
+        ctx.moveTo(f.x, f.y - rr); ctx.lineTo(f.x + rr, f.y);
+        ctx.lineTo(f.x, f.y + rr); ctx.lineTo(f.x - rr, f.y);
+        ctx.closePath(); ctx.stroke();
+        ctx.strokeStyle = `rgba(${c},${0.75 * (1 - p)})`;
+        ctx.lineWidth = 1.6 + 2.2 * (1 - p);
+        const rr2 = rr * 0.66;
+        ctx.beginPath();
+        ctx.moveTo(f.x, f.y - rr2); ctx.lineTo(f.x + rr2, f.y);
+        ctx.lineTo(f.x, f.y + rr2); ctx.lineTo(f.x - rr2, f.y);
+        ctx.closePath(); ctx.stroke();
+        ctx.fillStyle = `rgba(${c},${0.55 * (1 - p)})`;
+        for (let i = 0; i < 4; i++) {
+          const a2 = i * Math.PI / 2 + Math.PI / 4;
+          ctx.beginPath();
+          ctx.arc(f.x + Math.cos(a2) * rr * 0.92, f.y + Math.sin(a2) * rr * 0.92, 2.4 * (1 - p) + 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (f.kind === 'debris') {
+        if (window.SK && SK.battleHitFeel) SK.battleHitFeel.drawDebris = (SK.battleHitFeel.drawDebris || 0) + 1;
+        /* v6.84 — 성문 파편: 나무 조각·돌 부스러기가 포물선으로 튀어 오르다 떨어진다
+           (황금각으로 방향을 벌려 두어 한 번에 여러 알이 한 곳에 몰리지 않는다) */
+        const n = f.n || 9, pw = f.pow || 1;
+        /* 먼저 꽂히는 순간의 금 간 섬광 — 폰 화면에서 '부딪혔다'가 먼저 보인다 */
+        if (p < 0.42) {
+          const q = p / 0.42;
+          ctx.strokeStyle = `rgba(255,248,214,${0.95 * (1 - q)})`;
+          ctx.lineWidth = 4.4 * (1 - q) + 1.0;
+          ctx.lineCap = 'round';
+          for (let i = 0; i < 3; i++) {
+            const a0 = -0.5 + i * 0.9 + (f.x % 7) * 0.03;
+            const L = TILE * (0.42 + 0.68 * q);
+            ctx.beginPath();
+            ctx.moveTo(f.x + Math.cos(a0) * TILE * 0.06, f.y + Math.sin(a0) * TILE * 0.06);
+            ctx.lineTo(f.x + Math.cos(a0) * L * 0.6 + 2, f.y + Math.sin(a0) * L * 0.6 - 2);
+            ctx.lineTo(f.x + Math.cos(a0) * L, f.y + Math.sin(a0) * L);
+            ctx.stroke();
+          }
+          ctx.lineCap = 'butt';
+          ctx.fillStyle = `rgba(255,252,230,${0.8 * (1 - q)})`;
+          ctx.beginPath(); ctx.arc(f.x, f.y, TILE * 0.10 * (1 - q) + 3, 0, Math.PI * 2); ctx.fill();
+        }
+        /* 조각 — cam.s ≈ 0.47(390px)에서도 한눈에 보이게 '긴 널빤지 + 잔돌'로 나눠 그린다.
+           널빤지 4장(길이 TILE의 0.5~0.7) + 잔돌 n개. 검은 테두리로 벽 문양과 구분. */
+        for (let i = 0; i < n + 4; i++) {
+          const plank = i >= n;
+          const a0 = (i * 2.399) % (Math.PI * 2);
+          const sp = (0.42 + ((i * 37) % 10) / 22) * pw * (plank ? 1.25 : 1);
+          const vx = Math.cos(a0) * sp * TILE * 0.95;
+          const up = 0.34 + ((i * 13) % 7) * 0.10;
+          const vy = -up * pw * TILE;
+          const px = f.x + vx * p;
+          const py = f.y + vy * p + TILE * 1.55 * p * p;
+          if (py > f.y + TILE * 0.86) continue;   // 바닥 아래로는 그리지 않는다
+          const w = (plank ? TILE * (0.50 + ((i % 3) * 0.10)) : TILE * 0.22) * (1 - p * 0.22);
+          const h = (plank ? TILE * 0.13 : TILE * 0.26) * (1 - p * 0.22);
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(a0 + p * (plank ? 3.4 : 5.2));
+          ctx.globalAlpha = 1 - Math.max(0, (p - 0.55) / 0.45);
+          ctx.fillStyle = plank ? ((i % 2) ? '#e6cf9a' : '#d8b878') : ((i % 3 === 0) ? '#c3bcae' : '#a99a7e');
+          ctx.fillRect(-w / 2, -h / 2, w, h);
+          ctx.strokeStyle = 'rgba(42,28,12,0.92)';
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(-w / 2, -h / 2, w, h);
+          /* 널빤지의 결(밝은 윗면) */
+          ctx.fillStyle = 'rgba(255,250,226,0.55)';
+          ctx.fillRect(-w / 2 + 1, -h / 2 + 1, Math.max(2, w - 2), Math.max(1, h * 0.26));
+          ctx.restore();
+        }
+      } else if (f.kind === 'flag') {
+        if (window.SK && SK.battleHitFeel) SK.battleHitFeel.drawFlag = (SK.battleHitFeel.drawFlag || 0) + 1;
+        /* v6.84 — 부대 격파: 그 편 깃발이 휘청 기울며 내려앉는다 (0.82초)
+           cam.s ≈ 0.47 이라 깃대·천을 TILE 기준으로 크게 잡고 검은 테두리로 대비를 준다 */
+        const ally = f.side === 'ally';
+        const tilt = p * 1.30;
+        const drop = p * TILE * 0.18;
+        const fade = 1 - Math.max(0, (p - 0.62) / 0.38);
+        ctx.save();
+        /* 발밑 그림자 — 깃발이 땅에 내려앉는 느낌 */
+        ctx.globalAlpha = 0.28 * fade;
+        ctx.fillStyle = 'rgba(20,14,6,0.9)';
+        ctx.beginPath();
+        ctx.ellipse(f.x, f.y + TILE * 0.06, TILE * 0.22 * (0.7 + p * 0.5), TILE * 0.08 * (0.7 + p * 0.5), 0, 0, PI2);
+        ctx.fill();
+        ctx.globalAlpha = fade;
+        ctx.translate(f.x, f.y + drop);
+        ctx.rotate(tilt);
+        /* 깃대 */
+        ctx.strokeStyle = 'rgba(30,20,10,0.95)';
+        ctx.lineWidth = TILE * 0.075;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, TILE * 0.02); ctx.lineTo(0, -TILE * 0.80); ctx.stroke();
+        ctx.strokeStyle = '#8a6a3e';
+        ctx.lineWidth = TILE * 0.045;
+        ctx.beginPath(); ctx.moveTo(0, TILE * 0.01); ctx.lineTo(0, -TILE * 0.78); ctx.stroke();
+        ctx.lineCap = 'butt';
+        /* 천 — 바람에 한 번 펄럭이고 기울며 멈춘다 */
+        const wav = Math.sin(p * 8) * TILE * 0.045 * (1 - p);
+        const t0y = -TILE * 0.80, t1y = -TILE * 0.46;
+        ctx.fillStyle = ally ? 'rgba(104,148,222,0.97)' : 'rgba(212,88,68,0.97)';
+        ctx.beginPath();
+        ctx.moveTo(-TILE * 0.02, t0y);
+        ctx.lineTo(TILE * 0.62 + wav, t0y + TILE * 0.10);
+        ctx.lineTo(TILE * 0.55 + wav, t1y + TILE * 0.02);
+        ctx.lineTo(-TILE * 0.02, t1y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(30,20,10,0.9)';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        /* 천의 밝은 윗변 + 가운데 표식 */
+        ctx.strokeStyle = ally ? 'rgba(222,238,255,0.85)' : 'rgba(255,228,212,0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(TILE * 0.04, t0y + TILE * 0.03);
+        ctx.lineTo(TILE * 0.54 + wav, t0y + TILE * 0.12);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,246,214,0.92)';
+        ctx.beginPath();
+        ctx.arc(TILE * 0.30 + wav * 0.6, (t0y + t1y) / 2 + TILE * 0.03, TILE * 0.075, 0, PI2);
+        ctx.fill();
+        ctx.restore();
+      } else if (f.kind === 'puff') {      } else if (f.kind === 'puff') {
         /* v6.55 — 걸음마다 발밑에서 뒤로 사라지는 작은 흙먼지 (dust 보다 가볍고 짧다) */
         const q = Math.min(1, p * 1.2);
         const dx = (f.dx || 0) * q, dy = (f.dy || 0) * q;
@@ -8897,6 +9031,40 @@
       }
       /* v5.26 — 고유 특기 이름(「…」)은 숫자보다 작게 그린다. 17px 고정이라 전장 한가운데를 크게 가렸다 */
       const isName = f.text.indexOf('「') >= 0;
+      /* v6.84 — `약점!` (병과 상성 유리): 숫자 위에 얹히는 작은 판 — 강조 색 테두리 + 어두운 바탕 */
+      if (f.kind === 'weak') {
+        const q = Math.min(1, p / 0.18);
+        const pop = q >= 1 ? 1 : 1 + 0.42 * Math.sin(q * Math.PI * 1.2) * (1 - q * 0.4);
+        ctx.globalAlpha = p < 0.70 ? 1 : Math.max(0, 1 - (p - 0.70) / 0.30);
+        ctx.translate(sx, sy);
+        ctx.scale(pop, pop);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 11.5px "Noto Serif CJK KR", serif';
+        const tw = ctx.measureText(f.text).width;
+        const bw = tw + 14, bh = 18;
+        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+        ctx.shadowBlur = 7;
+        ctx.fillStyle = 'rgba(16,26,34,0.94)';
+        ctx.strokeStyle = f.color || '#7ee8ff';
+        ctx.lineWidth = 1.7;
+        if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 6); ctx.fill(); ctx.stroke(); }
+        else { ctx.fillRect(-bw / 2, -bh / 2, bw, bh); ctx.strokeRect(-bw / 2, -bh / 2, bw, bh); }
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = f.color || '#7ee8ff';
+        ctx.fillText(f.text, 0, 0.5);
+        /* 어느 상성인지 한 줄 (보병→궁병 +20%) */
+        if (f.label) {
+          ctx.font = '900 8.5px "Noto Serif CJK KR", serif';
+          ctx.fillStyle = 'rgba(226,240,248,0.86)';
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = 'rgba(12,20,26,0.9)';
+          ctx.strokeText(f.label, 0, -bh / 2 - 7);
+          ctx.fillText(f.label, 0, -bh / 2 - 7);
+        }
+        ctx.restore();
+        return;
+      }
       /* v6.55 — 타격 숫자: 톡 튀어오르는 팝 스케일 + 종류별 서체·색
          치명타는 크게 기울어 금빛, 계략·필살기는 푸른 광, 회복은 초록 광, 반격은 보랏빛. */
       if (!isName && f.text.length <= 10) {
@@ -9323,7 +9491,14 @@
     calloutTimer = wait(() => el.classList.remove('show'), headlessMode ? 0 : Math.max(700, paceMs(1750)));
   }
 
-  function shakeScreen(amp) { shakeAmp = amp || 5; shakeT = 240; }
+  /* v6.84 — 흔들림은 부르는 쪽이 세기와 길이를 정한다 (짧은 타격 0.12~0.18초 · 성문 파괴 0.19초).
+     [자동 결산]·총도독·건너뛰기(headless·skipMode)에서는 화면이 없으므로 흔들지 않는다. */
+  function shakeScreen(amp, ms) {
+    if (headlessMode || skipMode) return;
+    shakeAmp = amp || 5;
+    shakeTot = Math.max(80, Math.min(420, ms || 240));
+    shakeT = shakeTot;
+  }
 
   /* ══════════════════════════════════════════════════════════════
      v6.55 — 히트스톱(역경직) · 미니 컷인
@@ -9342,6 +9517,11 @@
     const d = Math.round((ms || 52) / (1 + 0.45 * (sp - 1)));
     if (d < 12) return false;
     hitStopT = Math.max(hitStopT, d);
+    /* v6.84 — 검수용: 실제로 몇 번·얼마나 멈췄는지 (화면 갱신 사이에 사라져 폴링으로는 안 잡힌다) */
+    if (window.SK && SK.battleHitFeel) {
+      SK.battleHitFeel.stop += 1;
+      SK.battleHitFeel.stopMax = Math.max(SK.battleHitFeel.stopMax || 0, d);
+    }
     return true;
   }
   SK.battleHitStop = hitStop;
@@ -12375,9 +12555,13 @@
     /* v6.55 — 맞는 순간 하얀 충격 고리 한 줄 + 무거운 한 방은 역경직·진동 */
     addFx({ kind: 'ring', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.5) * TILE, life: 240, color: crit ? '255,240,190' : '255,255,255' });
     if (crit || heavy) {
-      hitStop(crit ? 58 : 46);
+      hitStop(crit ? 80 : 70);
       /* 폰 손맛: 내 부대가 때린 무거운 한 방에만 짧게 (미지원 기기는 SK.vibrate가 걸러 낸다) */
-      if (from && from.side === 'ally' && SK.vibrate) SK.vibrate(crit ? 'crit' : 'tap');
+      if (from && from.side === 'ally' && SK.vibrate) SK.vibrate(crit ? 'crit' : 'heavy');
+    } else {
+      /* v6.84 — 평타에도 맞는 순간 0.06초 멈칫 + 아주 짧은 진동 (내 부대가 때릴 때만) */
+      hitStop(60);
+      if (from && from.side === 'ally' && SK.vibrate) SK.vibrate('hit');
     }
     const hd = hitDirOf(d, from);
     knockback(d, hd, crit ? 1.45 : (heavy ? 1.2 : 1));
@@ -12390,7 +12574,7 @@
     }
     d.flash = 1;
     d.shake = crit ? 300 : 240;
-    shakeScreen(crit ? 3.4 : 2.6);
+    shakeScreen(crit ? 3.4 : 2.6, crit ? 180 : 140);
     /* v6.60 — 1:1 격돌 무대가 열려 있으면 맞는 순간을 그 무대에도 찍는다 */
     clashImpact(d, crit);
   }
@@ -12404,6 +12588,50 @@
     el.classList.add('on');
     const t = wait(() => el.classList.remove('on'), 220);
     return t;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.84 — 💥 타격감 세트: 약점 팝업 · 성문 파편 · 격파 깃발
+     · 히트스톱·화면 흔들림·폰 진동·이펙트는 **실시간 전장 연출에서만**.
+       [자동 결산]·총도독(headless)과 건너뛰기(skipMode)는 화면이 없으므로 결산 속도를 깎지 않게 전부 건너뛴다.
+     · 효과 생성 비용: 팝업은 150ms당 1개, 파편은 한 번에 9~16알, 깃발은 한 장 — 프레임당 그리기만 더한다.
+     ══════════════════════════════════════════════════════════════ */
+  const HF = { weak: 0, debris: 0, flag: 0, shake: 0, stop: 0, stopMax: 0,
+    lastWeak: null, lastFlag: null, lastDebris: null };
+  SK.battleHitFeel = HF;
+  const hfLive = () => !(headlessMode || skipMode);
+
+  /* 병과 상성 유리 타격 — 피해 숫자 위에 `약점!` 판 + 피격 섬광 */
+  let weakPopAt = 0;
+  function weakPop(a, d, tag) {
+    if (!hfLive() || !B || B.over || !a || !d) return false;
+    const tri = SK.triangleMul ? SK.triangleMul(a.cls, d.cls) : null;
+    if (!tri || !(tri.mul > 1.05)) return false;
+    /* 광역·연격으로 여러 부대가 한꺼번에 맞을 때 팝업이 화면을 덮지 않게 150ms당 하나만 */
+    const now = performance.now();
+    if (now - weakPopAt < 150) return false;
+    weakPopAt = now;
+    HF.weak += 1;
+    const col = a.side === 'ally' ? '122,232,255' : '255,138,120';
+    HF.lastWeak = { x: rxOf(d), y: ryOf(d) };
+    /* 숫자(ry+0.40) 바로 위·살짝 오른쪽에 얹어 피해 숫자를 가리지 않는다 */
+    addFloat((rxOf(d) + 0.5) * TILE + TILE * 0.46, (ryOf(d) + 0.4) * TILE - 33,
+      `약점! +${Math.round((tri.mul - 1) * 100)}%`, `rgb(${col})`, { kind: 'weak', noLift: true });
+    addFx({ kind: 'weakflash', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.5) * TILE, life: 320, color: col });
+    /* 맞은 부대는 하얗게 번쩍였다가 그 편 색으로 짧게 남는다(기존 히트 플래시를 더 세게) */
+    if (d.flash < 1) d.flash = 1;
+    return true;
+  }
+
+  /* 성문 타격·파괴 — 나무 파편 + 돌 부스러기 (big = 문이 무너지는 순간) */
+  function gateDebris(x, y, big) {
+    if (!hfLive() || !B || B.over) return false;
+    HF.debris += 1;
+    HF.lastDebris = { x: x / TILE - 0.5, y: y / TILE - 0.5 };
+    addFx({ kind: 'debris', x, y: y - TILE * 0.18, life: big ? 900 : 760, n: big ? 18 : 11, pow: big ? 1.5 : 1.1 });
+    /* 문 앞에 뿌옇게 일어나는 흙먼지 — 조각이 폰 화면에서 작아도 '부딪혔다'가 보인다 */
+    addFx({ kind: 'dust', x, y: y + TILE * 0.35, life: big ? 620 : 420 });
+    return true;
   }
 
   /* v5.11 — 장수별 결산(딜·탱·힐·처치) 기록 */
@@ -12544,6 +12772,18 @@
     pushFall(u);
     addFx({ kind: 'dust', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.92) * TILE, life: 460 });
     deathGag(u);
+    /* v6.84 — 부대 격파: 그 편 깃발이 휘청 기울며 내려앉고(0.76초),
+       적 부대를 격파했을 때는 0.07초 멈칫 + 짧은 흔들림 + 묵직한 진동으로 '터뜨렸다'를 알린다 */
+    if (hfLive()) {
+      HF.flag += 1;
+      HF.lastFlag = { x: rxOf(u), y: ryOf(u) };
+      addFx({ kind: 'flag', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.66) * TILE, life: 820, side: u.side });
+      if (u.side === 'enemy') {
+        hitStop(70);
+        shakeScreen(4.2, 160);
+        if (SK.vibrate) SK.vibrate('heavy');
+      }
+    }
   }
   /* v6.14a — 쓰러진 부대에 띄우는 말풍선 문구 · 결산 표의 표기 */
   function fateFloatOf(u) {
@@ -12631,6 +12871,9 @@
       B.lastHits.push({ a: a && a.name, d: d.name, dmg: dmg, crit: !!crit });
       if (B.lastHits.length > 14) B.lastHits.shift();
     }
+    /* v6.84 — 기름통·함정으로 적이 쓰러진 판 (#13520). 때린 부대가 없어(`a` 없음) 장수 전과에는
+       붙일 수 없지만, 결과창의 '격파 N부대'에는 세야 한다. 전장 단위로 하나만 세고 결과 요약이 더한다. */
+    if (wasAlive && d.hp <= 0 && !a && B && d.side === 'enemy') B.envKills = (B.envKills || 0) + 1;
     if (wasAlive && d.hp <= 0 && a) {
       statOf(a).kills += 1;
       /* v5.81 — 연격 돌파(고유 특기): 처치하면 곧바로 가장 가까운 다른 적을 한 번 더 친다 */
@@ -12696,7 +12939,7 @@
       /* v5.30 — 크리티컬은 숫자·번쩍임·진동으로 확실히 구분된다 */
       critFlash();
       addFx({ kind: 'burst', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.45) * TILE, life: 520, color: '255,226,120' });
-      shakeScreen(7);
+      shakeScreen(7, 180);
       /* v6.32 — 폰 손맛: 내 부대가 회심을 터뜨릴 때 짧게 한 번 (미지원 기기는 SK.vibrate가 걸러 낸다) */
       if (a && a.side === 'ally' && SK.vibrate) SK.vibrate('crit');
     }
@@ -12708,6 +12951,9 @@
       if (d.plain) feed(`${d.name} — 퇴각했습니다`, d.side === 'ally' ? 'bad' : 'good');
       d.flash = 1;
     }
+    /* v6.84 — 병과 상성 유리 타격이면 숫자 위에 `약점!` 판 + 피격 섬광
+       (피해 계산은 그대로 — 보여 주기만 한다. [자동 결산]은 weakPop 안에서 걸러진다) */
+    if (dmg > 0) weakPop(a, d, tag);
     if (window.SKBattle) SKBattle.refreshUI();
   }
 
@@ -13460,6 +13706,11 @@
       addFloat(cx, cy - 8, '-' + hit, '#ffd08a');
       addFx({ kind: 'burst', x: cx, y: cy, life: 420, color: '226,180,72' });
       SK.sfx.play('hit');
+      /* v6.84 — 성문 타격: 나무·돌 파편 + 0.06초 멈칫 + 가벼운 흔들림 + 짧은 진동 */
+      gateDebris(cx, cy, false);
+      hitStop(60);
+      shakeScreen(3.2, 140);
+      if (SK.vibrate) SK.vibrate('hit');
       feed(`${a.name} — 성문에 ${hit} 피해`, 'good');
       if (hitGate.hp <= 0) {
         const next = activeGate();
@@ -13467,8 +13718,12 @@
         B.gate = next;
         feed(more ? `${hitGate.side ? '측면 샛문' : `${hitGate.ring}번째 성문`}이 무너졌습니다 — ${next.side ? '다른 문' : '안쪽 성문'}이 남아 있습니다.` : '성문이 무너졌습니다 — 근접 부대도 성안으로 들어갈 수 있습니다.', 'good');
         /* v5.97 — 피드와 중앙 토스트가 겹쳐 하단 정보창을 가리지 않게 토스트는 띄우지 않는다 */
-        shakeScreen(7);
+        shakeScreen(7, 190);
         SK.sfx.play('drum');
+        /* v6.84 — 문이 무너지는 순간: 큰 파편 두서지 + 0.08초 멈칫 + 강한 진동 */
+        gateDebris(cx, cy, true);
+        hitStop(80);
+        if (SK.vibrate) SK.vibrate('siege');
       }
       busy = false;
       SKBattle.refreshUI();
@@ -13525,7 +13780,10 @@
       addFloat(cx, cy - 8, '-' + res.dmg, '#ffd08a');
       addFx({ kind: 'burst', x: cx, y: cy, life: 420, color: '226,180,72' });
       SK.sfx.play(attackKind(e) === 'melee' ? 'sword' : 'hit');
-      shakeScreen(4);
+      shakeScreen(3.2, 140);
+      /* v6.84 — 적이 우리 문을 칠 때도 파편·멈칫 (진동은 문이 무너질 때만) */
+      gateDebris(cx, cy, false);
+      hitStop(50);
       feed(`${e.name} — 성문에 ${res.dmg} 피해`, 'bad');
       B.gate = gate;
       if (gate.hp <= 0) {
@@ -13534,8 +13792,12 @@
         B.gate = next;
         feed(more ? `${B.gate.ring}번째 성문이 무너졌습니다 — 안쪽 성문이 남아 있습니다.` : '성문이 무너졌습니다 — 적이 성안으로 밀려들어옵니다.', 'bad');
         /* v5.97 — 중앙 토스트 중복 제거 (전투 피드만 남긴다) */
-        shakeScreen(7);
+        shakeScreen(7, 190);
         SK.sfx.play('drum');
+        /* v6.84 — 우리 성문이 무너지는 순간: 큰 파편 + 0.08초 멈칫 + 강한 진동 */
+        gateDebris(cx, cy, true);
+        hitStop(80);
+        if (SK.vibrate) SK.vibrate('siege');
       }
       e.acted = true;
       finishCheck();
@@ -15242,7 +15504,8 @@
     /* v6.44 — 1화 튜토리얼: 필살기는 전투당 1회 */
     if (B.story && u.side === 'ally' && SK.storyTip) SK.storyTip('ult');
     addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.1) * TILE, `「${spec.n}」`, '#ffe6a8', { back: true });
-    shakeScreen(isA ? 3 : 7);
+    /* v6.84 — 필살기는 전장을 더 길게(0.20초) 흔든다 */
+    shakeScreen(isA ? 3 : 7, isA ? 180 : 200);
     SK.sfx.play('spell');
     let ended = false;
     const end = () => {
@@ -19463,7 +19726,8 @@
       turns: Math.max(1, Number(B.turn) || 1),
       allyTotal: mine.length, allyAlive: mineAlive.length,
       enemyTotal: theirs.length, enemyAlive: thAlive.length,
-      kills, bossDown: !theirs.some((u) => u.storyBoss && u.alive),
+      /* v6.84 — 기름통·함정으로 쓰러진 적도 격파로 센다 (B.envKills · #13520) */
+      kills: kills + (Number(B.envKills) || 0), bossDown: !theirs.some((u) => u.storyBoss && u.alive),
       /* v6.20 — 전술 성과(기름통·함정·봉화대·군량고)를 결산 창에 넘긴다 */
       tact: { planId: B.planId || null, boomN: B.boomN || 0, trapN: B.trapN || 0, trapCleared: B.trapCleared || 0,
         beaconTaken: B.beaconTaken || null, beaconSignal: B.beaconSignal || 0, fedCut: B.fedCut || 0 },
@@ -21450,6 +21714,22 @@
           siegeGift: B.siegeGift || null,
         };
       },
+      /* v6.84 — 검수용: 부대가 서 있는 칸의 지형 문자 + 전장 기믹 카운터(#13520)
+         · unitTiles(): 적이 정말 갈대밭('J') 안에 섰는지 보려고
+         · gimState() : 불붙은 칸·기름통 폭발·함정·기름통/함정으로 쓰러뜨린 적 수 */
+      unitTiles() {
+        if (!B) return [];
+        return B.units.filter((u) => u.alive).map((u) => ({
+          n: u.name, side: u.side, x: u.x, y: u.y, cls: u.cls,
+          tile: (B.tiles[u.y] ? B.tiles[u.y][u.x] : null),
+          burning: !!burningAt(u.x, u.y),
+        }));
+      },
+      gimState() {
+        if (!B) return null;
+        return { fire: Object.keys(B.fire || {}), boomN: B.boomN || 0, trapN: B.trapN || 0,
+          envKills: B.envKills || 0, fedCut: B.fedCut || 0 };
+      },
       /* v6.0 — 검수용: 지형·기믹을 실제 계산식으로 확인하는 훅 */
       dmgOf(aName, dName) {
         if (!B) return null;
@@ -21958,6 +22238,12 @@
       },
       forceVictory() { victory(); },
       forceDefeat() { defeat(); },
+      /* v6.84 — 파편·깃발 그리기 검수 훅 (그 자리에 한 번 띄워 본다) */
+      spawnFx(kind, x, y, big) {
+        if (kind === 'debris') return gateDebris((x + 0.5) * TILE, (y + 0.5) * TILE, !!big);
+        addFx({ kind: 'flag', x: (x + 0.5) * TILE, y: (y + 0.66) * TILE, life: 820, side: 'enemy' });
+        return true;
+      },
       gate() { return B && B.gate ? { hp: Math.round(B.gate.hp), max: Math.round(B.gate.maxHp), tiles: B.gate.tiles } : null; },
       /* v5.31 — 사기·상태이상·조각배 점검 */
       status(name) {
@@ -22123,6 +22409,18 @@
       },
       hitStopTest(ms) { hitStop(ms || 50); return Math.round(hitStopT); },
       get hitStopNow() { return Math.round(hitStopT); },
+      /* v6.84 — 타격감 세트 검수 훅: 약점 팝업·성문 파편·격파 깃발이 실제로 몇 번 발동했는지 */
+      get hitFeel() {
+        return {
+          weak: HF.weak, debris: HF.debris, flag: HF.flag, stop: HF.stop, stopMax: HF.stopMax,
+          lastWeak: HF.lastWeak, lastFlag: HF.lastFlag, lastDebris: HF.lastDebris,
+          shakeNow: Math.round(shakeT), shakeTot: Math.round(shakeTot), shakeAmp: Math.round(shakeAmp * 10) / 10,
+          stopNow: Math.round(hitStopT), live: hfLive(), headless: !!headlessMode, skip: !!skipMode,
+          weakNow: floats.filter((f) => f.kind === 'weak').length,
+          drawDebris: HF.drawDebris || 0, drawFlag: HF.drawFlag || 0,
+          fx: fx.reduce((m, f) => { m[f.kind] = (m[f.kind] || 0) + 1; return m; }, {}),
+        };
+      },
       fxList() { return fx.map((f) => ({ kind: f.kind, sub: f.sub || null, p: Math.round((f.t / f.life) * 100) / 100 })); },
       /* v6.55 — 원거리 궤적(화살·노·돌) 검수: 두 부대 사이에 한 발 날려 본다 */
       proj(aName, dName, sub) {

@@ -144,7 +144,7 @@
       kick: '“북서풍이 분다 — 오늘 밤, 강이 탄다.”',
       desc: '조조의 대군이 강을 메웠다. 주유의 화계가 갈대밭에 불을 옮기고, 황개와 감녕이 배를 몰아 뚫는다.',
       objective: '조조를 14턴 안에 격파하라',
-      turns: 14, map: '__yan08', base: [8, 13],
+      turns: 14, map: '__yan08', base: [8, 13], enemyBase: [14, 3],
       allies: [
         { name: '주유', lv: 11, troops: 620 },
         { name: '황개', lv: 10, troops: 670 },
@@ -161,12 +161,18 @@
         { name: '황개', text: '불길은 제가 엽니다. 감녕, 뒤를 받쳐 주시오!' },
         { name: '감녕', text: '물 위는 내 집이다. 따라와라!' }
       ],
-      tips: ['불붙은 갈대밭(연소)에 서면 매 턴 피해를 입는다 — 길을 골라 건너라.',
+      tips: ['조조 진영은 북안 갈대밭 안이다 — 불을 옮기면 진영째 탄다(연소한 칸은 매 턴 피해).',
+        '진영 옆 기름통을 화공·포격으로 터뜨리면 주변 2칸이 통째로 휩쓸린다.',
         '수적(황개·감녕)은 물 위를 걸어 다닌다. 다리를 두고 강을 곧장 건너라.'],
       reward: { gold: 1500, food: 800, treasure: 104, treasureName: '화공방화포' }
     }
   ];
-  var ALLSTAR = { gold: 2000, food: 1500, treasure: 62, treasureName: '태평요술서' };
+  /* v6.84 — 3막 올스타 보상은 두 갈래로 나눠 준다 (사용자 제보 #13520: 캠페인 올스타 2,000 과
+     업적 '3막 올스타' 2,000 이 같은 순간에 두 번 들어와 중복처럼 보였고 보물만 한 번 들어왔다).
+     · 캠페인 전막 완성 보너스 = 이 상수(금 1,000 · 군량 1,500 · 태평요술서) — 9★ 를 채운 순간 자동
+     · 업적 '3막 올스타' = 금 1,000 (ACH list) — 업적 창에서 [받기]
+     합치면 예전과 같은 금 2,000 · 군량 1,500 · 보물 1 이고, 화면마다 다른 보상으로 읽힌다. */
+  var ALLSTAR = { gold: 1000, food: 1500, treasure: 62, treasureName: '태평요술서' };
 
   function actById(id) {
     for (var i = 0; i < ACTS.length; i++) if (ACTS[i].id === id) return ACTS[i];
@@ -230,7 +236,9 @@
       intro: intro,
       plan: {
         id: 'campaign', name: act.title, traps: act.trapsOff ? 'off' : null,
-        base: Array.isArray(act.base) ? act.base : null
+        base: Array.isArray(act.base) ? act.base : null,
+        /* v6.84 — 적 진영 자리도 막이 정할 수 있다 (3막: 조조 진영을 북안 갈대밭 안으로) */
+        enemyBase: Array.isArray(act.enemyBase) ? act.enemyBase : null
       }
     };
     /* 결과 창이 뜨는 동안 어떤 막이었는지 기억한다 (battleEnd 는 story 만 넘어온다) */
@@ -379,7 +387,7 @@
     if (!store().allstar && totalStars() >= 9) {
       store().allstar = Date.now();
       if (SK.state) allBonus = grantNow(ALLSTAR);
-      else { queuePending(ALLSTAR, '3막 올스타'); allQueued = true; }
+      else { queuePending(ALLSTAR, '3막 올스타 완성 보너스'); allQueued = true; }
     }
     save();
     track('campaign_end', { act: id, win: !!report.win, stars: stars, turns: report.turns });
@@ -415,8 +423,8 @@
     var gainHtml = '';
     if (gain && gain.length) gainHtml += '<div class="p3c-gainrow"><b>첫 클리어 보상</b>' + gain.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>';
     else if (queued) gainHtml += '<div class="p3c-gainrow"><b>첫 클리어 보상</b><span>세이브를 열면 지급됩니다 (보관됨)</span></div>';
-    if (allBonus && allBonus.length) gainHtml += '<div class="p3c-gainrow gold"><b>🏆 3막 올스타</b>' + allBonus.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>';
-    else if (queuedAllstar) gainHtml += '<div class="p3c-gainrow gold"><b>🏆 3막 올스타</b><span>세이브를 열면 지급됩니다 (보관됨)</span></div>';
+    if (allBonus && allBonus.length) gainHtml += '<div class="p3c-gainrow gold"><b>🏆 3막 올스타 완성 보너스</b>' + allBonus.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>';
+    else if (queuedAllstar) gainHtml += '<div class="p3c-gainrow gold"><b>🏆 3막 올스타 완성 보너스</b><span>세이브를 열면 지급됩니다 (보관됨)</span></div>';
     var acts = [];
     if (next) acts.push({ label: next.no + ' 보기 ▶', primary: true, onClick: function () { setTimeout(function () { openCampaign(next.id); }, 160); } });
     acts.push({ label: '🔁 다시 도전', ghost: true, onClick: function () { setTimeout(function () { launch(act.id); }, 160); } });
@@ -678,7 +686,7 @@
       { id: 'tre30', ic: '🎁', t: '보물 30종', d: '보물 도감에 30종을 남긴다', goal: 30, cur: function () { return lazy().tHave; }, rw: { gold: 700 } },
       { id: 'strat', ic: '🌸', t: '여군사 임명', d: '성에 여군사를 임명한다', goal: 1, cur: function () { return (SK.stratActiveId && SK.stratActiveId()) ? 1 : 0; }, rw: { gold: 300 } },
       { id: 'act1', ic: '🎬', t: '3막 개막', d: '3막 캠페인 한 막을 클리어', goal: 1, cur: function () { return actRec('a1').stars > 0 ? 1 : 0; }, rw: { gold: 400 } },
-      { id: 'stars9', ic: '🏆', t: '3막 올스타', d: '3막 캠페인에서 별 9개를 모은다', goal: 9, cur: totalStars, rw: { gold: 2000, treasure: 62, treasureName: '태평요술서' } },
+      { id: 'stars9', ic: '🏆', t: '3막 올스타', d: '3막 캠페인에서 별 9개를 모은다 (전막 완성 보너스는 따로 지급)', goal: 9, cur: totalStars, rw: { gold: 1000 } },
       { id: 'unify', ic: '👑', t: '중원 통일', d: '천하를 모두 내 깃발 아래 둔다', goal: 1, cur: function () { return (s && s.unified) ? 1 : 0; }, rw: { gold: 5000 } },
       { id: 'koreaboss', ic: '🐯', t: '한국 보스 격파', d: '중원 통일 뒤 한국 보스 세력을 꺾는다', goal: 1, cur: function () { return (s && s.unified && s.koreaBoss) ? 1 : 0; }, rw: { gold: 3000, treasure: 63, treasureName: '손자병법' } }
     ];

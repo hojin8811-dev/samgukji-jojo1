@@ -3,7 +3,7 @@
    ──────────────────────────────────────────────────────────────
    · 이 파일은 app.js·battle.js 뒤에 읽는다 (로드 순서 = 의존성).
    · 엔진 쪽 손대는 곳은 세 군데뿐이다.
-       ① js/battle.js  SK.vibrate('crit'|'ult'|'duel'|'siege')
+       ① js/battle.js  SK.vibrate('hit'|'heavy'|'crit'|'ult'|'duel'|'siege')
        ② js/app.js     SK.hofSortie([장수 이름…])  — 출진 확정
        ③ js/app.js     SK.hofClear(snapshot)      — 천하통일
      전투 승리는 본편 승패 함수가 이미 부르는 SK.recBattle 을 감싸서 센다
@@ -17,8 +17,10 @@
 
   /* ═══════════════════ ① 진동 (햅틱) ═══════════════════ */
   const VIBE_KEY = 'samgukji-jojo-vibe';
-  /* 크리티컬 18ms · 필살기 3박 · 일기토 일격 3박 · 성 함락 3박 */
+  /* v6.84 — 일반 타격 9ms · 큰 피해 3박 · 치명타 18ms · 필살기 3박 · 일기토 일격 3박 · 성 함락(문 파괴) 3박 */
   const VIBE_PAT = {
+    hit: [9],
+    heavy: [16, 20, 30],
     crit: [18],
     ult: [28, 30, 42],
     duel: [22, 25, 32],
@@ -32,6 +34,7 @@
     try { return !!(typeof navigator !== 'undefined' && navigator && typeof navigator.vibrate === 'function'); } catch (e) { return false; }
   }
   const lastVibe = {};
+  const vibeLog = { n: 0, last: null, at: 0 };   // v6.84 — 검수용 진동 호출 기록
   /* 같은 순간에 두 번 울리지 않게 60ms 안의 같은 종류는 솎아 낸다 */
   function vibrate(kind) {
     if (!vibeOn) return false;
@@ -41,6 +44,7 @@
     if (lastVibe[kind] && now - lastVibe[kind] < 60) return false;
     lastVibe[kind] = now;
     try { navigator.vibrate(p); } catch (e) { return false; }
+    vibeLog.n += 1; vibeLog.last = kind; vibeLog.at = now;
     return true;
   }
   function vibeGet() { return vibeOn; }
@@ -51,6 +55,7 @@
     return vibeOn;
   }
   SK.vibrate = vibrate;
+  SK.vibeLog = () => ({ n: vibeLog.n, last: vibeLog.last, at: vibeLog.at, on: vibeOn, supported: vibeSupported() });
   SK.vibeOn = vibeGet;
   SK.setVibe = vibeSet;
   SK.vibeSupported = vibeSupported;
