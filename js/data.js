@@ -2658,7 +2658,12 @@ SK.roadPoints = function (a, b) {
 
 SK.neighbors = function (id) { return (SK.CITY[id] && SK.CITY[id].roads) || []; };
 SK.seaNeighbors = function (id) { return (SK.CITY[id] && SK.CITY[id].sea) || []; };
-SK.allNeighbors = function (id) { return SK.neighbors(id).concat(SK.seaNeighbors(id)); };
+SK.allNeighbors = function (id) {
+  /* v6.80 — 같은 이웃이 육로·해로 양쪽에 있으면 두 번 나와, 군사 조언·침공 예고가
+     `강릉(12,411) · 강릉(12,590)`처럼 같은 성을 두 번 적었다(QA D-5). 중복을 걷어낸다. */
+  const a = SK.neighbors(id).concat(SK.seaNeighbors(id));
+  return a.length > 1 ? Array.from(new Set(a)) : a;
+};
 
 /* ───────────── 도로망 자체 점검 (v5.0.3) ─────────────
    ‣ 육로가 바다를 건너는가 — 지도 폴리곤 위에서 40점을 찍어 본다

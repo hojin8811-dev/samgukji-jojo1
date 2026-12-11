@@ -96,6 +96,16 @@
     const isWin = /result-modal win/.test(body);
     if (SK.confetti && isWin) SK.confetti(18);
     const r = SK.modal(o);
+    /* v6.80 — 결과 창이 뜽면 전장 화면의 active 를 걷는다 (QA B-5).
+       예전에는 결산 창이 떠 있는 동안 #screen-battle 이 active 로 남아, 화면 상태를 읽는 쪽
+       (복구 판정·뒤로가기·스크린리더)이 '전투가 아직 진행 중'으로 오해했다.
+       무대는 결과 창 아래에 그대로 보이도록 result-open 클래스로만 붙잡아 둔다(시각 변화 없음). */
+    try {
+      if (/result-modal/.test(body) && B && B.over) {
+        const scr = document.getElementById('screen-battle');
+        if (scr && scr.classList.contains('active')) { scr.classList.add('result-open'); scr.classList.remove('active'); }
+      }
+    } catch (e) { /* ignore */ }
     let adRes = '';
     try {
       if (body.indexOf('result-modal') >= 0 && SK.Ads && SK.Ads.onBattleEnd) {
@@ -580,6 +590,16 @@
        부대 명단·목표·턴 한도를 story 객체가 정하고, 승패는 storyFinish 하나로 끝난다. */
     const story = opts.story || null;
     const target = story ? null : SK.CITY[opts.targetId];
+    /* v6.80 — 0부대 출진 차단 (QA C-2). 편성 창의 검사를 빠져나간 경로까지 전장 입구에서 막는다. */
+    if (!opts.arena && !story && !opts.aiWatch) {
+      const specs0 = (opts.units || []).filter((u) => u && (Number(u.troops) || 0) > 0);
+      if (!specs0.length) {
+        try { SK.sfx.play('deny'); } catch (e) { /* ignore */ }
+        SK.toast('출진할 부대가 없습니다 — 편성 창에서 1개 이상 고르세요.');
+        return;
+      }
+      opts.units = specs0;
+    }
     const defense = opts.defense || null;
     const type = opts.type || SK.battleTypeFor(target);
     /* v5.66a — GA4: 전투 진입(공성·수성·요격·야전·관문) */
@@ -1106,6 +1126,11 @@
        내정 지원(v6.46)이 이미 깐 기름통·함정을 세고, 판당 합계 2개를 넘지 않게 채운다. */
     try { mainStrategySetup(B, opts, { siege: isSiege || type === 'fortress' }); } catch (e) { if (window.console) console.warn('[v6.47] 전략 변수 배치', e); }
     if (!headlessMode) SK.show('screen-battle');
+    /* v6.80 — 개전 HUD 첫 그림 (QA B-3·B-4: 전투 시작 화면이 `아군 0 / 적군 0`,
+       제목 `전장`, 종류 `공성전` 인덱스 기본값으로 남아 있었다).
+       refreshUI 는 첫 턴이 끝나야 돌았기 때문에, 개전 대사·첫 화면에서는 실제 병력과
+       전투 종류(요격전·수상 공성전 등)·부대 카드가 비어 보였다. 이제 화면을 열자마자 한 번 그린다. */
+    if (!headlessMode) { try { SKBattle.refreshUI(); } catch (e) { /* 첫 그림 실패가 전투를 막지 않는다 */ } }
     /* v6.60 — 격돌 무대 준비: 무대 DOM과 1:1 토글을 만들고, 이 전장 부대의 포즈 그림을 미리 받아 둔다 */
     if (!headlessMode) { ensureClashDom(); preloadPoses(B.units); }
     if (window.JojoBGM) {
@@ -15633,6 +15658,17 @@
       return;
     }
     if (!B || B.over || B.phase !== 'ally' || busy) return;
+    /* v6.80 — 공성 정체 감시: 아군 페이즈가 끝날 때마다 살아 있는 성문 HP 합계를 견줘,
+       그대로면 B._gateStall 을 올린다(3턴이면 AI가 전 부대를 문으로 보낸다 — planAuto 참조).
+       문이 하나라도 깎이면 0으로 돌아간다. 규칙·피해량은 건드리지 않는다. */
+    try {
+      if (SK.isSiegeType ? SK.isSiegeType(B.type) : B.type === 'siege') {
+        const sum = (B.gates || []).reduce((a, g) => a + Math.max(0, g.hp || 0), 0);
+        if (B._gateHpSeen != null && Math.abs(B._gateHpSeen - sum) < 1) B._gateStall = (Number(B._gateStall) || 0) + 1;
+        else B._gateStall = 0;
+        B._gateHpSeen = sum;
+      }
+    } catch (e) { /* ignore */ }
     clearAutoEnd();
     B.phase = 'enemy';
     B.sel = null; mode = 'idle'; B.reachCache = null;
@@ -16690,7 +16726,14 @@
       (g) => g && g.hp > 0 && foes.some((e) => (u.y > g.row) !== (e.y > g.row))) || null : null;
     const sameRowOpen = !!blockGate && (B.gates || [B.gate]).some((g) => g && g.hp <= 0 && g.row === blockGate.row);
     const mustBreakGate = !!(blockGate && !sameRowOpen);
-    const skipGateNow = skipGate || (foeReachable && !mustBreakGate);
+    /* v6.80 — 성문 정체 감시 (QA B-1: 대형 성 [자동 결산] 46턴 패배·문 725/763).
+       적을 쫓느라·문 앞에서 서로 눈치를 보느라 살아 있는 성문 HP가 몇 턴째 그대로면,
+       '남은 적을 먼저 잡는다'·'문은 뒤로' 규칙을 잠시 풀고 **전 부대를 문으로** 보낸다.
+       (B._gateStall 은 endTurn 에서 아군 페이즈마다 문 HP 합계가 그대로면 +1)
+       규칙 자체(피해·확률·턴 제한)는 그대로다 — AI가 문을 두드리게만 만든다. */
+    const gateStall = Math.max(0, Number(B._gateStall) || 0);
+    const gatePushPanic = !!(stormGate && gateIntact() && gateStall >= 3);
+    const skipGateNow = gatePushPanic ? false : (skipGate || (foeReachable && !mustBreakGate));
     /* v5.88 — 공성 공격 AI: 가장 바깥에 남은 성문(B.gate)이 살아 있는 동안에는
        · 문 너머(안쪽 성벽 뒤)의 먼 적을 쫓지 않고
        · 문 하나에 병력을 집결시켜 집중 돌파한다. 문이 뚫리면 다음 문으로 이어진다. */
@@ -16771,6 +16814,8 @@
           gate.tiles.forEach((g) => {
             if (manh(t.x, t.y, g.x, g.y) > rng) return;
             let sc = (kind === 'rock' ? 130 : kind === 'melee' ? 105 : 55) + (here ? 4 : 0);
+            /* v6.80 — 문이 몇 턴째 그대로면(정체) 문 공략을 적 처치보다 앞세운다 */
+            if (gatePushPanic) sc += 60;
             if (gate.side) sc += 14;
             if (ngx) sc -= Math.min(6, manh(t.x, t.y, ngx.tile.x, ngx.tile.y) * 0.4);
             if (!best || sc > best.score) best = { x: t.x, y: t.y, gate: { x: g.x, y: g.y }, score: sc, kind: 'gate', lethal: false, why: gate.side ? 'side-gate' : 'main-gate' };
@@ -16851,7 +16896,11 @@
          예전에는 home(수성전)이 없으면 점수가 '적과 가까울수록 높음'이라 풍수사가 1선으로 달려갔다.
          이제 아군 전투 부대에 지원이 닿는 자리 중 적과 4칸 이상 떨어진 칸을 고른다. */
       const isSupport = !!SUPPORT_CLS_SET[u.cls] || defRole === 'keep';
-      if (!home && isSupport) {
+      /* v6.80 — 지원 병과만 남은 군세(예: 무희·풍수사 2부대)는 '지원할 전투 아군'이 없어
+         서로 곁에만 붙어 서서 36턴을 태웠다(QA B-1: 북해 수상 공성전 문 506/617 그대로).
+         지원할 전투 부대가 없거나 문이 정체된 판에서는 지원 대형 대신 목표(성문·적) 쪽으로 움직인다. */
+      const hasCombatAlly = allies.some((a) => a !== u && !SUPPORT_CLS_SET[a.cls]);
+      if (!home && isSupport && hasCombatAlly && !gatePushPanic) {
         const reach = supportReach(u);
         let cover = 0, near = 99;
         const walkNear = fldAlly ? fldAlly.dist(t.x, t.y) : WALK_INF;
@@ -18898,6 +18947,62 @@
     return true;
   };
 
+  /* v6.80 — 포로 한 명 처리(등용·석방·억류)를 한 곳으로 묶는다.
+     QA C-4: 포로가 21명처럼 많을 때 한 명씩 세 번씩 누르는 길밖에 없었다.
+     아래 일괄 버튼이 같은 함수를 부른다 — 한 명씩 누르는 경로와 결과가 같다. */
+  function prisonApply(g, act, cityId) {
+    const s = SK.state;
+    if (!g) return '';
+    const loy = SK.enemyLoyal ? SK.enemyLoyal(g) : 72;
+    const lordName = ((s.factions || {})[s.playerFaction] || {}).lord || '';
+    const lordG = lordName ? SK.GEN_BY_NAME[lordName] : null;
+    const cha = (lordG && lordG.charm) || 62;
+    const pRec = clamp(0.5 + (cha - 60) * 0.006 - (loy - 70) * 0.004 - (g.tier === 'S' ? 0.12 : g.tier === 'A' ? 0.05 : 0), 0.08, 0.85);
+    const gold = ({ S: 500, A: 350, B: 250, C: 180 }[g.tier] || 200);
+    let line = '';
+    if (act === 'hire') {
+      if (Math.random() < pRec) {
+        releaseRec(g.id);
+        const hero = makeHeroByGen(g, cityId);
+        const already = !!(hero && SK.hasHero && SK.hasHero(s, hero));
+        const added = (hero && !already) ? ((SK.addHero && SK.addHero(s, hero)) || null) : null;
+        if (added) { added.loyal = 55; s.fame += 4; }
+        if (SK.claimWildGen) SK.claimWildGen(g);
+        line = already
+          ? `<b>${g.name}</b> — 이미 우리 장수라 새로 들이지 않았습니다.`
+          : `<b>${g.name}</b> — 등용 성공. 충성 55로 우리 장수가 되었습니다.`;
+      } else {
+        s.fame = Math.max(0, (s.fame || 0) + 1);
+        if (SK.state) { SK.state.genLoyal = SK.state.genLoyal || {}; }
+        const rec = addPrisoner(g, cityId);
+        if (rec) rec.fresh = false;
+        const cityName = (cityId && SK.CITY[cityId]) ? SK.CITY[cityId].name : '성';
+        if (rec) line = `<b>${g.name}</b> — 등용 실패. ${cityName} 순찰소에 가뒀습니다.`;
+        else {
+          line = `<b>${g.name}</b> — 등용 실패. 억류하지 못해 풀어 주었습니다.`;
+          if (SK.wildRelease) SK.wildRelease(g, cityId);
+        }
+      }
+    } else if (act === 'free') {
+      releaseRec(g.id);
+      if (SK.setPurse) SK.setPurse(cityId);
+      s.gold += gold;
+      s.fame += 3;
+      if (SK.wildRelease) SK.wildRelease(g, cityId);
+      line = `<b>${g.name}</b> — 석방. 몸값 금 +${gold}, 명성 +3.`;
+    } else {
+      const rec = addPrisoner(g, cityId);
+      if (rec) rec.fresh = false;
+      line = rec
+        ? `<b>${g.name}</b> — 포로 억류. ${cityId && SK.CITY[cityId] ? SK.CITY[cityId].name : '성'} 순찰소에 가뒀습니다.`
+        : `<b>${g.name}</b> — 억류하지 못해 풀어 주었습니다.`;
+      if (!rec && SK.wildRelease) SK.wildRelease(g, cityId);
+    }
+    try { SK.save(); SK.refreshHud(); } catch (e) { /* ignore */ }
+    return line;
+  }
+  function prisonRansomOf(g) { return ({ S: 500, A: 350, B: 250, C: 180 }[g.tier] || 200); }
+
   function openPrisoners(list, idx, log) {
     const s = SK.state;
     /* v6.76 — 인자 없이 열렸으면 '아직 처리 안 한 포로'(s.prisoners.fresh)를 다시 읽는다 */
@@ -18950,8 +19055,30 @@
         <button class="prison-opt hire" data-p="hire"><b>등용</b><span>매력 대결 · 성공 ${Math.round(pRec * 100)}%</span></button>
         <button class="prison-opt free" data-p="free"><b>석방</b><span>금 +${gold} · 명성 +3</span></button>
         <button class="prison-opt hold" data-p="hold"><b>포로 억류</b><span>${statePrisonCapLeft()} · 3개월 탈출 불가 · 매달 설득</span></button>
-      </div>`,
+      </div>
+      ${(all.length - i) >= 3 ? (() => {
+        const rest = all.slice(i);
+        const ransom = rest.reduce((a, x) => a + prisonRansomOf(x), 0);
+        return `<p class="prison-bulk-note">남은 <b>${rest.length}명</b>을 한 번에 처리할 수도 있습니다 — 한 명씩 고르지 않고 같은 규칙으로 처리합니다.</p>
+        <div class="prison-bulk">
+          <button type="button" data-bulk="hire"><b>일괄 등용 시도</b><span>${rest.length}명 · 실패는 순찰소</span></button>
+          <button type="button" data-bulk="free"><b>일괄 석방</b><span>금 +${ransom} 합계</span></button>
+          <button type="button" data-bulk="hold" class="hold"><b>일괄 억류</b><span>순찰소로</span></button>
+        </div>`;
+      })() : ''}`,
       actions: [], dismissible: false,
+    });
+    /* v6.80 — 일괄 처리 (QA C-4: 포로 21명을 한 명씩 처리해야 했다) */
+    m.el.querySelectorAll('[data-bulk]').forEach((b) => {
+      b.onclick = () => {
+        const act = b.dataset.bulk;
+        if (!all.slice(i).length) { m.close(); return; }
+        m.close();
+        const out = lines.slice();
+        all.slice(i).forEach((p) => { const l = prisonApply(p, act, cityId); if (l) out.push(l); });
+        try { SK.sfx.play(act === 'free' ? 'coin' : act === 'hold' ? 'drum' : 'ui'); } catch (e) { /* ignore */ }
+        wait(() => openPrisoners(all, all.length, out), 240);
+      };
     });
     m.el.querySelectorAll('.prison-opt').forEach((b) => {
       b.onclick = () => {
@@ -19519,7 +19646,11 @@
     if (B.turnLimit) return B.turnLimit;
     const base = Math.max(COLS, ROWS) >= 28 ? 40 : 30;
     const siegeLike = !!(SK.isSiegeType ? SK.isSiegeType(B.type) : (B.type === 'siege' || B.type === 'defense'));
-    return base + (siegeLike || B.type === 'fortress' ? 6 : 0);
+    let lim = base + (siegeLike || B.type === 'fortress' ? 6 : 0);
+    /* v6.80 — QA B-1: 성문을 다 뚫고도 성안 잔당 정리에 턴이 모자라 퇴각하는 판이 있었다
+       (복양 46턴·마지막 문 66/300). 성벽이 전부 무너졌으면 정리할 시간 10턴을 더 준다. */
+    if (siegeLike && !!(B.gates && B.gates.length) && !B.gates.some((g) => g && g.hp > 0)) lim += 10;
+    return lim;
   }
 
   function defeat() {
@@ -19871,7 +20002,7 @@
     const sbar = document.querySelector('#spectate-bar');
     if (sbar) { sbar.hidden = true; sbar.innerHTML = '<b>👁 관전 중</b> AI가 지휘합니다'; }
     const scr = document.getElementById('screen-battle');
-    if (scr) { scr.classList.remove('spectating'); scr.classList.remove('spec-skip'); }
+    if (scr) { scr.classList.remove('spectating'); scr.classList.remove('spec-skip'); scr.classList.remove('result-open'); }
     ['#battle-actions .act.auto', '#btn-retreat', '#btn-speed'].forEach((sel) => {
       const el = document.querySelector(sel);
       if (el) el.hidden = false;
@@ -20707,7 +20838,12 @@
       const enemies = B.units.filter((u) => u.side === 'enemy' && u.alive);
       $('#battle-name').textContent = B.name;
       /* v5.97 — 부제가 잘리지 않게 전장 이름과 겹치는 유형 이름은 빼고 규칙만 적는다 */
-      $('#battle-kind').textContent = `${B.night ? '야간 · ' : ''}${B.def.desc}`;
+      /* v6.80 — QA B-4: 요격전인데 부제가 지형 설명만 적혀 무슨 전투인지 알 수 없었다.
+         전장 이름에 유형 이름이 없으면 '평야전 · …'처럼 유형을 앞에 붙인다. */
+      const btName = (B.def && B.def.name) || '';
+      const kindLbl = (btName && String(B.name || '').indexOf(btName) >= 0)
+        ? B.def.desc : (btName ? `${btName} · ${B.def.desc}` : (B.def || {}).desc || '');
+      $('#battle-kind').textContent = `${B.night ? '야간 · ' : ''}${kindLbl}`;
       /* v5.2 — 성문 내구도는 화면 위 칩에 숫자로 크게 보인다 */
       const goalChip = $('#battle-objective');
       if (goalChip) {

@@ -1240,22 +1240,30 @@
   }
   SK.enforceLordGovernor = enforceLordGovernor;
 
-  /* v5.33 — 군주가 있는 성이 곧 본성(사용자 제보 '군주가 있는 곳이 본성이 되도록 자동으로').
-     · 군주가 내 성에 주둔해 있으면 그 성을 s.playerCapital로 삼는다 (새 성 점령·전출·월말 정산)
-     · 군주가 행군·지원군 파견으로 성 밖에 있거나 포로라면 기존 본성을 그대로 둔다
-     본성은 자동 내정에서 빠지고(플레이어가 직접 지휘) [내 본성 ▶] 버튼이 가리키는 성이다. */
+  /* v5.33 → v6.80 — 본성(수도)은 '선언한 수도'를 지킨다.
+     · v5.33은 군주가 있는 성을 늘 본성으로 삼아, 군주가 참전해 점령지에 남으면
+       '내 본성'이 마지막 점령지로 옮겨 갔다(QA B-7: 하비 점령 뒤 본성이 하비).
+     · 이제 수도가 아직 우리 것이면 그대로 돌리고, **잃었을 때만**
+       군주가 있는 성 → 선언 수도 → 아무 내 성 순서로 옮긴다.
+     · 군주가 어디 있든 성 화면의 관아(군주·태수)와 자동 내정 규칙은 그대로다. */
   function syncPlayerCapital(st) {
     st = st || SK.state;
     if (!st || !st.factions || !st.cities) return false;
     const f = st.factions[st.playerFaction] || {};
+    const ownOk = (id) => !!(id && st.cities[id] && st.cities[id].owner === st.playerFaction);
+    if (ownOk(st.playerCapital)) {
+      if (!ownOk(f.capital)) f.capital = st.playerCapital;
+      return false;
+    }
     const lord = f.lord;
-    if (!lord) return false;
-    const hero = (st.heroes || []).find((h) => h.name === lord);
-    if (!hero || !hero.city || hero.marchId || hero.rfgTo) return false;
-    const cs = st.cities[hero.city];
-    if (!cs || cs.owner !== st.playerFaction) return false;
-    if (st.playerCapital === hero.city) return false;
-    st.playerCapital = hero.city;
+    const hero = lord ? (st.heroes || []).find((h) => h.name === lord) : null;
+    const heroOk = !!(hero && hero.city && !hero.marchId && !hero.rfgTo && ownOk(hero.city));
+    const next = heroOk ? hero.city
+      : (ownOk(f.capital) ? f.capital
+        : (SK.CITY_LIST.find((c) => st.cities[c.id] && st.cities[c.id].owner === st.playerFaction) || {}).id);
+    if (!next || st.playerCapital === next) return false;
+    st.playerCapital = next;
+    f.capital = next;
     return true;
   }
   SK.syncPlayerCapital = syncPlayerCapital;
@@ -2504,6 +2512,25 @@
   /* ───────────── 알림 ───────────── */
   let toastTimer = null;
   SK.toast = function (msg) {
+    /* v6.80 — 창이 떠 있을 때는 알림을 창 안쪽 띠로 보여 준다 (QA D-6: 긴 토스트가 편성 시트
+       제목줄을 덮었다). 띠는 본문 맨 위에 붙고 2.4초 뒤 스스로 사라진다 — 제목·단추를 가리지 않는다. */
+    try {
+      const live = [...document.querySelectorAll('#modal-root .modal-layer')].filter((l) => !l.classList.contains('out'));
+      const box = live.length ? live[live.length - 1].querySelector('.modal-body') : null;
+      if (box) {
+        const old = box.querySelector('.inline-toast');
+        if (old) old.remove();
+        const strip = document.createElement('div');
+        strip.className = 'inline-toast';
+        strip.setAttribute('role', 'status');
+        strip.textContent = msg;
+        box.insertBefore(strip, box.firstChild);
+        clearTimeout(strip._t);
+        strip._t = setTimeout(() => { try { strip.remove(); } catch (e) { /* ignore */ } }, 2600);
+        try { box.scrollTop = 0; } catch (e) { /* ignore */ }
+        return;
+      }
+    } catch (e) { /* 창 안 띠가 실패하면 아래 기본 토스트로 */ }
     const t = $('#toast');
     t.textContent = msg;
     /* v5.35 — 닫히는 중(.out)인 창은 '열린 창'으로 치지 않는다.
@@ -2520,7 +2547,11 @@
   /* v6.11 — 전장이 열려 있는지 (격자 전투·일기토·수성전·관전·자동결산) */
   SK.battleLive = function () {
     try {
-      if (window.SKBattle && SKBattle.debug && SKBattle.debug.battle) return true;
+      if (window.SKBattle && SKBattle.debug && SKBattle.debug.battle) {
+        /* v6.80 — 끝난 전투(결과 창)는 '진행 중'이 아니다 (B-5). 결과 창은 modal 로 떠 있다 */
+        const b = SKBattle.debug.battle;
+        if (!b.over) return true;
+      }
       const ov = document.getElementById('battle-overlay');
       const scr = document.getElementById('screen-battle');
       if (ov && scr && !ov.hidden && (scr.classList.contains('active') || scr.classList.contains('spectating'))) return true;
@@ -2825,6 +2856,8 @@
   SK.armPendingWatch = armPendingWatch;
   SK.show = function (id) {
     SCREENS.forEach((s) => $('#' + s).classList.toggle('active', s === id));
+    /* v6.80 — 결과 창이 덮고 있던 전장(result-open)은 다른 화면으로 넘어가면 같이 걷는다 */
+    if (id !== 'screen-battle') { const bsc = document.getElementById('screen-battle'); if (bsc) bsc.classList.remove('result-open'); }
     /* v6.79 — 화면이 바뀔 때 남아 있는 닫힌 창 레이어를 걷어낸다.
        (성으로 돌아온 뒤 [군사]가 무반응이던 투명 레이어 가로챔 방지) */
     try { pruneModalLayers(); syncModalOn(); } catch (e) { /* ignore */ }
@@ -4886,13 +4919,25 @@
       const el = document.getElementById('city-warn');
       if (!el) return;
       const v = Math.round(Number(st.loyalty) || 0);
-      if (v > 40) { el.hidden = true; el.textContent = ''; return; }
       const crit = v <= 25;
+      const rows = [];
+      if (v <= 40) {
+        rows.push(`<div class="cw-row"><span aria-hidden="true">${crit ? '🔴' : '⚠️'}</span>`
+          + `<span><b>${c.name} 민심 ${v}</b> — ${crit ? '폭동 직전! 병력이 새어 나갑니다' : '백성 위로나 순찰소로 올리세요'}</span>`
+          + `<small>${crit ? '25 이하면 매달 병력·금이 줄어듭니다' : '40 이하면 매달 민심 −1'}</small></div>`);
+      }
+      /* v6.80 — QA D-6: 전방(적과 맞닿은) 성에 주둔 장수가 0이면 그대로 알린다.
+         다음 침공 때 수성전에 설 장수가 없어 성을 거의 확정으로 내준다. */
+      const front = (enemyNeighborsOf(id) || []).length > 0;
+      if (front && !gens.length) {
+        rows.push(`<div class="cw-row"><span aria-hidden="true">⚔️</span>`
+          + `<span><b>전방 성인데 장수가 0명</b> — 다음 적 침공에 수성전에 설 장수가 없습니다</span>`
+          + `<small>옆 성에서 [인사·탐색 → 장수 이동]으로 보내거나, 길목 요격으로 수비병을 줄이세요</small></div>`);
+      }
+      if (!rows.length) { el.hidden = true; el.textContent = ''; return; }
       el.hidden = false;
       el.classList.toggle('crit', crit);
-      el.innerHTML = `<span aria-hidden="true">${crit ? '🔴' : '⚠️'}</span>`
-        + `<span><b>${c.name} 민심 ${v}</b> — ${crit ? '폭동 직전! 병력이 새어 나갑니다' : '백성 위로나 순찰소로 올리세요'}</span>`
-        + `<small>${crit ? '25 이하면 매달 병력·금이 줄어듭니다' : '40 이하면 매달 민심 −1'}</small>`;
+      el.innerHTML = rows.join('');
     })();
     const cr = $('#city-rank');
     if (cr) cr.textContent = SK.rankFor(s.fame).title;
@@ -8404,7 +8449,16 @@
       * (1 + (policyFxOf(st).recruit || 0) + Math.min(0.4, cityTfx(cityId, 'recruit', 40) / 100))
       * (1 + officeBonusOf(cityId).tong)          // 관아 머리의 통솔 (최대 +6%)
       * (1 + cityPassivePct(cityId, 'recruit'));  // 성 고유 특기
-    const fit = (n) => Math.max(0, Math.min(Math.round(n), room, popRoom));
+    const fit = (n) => {
+      /* v6.80 — NaN·음수 방어 (QA C-4: 금·군량만 빠지고 병력 0 증가).
+         인구·상한 어느 한 값이 비어 NaN 이 되면 Math.max(0, NaN) 이 NaN 이라
+         want<300 검사를 통과해 '병력 +NaN' 으로 진행됐다. */
+      const v = Math.round(Number(n) || 0);
+      if (!Number.isFinite(v)) return 0;
+      const room2 = Number.isFinite(room) ? room : 0;
+      const pop2 = Number.isFinite(popRoom) ? popRoom : 0;
+      return Math.max(0, Math.min(v, room2, pop2));
+    };
     const base = fit(ECON.recruitBase * mult);
     const lucky = fit((ECON.recruitBase + 280) * mult);
     return { base: base, lucky: lucky, want: o.luck ? lucky : base, luck: !!o.luck, cap: cap, room: room, mult: mult };
@@ -8424,16 +8478,19 @@
     const rows = pool.map((g, i) => {
       const plan = est(g);
       const want = plan.base;
+      const noRoom = want < 300;   // v6.80 — 징병 여지 0 → 눌리지 않는 불가 표시 (QA C-4)
       const luckTxt = plan.lucky > plan.base ? `<em class="tc-luck">20% 행운 +${fmt(plan.lucky - plan.base)}</em>` : '';
       const drop = clamp(5 - Math.round(((g.cha || 60) - 60) * 0.04), 2, 7);
       /* v5.56 — 이 장수를 보내면 성의 훈련도가 얼마나 내려가는지 미리 보여 준다 */
       const tch = recruitTrainAfter(st, want);
-      return `<button class="target-card" data-uid="${g.uid}" title="이라 적힌 숫자가 그대로 들어갑니다 (20% 확률로 행운 보너스가 더 붙습니다)">
+      return `<button class="target-card${noRoom ? ' dim' : ''}" data-uid="${g.uid}" title="이라 적힌 숫자가 그대로 들어갑니다 (20% 확률로 행운 보너스가 더 붙습니다)">
         <img class="tc-portrait gold ${SK.tcls(g)}" src="${SK.ptSrc(g.portrait)}" alt="">
         <div class="tc-main"><b>${g.name}${i === 0 ? ' <em class="duty-reco">추천</em>' : ''}</b>
           <span>${SK.CLASSES[g.cls].name} · Lv.${g.lv}${dutyTail(cityId, g)}</span></div>
-        <div class="tc-troops"><span>통솔 ${g.tong} · 매력 ${g.cha || 60}</span><b>+${fmt(want)}명 · 민심 -${drop}</b>
-          ${tch.down ? `<em class="tc-train-down">훈련도 ${tch.before}→${tch.after} (−${tch.down})</em>` : `<em class="tc-train-down flat">훈련도 ${tch.before} 유지</em>`}${luckTxt}</div>
+        <div class="tc-troops"><span>통솔 ${g.tong} · 매력 ${g.cha || 60}</span>${noRoom
+          ? '<b class="tc-none">징병 불가</b><em class="tc-train-down flat">인구·상한 여유가 없습니다</em>'
+          : `<b>+${fmt(want)}명 · 민심 -${drop}</b>`}
+          ${noRoom ? '' : (tch.down ? `<em class="tc-train-down">훈련도 ${tch.before}→${tch.after} (−${tch.down})</em>` : `<em class="tc-train-down flat">훈련도 ${tch.before} 유지</em>`)}${noRoom ? '' : luckTxt}</div>
         <span class="tc-go">▸</span></button>`;
     }).join('');
     const m = SK.modal({
@@ -8446,6 +8503,11 @@
       b.onclick = () => {
         const actor = pool.find((g) => g.uid === b.dataset.uid);
         if (!actor) return;
+        if (recruitPlanOf(cityId, actor).base < 300) {
+          SK.sfx.play('deny');
+          SK.toast('이 성은 지금 징병할 여유가 없습니다 — 인구 대비 병력 상한이거나 인구가 적습니다.');
+          return;
+        }
         m.close();
         const freed = consumeDispatch(cityId, actor);
         const before = citySnap(cityId);
@@ -9429,7 +9491,14 @@
       cand.push({ id, fid, ratio, cities: fCities.length });
     });
     if (!cand.length) {
-      SK.toast('항복을 권할 만한 약소 세력이 이웃에 없습니다. (보유 3성 이하이거나 병력 2배 우위일 때)')
+      /* v6.80 — 말풍선 한 줄로만 끝나면 '어? 왜 안 되지' 하고 지도만 바라보게 된다(QA B-6).
+         무엇이 조건인지 창으로 분명히 적고, [다음 달]까지 안 막하게 바로 닫는다. */
+      SK.modal({
+        kicker: `${CITY[cityId].name} 외교`, title: '지금은 항복을 권할 성이 없습니다',
+        body: `<p class="modal-p">이 성과 이어진 곳에 <b>병력 2배 우위이거나 성이 3성 이하인 약소 세력</b>이 없으면 항복 권고를 보낼 수 없습니다.</p>
+          <p class="modal-sub">정찰·계략으로 수비병을 먼저 줄이거나, 이웃 성을 하나 더 차지해 규모 차를 벌리면 대상이 생깁니다. 금·대기 장수는 쓰지 않았습니다.</p>`,
+        actions: [{ label: '닫기', primary: true }],
+      });
       return;
     }
     /* v5.36 — 항복을 권할 성은 지도에서 고른다 (배지: 우리 병력 대비 배수 · 예상 성사) */
@@ -9438,11 +9507,31 @@
     if (!actor) { SK.sfx.play('deny'); SK.toast('이번 달 파견할 대기 장수가 없습니다. [다음 달]로 넘어가세요.'); return; }
     const chips = {};
     cand.forEach((c) => { chips[c.id] = `${c.ratio.toFixed(1)}배 · ${pctOf(surrenderChance(cityId, actor, c.id))}`; });
+    /* v6.80 — QA B-6: 배지가 `7.4배 · 90%`처럼 이름과 한 덩어리로 붙어 읽기 어렵고,
+       카드 목록(.pk-list)은 비어 있어 지도 마커만 눌러야 했다.
+       · 지도 배지는 짧게(예상 성사 %만) · 세력·성 수·병력은 카드로 내린다
+       · 카드를 누르면 지도 마커를 정확히 치지 않아도 바로 그 성에 사자를 보낸다 */
+    const cards = cand.map((c) => {
+      const fcn = SK.factionInfo(c.fid) || {};
+      const fT = SK.CITY_LIST.filter((x) => s.cities[x.id].owner === c.fid)
+        .reduce((a, x) => a + (s.cities[x.id].troops || 0), 0);
+      const pct = pctOf(surrenderChance(cityId, actor, c.id));
+      return {
+        id: c.id,
+        name: (CITY[c.id] || {}).name || c.id,
+        chip: `${c.ratio.toFixed(1)}배 · ${pct}`,
+        sub: `${armyName(fcn) || '재야'} · ${c.cities}성 · 병력 ${fmt(fT)}`,
+        title: `${(CITY[c.id] || {}).name || c.id} — 우리 병력의 ${c.ratio.toFixed(1)}배 · 성사 ${pct}`,
+        hot: c.ratio >= 4,
+      };
+    });
+    const shortChips = {};
+    cand.forEach((c) => { shortChips[c.id] = pctOf(surrenderChance(cityId, actor, c.id)); });
     const ok = pickCityOnMap({
       kicker: `${CITY[cityId].name} 외교`,
       title: '어느 세력에 항복을 권할까',
       hint: `${actorLine(actor, 'cha')} · 금 ${fmt(Math.max(150, Math.round(300 * (1 - cityAdminPct(cityId, 'diploCost')))))}과 대기 장수 1명의 이번 달 행동을 듭니다 (기본 300 · 행정 특기 할인 반영). 배지는 우리 병력 대비 그 세력 전체 병력의 배수와 예상 성사입니다. 배수가 클수록·세력이 작을수록 쉽습니다.`,
-      origin: cityId, ids: cand.map((c) => c.id), chips,
+      origin: cityId, ids: cand.map((c) => c.id), chips: shortChips, items: cards,
       block: '지금은 항복을 권할 수 없는 거점입니다.',
       onPick: (id) => surrenderStrike(cityId, id, mine),
       onCancel: () => SK.openCity(cityId),
@@ -11478,19 +11567,26 @@
          관아 통솔 가산·성 특기까지 미리보기에 그대로 들어가 숫자가 1명도 어긋나지 않는다. */
       const plan = recruitPlanOf(cityId, actor, { luck: roll(0.2) });
       const want = plan.want;
-      if (want < 300) return fail('징병할 수 있는 인구가 부족합니다.');
+      if (!Number.isFinite(want) || want < 300) return fail('징병할 수 있는 인구가 부족합니다.');
       const drop = clamp(5 - Math.round(((actor ? actor.cha : 60) - 60) * 0.04), 2, 7);
+      const banT = Math.round(Number(st.troops) || 0);
       s.gold -= 150; s.food -= 75;
-      /* v5.56 — 신병이 섞여 훈련도가 내려간다 (병력 비례 가중 평균) */
+      /* v6.56 — 신병이 섞여 훈련도가 내려간다 (병력 비례 가중 평균) */
       const tch = recruitTrainAfter(st, want);
-      st.troops += want;
+      st.troops = banT + want;
+      const gained = Math.round(st.troops) - banT;
+      /* v6.80 — 실제로 늘어난 병력이 0이면 금·군량을 돌려주고 실패로 알린다 (QA C-4) */
+      if (!(gained > 0)) {
+        s.gold += 150; s.food += 75;
+        return fail('병력이 늘지 않았습니다 — 인구 대비 병력 상한과 인구를 확인하세요.');
+      }
       st.train = tch.after;
       /* 훈련도가 70 아래로 내려가면 다음 달 AI·태수가 훈련을 먼저 챙긴다 */
       st.trainAlert = tch.after < 70 ? 1 : 0;
-      st.pop = Math.max(6000, st.pop - Math.round(want * 0.8));
+      st.pop = Math.max(6000, st.pop - Math.round(gained * 0.8));
       st.loyalty = clamp(st.loyalty - drop, 0, 100);
       const luckGain = Math.max(0, plan.want - plan.base);
-      return { msg: `징병 완료 — 수비병 +${fmt(want)} · 인구 -${fmt(Math.round(want * 0.8))} · 민심 -${drop}`
+      return { msg: `징병 완료 — 수비병 +${fmt(gained)} · 인구 -${fmt(Math.round(gained * 0.8))} · 민심 -${drop}`
         + (luckGain ? ` · 행운 +${fmt(luckGain)}` : '')
         + (tch.down ? ` · 훈련도 ${tch.before}→${tch.after}` : ''),
         hotKey: 'repair', hot: `병력 +${fmt(want)}${tch.down ? ` · 훈련도 −${tch.down}` : ''}`, exp: 12, train: tch.after };
@@ -14753,17 +14849,20 @@
     const totalCost = () => heroCost() + regCost();
     const unitCount = () => Object.keys(pick).length + SK.REGIMENTS.reduce((sum, r) => sum + (regs[r.cls] || 0), 0);
     const left = () => avail - totalCost();
+    /* v6.80 — QA D-4: 미정찰 성은 카드에서 '수비병 ?'인데 편성 시트에서 실제 수비병(9,800)이
+       그대로 보였다. 정찰 전에는 숫자·적장 이름을 적지 않고 '?'로 두어 수리를 맞춘다. */
+    const scouted = isScouted(ts);
     /* v5.65 — 화면의 수비병 수와 실제 전장 적 편성이 어긋나지 않게 총병력을 함께 적는다 */
     const fc = enemyFieldForecast(targetId, aiSup);
 
     const body = `<div class="deploy-wrap">
       <div class="deploy-banner" style="--fc:${f.color}">
         <span class="db-flag">${SK.markOf(f)}</span>
-        <div><b>${armyName(f)} 수비병 ${fmt(ts.troops)}</b><span>${fc ? `전장 적 총병력 <b class="df-total">${fmt(fc.total)}</b> (${fc.count}부대)${fc.supportMax ? ` · 원군 최대 +${fmt(fc.supportMax)}` : ''} · ` : ''}성벽 ${ts.def}${isFortLike(tc) ? ` <b class="df-total">×2 (${typeName(tc.type)})</b>` : ''} · ${SK.BATTLE_TYPES[bt].desc}</span></div>
+        <div><b>${armyName(f)} 수비병 ${scouted ? fmt(ts.troops) : '<span class="df-unknown">?</span>'}</b><span>${fc ? (scouted ? `전장 적 총병력 <b class="df-total">${fmt(fc.total)}</b> (${fc.count}부대)${fc.supportMax ? ` · 원군 최대 +${fmt(fc.supportMax)}` : ''} · ` : '미정찰 — 정찰하면 적 병력·부대 수가 보입니다 · ') : ''}성벽 ${ts.def}${isFortLike(tc) ? ` <b class="df-total">×2 (${typeName(tc.type)})</b>` : ''} · ${SK.BATTLE_TYPES[bt].desc}</span></div>
       </div>
       ${deployQuote(pool, Object.keys(pick), s)}
       <p class="march-note">${(window.SKTUT && window.SKTUT.active) ? `<b>입문</b> · ${SK.CITY[origin].name} → ${tc.name} — [출진!]을 누르면 행군 없이 바로 공성전이 열립니다` : `<b>행군 ${marchTurns(origin, targetId)}개월</b> · ${SK.CITY[origin].name} → ${tc.name}${viaTxt ? `<b class="mn-via">${viaTxt}</b>` : ''}${marchTurns(origin, targetId) >= 3 ? ' — 먼 원정입니다. 2개월째에 중도 야영·보급을 고릅니다' : (marchTurns(origin, targetId) >= 2 ? ' — 길에서 적 요격대를 만날 수 있습니다' : ' — 바로 이어진 길입니다. 다음 달 도착해 수비병 2,500 이상이면 80% 확률로 길목 요격전을 치르고 곧바로 공성전으로 이어집니다')}`}</p>
-      ${(ts.genIds && ts.genIds.length) ? `<p class="enemy-gens">적장 — ${ts.genIds.map((gid) => SK.GEN_BY_ID[gid]).filter(Boolean).map((g) => `${g.name}(${g.tier})`).join(' · ')}</p>` : ''}
+      ${(ts.genIds && ts.genIds.length && scouted) ? `<p class="enemy-gens">적장 — ${ts.genIds.map((gid) => SK.GEN_BY_ID[gid]).filter(Boolean).map((g) => `${g.name}(${g.tier})`).join(' · ')}</p>` : ''}
       ${aiSup.length ? `<p class="enemy-support">⚠ 인접 ${aiSup.map((x) => x.name).join(' · ')}에 원군 병력 — 수성전에 <b>적 지원군</b>이 합류할 수 있습니다</p>` : ''}
       <div class="troop-ledger">
         <div><span>보유 병력</span><b id="dp-avail">${fmt(avail)}</b></div>
@@ -14818,7 +14917,7 @@
             SK.toast(`${stuck.map((h) => h.name).join(', ')} — 이번 달 행동을 이미 마쳤습니다. 목록에서 빼 두었습니다.`);
             return;
           }
-          if (!unitCount()) {
+          if (!unitCount() || totalCost() <= 0) {
             SK.sfx.play('deny');
             SK.toast('부대를 한 개 이상 편성하세요 — 아래 장수 줄을 눌러 출진을 켜거나 병종 부대를 ＋로 더하세요.');
             return;
@@ -14899,7 +14998,7 @@
             SK.modal({
               kicker: '전력 열세', title: '이대로 출진할까요?',
               body: `<div class="risk-confirm">
-                <p class="modal-p"><b>${tc.name}</b>의 적은 <b>${fmt(riskWhole)}</b>, 우리 출진 병력은 <b>${fmt(totalCost())}</b> — <b>${riskNow.toFixed(1)}배</b> 차이입니다.</p>
+                <p class="modal-p"><b>${tc.name}</b>의 적은 <b>${scouted ? fmt(riskWhole) : '미정찰(?)'}</b>, 우리 출진 병력은 <b>${fmt(totalCost())}</b> — <b>${riskNow.toFixed(1)}배</b> 차이입니다.</p>
                 <ul class="tut-sl">
                   <li><span class="tlx">이대로 가면 <b>전멸</b>하거나 큰 손실을 보고 물러날 수 있습니다.</span></li>
                   <li><span class="tlx">성 밖으로 나온 적을 <b>요격</b>하거나 계략·이웃 성 전출로 수비병을 먼저 줄이세요.</span></li>
@@ -14951,24 +15050,26 @@
       if (riskEl) {
         const ours = totalCost();
         const whole = fc && fc.total ? fc.total : Math.round(ts.troops || 0);
+        /* v6.80 — 미정찰 성은 숫자 대신 '?' (QA D-4) */
+        const enemyTxt = scouted ? fmt(whole) : '?';
         const gar = Math.round(ts.troops || 0);
         const ratio = ours > 0 ? whole / ours : 0;
         let cls = 'idle', badge = '', txt = '';
         if (!ours) txt = '출진 병력을 고르면 적 수비병과 비교해 드립니다.';
         else if (ratio >= 2) {
           cls = 'danger'; badge = '전멸 위험';
-          txt = `적 <b>${fmt(whole)}</b> vs 우리 <b>${fmt(ours)}</b> — <b>${ratio.toFixed(1)}배</b> 열세. 이대로 나가면 전멸하기 쉽습니다. 병력을 더 모으거나, 요격전·계략으로 수비병을 먼저 줄이세요.`;
+          txt = `적 <b>${enemyTxt}</b> vs 우리 <b>${fmt(ours)}</b> — <b>${ratio.toFixed(1)}배</b> 열세. 이대로 나가면 전멸하기 쉽습니다. 병력을 더 모으거나, 요격전·계략으로 수비병을 먼저 줄이세요.`;
         } else if (ratio >= 1.5) {
           cls = 'warn'; badge = '열세';
-          txt = `적 <b>${fmt(whole)}</b> vs 우리 <b>${fmt(ours)}</b> — <b>${ratio.toFixed(1)}배</b>. 성문·지형을 이용해도 손실이 큽니다.`;
+          txt = `적 <b>${enemyTxt}</b> vs 우리 <b>${fmt(ours)}</b> — <b>${ratio.toFixed(1)}배</b>. 성문·지형을 이용해도 손실이 큽니다.`;
         } else if (ratio > 0 && ratio <= 0.8) {
           cls = 'good'; badge = '우세';
-          txt = `적 <b>${fmt(whole)}</b> vs 우리 <b>${fmt(ours)}</b> — 우리가 <b>${(1 / ratio).toFixed(1)}배</b> 많습니다.`;
+          txt = `적 <b>${enemyTxt}</b> vs 우리 <b>${fmt(ours)}</b> — 우리가 <b>${(1 / ratio).toFixed(1)}배</b> 많습니다.`;
         } else {
           cls = 'even'; badge = '호각';
-          txt = `적 <b>${fmt(whole)}</b> vs 우리 <b>${fmt(ours)}</b> — 비슷합니다. 성벽·지형이 변수입니다.`;
+          txt = `적 <b>${enemyTxt}</b> vs 우리 <b>${fmt(ours)}</b> — 비슷합니다. 성벽·지형이 변수입니다.`;
         }
-        const extra = (fc && fc.total > gar) ? `<em>성 수비 ${fmt(gar)} + 전장 증원 ${fmt(fc.total - gar)}</em>` : '';
+        const extra = (scouted && fc && fc.total > gar) ? `<em>성 수비 ${fmt(gar)} + 전장 증원 ${fmt(fc.total - gar)}</em>` : '';
         riskEl.className = 'deploy-risk ' + cls;
         riskEl.hidden = false;
         riskEl.innerHTML = (badge ? `<b class="dr-badge">${badge}</b>` : '') + `<span>${txt}</span>${extra}`;
@@ -21501,8 +21602,15 @@
     const prev = document.getElementById('corps-lock-bar');
     if (prev) prev.remove();
     if (scr) scr.classList.toggle('corps-locked', !!lock);
-    /* 잠긴 성에서는 5개 명령 줄(시설·인사·외교·기술·군사)을 눌러도 열리지 않게 disabled */
-    document.querySelectorAll('.city-commands .cmd[data-grp]').forEach((b) => { b.disabled = !!lock; });
+    /* v6.80 — QA C-1: 5개 명령 줄을 disabled 로 막았더니 '누를 수 없음'이 아니라
+       '눌러도 아무 반응 없음'이 됐다(disabled 는 click 이벤트조차 안 띄워 안내 창이 안 뜼다).
+       이제 잠금 모양(.corps-locked 로 흐리게)만 주고, 누르면 아래 capture 핸들러가
+       '군단 위임 중 — 총도독 해제 후 직접 명령 가능' 창을 띄운다. */
+    document.querySelectorAll('.city-commands .cmd[data-grp]').forEach((b) => {
+      b.disabled = false;
+      b.setAttribute('aria-disabled', lock ? 'true' : 'false');
+      b.title = lock ? `${lock.name} 군단 위임 중 — 총도독 해제 후 직접 명령할 수 있습니다` : '';
+    });
     if (!lock) return;
     const bar = document.createElement('div');
     bar.id = 'corps-lock-bar';
@@ -21556,7 +21664,8 @@
         || t.closest('#scene-hotspots') || t.closest('#city-generals')) {
         e.preventDefault();
         e.stopPropagation();
-        corpsLockNotice(SK.state.lastCity || '');
+        /* v6.80 — 안내 창은 '지금 화면에 열린 성'을 기준으로 (lastCity 가 잠금 성과 다를 수 있었다) */
+        corpsLockNotice(SK.cityScreenId || SK.state.lastCity || '');
       }
     }, true);
   }
@@ -21655,6 +21764,18 @@
             draft.cityIds = draft.cityIds.filter((x) => x !== id);
           }
           render();
+        };
+      });
+      /* v6.80 — QA D-1: 15px 체크박스를 정확히 짚어야만 반응했다.
+         이제 성 줄(label) 어디를 눌러도 체크가 토글된다(줄 높이 44px — CSS .cp-city). */
+      body.querySelectorAll('.cp-city').forEach((lab) => {
+        lab.onclick = (e) => {
+          if (e.target && e.target.tagName === 'INPUT') return;   // 네이티브 체크는 그대로
+          e.preventDefault();
+          const cb = lab.querySelector('input[data-city]');
+          if (!cb) return;
+          cb.checked = !cb.checked;
+          try { cb.dispatchEvent(new Event('change')); } catch (err) { /* ignore */ }
         };
       });
       const cancel = body.querySelector('#cp-cancel');
@@ -22647,9 +22768,28 @@
   SK.playerArmyAvg = playerArmyAvg;
   SK.aiArmyAvg = aiArmyAvg;
 
+  /* v6.80 — 달을 넘기는 동안의 입력 잠금·안내 (QA C-3: 결산 창이 늦게 뜼 동안 하단 바 터치가 삼켜져
+     '다음 달이 막힌 것처럼' 보였다). 잠금은 화면으로도 보이게 한다. */
+  function monthBusy(on) {
+    try {
+      document.body.classList.toggle('month-busy', !!on);
+      let chip = document.getElementById('month-busy-chip');
+      if (on && !chip) {
+        chip = document.createElement('div');
+        chip.id = 'month-busy-chip';
+        chip.setAttribute('role', 'status');
+        chip.textContent = '⏳ 달을 넘기는 중…';
+        document.body.appendChild(chip);
+      }
+      if (chip) chip.hidden = !on;
+    } catch (e) { /* ignore */ }
+  }
+  SK.monthBusy = monthBusy;
   function advanceMonth() {
     const s = SK.state;
     if (!s || s.over) return;
+    monthBusy(true);
+    setTimeout(() => { try { monthBusy(false); } catch (e) { /* ignore */ } }, 1400);
     /* v5.26 — 월정산의 '세수−봉급'과 '실제 금고 증감'이 다를 때 이유를 보여 주려고 시직값을 잡아 둔다 */
     const goldStart = SK.totalGold(s), foodStart = SK.totalFood(s);
     /* v5.96 — 월정산 맨 위 요약(금·군량·병력)을 위한 달 시작 병력 */
@@ -23041,7 +23181,9 @@
       const goldActual = goldNow() - goldStart;
       const goldOther = goldActual - goldNet;
       return SK.modal({
-      delay: 900,
+      /* v6.80 — QA C-3: 900ms 뒤에 뜨던 월정산 창을 420ms로 당기고,
+         그동안 하단 명령줄은 body.month-busy 로 흐리게 잠근다(누른 터치가 삼켜지지 않게). */
+      delay: 420,
       dismissible: false,   // v5.25 — 바깥을 잘못 눌러 월정산이 닫혀도 뒤이을 사건(요격·침공·선택지)이 사라지지 않게
       scrollHint: true,     // v6.8a — 아래에 더 있다는 것을 그라데이션·화살표로 바로 알린다
       kicker: SK.dateLabel(s.eraYear || (195 + s.year), s.month),

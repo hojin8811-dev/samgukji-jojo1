@@ -366,9 +366,12 @@
       '<div class="stt-card" role="document">' +
         '<div class="stt-top">' +
           '<span class="stt-kick"></span>' +
+          /* v6.80 — QA D-3: 지도 1/3을 덮어 시야가 답답하다. 접기/펼치기 단추를 카드 머리에 둔다. */
+          '<button type="button" class="stt-min" aria-label="초보 안내 접기" title="안내 접기(지도 보기)">⌃</button>' +
           '<span class="stt-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>' +
         '</div>' +
         '<b class="stt-title"></b>' +
+        '<em class="stt-expand">펼치기 ⌄</em>' +
         '<p class="stt-body"></p>' +
         '<div class="stt-chips" hidden></div>' +
         '<p class="stt-note" hidden></p>' +
@@ -415,7 +418,17 @@
     try { if (localStorage.getItem('sk.stt.art') === '0') root.classList.add('art-hide'); } catch (e) { /* ignore */ }
     paintArtBtn();
     /* 카드 안 누름이 뒤 화면으로 새지 않게만 막는다 (나머지 화면은 그대로 조작 가능) */
-    root.querySelector('.stt-card').addEventListener('click', function (e) { e.stopPropagation(); });
+    root.querySelector('.stt-card').addEventListener('click', function (e) {
+      e.stopPropagation();
+      /* v6.80 — 접힌 미니 카드를 누르면 다시 펼친다 (QA D-3) */
+      if (root.classList.contains('mini')) root.classList.remove('mini');
+    });
+    /* v6.80 — 접기: 카드를 한 줄 띠로 줄여 지도 시야를 살린다 */
+    var minBtn = root.querySelector('.stt-min');
+    if (minBtn) minBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      root.classList.add('mini');
+    });
     return root;
   }
 
