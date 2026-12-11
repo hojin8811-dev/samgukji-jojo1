@@ -416,12 +416,14 @@
   const STEPS_PER_BAR = 16;
   const MASTER_VOLUME = 0.75;
   const MUSIC_VOLUME = 0.4;
-  const SFX_VOLUME = 0.8;
+  /* v6.83 — 폰 스피커에서도 눌리는 느낌이 나도록 효과음 버스 게인을 올리고,
+     버스 끝에 빠른 리미터를 두어 겹쳐도 찢어지지 않게 받쳐 준다 */
+  const SFX_VOLUME = 1.6;
   const FADE_SEC = 1.15;      /* 화면 전환 크로스페이드 */
 
   const hub = {
-    ctx: null, comp: null, master: null, musicBus: null, sfxBus: null, noise: null,
-    muted: false, voices: 0, maxVoices: 26, hidden: false, lastPlay: {},
+    ctx: null, comp: null, master: null, musicBus: null, sfxBus: null, sfxLimit: null, noise: null,
+    muted: false, voices: 0, maxVoices: 40, hidden: false, lastPlay: {},
   };
 
   function ensure() {
@@ -432,8 +434,10 @@
       const ctx = new AC();
       hub.ctx = ctx;
       const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -18; comp.knee.value = 20; comp.ratio.value = 5;
-      comp.attack.value = 0.006; comp.release.value = 0.22;
+      /* v6.83 — 임계 −18/비 5로 눌려 효과음이 작아지던 것을 풀었다(−10/3).
+         배경음·효과음 모두 이 컴프레서를 지나므로 함께 겹쳐도 찢어지지 않는다 */
+      comp.threshold.value = -10; comp.knee.value = 10; comp.ratio.value = 3;
+      comp.attack.value = 0.008; comp.release.value = 0.24;
       hub.comp = comp;
 
       const master = ctx.createGain();
@@ -448,10 +452,17 @@
       sfxBus.gain.value = SFX_VOLUME;
       hub.sfxBus = sfxBus;
 
+      /* v6.83 — 효과음 전용 리미터: 큰 타격음이 겹쳐도 −2dB 위로는 올라가지 않는다 */
+      const sfxLimit = ctx.createDynamicsCompressor();
+      sfxLimit.threshold.value = -2; sfxLimit.knee.value = 0; sfxLimit.ratio.value = 20;
+      sfxLimit.attack.value = 0.002; sfxLimit.release.value = 0.12;
+      hub.sfxLimit = sfxLimit;
+
       comp.connect(master);
       master.connect(ctx.destination);
       musicBus.connect(comp);
-      sfxBus.connect(comp);
+      sfxBus.connect(sfxLimit);
+      sfxLimit.connect(comp);
 
       const len = Math.floor(ctx.sampleRate * 0.5);
       const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -482,14 +493,205 @@
       if (document.hidden) {
         hub.hidden = true;
         stopAllSources();
+        mp3PauseAll();
         if (ctx.state === 'running') { try { ctx.suspend(); } catch (e) { /* ignore */ } }
       } else {
         hub.hidden = false;
         resume().then(() => {
-          if (playing && currentTheme && !chans.length) startTheme(currentTheme, 0.45);
+          mp3Resume(0.45);
+          if (playing && currentTheme && !chans.length && !mp3Live(currentTheme)
+            && !(TRACK_OF[currentTheme] && !mp3st.failed[TRACK_OF[currentTheme]])) {
+            startTheme(currentTheme, 0.45);
+          }
         });
       }
     });
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.83 — 실제 음원(MP3) BGM
+     · assets/bgm/title.mp3  → 표지 · 내정 · 천하 지도 (한 곡이 끊기지 않고 이어진다)
+     · assets/bgm/battle.mp3 → 전장 · 공성전 (일기토도 전장 위에서 열린다)
+     · HTMLAudioElement(loop) → MediaElementSource → 트랙 게인으로 크로스페이드.
+       효과음과 같은 컴프레서를 지나므로 둘이 겹쳐도 찢어지지 않는다.
+     · 음원을 못 받았을 때(404·디코드 실패·8초 안에 준비 안 됨)에만 합성 BGM 으로 폴백한다.
+     ══════════════════════════════════════════════════════════════ */
+  const MP3_VOLUME = 0.42;      /* 음원 BGM 볼륨 — 효과음(1.6)을 덮지 않는 선 */
+  const MP3_SRC = { title: 'assets/bgm/title.mp3', battle: 'assets/bgm/battle.mp3' };
+  const TRACK_OF = {
+    title: 'title', domestic: 'title', map: 'title',
+    battle_field: 'battle', battle_siege: 'battle',
+  };
+  const mp3s = { title: null, battle: null };
+  const mp3st = { bus: null, cur: null, failed: {} };
+
+  function mp3Bus() {
+    const ctx = hub.ctx;
+    if (!ctx) return null;
+    if (mp3st.bus) return mp3st.bus;
+    const g = ctx.createGain();
+    g.gain.value = MP3_VOLUME;
+    g.connect(hub.comp || hub.master || ctx.destination);
+    mp3st.bus = g;
+    return g;
+  }
+
+  function fadeGain(t, target, sec) {
+    const ctx = hub.ctx;
+    if (!t || !t.gain || !ctx) return;
+    const g = t.gain.gain;
+    const now = ctx.currentTime;
+    try {
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(Math.max(0.0001, g.value), now);
+      g.linearRampToValueAtTime(Math.max(0.0001, target), now + Math.max(0.05, sec));
+    } catch (e) { try { g.value = target; } catch (e2) { /* ignore */ } }
+  }
+
+  function mp3Track(name) {
+    if (mp3s[name]) return mp3s[name];
+    const ctx = hub.ctx, bus = mp3Bus();
+    if (!ctx || !bus || !MP3_SRC[name] || mp3st.failed[name]) return null;
+    const t = { name, el: null, gain: null, node: null, ready: false, failed: false, want: false, fade: 0.9 };
+    let el;
+    try { el = new Audio(); } catch (e) { mp3st.failed[name] = 'audio'; return null; }
+    el.src = MP3_SRC[name];
+    el.loop = true;
+    el.preload = 'auto';
+    try { el.setAttribute('playsinline', ''); } catch (e) { /* ignore */ }
+    el.addEventListener('canplay', () => { t.ready = true; onTrackReady(t); });
+    el.addEventListener('error', () => { mp3Fail(t, 'load'); });
+    const gain = ctx.createGain();
+    gain.gain.value = 0.0001;
+    gain.connect(bus);
+    try {
+      const node = ctx.createMediaElementSource(el);
+      node.connect(gain);
+      t.node = node;
+    } catch (e) {
+      mp3st.failed[name] = 'media';
+      return null;
+    }
+    t.el = el; t.gain = gain;
+    mp3s[name] = t;
+    try { el.load(); } catch (e) { /* ignore */ }
+    /* 8초 안에 준비되지 않으면(느린 망·말없는 실패) 합성 BGM 으로 넘긴다 */
+    t.timer = setTimeout(() => { if (!t.ready && !t.failed) mp3Fail(t, 'timeout'); }, 8000);
+    return t;
+  }
+
+  function mp3Want(name, fade) {
+    const t = mp3Track(name);
+    if (!t) return false;
+    t.want = true;
+    t.fade = fade == null ? 0.9 : fade;
+    if (t.ready) mp3Start(name, t.fade);
+    return true;
+  }
+
+  function onTrackReady(t) {
+    if (!t) return;
+    clearTimeout(t.timer);
+    if (t.failed) return;
+    if (t.want && playing && currentTheme && TRACK_OF[currentTheme] === t.name) mp3Start(t.name, t.fade);
+  }
+
+  function mp3Start(name, fadeSec) {
+    const t = mp3s[name];
+    const ctx = hub.ctx;
+    if (!t || !t.el || !ctx || t.failed || hub.hidden) return false;
+    const fade = Math.max(0.12, fadeSec == null ? FADE_SEC : fadeSec);
+    /* 다른 트랙은 같은 시간 동안 빠지고, 끝나면 멈춘다 */
+    Object.keys(mp3s).forEach((k) => {
+      if (k === name) return;
+      const o = mp3s[k];
+      if (!o || !o.gain) return;
+      fadeGain(o, 0.0001, fade);
+      clearTimeout(o.pauseT);
+      o.pauseT = setTimeout(() => {
+        if (mp3st.cur !== k && o.el) { try { o.el.pause(); } catch (e) { /* ignore */ } }
+      }, (fade + 0.25) * 1000);
+    });
+    t.want = true;
+    if (t.el.paused) {
+      const p = t.el.play();
+      if (p && p.catch) p.catch(() => {
+        /* 자동재생 차단 — 첫 터치·클릭에서 다시 시작하며 그때 페이드인한다 */
+        if (mp3st.cur === name) fadeGain(t, 0.0001, 0.08);
+      });
+    }
+    fadeGain(t, 1, mp3st.cur === name ? 0.25 : fade);
+    mp3st.cur = name;
+    prewarm(true);
+    return true;
+  }
+
+  function mp3Fail(t, why) {
+    if (!t || t.failed) return;
+    t.failed = true;
+    t.want = false;
+    clearTimeout(t.timer);
+    mp3st.failed[t.name] = why || 'error';
+    try { if (t.el) { t.el.pause(); t.el.removeAttribute('src'); t.el.load(); } } catch (e) { /* ignore */ }
+    fadeGain(t, 0.0001, 0.2);
+    const wasCur = mp3st.cur === t.name;
+    if (wasCur) mp3st.cur = null;
+    /* 그 화면을 지금 원하고 있었다면 이때부터 합성 BGM 이 맡는다 */
+    if (wasCur && playing && currentTheme && TRACK_OF[currentTheme] === t.name) {
+      playSynth(currentTheme, 0.4);
+    }
+  }
+
+  function mp3Live(themeName) {
+    const tr = TRACK_OF[themeName];
+    if (!tr) return false;
+    const t = mp3s[tr];
+    return !!(mp3st.cur === tr && t && t.el && !t.failed && !t.el.paused && !t.el.ended);
+  }
+
+  function mp3PauseAll() {
+    Object.keys(mp3s).forEach((k) => {
+      const o = mp3s[k];
+      if (o && o.el && !o.el.paused) { try { o.el.pause(); } catch (e) { /* ignore */ } }
+    });
+  }
+
+  function mp3Resume(fadeSec) {
+    const cur = mp3st.cur;
+    if (!cur) return;
+    const t = mp3s[cur];
+    if (!t || !t.el || t.failed || hub.hidden) return;
+    if (t.el.paused) {
+      const p = t.el.play();
+      if (p && p.catch) p.catch(() => { /* ignore */ });
+    }
+    fadeGain(t, 1, fadeSec == null ? 0.4 : fadeSec);
+  }
+
+  /* 승리·패배 징글처럼 합성 BGM 이 맡는 순간 — 음원은 잠깐 빠지고 멈춘다 */
+  function mp3Duck(fadeSec) {
+    const cur = mp3st.cur;
+    if (!cur) return;
+    const t = mp3s[cur];
+    mp3st.cur = null;
+    if (!t || !t.gain || !t.el) return;
+    const fade = fadeSec == null ? 0.45 : fadeSec;
+    fadeGain(t, 0.0001, fade);
+    clearTimeout(t.pauseT);
+    t.pauseT = setTimeout(() => { try { t.el.pause(); } catch (e) { /* ignore */ } }, (fade + 0.2) * 1000);
+  }
+
+  function mp3Stop(fadeSec) {
+    const fade = fadeSec == null ? 0.25 : fadeSec;
+    Object.keys(mp3s).forEach((k) => {
+      const o = mp3s[k];
+      if (!o) return;
+      o.want = false;
+      if (o.gain) fadeGain(o, 0.0001, fade);
+      clearTimeout(o.pauseT);
+      o.pauseT = setTimeout(() => { try { o.el.pause(); } catch (e) { /* ignore */ } }, (fade + 0.2) * 1000);
+    });
+    mp3st.cur = null;
   }
 
   /* ───────────── 악기 ─────────────
@@ -921,6 +1123,27 @@
     chans = [];
   }
 
+  function stopChans(fadeSec) {
+    const ctx = hub.ctx;
+    const fade = Math.max(0.05, fadeSec == null ? FADE_SEC : fadeSec);
+    const old = chans;
+    chans = [];
+    if (!ctx) { stopAllSources(); return; }
+    const now = ctx.currentTime;
+    old.forEach((c) => {
+      try {
+        c.gain.gain.cancelScheduledValues(now);
+        c.gain.gain.setValueAtTime(Math.max(0.0001, c.gain.gain.value || 0.6), now);
+        c.gain.gain.linearRampToValueAtTime(0.0001, now + fade);
+      } catch (e) { /* ignore */ }
+      const s = c.src;
+      setTimeout(() => {
+        try { s.stop(); } catch (e) { /* ignore */ }
+        try { s.disconnect(); c.gain.disconnect(); } catch (e) { /* ignore */ }
+      }, (fade + 0.2) * 1000);
+    });
+  }
+
   function startTheme(themeName, fadeSec) {
     const ctx = hub.ctx;
     const buf = buffers[themeName];
@@ -960,27 +1183,42 @@
     if (!THEMES[themeName]) return;
     ensure();
     if (!hub.ctx) return;
-    if (currentTheme === themeName && (chans.length || rendering[themeName])) return;
+    if (currentTheme === themeName && (chans.length || rendering[themeName] || mp3Live(themeName))) return;
     const prev = currentTheme;
     currentTheme = themeName;
     playing = true;
+    const track = TRACK_OF[themeName];
+    /* v6.83 — 실제 음원이 이 화면을 맡는다. 이미 흐르는 곡이면 끊지 않고 그대로 이어 간다 */
+    if (track && !mp3st.failed[track] && mp3Want(track, prev ? FADE_SEC : 0.9)) {
+      playToken += 1;
+      if (chans.length) stopChans(FADE_SEC);
+      return;
+    }
+    /* 승리·패배 징글, 또는 음원 폴백 — 합성 BGM */
+    if (mp3st.cur) mp3Duck(0.5);
+    playSynth(themeName, prev ? FADE_SEC : 0.5);
+  }
+
+  function playSynth(themeName, fadeIn) {
     const token = ++playToken;
     resume().then(() => renderTheme(themeName)).then((buf) => {
       if (!buf || token !== playToken || currentTheme !== themeName) return;
       if (hub.hidden) return;
-      startTheme(themeName, prev ? FADE_SEC : 0.5);
-      prewarm();
+      startTheme(themeName, fadeIn == null ? FADE_SEC : fadeIn);
+      prewarm(false);
     }).catch(() => {});
   }
 
   let playToken = 0;
 
-  /* 첫 곡이 끝나면 나머지 테마를 미리 렌더해 둔다 (화면 전환 때 끊기지 않게) */
+  /* 첫 곡이 끝나면 나머지 테마를 미리 렌더해 둔다 (화면 전환 때 끊기지 않게)
+     v6.83 — 음원이 놀 때는 징글 둘만 미리 만들어 둔다(배터리·CPU 아껴 쓰기) */
   let prewarmed = false;
-  function prewarm() {
+  function prewarm(fallbackOnly) {
     if (prewarmed) return;
     prewarmed = true;
-    const rest = Object.keys(THEMES).filter((k) => k !== currentTheme);
+    const pool = fallbackOnly ? ['victory', 'defeat'] : Object.keys(THEMES);
+    const rest = pool.filter((k) => k !== currentTheme);
     let i = 0;
     const step = () => {
       if (i >= rest.length) return;
@@ -994,6 +1232,7 @@
     playing = false;
     currentTheme = null;
     stopAllSources();
+    mp3Stop(0.25);
   }
 
   function setMuted(bool) {
@@ -1041,6 +1280,15 @@
       return resume().then(() => {
         const name = themeName || currentTheme || 'title';
         if (themeName && themeName !== currentTheme) { play(themeName); return; }
+        const tr = TRACK_OF[name];
+        if (tr && !mp3st.failed[tr]) {
+          /* v6.83 — 자동재생으로 막혔던 음원은 첫 터치에서 다시 튼다 */
+          const t = mp3s[tr];
+          if (!t) { mp3Want(tr, 0.5); return; }
+          t.want = true;
+          if (!t.failed) mp3Start(tr, 0.3);
+          return;
+        }
         if (playing && currentTheme) { stopAllSources(); startTheme(currentTheme, 0.25); }
         else play(name);
       }).catch(() => {});
@@ -1051,6 +1299,18 @@
       rendered: () => Object.keys(buffers),
       get current() { return currentTheme; },
       get channels() { return chans.length; },
+      /* v6.83 — 실제 음원 상태(검수용): 어떤 곡이 흐르는지·준비/실패·재생 위치 */
+      get track() { return mp3st.cur; },
+      mp3() {
+        const o = { cur: mp3st.cur, failed: Object.assign({}, mp3st.failed) };
+        Object.keys(mp3s).forEach((k) => {
+          const t = mp3s[k];
+          if (!t) { o[k] = null; return; }
+          o[k] = { ready: !!t.ready, failed: !!t.failed, paused: t.el ? t.el.paused : null,
+            at: t.el ? +t.el.currentTime.toFixed(1) : 0, gain: t.gain ? +t.gain.gain.value.toFixed(2) : null };
+        });
+        return o;
+      },
       spec(name) { const t = THEMES[name]; return t ? { tempo: t.tempo, bars: t.bars, lead: (t.lead || []).length, bass: (t.bass || []).length, perc: (t.perc || []).length, chords: t.chords.length, loop: !!t.loop } : null; },
       levels(name) {
         const b = buffers[name];
@@ -1067,7 +1327,19 @@
   /* 첫 사용자 제스처에서 컨텍스트를 깨운다 */
   if (typeof document !== 'undefined') {
     const unlock = () => {
-      resume().then(() => { if (playing && currentTheme && !chans.length && !hub.hidden) play(currentTheme); });
+      resume().then(() => {
+        if (hub.hidden) return;
+        /* v6.83 — 첫 터치에서 막혀 있던 실제 음원을 다시 튼다 */
+        if (mp3st.cur) {
+          const t = mp3s[mp3st.cur];
+          if (t && !t.failed && t.el && t.el.paused) mp3Start(mp3st.cur, 0.3);
+        } else if (playing && currentTheme && !chans.length) {
+          const tr = TRACK_OF[currentTheme];
+          if (tr && !mp3st.failed[tr]) { const t = mp3s[tr]; if (t && t.el && t.el.paused && t.ready) mp3Start(tr, 0.3); }
+        }
+        if (playing && currentTheme && !chans.length && !mp3Live(currentTheme)
+          && !(TRACK_OF[currentTheme] && !mp3st.failed[TRACK_OF[currentTheme]])) play(currentTheme);
+      });
     };
     ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => {
       document.addEventListener(ev, unlock, { passive: true });

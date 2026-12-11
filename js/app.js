@@ -6883,7 +6883,7 @@
           n += 1; paid += x.cost;
         });
         SK.save(); SK.refreshHud(); m.close(); SK.openCity(cityId);
-        SK.sfx.play('hammer');
+        SK.sfx.play('upgrade');
         SK.toast(`${n}곳을 증축했습니다 — 금 −${fmt(paid)}`);
       } }],
     });
@@ -7237,7 +7237,7 @@
           noteBuild(cityId, sl.key, fromLv, sl.lv);
           SK.save(); SK.refreshHud(); m.close(); SK.openCity(cityId);
           SK.toast(`${def.name} Lv.${sl.lv} 증축 완료`);
-          SK.sfx.play('hammer');
+          SK.sfx.play('upgrade');
         } else if (a === 'free') {
           sl.uid = null;
           SK.save(); m.close(); SK.openCity(cityId);
@@ -8499,6 +8499,7 @@
     }
 
     function renderResult(outcome, joined) {
+      if (outcome === 'win') { try { SK.sfx.play('hire'); } catch (e) { /* ignore */ } }   /* v6.83 — 등용 팡파르 */
       const head = outcome === 'win' ? (isDebate ? '설전 승리!' : '일기토 승리!')
         : outcome === 'draw' ? '무승부' : (isDebate ? '말이 통하지 않았다' : '일기토 패배');
       const body = outcome === 'win'
@@ -12139,6 +12140,8 @@
         sparkleAt('talent');
         SK.sfx.play('levelup');
         SK.toast(`${g.name} 합류 — Lv.${hero.lv} · 금 -${fmt(cost)}${fromId !== cityId ? ` · ${CITY[fromId].name}에서 왔습니다` : ''}`);
+        /* v6.83 — 등용 성공 팡파르 */
+        setTimeout(() => { try { SK.sfx.play('hire'); } catch (e) { /* ignore */ } }, 220);
       };
     });
   }
@@ -12994,7 +12997,7 @@
           if (hero) { hero.loyal = 55; hero.actedThisMonth = true; if (SK.addHero(s, hero)) s.fame += 2; }
           s.prisoners = s.prisoners.filter((x) => x !== rec);
           if (SK.claimWildGen) SK.claimWildGen(g);   // v5.80 — 등용된 포로는 주점 재야 명부에서도 지운다
-          SK.sfx.play('ui'); SK.toast(`${g.name} — 설득 성공! 충성 55로 합류했습니다.`);
+          SK.sfx.play('hire'); SK.toast(`${g.name} — 설득 성공! 충성 55로 합류했습니다.`);
         } else {
           rec.loyal = clamp((rec.loyal || 70) + 2, 0, 100);
           rec.fresh = false;   // v6.76 — 설득해 봤으면 '미처리 포로' 안내는 끝난다
@@ -14750,6 +14753,8 @@
     if (actor) showCutin(actor, SK.quoteOf(actor.name, 'domestic') || res.line || pickLine(key));
     if (res.hotKey) { floatHotspot(res.hotKey, res.hot); sparkleAt(res.hotKey); }
     SK.sfx.play(ACTION_SFX[key] || 'ui');
+    /* v6.83 — 내정 완료: 액션음 뒤에 짧은 화음이 따라온다 */
+    if (DOMESTIC.indexOf(key) >= 0) setTimeout(() => { try { SK.sfx.play('domesticDone'); } catch (e) { /* ignore */ } }, 140);
     if (res.msg) SK.toast(res.msg);
     /* v6.56 (2단계) — 내정 연출: 머리 자원이 굴러 오르고 +수치가 떠오른다.
        before 는 명령을 돌리기 전의 성 형편(citySnap) — 없으면 조용히 넘어간다. */
