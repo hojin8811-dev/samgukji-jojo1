@@ -19721,7 +19721,20 @@
     if (turnOut) {
       detailBits.push(`<p class="rm-line"><b>${lim}턴</b> 안에 결판을 내지 못했습니다 — 시간이 다 되어 퇴각합니다.</p>`);
       if (gatesLeft.length) {
-        detailBits.push(`<p class="rm-line rm-why">성문을 다 뚫지 못했습니다 — 남은 성문 <b>${gatesLeft.length}개</b>${curGate && curGate.hp > 0 ? ` · 지금 문 <b>${Math.round(curGate.hp).toLocaleString('ko-KR')}</b> / ${Math.round(curGate.maxHp).toLocaleString('ko-KR')}` : ''}. 투석차·발석차와 근접 부대를 문 앞에 붙여 <b>한 문에 집중</b>하면 빨리 열립니다.</p>`);
+        /* v6.81 — '왜 문이 안 열렸는지'를 결과 창에서 바로 알게 한다 (사용자 #13115·#13142).
+           포차·발석차를 안 데려갔으면 그것이 원인이다 — 다음 판에 무엇을 바꿀지 한 줄로 적는다. */
+        const siegeN = B.units.filter((u) => u.side === 'ally' && (u.cls === 'pocha' || u.cls === 'balseokcha')).length;
+        const targetCity = SK.CITY[B.targetId] || {};
+        const wallTxt = (s.cities && s.cities[B.targetId] && typeof s.cities[B.targetId].def === 'number')
+          ? `성벽 ${Math.round(s.cities[B.targetId].def)}` : '';
+        const gateHead = siegeN
+          ? `성문 턴 제한 퇴각 — 포차·발석 ${siegeN}부대를 데려갔지만 문 <b>${gatesLeft.length}개</b>가 남았습니다`
+          : '성문 턴 제한 퇴각 — <b>포차대 없이</b> 나갔습니다';
+        detailBits.push(`<p class="rm-line rm-why rm-gate"><b>${gateHead}</b>${targetCity.name ? ` <em>(${targetCity.name}${wallTxt ? ' · ' + wallTxt : ''})</em>` : ''}</p>`);
+        const gateTail = siegeN
+          ? '포차·발석차를 문 앞에 계속 붙여 <b>한 문에 집중</b>하고, 근접 부대는 문이 열릴 때까지 성벽을 납작하게 만드세요.'
+          : '다음엔 [병종 부대]에서 <b>포차대·발석차대 1~2부대</b>를 편성하세요 — 성문에 2배 피해라 문이 두 배 빨리 열립니다.';
+        detailBits.push(`<p class="rm-line rm-why">${curGate && curGate.hp > 0 ? `지금 문 <b>${Math.round(curGate.hp).toLocaleString('ko-KR')}</b> / ${Math.round(curGate.maxHp).toLocaleString('ko-KR')} · ` : ''}${gateTail}</p>`);
       } else {
         detailBits.push(`<p class="rm-line rm-why">성문은 열렸지만 성안의 적을 다 쓰러뜨리지 못했습니다. 성안으로 들어가 적 부대를 먼저 정리해야 성이 넘어옵니다.</p>`);
       }

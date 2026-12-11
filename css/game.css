@@ -15650,3 +15650,86 @@ body.month-busy #month-busy-chip { display: flex; }
 .prison-bulk button span { display: block; margin-top: 1px; font-size: 9.5px; font-weight: 700; color: #6a5230; }
 .prison-bulk button.hold { border-color: #9a8a66; background: linear-gradient(180deg, #f4efe2, #ddd2b6); }
 .prison-bulk-note { margin: 2px 0 6px; font-size: 10px; font-weight: 700; color: #6a5230; }
+
+/* ══════════════════════════════════════════════════════════════
+   v6.81 — ? 도움말 · 단추 1줄 요약 · 약한 성 추천 · 성문 돌파 힌트 · 빈 자리 자동 배치
+   ══════════════════════════════════════════════════════════════ */
+
+/* ① 창 우상단 [?] — 걷어낸 문단의 자세한 규칙을 여기서 연다 */
+#modal-root .modal { position: relative; }
+.modal-help {
+  position: absolute; top: 8px; right: 8px; z-index: 3;
+  width: 24px; height: 24px; padding: 0; border-radius: 50%;
+  border: 1.5px solid #c9a24e; background: linear-gradient(180deg, #fdf6e4, #e8d3a6);
+  color: #6b4a12; font-family: var(--serif); font-size: 13px; font-weight: 900; line-height: 1;
+  box-shadow: 0 1px 0 rgba(90, 62, 20, 0.35);
+}
+.modal-help.with-x { right: 38px; }
+.modal-help:active { transform: translateY(1px); filter: brightness(0.96); }
+#modal-root .modal .modal-kicker { padding-right: 30px; }
+
+/* ② 선택지 단추 안 핵심 결과 1줄 (SK.modal action.desc) */
+#modal-root .modal .modal-actions .btn.btn-2line {
+  flex: 1 1 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  padding: 8px 11px; text-align: left;
+}
+#modal-root .modal .modal-actions .btn-2line .btn-t {
+  display: block; font-size: 13px; font-weight: 900; letter-spacing: -0.01em;
+}
+#modal-root .modal .modal-actions .btn-2line .btn-d {
+  display: block; font-size: 10px; font-weight: 700; letter-spacing: -0.01em;
+  opacity: 0.86; line-height: 1.3;
+}
+
+/* ③ 침공 창 — 문단 대신 한 줄 안내 */
+.inv-lead { margin: 6px 0 4px; font-size: 11.5px; font-weight: 700; color: #4a3a1a; line-height: 1.45; }
+.inv-lead b { color: #7a2e12; }
+.inv-lead em { display: block; margin-top: 1px; font-style: normal; font-size: 10px; font-weight: 700; color: #6a5230; }
+
+/* ④ 출진 카드 — 약한 성 추천 / 강한 성 경고 태그 */
+.pk-card { position: relative; }
+.pk-tag {
+  display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 6px;
+  font-size: 8.5px; font-weight: 900; letter-spacing: -0.01em; white-space: nowrap;
+}
+.pk-tag.good { background: linear-gradient(180deg, #2f7a4a, #1d5a33); color: #f2ffe6; border: 1px solid #14452a; }
+.pk-tag.bad { background: linear-gradient(180deg, #a5452f, #7d2c1d); color: #ffeede; border: 1px solid #5c1e12; }
+.pk-card.reco { border-color: #2f7a4a; box-shadow: 0 0 0 1.5px rgba(47, 122, 74, 0.25), 0 1px 3px rgba(90, 62, 20, 0.16); }
+
+/* ⑤ 편성 시트 — 우세 배지 옆 성문 돌파력 한 줄 */
+.deploy-risk .dr-gate {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 6px;
+  margin-top: 5px; padding-top: 5px; border-top: 1px dashed rgba(120, 90, 40, 0.35);
+  font-size: 10px; line-height: 1.4;
+}
+.deploy-risk .dr-gate b { font-size: 10.5px; font-weight: 900; }
+.deploy-risk .dr-gate span { font-size: 10px; font-weight: 700; color: #5c4a28; }
+.deploy-risk .dr-gate.bad b { color: #8c1a10; }
+.deploy-risk .dr-gate.bad { background: rgba(160, 40, 20, 0.06); border-radius: 6px; padding: 5px 6px 4px; }
+.deploy-risk .dr-gate.good b { color: #1d6a3d; }
+.deploy-risk .dr-gate.good { background: rgba(40, 120, 70, 0.07); border-radius: 6px; padding: 5px 6px 4px; }
+
+/* ⑥ 결과 창 — 성문 턴 제한 퇴각 사유 강조 */
+.result-modal .rm-line.rm-gate {
+  border-left: 3px solid #a5452f; padding-left: 7px; margin: 5px 0 3px;
+}
+.result-modal .rm-line.rm-gate b { color: #8c1a10; font-size: 11.5px; }
+.result-modal .rm-line.rm-gate em { font-style: normal; font-size: 10px; font-weight: 700; color: #6a5230; }
+
+/* ⑦ 시설 탭 — 빈 자리 자동 배치 / 전 성 1탭 */
+.slot-tools { flex-wrap: wrap; row-gap: 4px; }
+.city-slots .st-btn.fill {
+  border-color: #2f7a4a; background: linear-gradient(180deg, #eef8e4, #d6ecc2); color: #235c2c;
+}
+.city-slots .st-btn.all { border-color: #5b7a9a; background: linear-gradient(180deg, #eef4fb, #d8e4f2); color: #2a4a68; }
+.city-slots .st-btn.all.dim { opacity: 0.5; }
+.city-slots .st-btn.fill span { background: linear-gradient(180deg, #3f7a4c, #26552f); }
+
+/* ⑧ ? 도움말 창 본문 */
+#modal-root .modal.help-modal .help-item {
+  padding: 7px 9px; margin: 0 0 6px; border-radius: 8px;
+  border: 1px solid rgba(160, 120, 50, 0.35); background: rgba(255, 248, 228, 0.55);
+}
+#modal-root .modal.help-modal .help-item b { display: block; margin-bottom: 2px; }
+#modal-root .modal.help-modal .help-item p { margin: 0; }
+#modal-root .modal.has-help h3 { padding-right: 30px; }
