@@ -78,13 +78,46 @@
   function officeHeadOf(cityId) {
     const s = SK.state;
     const cs = s && s.cities && s.cities[cityId];
-    if (!cs || cs.owner !== PF()) return null;
+    if (!cs) return null;
+    /* v6.85 — 적 AI 성도 관아 머리를 둔다. 그 성 장수 중 정치·통솔이 가장 나은 자가
+       태수(그 세력 군주면 군주)로 앉아, 플레이어와 **같은 가산**을 받는다. */
+    if (cs.owner !== PF()) {
+      const g = aiHeadHero(cs);
+      if (!g) return null;
+      const f = (s.factions && s.factions[cs.owner]) || {};
+      return { cityId: cityId, hero: g, title: (f.lord && f.lord === g.name) ? '군주' : '태수',
+        capital: !!(f.capital && f.capital === cityId) };
+    }
     const g = officerOf(cityId, 'gov');
     if (!g) return null;
     const lord = (SK.factionInfo(PF()) || {}).lord || '';
     return { cityId: cityId, hero: g, title: lord && g.name === lord ? '군주' : '태수',
       capital: cityId === s.playerCapital };
   }
+  /* v6.85 — 적 AI 성의 관아 머리 장수 하나 (정치 60% + 통솔 40% — 태수 추천과 같은 기준) */
+  function aiHeadGid(cs) {
+    if (!cs) return null;
+    if (cs.governor && String(cs.governor).indexOf('ai:') === 0) return String(cs.governor).slice(3);
+    const ids = cs.genIds || [];
+    let best = null, bestV = -1;
+    ids.forEach((gid) => {
+      const g = SK.GEN_BY_ID ? SK.GEN_BY_ID[gid] : null;
+      if (!g) return;
+      const v = (Number(g.pol) || 60) * 0.6 + (Number(g.tong) || 60) * 0.4;
+      if (v > bestV) { bestV = v; best = gid; }
+    });
+    return best;
+  }
+  SK.aiHeadGid = aiHeadGid;
+  function aiHeadHero(cs) {
+    const gid = aiHeadGid(cs);
+    const g = (gid && SK.GEN_BY_ID) ? SK.GEN_BY_ID[gid] : null;
+    if (!g) return null;
+    const lv = (cs.genLv && Number(cs.genLv[gid])) || 1;
+    return { ai: true, gid: gid, uid: 'ai:' + gid, name: g.name, lv: lv,
+      pol: g.pol, tong: g.tong, wu: g.wu, ji: g.ji, cha: g.cha, cls: g.cls, equip: {} };
+  }
+  SK.aiHeadHero = aiHeadHero;
   SK.officeHeadOf = officeHeadOf;
   function officeBonusOf(cityId) {
     const head = officeHeadOf(cityId);
@@ -348,15 +381,37 @@
     harvestBase: 0.33,            // v6.67 — 0.30→0.33: 10월 대수확 +10%
     harvestFarm: 0.09,            // 농원 Lv × 담당 배율 → 대수확 추가 배율
     farmTrickle: 60,              // v6.67 — 30→60: 농원 Lv.1당 매달 비축 군량 (담당 배율 전). 주 수입은 10월 대수확
-    marketGold: [0, 105, 175, 270, 385, 535],   // v6.67 — 120/200/310/440/610 → 약 −12% (금 인플레 억제)
-    salary: { S: 28, A: 19, B: 14, C: 10 },     // 장수 등급별 매달 금 봉급
-    lordExtra: 4,                 // 군주는 봉급이 조금 더 든다
+    marketGold: [0, 80, 130, 195, 275, 370],    // v6.85 — 금 축소: 105/175/270/385/535 → 약 −28%
+    salary: { S: 45, A: 30, B: 20, C: 14 },     // v6.85 — 봉급 상향: 장수·성이 늘수록 유지비가 체감되게 (28/19/14/10 → ×1.5)
+    lordExtra: 6,                 // 군주는 봉급이 조금 더 든다
     buildNew: 220,                // 공터 건설 (v5.35 300→220: 첫 성에서도 첫 달에 한 칸은 지을 수 있게)
     buildUp: [0, 350, 700, 1300, 2200],         // Lv.1→2 … Lv.4→5 증축 (v5.35 현실화 — 수입 대비 두세 달이면 회수)
     famineLoyalty: 3,             // 군량이 바닥나면 성마다 민심 −3
     famineDesert: 0.03,           // 병력 3%가 굶어 대열을 떠난다
   };
   SK.ECON = ECON;
+  /* ══════════════════════════════════════════════════════════════
+     v6.85 — 내정 명령 하나의 값 (금·군량).
+     플레이어 버튼(CMDS)과 적 AI·총도독의 판단이 **같은 상수**를 쓴다.
+     여기를 고치면 양쪽이 함께 움직인다 (한쪽만 싸거나 비싸지지 않는다).
+     ══════════════════════════════════════════════════════════════ */
+  const ACT_COST = {
+    farmGold: 100,      // 개간 (농업 +) · 금 100
+    tradeFood: 80,      // 상업 (상업 +, 금 +) · 군량 80
+    recruitGold: 150,   // 징병 · 금 150
+    recruitFood: 75,    // 징병 · 군량 75
+    trainGold: 80,      // 훈련 · 금 80
+    repairGold: 120,    // 성벽 보수 · 금 120
+  };
+  SK.ACT_COST = ACT_COST;
+  /* 징병이 민심을 깎는 양 — 매력이 높을수록 적게 (플레이어 징병·AI 징병 공용) */
+  function recruitLoyaltyDrop(cha) {
+    return clamp(5 - Math.round(((Number(cha) || 60) - 60) * 0.04), 2, 7);
+  }
+  SK.recruitLoyaltyDrop = recruitLoyaltyDrop;
+  /* 수송 때 남기는 몫 — 플레이어 [수송 중시] 방침과 AI 후방 수송이 같은 값을 쓴다 */
+  const SUPPLY_KEEP = { troopRate: 0.35, troopMin: 500, gold: 1200, goldMin: 200, food: 2000, foodMin: 300 };
+  SK.SUPPLY_KEEP = SUPPLY_KEEP;
 
   /* ══════════════════════════════════════════════════════════════
      v5.31 — 보물의 내정·외교 효과를 성/장수 단위로 읽는다
@@ -415,20 +470,23 @@
      그 성의 금 수입·군량 수확·훈련도·징병량을 키운다. (태수·군사·건물 담당 모두 포함, 합계 상한 15%) */
   function cityPassivePct(cityId, key) {
     const s = SK.state;
-    if (!s || !s.heroes || !SK.PASSIVES) return 0;
+    if (!s || !SK.PASSIVES) return 0;
     /* v5.81 — '징병량'은 이제 행정 특기 adm.conscript 가 맡는다 (등용 성공률과 이름이 갈렸다) */
     if (key === 'recruit') return cityAdminPct(cityId, 'conscript');
     let v = 0;
-    s.heroes.forEach((h) => {
-      if (h.city !== cityId || h.captured) return;
+    const take = (h) => {
+      if (!h) return;
       const p = SK.PASSIVES[h.name];
       if (!p) return;
       /* v5.82 — 내정 수치는 adm에 모았다 (dom 은 옛 저장·호환용) */
       const src = p.adm || p.dom;
       if (!src || !src[key]) return;
       v += Number(src[key]) || 0;
-    });
-    /* v6.53 — 여군사(참모) 중 훈련 계열(서령·은서) */
+    };
+    ((s && s.heroes) || []).forEach((h) => { if (h.city === cityId && !h.captured) take(h); });
+    /* v6.85 — 적 AI 성도 그 성 장수의 특기를 같은 식으로 받는다 */
+    aiCityGenHeroes(cityId).forEach(take);
+    /* v6.53 — 여군사(참모) 중 훈련 계열(서령·은서) — 플레이어 전용 */
     const stratTrain = (key === 'train' && SK.stratPct) ? SK.stratPct('train') / 100 : 0;
     return Math.min(0.15, v / 100) + stratTrain;
   }
@@ -443,17 +501,20 @@
     spy: 1, supply: 0.40, supplyLoss: 0.9, conscript: 0.30, healCost: 0.40, healRate: 0.30 };
   function cityAdminPct(cityId, key) {
     const s = SK.state;
-    if (!s || !s.heroes || !SK.PASSIVES) return 0;
+    if (!s || !SK.PASSIVES) return 0;
     let v = 0;
-    s.heroes.forEach((h) => {
-      if (h.city !== cityId || h.captured) return;
+    const take = (h) => {
+      if (!h) return;
       const p = SK.PASSIVES[h.name];
       if (!p) return;
       const adm = p.adm || (p.kind === 'domestic' ? p.dom : null);
       if (!adm || adm[key] == null) return;
       v += Number(adm[key]) || 0;
-    });
-    /* v6.53 — 여군사(참모): 서령 징병 · 채린 원정 보급 · 단비 부상병 회복 */
+    };
+    ((s && s.heroes) || []).forEach((h) => { if (h.city === cityId && !h.captured) take(h); });
+    /* v6.85 — 적 AI 성도 같은 특기를 받는다 (규칙 동일) */
+    aiCityGenHeroes(cityId).forEach(take);
+    /* v6.53 — 여군사(참모): 서령 징병 · 채린 원정 보급 · 단비 부상병 회복 — 플레이어 전용 */
     if (SK.stratPct) {
       const sp = SK.stratPct(key);
       if (sp) v += sp;
@@ -518,14 +579,19 @@
   SK.upkeepOf = upkeepOf;
 
   /* 장수 한 명의 매달 금 봉급 — 등급 + 레벨. 군주는 조금 더 든다 */
+  /* v6.85 — 봉급식 하나로 통일: 플레이어 장수·적 장수·군단 장수가 **같은 표**를 쓴다 */
+  function salaryFor(tier, lv, isLord, office) {
+    const base = ECON.salary[tier] || ECON.salary.B;
+    return Math.round((base + (isLord ? ECON.lordExtra : 0) + (Number(office) || 0)) * (1 + Math.max(0, (Number(lv) || 1) - 1) * 0.03));
+  }
+  SK.salaryFor = salaryFor;
   function heroSalary(h) {
     const s = SK.state;
-    const base = ECON.salary[h.tier] || ECON.salary.B;
     const lord = s && s.factions ? ((s.factions[PF()] || {}).lord || '') : '';
     const extra = (lord && h.name === lord) ? ECON.lordExtra : 0;
     /* v5.8 — 관직 봉급이 더해진다 */
     const office = SK.officeSalary ? SK.officeSalary(h) : 0;
-    return Math.round((base + extra + office) * (1 + Math.max(0, (h.lv || 1) - 1) * 0.03));
+    return Math.round(((ECON.salary[h.tier] || ECON.salary.B) + extra + office) * (1 + Math.max(0, (h.lv || 1) - 1) * 0.03));
   }
   SK.heroSalary = heroSalary;
   function payrollOf(s) {
@@ -543,35 +609,44 @@
   }
   SK.monthsUntilHarvest = monthsUntilHarvest;
 
-  /* 10월 대수확 — 성마다 농업도·민심·농원 Lv·기술을 함께 센다 */
-  function harvestOf(s) {
-    s = s || SK.state;
-    const fPct = 1 + (SK.techPct ? SK.techPct('foodPct') : 0) / 100;
+  /* 10월 대수확 — 성 하나. v6.85 — 세력(fid)을 받아 적 AI 성도 같은 식으로 거둔다 */
+  function harvestOfCity(c, cs, fid) {
+    const s = SK.state;
+    const mine = !fid || fid === ((s && s.playerFaction) || PF());
+    const fPct = (mine && SK.techPct) ? 1 + SK.techPct('foodPct') / 100 : 1;
     /* v5.75 — 보물 세트(비보)가 켜지면 10월 대수확에 영구 보정이 붙는다 */
-    const setHarvest = 1 + (SK.treasureSetBonus ? SK.treasureSetBonus().harvest : 0);
+    const setHarvest = (mine && SK.treasureSetBonus) ? 1 + (SK.treasureSetBonus().harvest || 0) : 1;
+    let farmM = 0;
+    (cs.slots || []).forEach((sl) => {
+      if (sl.key !== 'farm') return;
+      farmM += ECON.harvestFarm * (sl.lv || 1) * slotMul(cs, sl, slotOwner(c.id, sl));
+    });
+    const agriM = 0.6 + (cs.agri || 0) / 100;
+    const morM = 0.85 + (cs.loyalty == null ? 50 : cs.loyalty) / 250;
+    /* v5.40 — 정책(농업 중시 +30%)·보물(군량 생산 +N%)이 대수확에 붙는다 */
+    const polM = 1 + (policyFxOf(cs).harvest || 0);
+    const foodM = mine ? 1 + Math.min(0.4, cityTfx(c.id, 'food', 40) / 100) : 1;
+    /* v5.56 — 내정형 고유 특기 (예: 유언 「지역 개발」 — 그 성에 주둔하면 금·군량이 는다) */
+    const domM = mine ? 1 + cityPassivePct(c.id, 'food') : 1;
+    /* v6.73 — 여군사 하연의 '군량 수확 +5%' */
+    const stratFoodM = (mine && SK.stratPct) ? 1 + SK.stratPct('food') / 100 : 1;
+    /* v5.48 — 관아 머리(군주·태수)의 정치가 대수확에도 그대로 붙는다 */
+    const officeM = 1 + officeBonusOf(c.id).pol;
+    const v = Math.round(c.food * ECON.harvestBase * agriM * morM * (1 + farmM) * fPct * polM * foodM * officeM * domM * setHarvest * stratFoodM);
+    return { food: v > 0 ? v : 0, farm: Math.round(farmM * 100) };
+  }
+  SK.harvestOfCity = harvestOfCity;
+  function harvestOf(s, fid) {
+    s = s || SK.state;
+    const f = fid || PF();
     let total = 0; const rows = [];
     SK.CITY_LIST.forEach((c) => {
       const cs = s.cities[c.id];
-      if (!cs || cs.owner !== PF()) return;
-      let farmM = 0;
-      (cs.slots || []).forEach((sl) => {
-        if (sl.key !== 'farm') return;
-        farmM += ECON.harvestFarm * (sl.lv || 1) * slotMul(cs, sl, slotOwner(c.id, sl));
-      });
-      const agriM = 0.6 + (cs.agri || 0) / 100;
-      const morM = 0.85 + (cs.loyalty == null ? 50 : cs.loyalty) / 250;
-      /* v5.40 — 정책(농업 중시 +30%)·보물(군량 생산 +N%)이 대수확에 붙는다 */
-      const polM = 1 + (policyFxOf(cs).harvest || 0);
-      const foodM = 1 + Math.min(0.4, cityTfx(c.id, 'food', 40) / 100);
-      /* v5.56 — 내정형 고유 특기 (예: 유언 「지역 개발」 — 그 성에 주둔하면 금·군량이 는다) */
-      const domM = 1 + cityPassivePct(c.id, 'food');
-      /* v6.73 — 여군사 하연의 '군량 수확 +5%'가 농원 월 생산에만 붙고 10월 대수확에는 빠져 있었다.
-         여군사 보너스(SK.stratPct)는 성 특기 상한(15%)과 별개로 더한다. */
-      const stratFoodM = 1 + (SK.stratPct ? SK.stratPct('food') / 100 : 0);
-      /* v5.48 — 관아 머리(군주·태수)의 정치가 대수확에도 그대로 붙는다 */
-      const officeM = 1 + officeBonusOf(c.id).pol;
-      const v = Math.round(c.food * ECON.harvestBase * agriM * morM * (1 + farmM) * fPct * polM * foodM * officeM * domM * setHarvest * stratFoodM);
-      if (v > 0) { total += v; rows.push({ id: c.id, city: c.name, food: v, farm: Math.round(farmM * 100) }); }
+      if (!cs || cs.owner !== f) return;
+      /* 봉인된 땅은 적 세력이면 봉인 동안 거두지 않는다(시나리오 규칙, 플레이어 성은 그대로) */
+      if (fid && f !== PF() && SK.isSealed && SK.isSealed(c.id)) return;
+      const r = harvestOfCity(c, cs, f);
+      if (r.food > 0) { total += r.food; rows.push({ id: c.id, city: c.name, food: r.food, farm: r.farm }); }
     });
     return { total: total, rows: rows };
   }
@@ -615,36 +690,45 @@
      advanceMonth·runSlots 와 **같은 식**을 쓰는 헬퍼만 모았다.
      여기 숫자를 고치면 실제 결산도 같이 움직인다(따로 계산하지 않는다).
      ══════════════════════════════════════════════════════════════ */
-  /* 이 성의 한 달 세수 — advanceMonth 안의 식 그대로 */
-  function cityTaxOf(c, state) {
+  /* 이 성의 한 달 세수 — advanceMonth 안의 식 그대로
+     v6.85 — 3번째 인자 fid: 어느 세력의 성인가. 적 AI 성도 **같은 식**으로 세수를 낸다.
+     우리 쪽 전용 배율(기술·세율·보물 세트·여군사·보물)은 그 세력 것이 있을 때만 붙고,
+     도시 자체(인구·민심·상업·정책·관아 정치)는 누구 성이든 똑같이 센다. */
+  function cityTaxOf(c, state, fid) {
     const s = state || SK.state;
     const st = s && s.cities ? s.cities[c.id] : null;
     if (!st) return 0;
+    const mine = !fid || fid === (s.playerFaction || PF());
     const morale = st.loyalty == null ? 50 : st.loyalty;
     const moraleMul = morale >= 70 ? 1.15 : morale < 40 ? 0.85 : 1;
-    const incMul = 1 + cityTfx(c.id, 'income', 60) / 100;
+    const incMul = mine ? 1 + cityTfx(c.id, 'income', 60) / 100 : 1;
     const pfx = policyFxOf(st);
     const officeM = 1 + officeBonusOf(c.id).pol;
-    const gPct = 1 + (SK.techPct ? SK.techPct('goldPct') : 0) / 100;
-    const taxMul = taxRateOf(s).mul;
+    const gPct = (mine && SK.techPct) ? 1 + SK.techPct('goldPct') / 100 : 1;
+    const taxMul = mine ? taxRateOf(s).mul : 1;
     /* v5.75 — 보물 세트(문물·비보)가 켜지면 세수에 영구 보정이 붙는다 */
-    const setTax = 1 + (SK.treasureSetBonus ? SK.treasureSetBonus().tax : 0);
+    const setTax = (mine && SK.treasureSetBonus) ? 1 + SK.treasureSetBonus().tax : 1;
     /* v6.53 — 여군사(참모): 하연 세금 +5% · 설화 상업 +12% · 은서 올내정 +8% */
-    const stratTax = 1 + (SK.stratPct ? SK.stratPct('gold') / 100 : 0);
-    return Math.round((c.gold / 24 + morale * 0.95) * econMul(c) * moraleMul * (0.85 + (st.comm || 0) / 250) * gPct * taxMul * incMul * (1 + (pfx.gold || 0)) * officeM * setTax * stratTax);
+    const stratTax = (mine && SK.stratPct) ? 1 + SK.stratPct('gold') / 100 : 1;
+    /* v6.85 — 금 축소: c.gold/24 + 민심×0.95 → c.gold/32 + 민심×0.70 (약 −27%) */
+    return Math.round((c.gold / 32 + morale * 0.70) * econMul(c) * moraleMul * (0.85 + (st.comm || 0) / 250) * gPct * taxMul * incMul * (1 + (pfx.gold || 0)) * officeM * setTax * stratTax);
   }
   SK.cityTaxOf = cityTaxOf;
   /* 이 성 시설의 생산 배율 — runSlots 와 공유 */
-  function citySlotMul(c, cs) {
+  function citySlotMul(c, cs, fid) {
+    const s = SK.state;
+    const mine = !fid || fid === ((s && s.playerFaction) || PF());
     const pfx = policyFxOf(cs);
+    /* 관아 머리(군주·태수)는 누구 성이든 그 성 장수 중에서 앉는다 — 같은 규칙 */
     const ob = officeBonusOf(c.id);
     /* v6.53 — 여군사(참모) 보너스를 시설 생산에도 그대로 (하연 군량 +5% · 서령 징병·훈련 +5% · 은서 +8%) */
-    const sp = (k) => 1 + (SK.stratPct ? SK.stratPct(k) / 100 : 0);
+    const sp = (k) => ((mine && SK.stratPct) ? 1 + SK.stratPct(k) / 100 : 1);
+    const tf = (k) => (mine ? Math.min(0.4, cityTfx(c.id, k, 40) / 100) : 0);
     return {
       goldM: (1 + (pfx.gold || 0)) * sp('gold'),
-      foodM: (1 + (pfx.food || 0) + Math.min(0.4, cityTfx(c.id, 'food', 40) / 100)) * sp('food'),
-      recM: (1 + (pfx.recruit || 0) + Math.min(0.4, cityTfx(c.id, 'recruit', 40) / 100)) * sp('conscript'),
-      trnM: (1 + (pfx.train || 0) + Math.min(0.4, cityTfx(c.id, 'train', 40) / 100)) * sp('train'),
+      foodM: (1 + (pfx.food || 0) + tf('food')) * sp('food'),
+      recM: (1 + (pfx.recruit || 0) + tf('recruit')) * sp('conscript'),
+      trnM: (1 + (pfx.train || 0) + tf('train')) * sp('train'),
       wallM: 1 + (pfx.wall || 0),
       obProdM: 1 + ob.pol,
       obTrainM: 1 + ob.tong,
@@ -664,8 +748,8 @@
     return {};
   }
   /* 이 성 시설 전체의 한 달 생산 합계 */
-  function citySlotYields(c, cs) {
-    const M = citySlotMul(c, cs);
+  function citySlotYields(c, cs, fid) {
+    const M = citySlotMul(c, cs, fid);
     let gold = 0, food = 0, troops = 0;
     ((cs && cs.slots) || []).forEach((sl) => {
       if (!sl || !sl.key) return;
@@ -679,14 +763,16 @@
   /* v6.74 — 그 성이 정산 때 실제로 내는 한 달 군량 유지비.
      정산(advanceMonth)은 이번 달 자동 징집·병영 충원이 끝난 병력을 기준으로 유지비를 뺀다.
      성 요약 칸·이 성의 한 달·상단 전 성 군량이 모두 이 한 값을 써서 숫자가 엇갈리지 않는다. */
-  function cityUpkeepSettled(c, cs, slot) {
+  function cityUpkeepSettled(c, cs, slot, fid) {
+    const s = SK.state;
+    const mine = !fid || fid === ((s && s.playerFaction) || PF());
     const cap = fillCap(cs);
     const troops = cs.troops || 0;
     /* advanceMonth — 매달 자동 징집 130 × 도시 배율 × 관아 통솔 가산 (아래 draftAll 과 같은 식) */
-    const draftAll = Math.round(130 * econMul(c) * (1 + officeBonusOf(c.id).tong) * (1 + cityAdminPct(c.id, 'conscript')));
+    const draftAll = Math.round(130 * econMul(c) * (1 + officeBonusOf(c.id).tong) * (1 + (mine ? cityAdminPct(c.id, 'conscript') : 0)));
     const afterDraft = clamp(troops + draftAll, 0, cap);
     const barracks = Math.max(0, Math.round(Math.min(cap - afterDraft, (slot && slot.troops) || 0)));
-    const foodCut = Math.min(0.4, cityTfx(c.id, 'supply', 40) / 100);
+    const foodCut = mine ? Math.min(0.4, cityTfx(c.id, 'supply', 40) / 100) : 0;
     return Math.ceil((afterDraft + barracks) / 1000 * ECON.upkeepPer1000 * (1 - foodCut));
   }
   SK.cityUpkeepSettled = cityUpkeepSettled;
@@ -1014,9 +1100,12 @@
     SK.CITY_LIST.forEach((c) => {
       const cs = st.cities[c.id];
       if (cs.owner !== st.playerFaction) {
+        /* v6.85 — 적 성도 이제 **진짜 살림**을 한다. 시작 창고를 성 규모·병력에 맞춰 준다
+           (예전엔 화면용 숫자 240~660뿐이었다). 두세 달 세수 + 열 달치 군량이 바닥이다. */
         const hh = hashStr('p' + c.id);
-        cs.gold = cs.owner === 'neutral' ? 120 + (hh % 180) : 240 + (hh % 420);
-        cs.food = cs.owner === 'neutral' ? 200 + (hh % 320) : 380 + (hh % 620);
+        const up = Math.ceil((cs.troops || 0) / 1000 * ECON.upkeepPer1000);
+        cs.gold = Math.round((c.gold || 6000) * 0.22 + (cs.troops || 0) * 0.05 + (hh % 120));
+        cs.food = Math.round(up * 10 + (c.food || 9000) * 0.10 + (hh % 300));
         return;
       }
       cs.gold = 0; cs.food = 0;
@@ -6497,9 +6586,40 @@
   }
   SK.slotMul = slotMul;
 
-  function slotOwner(cityId, sl) { return sl && sl.uid ? cityGens(cityId).find((g) => g.uid === sl.uid) || null : null; }
+  function slotOwner(cityId, sl) {
+    if (!sl || !sl.uid) return null;
+    const hit = cityGens(cityId).find((g) => g.uid === sl.uid);
+    if (hit) return hit;
+    /* v6.85 — 적 AI 성의 시설 담당은 'ai:장수id' — 같은 시설 효과를 그 장수 능력치로 낸다 */
+    const cs = SK.state && SK.state.cities[cityId];
+    if (cs && cs.owner !== PF() && String(sl.uid).indexOf('ai:') === 0) {
+      const gid = String(sl.uid).slice(3);
+      const g = SK.GEN_BY_ID ? SK.GEN_BY_ID[gid] : null;
+      if (!g) return null;
+      const lv = (cs.genLv && Number(cs.genLv[gid])) || 1;
+      return { ai: true, gid: gid, uid: 'ai:' + gid, name: g.name, lv: lv,
+        pol: g.pol, tong: g.tong, wu: g.wu, ji: g.ji, cha: g.cha, cls: g.cls, equip: {} };
+    }
+    return null;
+  }
   function slotDeputy(cityId, sl) { return sl && sl.deputy ? cityGens(cityId).find((g) => g.uid === sl.deputy) || null : null; }
   SK.slotDeputy = slotDeputy;
+  /* v6.85 — 적 AI 성의 장수들을 플레이어 장수와 **같은 모양**으로 읽는다.
+     특기·능력치 계산(cityPassivePct·cityAdminPct·slotMul·polMul)이 플레이어와 같은 함수를 쓰게. */
+  function aiCityGenHeroes(cityId) {
+    const s = SK.state;
+    const cs = s && s.cities && s.cities[cityId];
+    if (!cs || cs.owner === PF() || cs.owner === 'neutral') return [];
+    const out = [];
+    (cs.genIds || []).forEach((gid) => {
+      const g = SK.GEN_BY_ID ? SK.GEN_BY_ID[gid] : null;
+      if (!g) return;
+      out.push({ ai: true, gid: gid, uid: 'ai:' + gid, name: g.name, lv: (cs.genLv && Number(cs.genLv[gid])) || 1,
+        pol: g.pol, tong: g.tong, wu: g.wu, ji: g.ji, cha: g.cha, cls: g.cls, tier: g.tier, equip: {} });
+    });
+    return out;
+  }
+  SK.aiCityGenHeroes = aiCityGenHeroes;
 
   /* 장수 상태 — 건물 담당(건물 이름) / 대기 / 완료 */
   function dutyOf(h, cityId) {
@@ -7672,11 +7792,14 @@
   SK.schemeGuardOf = schemeGuardOf;
 
   /* 달이 바뀔 때 건물이 내놓는 결산 — 담당 장수는 경험치를 얻는다 */
-  function runSlots(st) {
+  function runSlots(st, fid) {
     const log = [];
+    /* v6.85 — fid: 어느 세력의 시설을 돌리는가. 적 AI 성도 **같은 함수**로 생산·경험치·민심·치안을 돌린다 */
+    const ownerFid = fid || PF();
     SK.CITY_LIST.forEach((c) => {
       const cs = st.cities[c.id];
-      if (!cs || cs.owner !== PF()) return;
+      if (!cs || cs.owner !== ownerFid) return;
+      if (SK.isSealed && SK.isSealed(c.id)) return;
       ensureSlots(cs, c);
       let gold = 0, food = 0, troops = 0, train = 0, loyalty = 0, def = 0, order = 0;
       let agri = 0, comm = 0;          // v5.10 — 배속 장수가 밀어 올린 농업·상업
@@ -7686,7 +7809,10 @@
       /* v5.63 — 배율·시설 생산은 citySlotMul·slotMonthlyYield 한 곳에서 (성 요약과 같은 값) */
       const officeB = officeBonusOf(c.id);
       const obTrainM = 1 + officeB.tong;   /* v5.48 — 통솔: 병영 징병량 + 연병장·훈련 */
-      const M = citySlotMul(c, cs);
+      const M = citySlotMul(c, cs, ownerFid);
+      /* 적 장수(ai)는 성에 기록되는 경험·공훈으로 따로 쌓는다 (플레이어 장수 객체가 아니다) */
+      const expGain = (g, n) => { if (!g) return; if (g.ai) aiGenGain(cs, g.gid, n); else SK.gainExp(g, n); };
+      const meritGain = (g, n) => { if (!g) return; if (g.ai) aiGenGain(cs, g.gid, n * 12); else SK.gainMerit(g, n); };
       /* v6.14b — 시설 담당 장수가 밀어 올리는 내정도 시설 Lv 상한에서 멈춘다 */
       const capA = domCapOf(cs, 'agri'), capC = domCapOf(cs, 'comm');
       const capO = domCapOf(cs, 'order'), capD = domCapOf(cs, 'def');
@@ -7717,22 +7843,22 @@
         if (y.troops) troops += y.troops;
         if (sl.key === 'market') { if (g) comm += statGrowOf(sl, g); if (dep) comm += Math.max(1, Math.round(statGrowOf(sl, dep) * 0.5)); }
         else if (sl.key === 'farm') { if (g) agri += statGrowOf(sl, g); if (dep) agri += Math.max(1, Math.round(statGrowOf(sl, dep) * 0.5)); }
-        else if (sl.key === 'training') { train += 0.5 * lv * mul * M.trnM * obTrainM; if (g) SK.gainExp(g, Math.round(40 * lv * mul)); }
+        else if (sl.key === 'training') { train += 0.5 * lv * mul * M.trnM * obTrainM; expGain(g, Math.round(40 * lv * mul)); }
         else if (sl.key === 'patrol') { order += 1.1 * lv * mul * M.obPatrolM * (1 + (SK.stratPct ? SK.stratPct('order') / 100 : 0)); loyalty += 0.25 * lv * mul; }
         else if (sl.key === 'wall') def += 0.6 * lv * mul * M.wallM;
         else if (sl.key === 'workshop') {
-          /* v5.40 — 담당이 앉아 있으면 매달 제작 +1, 6개월째에 보물 1개 */
-          if (g) craft = workshopCraft(st, c, cs, sl, g);
+          /* v5.40 — 담당이 앉아 있으면 매달 제작 +1, 6개월째에 보물 1개 (플레이어 장수만) */
+          if (g && !g.ai) craft = workshopCraft(st, c, cs, sl, g);
         }
-        else if (sl.key === 'tavern') { if (g) SK.gainExp(g, 20); }
-        if (g && sl.key !== 'training' && sl.key !== 'tavern') SK.gainExp(g, Math.round(16 * lv * mul));
+        else if (sl.key === 'tavern') { expGain(g, 20); }
+        if (g && sl.key !== 'training' && sl.key !== 'tavern') expGain(g, Math.round(16 * lv * mul));
         /* v5.10 — 건물 일을 맡은 장수는 공훈치도 쌓는다 */
-        if (g) { const m = 2 + Math.round(lv * 0.6); SK.gainMerit(g, m); merit += m; }
+        if (g) { const m = 2 + Math.round(lv * 0.6); meritGain(g, m); merit += m; }
         /* v5.12 — 부장도 함께 EXP·공훈치를 얻는다 */
         if (dep) {
-          if (sl.key !== 'training' && sl.key !== 'tavern') SK.gainExp(dep, Math.round(10 * lv));
+          if (sl.key !== 'training' && sl.key !== 'tavern') expGain(dep, Math.round(10 * lv));
           const m2 = 1 + Math.round(lv * 0.35);
-          SK.gainMerit(dep, m2); merit += m2;
+          meritGain(dep, m2); merit += m2;
         }
       });
       /* v5.11 — 건물 수입도 그 성의 금고·창고로 들어간다 */
@@ -8626,7 +8752,7 @@
     }).join('');
     const m = SK.modal({
       kicker: `${CITY[cityId].name} 징병`, title: '누구를 보낼까',
-      body: `<p class="talent-note">금 150 · 군량 75이 들고, 보낸 장수의 이번 달 행동을 씁니다. 통솔·매력이 높을수록 더 많이 뽑고 민심 타격도 적습니다. <b>새로 뽑은 신병은 훈련도 ${RECRUIT_TRAIN}</b>이라, 많이 뽑을수록 성의 평균 훈련도(지금 ${Math.round(st.train == null ? 50 : st.train)})가 내려갑니다 — 전장 공·방 보정(지금 <b>${trainPctTxt(st.train)}</b>)도 그만큼 줄어듭니다. 뽑은 뒤 [병영 → 훈련]으로 다시 올리세요. 건물 담당 중인 장수를 고르면 그 배속은 지금 풀립니다.</p>
+      body: `<p class="talent-note">금 ${ACT_COST.recruitGold} · 군량 ${ACT_COST.recruitFood}이 들고, 보낸 장수의 이번 달 행동을 씁니다. 통솔·매력이 높을수록 더 많이 뽑고 민심 타격도 적습니다. <b>새로 뽑은 신병은 훈련도 ${RECRUIT_TRAIN}</b>이라, 많이 뽑을수록 성의 평균 훈련도(지금 ${Math.round(st.train == null ? 50 : st.train)})가 내려갑니다 — 전장 공·방 보정(지금 <b>${trainPctTxt(st.train)}</b>)도 그만큼 줄어듭니다. 뽑은 뒤 [병영 → 훈련]으로 다시 올리세요. 건물 담당 중인 장수를 고르면 그 배속은 지금 풀립니다.</p>
         <div class="target-list">${rows}</div>`,
       wide: true, actions: [{ label: '취소' }],
     });
@@ -8679,7 +8805,7 @@
     }).join('');
     const m = SK.modal({
       kicker: `${CITY[cityId].name} 훈련`, title: '누구를 지휘관으로 세울까',
-      body: `<p class="talent-note">금 80이 들고, 고른 장수가 이번 달 행동을 씁니다. 훈련도 ${trainNow} <b>(전장 공·방 ${trainPctTxt(trainNow)})</b> — 한 번에 병사 훈련도 +7~11이 오르고, 통솔·무력이 높은 장수가 지휘하면 더 오릅니다. <b>훈련도는 50이 기준</b>이고 100이면 공·방 +12%·치명 +4%p까지 붙습니다. 징병으로 신병이 섞여 내려간 훈련도를 이걸로 되돌리세요. 주둔 장수 전원이 경험치를 얻습니다. (연병장 담당자도 이 훈련으로 성장합니다)</p>
+      body: `<p class="talent-note">금 ${ACT_COST.trainGold}이 들고, 고른 장수가 이번 달 행동을 씁니다. 훈련도 ${trainNow} <b>(전장 공·방 ${trainPctTxt(trainNow)})</b> — 한 번에 병사 훈련도 +7~11이 오르고, 통솔·무력이 높은 장수가 지휘하면 더 오릅니다. <b>훈련도는 50이 기준</b>이고 100이면 공·방 +12%·치명 +4%p까지 붙습니다. 징병으로 신병이 섞여 내려간 훈련도를 이걸로 되돌리세요. 주둔 장수 전원이 경험치를 얻습니다. (연병장 담당자도 이 훈련으로 성장합니다)</p>
         <div class="target-list">${rows}</div>`,
       wide: true, actions: [{ label: '취소' }],
     });
@@ -9008,7 +9134,7 @@
         { key: 'sortie', label: '출진 — 이웃 적성 공략', desc: '부대를 편성해 전장으로 나갑니다' },
         { key: 'transport', label: '수송 — 병력·군량·장수 전출', desc: '후방 성에서 전방 성으로 병력·금·군량을 보내고 장수도 옮깁니다' },
         { key: 'train', label: '훈련 — 지휘관을 골라 병법 훈련', desc: '금 80 · 병사 훈련도(+7~11)와 장수 경험치가 함께 오릅니다' },
-        { key: 'recruit', label: '징병 — 장수를 골라 병력 모으기', desc: '금 150 · 군량 75 · 통솔·매력이 높은 장수가 더 많이 뽑습니다' },
+        { key: 'recruit', label: '징병 — 장수를 골라 병력 모으기', desc: `금 ${ACT_COST.recruitGold} · 군량 ${ACT_COST.recruitFood} · 통솔·매력이 높은 장수가 더 많이 뽑습니다` },
         /* v5.87b — 총도독 개방 완화 */
         { key: 'corps', label: '총도독(군단) — 성 1곳부터 위임', desc: '수도 밖 성 1곳만 있어도 총도독에게 맡겨 내정·수송·공략을 스스로 하게 합니다' },
       ],
@@ -11534,8 +11660,11 @@
     const cs = SK.state && SK.state.cities[cityId];
     if (!cs) return null;
     const uid = which === 'gov' ? cs.governor : cs.advisor;
-    if (!uid) return null;
-    return cityGens(cityId).find((g) => g.uid === uid) || null;
+    const h = uid ? cityGens(cityId).find((g) => g.uid === uid) : null;
+    if (h) return h;
+    /* v6.85 — 적 AI 성의 관아: cs.governor 는 'ai:장수id' (군단·태수 임명과 같은 자리) */
+    if (cs.owner !== PF()) return which === 'gov' ? aiHeadHero(cs) : null;
+    return null;
   }
   SK.officerOf = officerOf;
 
@@ -11653,7 +11782,7 @@
   const CMDS = {
     farm: { name: '개간', run(cityId, actor) {
       const s = SK.state; const st = s.cities[cityId];
-      if (s.gold < 100) return fail('금이 부족합니다. (필요 금 100)');
+      if (s.gold < ACT_COST.farmGold) return fail(`금이 부족합니다. (필요 금 ${ACT_COST.farmGold})`);
       /* v6.14b — 농원 Lv 상한에 닿았으면 턴·금을 쓰지 않고 이유를 알려 준다 */
       if (domCapped(st, 'agri')) return fail(domCapWhy(st, 'agri'));
       /* v5.82 — 개간가(고유 특기): 이 성의 개간·농업 효과 +N% */
@@ -11663,7 +11792,7 @@
       const roomAgri = domRoomOf(st, 'agri');
       const agri = Math.min(roomAgri, Math.max(2, Math.round(6 * m)));
       const food = Math.round(300 * m);
-      s.gold -= 100; s.food += food;
+      s.gold -= ACT_COST.farmGold; s.food += food;
       st.agri = clamp(st.agri + agri, 0, capAgri);
       st.pop = Math.round(st.pop * 1.01);
       let msg = `개간 완료 — 농업 +${agri}, 군량 +${fmt(food)}, 인구 +${fmt(Math.round(st.pop * 0.01))}`;
@@ -11673,7 +11802,7 @@
     } },
     trade: { name: '상업', run(cityId, actor) {
       const s = SK.state; const st = s.cities[cityId];
-      if (s.food < 80) return fail('군량이 부족합니다. (필요 미 80)');
+      if (s.food < ACT_COST.tradeFood) return fail(`군량이 부족합니다. (필요 미 ${ACT_COST.tradeFood})`);
       /* v6.14b — 시장 Lv 상한 */
       if (domCapped(st, 'comm')) return fail(domCapWhy(st, 'comm'));
       const m = polMul(cityId, actor);
@@ -11681,7 +11810,7 @@
       const roomComm = domRoomOf(st, 'comm');
       const comm = Math.min(roomComm, Math.max(2, Math.round(6 * m)));
       const gold = Math.round(240 * m);
-      s.food -= 80; s.gold += gold;
+      s.food -= ACT_COST.tradeFood; s.gold += gold;
       st.comm = clamp(st.comm + comm, 0, capComm);
       let msg = `상업 완료 — 상업 +${comm}, 금 +${fmt(gold)}`;
       let hot = `상업 +${comm}`;
@@ -11690,7 +11819,7 @@
     } },
     recruit: { name: '징병', run(cityId, actor) {
       const s = SK.state; const st = s.cities[cityId];
-      if (s.gold < 150 || s.food < 75) return fail('금이나 군량이 부족합니다. (필요 금 150 · 군량 75)');
+      if (s.gold < ACT_COST.recruitGold || s.food < ACT_COST.recruitFood) return fail(`금이나 군량이 부족합니다. (필요 금 ${ACT_COST.recruitGold} · 군량 ${ACT_COST.recruitFood})`);
       const cap = fillCap(st);                 // v6.67 — 충원 목표 상한(인구 17%의 88%)
       if (st.troops >= cap) return fail(`인구 대비 병력 상한입니다. (최대 ${fmt(cap)} · 인구의 15%쯤)`);
       if (st.pop < 9000) return fail(`인구가 너무 적습니다. (인구 ${fmt(st.pop)})`);
@@ -11699,16 +11828,16 @@
       const plan = recruitPlanOf(cityId, actor, { luck: roll(0.2) });
       const want = plan.want;
       if (!Number.isFinite(want) || want < 300) return fail('징병할 수 있는 인구가 부족합니다.');
-      const drop = clamp(5 - Math.round(((actor ? actor.cha : 60) - 60) * 0.04), 2, 7);
+      const drop = recruitLoyaltyDrop(actor ? actor.cha : 60);
       const banT = Math.round(Number(st.troops) || 0);
-      s.gold -= 150; s.food -= 75;
+      s.gold -= ACT_COST.recruitGold; s.food -= ACT_COST.recruitFood;
       /* v6.56 — 신병이 섞여 훈련도가 내려간다 (병력 비례 가중 평균) */
       const tch = recruitTrainAfter(st, want);
       st.troops = banT + want;
       const gained = Math.round(st.troops) - banT;
       /* v6.80 — 실제로 늘어난 병력이 0이면 금·군량을 돌려주고 실패로 알린다 (QA C-4) */
       if (!(gained > 0)) {
-        s.gold += 150; s.food += 75;
+        s.gold += ACT_COST.recruitGold; s.food += ACT_COST.recruitFood;
         return fail('병력이 늘지 않았습니다 — 인구 대비 병력 상한과 인구를 확인하세요.');
       }
       st.train = tch.after;
@@ -11724,10 +11853,10 @@
     } },
     train: { name: '훈련', run(cityId, actor) {
       const s = SK.state;
-      if (s.gold < 80) return fail('금이 부족합니다. (필요 금 80)');
+      if (s.gold < ACT_COST.trainGold) return fail(`금이 부족합니다. (필요 금 ${ACT_COST.trainGold})`);
       const gens = cityGens(cityId);
       if (!gens.length) return fail('훈련할 장수가 없습니다. [인재]로 등용하세요.');
-      s.gold -= 80;
+      s.gold -= ACT_COST.trainGold;
       const cs = s.cities[cityId];
       const beforeTrain = cs.train == null ? 50 : cs.train;
       /* v5.12 — 고른 지휘관의 통솔·무력으로 훈련 효율이 달라진다 */
@@ -11780,7 +11909,7 @@
     } },
     repair: { name: '보수', run(cityId, actor) {
       const s = SK.state; const st = s.cities[cityId];
-      if (s.gold < 120) return fail('금이 부족합니다. (필요 금 120)');
+      if (s.gold < ACT_COST.repairGold) return fail(`금이 부족합니다. (필요 금 ${ACT_COST.repairGold})`);
       if (st.def >= 100) return fail('성벽이 이미 완벽합니다.');
       /* v6.14b — 성벽 Lv 상한. 이미 시작 성벽이 높은 성은 더 오르지 않는다 */
       if (domCapped(st, 'def')) return fail(domCapWhy(st, 'def'));
@@ -11791,7 +11920,7 @@
       const capDef = domCapOf(st, 'def');
       const roomDef = domRoomOf(st, 'def');
       const up = Math.min(roomDef, Math.max(3, Math.round(9 * m * wPct * wM)));
-      s.gold -= 120; st.def = clamp(st.def + up, 0, capDef);
+      s.gold -= ACT_COST.repairGold; st.def = clamp(st.def + up, 0, capDef);
       st.loyalty = clamp(st.loyalty + 1, 0, 100);
       let msg = `보수 완료 — 성벽 +${up}, 민심 +1`;
       let hot = `성벽 +${up}`;
@@ -12226,7 +12355,7 @@
       kicker: `${CITY[cityId].name} 병영`,
       title: '군사를 일으킨다',
       body: `<div class="menu-list">
-        <button data-b="recruit">징병 — 금 150 · 군량 75 · 병력 1,000+ (통솔·매력 보정)</button>
+        <button data-b="recruit">징병 — 금 ${ACT_COST.recruitGold} · 군량 ${ACT_COST.recruitFood} · 병력 1,000+ (통솔·매력 보정)</button>
         <button data-b="train">훈련 — 금 80 · 병사 훈련도 +7~11 · 장수 경험치</button>
         ${wound ? `<button data-b="heal">부상병 치료 — ${fmt(wound)}명 회복중 · 금 ${fmt(healCost)}</button>` : ''}
       </div>
@@ -13801,8 +13930,9 @@
          금이 건설비+120 이상 남을 때만. 지은 건물의 담당은 아래에서 행동 장수로 채운다.
          총도독(군단) 성은 군단이 같은 규칙으로 짓는다 — 둘 다 지으면 한 달에 2칸이
          메워져 '월 성당 최대 1칸' 규칙이 깨지므로 여기서는 건너뛰다. */
-      const inCorps = !!(SK.corpsOfCity && SK.corpsOfCity(c.id));
-      const built = inCorps ? null : autoBuildAt(c.id, cs, { reserve: AUTO_BUILD_RESERVE });
+      /* v6.85 — 군단 성도 **같은 엔진**이 짓는다(한 달 성당 1칸·같은 건설비).
+         예전에는 군단이 따로 지어 한 달에 두 칸이 메워지거나 생략되던 것을 하나로 합쳤다. */
+      const built = autoBuildAt(c.id, cs, { reserve: AUTO_BUILD_RESERVE });
       if (built) upActs.push({ key: 'build', name: '건설', short: `${built.name} Lv.1 완공 · 금 −${fmt(built.cost)}` });
       while (guard++ < 8) {
         const actor = cityGens(c.id).find((g) => !g.actedThisMonth && !SK.researchOf(g));
@@ -14544,8 +14674,8 @@
       } else if (canRecruit && troopRoom) {
         push({ key: 'recruit', tone: 'urgent',
           title: `이웃 ${topFoe.name}의 병력 ${fmt(topFoe.troops)}이 우리 ${fmt(cs.troops)}${threatWord}`,
-          body: `성벽 ${Math.round(cs.def)}도 넉넉하지 않습니다. 병영에서 징병해 병력을 채우고(금 150 · 군량 75), ${domCapped(cs, 'def') ? `성벽은 지금 시설 상한이니 ${domCapActionLine(cs, 'def')}` : '다음 달에 성벽을 보수하십시오.'}`,
-          label: '병영 · 징병 (금 150 · 군량 75)', short: '징병' });
+          body: `성벽 ${Math.round(cs.def)}도 넉넉하지 않습니다. 병영에서 징병해 병력을 채우고(금 ${ACT_COST.recruitGold} · 군량 ${ACT_COST.recruitFood}), ${domCapped(cs, 'def') ? `성벽은 지금 시설 상한이니 ${domCapActionLine(cs, 'def')}` : '다음 달에 성벽을 보수하십시오.'}`,
+          label: `병영 · 징병 (금 ${ACT_COST.recruitGold} · 군량 ${ACT_COST.recruitFood})`, short: '징병' });
       } else if (!troopRoom) {
         /* v6.14d — 병력이 상한의 78% 이상: 더 징병하기보다 훈련으로 버틴다 */
         push({ key: 'train', tone: 'warn',
@@ -14556,7 +14686,7 @@
         push({ key: 'repair', tone: 'urgent',
           title: `이웃 ${topFoe.name}이 병력 ${fmt(topFoe.troops)}으로 노리고 있습니다`,
           body: `지금은 군량과 금이 모자라 징병이 어렵습니다. 성벽(현재 ${Math.round(cs.def)})을 먼저 손보아 버티면서 재정을 세우십시오.`,
-          label: '성벽 · 보수 (금 120)', short: '성벽 보수' });
+          label: `성벽 · 보수 (금 ${ACT_COST.repairGold})`, short: '성벽 보수' });
       } else {
         push({ key: 'trade', tone: 'warn',
           title: `이웃 ${topFoe.name}의 위협이 큽니다`,
@@ -14567,7 +14697,7 @@
       push({ key: 'recruit', tone: 'info',
         title: `병력이 상한의 ${Math.round(cs.troops / cap * 100)}%입니다`,
         body: `이 성은 인구 ${fmt(cs.pop)}으로 최대 병력 ${fmt(cap)}(인구 17%의 88%)까지 채울 수 있습니다. 징병 한 번으로 ${fmt(Math.min(capGap, ECON.recruitBase))}가량을 더 세울 수 있습니다.`,
-        label: '병영 · 징병 (금 150 · 군량 75)', short: '징병' });
+        label: `병영 · 징병 (금 ${ACT_COST.recruitGold} · 군량 ${ACT_COST.recruitFood})`, short: '징병' });
     }
 
     if (s.food < 4500 && s.gold >= 100) {
@@ -19508,7 +19638,7 @@
      · 침공군은 대상 성 전력의 2.4배를 넘지 않는다 (지킬 수 없는 침공이 매달 오지 않게) */
   const INVASION_QUIET_MONTHS = 2;      // 막은 뒤 온 천하가 쉬는 달
   const INVASION_CITY_QUIET = 3;        // 막은 성이 다시 노려지기까지
-  const INVASION_POWER_CAP = 2.4;       // 침공 병력 상한 = 성 전력 × 2.4
+  /* v6.85 — INVASION_POWER_CAP(성 전력 × 2.4) 제거: 이제 적 성의 실제 가용 병력으로 나간다 */
   function markInvasionRepelled(cityId, s) {
     s = s || SK.state;
     if (!s) return;
@@ -19569,18 +19699,12 @@
         const crew = byF[fid].sort((a, b) => b.strength - a.strength || (b.front ? 1 : 0) - (a.front ? 1 : 0));
         const lead = crew.find((c) => c.front) || crew[0];
         const sum = crew.reduce((a, c) => a + c.strength, 0);
-        /* v5.75 — 내 평균 병력이 커지면 적도 그만큼 병력을 모아 온다 (침공 판단에 배율) */
-        const pScale = aiPowerScale(s);
-        /* v6.42b — 대군 판정을 ratio·need 문턱 **앞으로** 옮겼다.
-           예전에는 적이 성 상한(5~6만)을 꽉 채워 52,599명을 모아도, 플레이어 23성 평균(26,657)이
-           적 평균(55,000)보다 작아 aiPowerScale 이 0.8(역차별)로 떨어져 ratio ≈ 0.90 으로 계산됐고,
-           바로 아래 v6.42 대군 완화 로직에 닿기도 전에 `ratio < need`(1.15~1.35)에서 조기 종료됐다
-           (사용자 실기: 10년차 8월, 플레이어 23성 61만 vs 고구려 성당 5~6만인데 침공 0회). */
+        /* v6.85 — 적도 우리와 같은 규칙으로 **실제 모은 병력**만 보낸다.
+           예전의 aiPowerScale(내 평균 병력에 맞춘 배율)은 없앴다 — 숨은 보정 없이
+           적 성에 실제로 있는 병력만큼만 판단한다. */
         const crewCapAvg = crew.reduce((a, c) => a + cityCap(s.cities[c.id]), 0) / Math.max(1, crew.length);
         const bigHost = sum >= PLAYER_RAID_BIG_ARMY || (sum / Math.max(1, crew.length)) >= Math.max(4000, crewCapAvg * 0.7);
-        /* 대군은 0.8배 역차별을 받지 않는다 — 적이 실제로 모은 병력으로 견준다 (pScale>1이면 그대로) */
-        const effScale = bigHost ? Math.max(1, pScale) : pScale;
-        const ratio = (sum * effScale) / cityPower(s.cities[pc.id]);
+        const ratio = sum / cityPower(s.cities[pc.id]);
         /* v6.37 — 빈집털이: 내 성의 수비가 급감해 있으면(상한의 45% 미만) 문턱을 낮춰 기습한다 */
         const softT = (s.cities[pc.id].troops || 0) < cityCap(s.cities[pc.id]) * 0.45;
         /* v5.81 — 난이도 공세 + 가장 약한 성 기습 (문턱 15% 완화) */
@@ -19591,8 +19715,12 @@
         const need = bigHost ? Math.min(needBase * 0.72, 0.85) : needBase;
         if (ratio < need) return;
         /* v5.35 — 지킬 수 없는 규모가 매달 몰려오지 않게 대상 전력의 2.4배로 묶는다
-           v5.75 — 내 평균 병력이 큰 중후반에는 상한도 조금 풀어 큰 군세가 실제로 온다 */
-        const capTroops = Math.max(1200, Math.round(cityPower(s.cities[pc.id]) * INVASION_POWER_CAP * (1 + 0.3 * Math.max(0, pScale - 1))));
+           v5.75 — 내 평균 병력이 큰 중후반에는 상한도 조금 풀어 큰 군세가 실제로 온다
+           v6.85 — 인위적 상한(성 전력 × 2.4)을 없앴다. 적 성에 실제로 있는 병력에서
+           수비 최소치(AI_CITY_RESERVE)만 남기고 **가용 병력을 그대로 동원**한다.
+           내정을 잘해 병력을 키운 대국이면 예고 병력도 그만큼 커진다. */
+        const avail = crew.reduce((a, c) => a + Math.max(0, c.strength), 0);
+        const capTroops = Math.max(1200, Math.round(avail));
         /* v6.42 — 인접 성에 병력이 꽉 차 있으면(합계 25,000+ 또는 성 평균이 상한의 70%+) 동원 비율을
            0.7 → 0.82로 넉넉히 잡는다. 성 상한(5~6만)을 다 채운 적이 3.5~4.2만밖에 못 보내
            영원히 못 넘던 교착을 푼다. (crewCapAvg·bigHost 판정은 v6.42b에서 위로 올렸다) */
@@ -19678,7 +19806,10 @@
            v5.35 — 예고한 상한(w.cap)을 넘지 않게 출진분을 비례해서 깎는다 */
         const helpers = (w.helpers || []).filter((id) => { const hs = s.cities[id]; return hs && hs.owner === w.faction; });
         /* v6.78 — 예고와 같은 식(playerInvasionSrcs)으로 동원 병력을 계산한다 (예고↔실제 어긋남 제거) */
-        const cap = w.cap || Math.max(1200, Math.round(cityPower(ts) * INVASION_POWER_CAP));
+        /* v6.85 — 옛 세이브의 예고(w.cap 없음)는 실제 병력(playerInvasionSrcs: 선별 0.55 + 합류 0.45)으로 되살린다 */
+        const availNow = Math.max(0, (as.troops || 0) - AI_CITY_RESERVE)
+          + (helpers || []).reduce((a, id) => a + Math.max(0, (((s.cities[id] || {}).troops) || 0) - AI_CITY_RESERVE) * 0.45, 0);
+        const cap = w.cap || Math.max(1200, Math.round(availNow));
         const est = playerInvasionSrcs(s, w.from, helpers, cap);
         const srcs = est.srcs.map((x) => ({ cs: s.cities[x.id], part: x.part }));
         const commit = est.commit;
@@ -19965,14 +20096,11 @@
   }
   SK.aiGearOf = aiGearOf;
 
-  /* v5.66 — 중후반 AI 스케일링 (밸런스 분석: 41개월에 AI 성 병력이 5,000~8,000에서 멈춤)
-     · 12개월까지 boost 0 — 초반 1~10개월 난이도는 예전 그대로
-     · 60개월에 최대(1.0). 자기 세력 성이 많을수록(16성에서 최대) 더 크게 붙는다
-     · 징병 상한(성 인구 17% × 최대 +55%)·징병 속도·훈련도·성벽·농업·상업·인구가 함께 오른다 */
-  const AI_LATE_FROM = 12, AI_LATE_FULL = 60, AI_CAP_BONUS = 0.55;
+  /* v6.85 — 시간에 따른 성장 보정(aiLateBoost)은 없앴다. 남은 것은 **교전 템포**(판단)뿐이다.
+     AI도 우리처럼 자기 성의 실제 금·군량으로 징병·건설하므로, 시간 곡선은 필요 없다. */
   const AI_RAID_BASE = 2, AI_RAID_LATE = 4;     // 한 달 AI끼리 교전 수 2 → 6
   function aiLatePhase(s) {
-    return clamp(((s && s.turn || 1) - AI_LATE_FROM) / (AI_LATE_FULL - AI_LATE_FROM), 0, 1);
+    return clamp(((s && s.turn || 1) - AI_AGGRO_FROM) / (AI_AGGRO_FULL - AI_AGGRO_FROM), 0, 1);
   }
   SK.aiLatePhase = aiLatePhase;
   /* v5.66 — AI끼리 교전 템포: 10개월까지 0(예전 그대로), 40개월에 최대.
@@ -19982,189 +20110,530 @@
     return clamp(((s && s.turn || 1) - AI_AGGRO_FROM) / (AI_AGGRO_FULL - AI_AGGRO_FROM), 0, 1);
   }
   SK.aiAggroPhase = aiAggroPhase;
-  function aiLateBoost(s, cityCount) {
-    const late = aiLatePhase(s);
-    const size = clamp(((cityCount || 1) - 1) / 15, 0, 1);
-    return late * (0.65 + 0.35 * size);
-  }
-  SK.aiLateBoost = aiLateBoost;
+  /* ══════════════════════════════════════════════════════════════════════════
+     v6.85 — ⚖️ 하나의 살림 (One Rule)
 
-  /* v5.81 — AI 장수 성장 목표: 내 주력(레벨 상위 5명) 평균 레벨 */
-  function aiLevelGoal(s) {
-    s = s || SK.state;
-    if (!s || !s.heroes || !s.heroes.length) return 1;
-    const top = s.heroes.filter((h) => !h.captured).map((h) => Number(h.lv) || 1).sort((a, b) => b - a).slice(0, 5);
-    if (!top.length) return 1;
-    return Math.max(1, Math.round(top.reduce((a, b) => a + b, 0) / top.length));
-  }
-  SK.aiLevelGoal = aiLevelGoal;
+     사용자 지시(2026-12-12): "적도 우리와 똑같이 건물짓고 성장하고 공격하고 방어하고
+     내정하고 다 똑같이 해야하는거 아니야?" / "우리와 모든 조건을 똑같이 만들어."
 
-  /* ══════════════════════════════════════════════════════════════
-     v6.24e — 적 AI 성의 실제 시설 건설·증축 (달 1회, 성마다)
-     · 공터가 남아 있으면 먼저 메우고(중반부터), 그 다음 레벨을 목표(aiFacLv)까지 올린다.
-     · 목표 Lv = 1 + Math.round(boost × 4) — 내정 상한표와 같은 곡선이라
-       적이 갑자기 세지도 약해지지도 않는다(상한은 runAiDomestic 이 max 로 바닥을 받친다).
-     · 플레이어가 이 성을 점령하면 짓고 올려 둔 시설이 그대로 살아 있다.
-     · newLv: 새로 짓는 건물은 그 성 성장 단계보다 낮게(후반 도시에 갑자기 Lv.1 건물이 생기지 않게).
-     ══════════════════════════════════════════════════════════════ */
-  const AI_BUILD_ORDER = ['market', 'farm', 'barracks', 'patrol', 'training', 'wall', 'tavern', 'lab', 'academy', 'workshop'];
-  function aiBuildFacilities(st, c, boost) {
-    if (!st) return 0;
-    if (!Array.isArray(st.slots)) { try { ensureSlots(st, c || SK.CITY[cityIdOf(st)] || { type: 'town' }); } catch (e) { return 0; } }
-    if (!Array.isArray(st.slots) || !st.slots.length) return 0;
-    const b = clamp(Number(boost) || 0, 0, 1);
-    const want = clamp(1 + Math.round(b * 4), 1, 5);
+     · 적 세력의 성도 cs.gold · cs.food 를 **실제로** 갖고 산다.
+     · 세수(cityTaxOf) · 시설 생산(slotMonthlyYield) · 10월 대수확(harvestOfCity) ·
+       매달 자동 징집 · 인구(popMonthly) · 군량 유지비(cityUpkeepSettled) ·
+       장수 봉급(salaryFor) · 굶주림(famineLoyalty/famineDesert)을
+       **플레이어와 같은 함수**로 정산한다.
+     · 건설·증축(ECON.buildNew/buildUp) · 개간·상업·징병·훈련·보수(ACT_COST)도
+       그 성 금고에서 같은 값으로 낸다. 징병은 금·군량·인구·민심·훈련도까지 같다.
+     · 시간이 지나면 공짜로 붙던 보정(aiLateBoost · aiPowerScale · AI_CAP_BONUS ·
+       공짜 시설 건설/증축 · 공짜 퍼센트 징병 · aiLevelGoal 레벨 보정)은 **모두 없앴다**.
+     · 적과 우리의 차이는 오직 하나 — 사람이 누르느냐, 판단 로직이 고르느냐.
+     · 총도독(군단)이 맡은 성도 같은 함수·같은 값으로 돌아간다(runCorpsTurn).
+     ══════════════════════════════════════════════════════════════════════════ */
+
+  /* ── ① 성 창고(금·군량) ────────────────────────────────────────────────
+     옛 세이브에는 적 성에 금·군량이 없거나 0으로 남아 있을 수 있다.
+     그럴 때만 **성 규모와 병력에 맞춘** 초기값을 채운다(호환용 보정, 반복되지 않는다). */
+  function ensureCityPurse(cs, c) {
+    if (!cs) return null;
+    const cty = c || SK.CITY[cityIdOf(cs)] || { type: 'town', gold: 6000, food: 9000 };
+    const ok = (v) => v != null && Number.isFinite(Number(v)) && Number(v) >= 0;
+    if (!ok(cs.gold)) {
+      /* 두세 달 세수 + 징병 한 번값 — 성 규모(기본 금)와 병력에 맞춘다 */
+      cs.gold = Math.round((cty.gold || 6000) * 0.22 + (Number(cs.troops) || 0) * 0.06);
+    }
+    if (!ok(cs.food)) {
+      const up = Math.ceil((Number(cs.troops) || 0) / 1000 * ECON.upkeepPer1000);
+      cs.food = Math.round(up * 6 + (cty.food || 9000) * 0.12);
+    }
+    return cs;
+  }
+  SK.ensureCityPurse = ensureCityPurse;
+
+  /* ── ② 적 장수의 경험·레벨 (플레이어 gainExp 와 같은 곡선, 기록만 성에 남긴다) ── */
+  function aiGenGain(cs, gid, amount) {
+    if (!cs || !gid) return;
+    const add = Math.max(0, Math.round(Number(amount) || 0));
+    if (!add) return;
+    cs.genLv = cs.genLv || {}; cs.genExp = cs.genExp || {}; cs.genMerit = cs.genMerit || {};
+    let lv = Number(cs.genLv[gid]) || 1;
+    let exp = (Number(cs.genExp[gid]) || 0) + add;
+    let guard = 0;
+    while (lv < 30 && exp >= SK.expNeed(lv) && guard++ < 40) { exp -= SK.expNeed(lv); lv += 1; }
+    cs.genLv[gid] = lv;
+    cs.genExp[gid] = Math.round(exp);
+    cs.genMerit[gid] = (Number(cs.genMerit[gid]) || 0) + Math.max(1, Math.round(add / 12));
+  }
+  SK.aiGenGain = aiGenGain;
+
+  /* ── ③ 성 하나의 한 달 정산 (플레이어 advanceMonth 의 성별 정산과 같은 순서·같은 식) ── */
+  function factionCityMonth(s, c, fid) {
+    const cs = s.cities[c.id];
+    if (!cs) return null;
+    if (SK.isSealed && SK.isSealed(c.id)) return null;      // 봉인된 땅은 봉인 동안 멈춘다(시나리오 규칙)
+    ensureCityPurse(cs, c);
+    const mine = fid === PF();
+    const row = { id: c.id, city: c.name, tax: 0, slotGold: 0, slotFood: 0, harvest: 0, upkeep: 0, payroll: 0, pop: 0, troops: 0, famine: 0 };
+    cs.genAct = {};                                        // 이번 달 장수 행동 초기화
+    /* 세수 → 그 성 금고 */
+    row.tax = cityTaxOf(c, s, fid);
+    cs.gold = Math.round((Number(cs.gold) || 0) + row.tax);
+    /* 인구 — popMonthly (민심·치안·농업·상업·시설 Lv, 가득 찬 병영 보너스까지 같은 식) */
+    const growing = popMonthly(cs, c);
+    row.pop = growing;
+    if ((cs.loyalty == null ? 50 : cs.loyalty) < 40) cs.loyalty = clamp(cs.loyalty - 1, 0, 100);
+    cs.pop = Math.max(6000, Math.min(cityPopCap(c), (Number(cs.pop) || 10000) + growing));
+    /* 매달 자동 징집 130 × 도시 배율 × 관아 통솔 (플레이어와 같은 식·같은 상한 fillCap) */
+    const ob = officeBonusOf(c.id);
+    const draftGain = Math.round(130 * econMul(c) * (1 + ob.tong) * (1 + (mine ? cityAdminPct(c.id, 'conscript') : 0)));
+    const fc = fillCap(cs);
+    if ((cs.troops || 0) < fc) cs.troops = clamp((cs.troops || 0) + draftGain, 0, fc);
+    /* 성벽·농업·상업의 자연 성장 (같은 확률·같은 상한 domCapOf) */
+    if (cs.def < Math.min(100, domCapOf(cs, 'def')) && Math.random() < 0.25) cs.def = domGrow(cs.def, 1, domCapOf(cs, 'def'));
+    if (cs.agri < Math.min(45, domCapOf(cs, 'agri')) && Math.random() < 0.3) cs.agri = domGrow(cs.agri, 1, domCapOf(cs, 'agri'));
+    if (cs.comm < Math.min(45, domCapOf(cs, 'comm')) && Math.random() < 0.3) cs.comm = domGrow(cs.comm, 1, domCapOf(cs, 'comm'));
+    /* 민심 — 정책 + (플레이어는 세율까지) + 반반 난수 */
+    const pfxM = policyFxOf(cs);
+    cs.loyalty = clamp((cs.loyalty == null ? 50 : cs.loyalty) + (Math.random() < 0.5 ? 1 : -1)
+      + (mine ? taxRateOf(s).loyal : 0) + (pfxM.loyalty || 0), 0, 100);
+    row.troops = Math.round(cs.troops || 0);
+    return row;
+  }
+  SK.factionCityMonth = factionCityMonth;
+
+  /* ── ④ 세력 한 달 정산 — 적 AI · 총도독이 함께 쓴다 ── */
+  function factionMonthSettle(s, fid, news) {
+    const out = { rows: [], tax: 0, slotGold: 0, slotFood: 0, upkeep: 0, harvest: 0, payroll: 0, famine: 0, troops: 0, pop: 0 };
+    if (!s || !s.cities) return out;
+    /* 봉인된 땅(시나리오)은 봉인 동안 살림도 멈춘다 — 플레이어 성과 같은 예외다 */
+    const ids = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid
+      && !(SK.isSealed && SK.isSealed(c.id)));
+    if (!ids.length) return out;
+    /* 1) 성마다 세수·인구·자동징집·자연성장 */
+    ids.forEach((c) => {
+      const r = factionCityMonth(s, c, fid);
+      if (!r) return;
+      out.rows.push(r); out.tax += r.tax; out.pop += r.pop;
+    });
+    /* 2) 관아·시설 담당 — 배속은 행동을 쓰지 않는다 (플레이어 규칙 그대로) */
+    ids.forEach((c) => { try { aiStaffCity(c.id, s.cities[c.id]); } catch (e) { /* 담당이 비어도 달력은 간다 */ } });
+    /* 3) 시설 생산 — runSlots 한 함수가 정한다 (시장·농원·병영·연병장·순찰소·성벽·경험치) */
+    const slotLog = runSlots(s, fid);
+    (slotLog || []).forEach((l) => {
+      out.slotGold += l.gold || 0; out.slotFood += l.food || 0;
+      const r = out.rows.find((x) => x.city === l.city);
+      if (r) { r.slotGold = l.gold || 0; r.slotFood = l.food || 0; }
+    });
+    /* 4) 10월 가을 대수확 — 성마다 같은 식(harvestOfCity) */
+    if (s.month === ECON.harvestMonth) {
+      const har = harvestOf(s, fid);
+      out.harvest = har.total;
+      har.rows.forEach((r) => {
+        const cs = s.cities[r.id];
+        if (cs) cs.food = Math.round((Number(cs.food) || 0) + r.food);
+      });
+    }
+    /* 5) 군량 유지비 — 징병·병영 충원까지 끝난 병력 기준(플레이어와 같은 헬퍼) */
+    const foodRows = [];
+    ids.forEach((c) => {
+      const cs = s.cities[c.id];
+      if (!cs) return;
+      const slot = citySlotYields(c, cs, fid);
+      const up = cityUpkeepSettled(c, cs, slot, fid);
+      out.upkeep += up;
+      const before = Math.round(Number(cs.food) || 0);
+      foodRows.push({ c: c, cs: cs, up: up, after: before - up });
+    });
+    /* 5-1) 굶주림 — 처음 바닥난 달은 경고만, 다음 달에도 모자라면 민심 −3 · 병력 3% 이탈 */
+    foodRows.forEach((r) => {
+      const cs = r.cs;
+      if (r.after < 0) {
+        if (cs.foodWarn) {
+          out.famine += 1;
+          cs.food = 0;
+          cs.loyalty = clamp((cs.loyalty == null ? 50 : cs.loyalty) - ECON.famineLoyalty, 0, 100);
+          const lost = Math.round((cs.troops || 0) * ECON.famineDesert);
+          cs.troops = Math.max(0, (cs.troops || 0) - lost);
+          if (news && out.famine === 1) {
+            news.push({ kind: 'warn', text: `${SK.factionName(fid)} ${r.c.name} 군량이 바닥나 병력이 굶어 떠났습니다` });
+          }
+        } else {
+          cs.food = 0;
+          cs.foodWarn = true;
+        }
+      } else {
+        cs.food = r.after;
+        if (r.after > 0 && cs.foodWarn) delete cs.foodWarn;
+      }
+    });
+    /* 6) 장수 봉급 — 그 장수가 있는 성 금고에서 (같은 표 salaryFor, 군주는 lordExtra) */
+    const lord = (s.factions && s.factions[fid] && s.factions[fid].lord) || '';
+    ids.forEach((c) => {
+      const cs = s.cities[c.id];
+      if (!cs) return;
+      let need = 0;
+      (cs.genIds || []).forEach((gid) => {
+        const g = SK.GEN_BY_ID ? SK.GEN_BY_ID[gid] : null;
+        if (!g) return;
+        need += salaryFor(g.tier, (cs.genLv && Number(cs.genLv[gid])) || 1, !!(lord && g.name === lord));
+      });
+      out.payroll += need;
+      cs.gold = Math.max(0, Math.round((Number(cs.gold) || 0) - need));
+    });
+    out.troops = ids.reduce((a, c) => a + Math.round((s.cities[c.id].troops || 0)), 0);
+    return out;
+  }
+  SK.factionMonthSettle = factionMonthSettle;
+
+  /* ── ⑤ 관아 머리·시설 담당 배치 (플레이어 [배속]과 같은 규칙 — 행동력을 쓰지 않는다) ── */
+  function aiStaffCity(cityId, cs) {
+    if (!cs || cs.owner === PF() || cs.owner === 'neutral') return 0;
+    if (!Array.isArray(cs.slots)) { try { ensureSlots(cs, SK.CITY[cityId] || { type: 'town' }); } catch (e) { return 0; } }
+    const genIds = (cs.genIds || []).filter((gid) => SK.GEN_BY_ID && SK.GEN_BY_ID[gid]);
+    /* 관아 머리 — 정치 60% + 통솔 40% (태수 추천과 같은 기준) */
+    const head = aiHeadGid(cs);
+    if (head) cs.governor = 'ai:' + head;
+    if (!genIds.length) return 0;
+    /* 시설 담당 — 능력치가 맞는 장수를 앉힌다 (수련관은 수련 등록으로 따로 돈다) */
+    const heroes = aiCityGenHeroes(cityId);
+    const byId = {};
+    heroes.forEach((h) => { byId[h.gid] = h; });
+    const used = {};
+    cs.slots.forEach((sl) => { if (sl && sl.uid) used[sl.uid] = 1; });
     let n = 0;
-    const counts = {};
-    st.slots.forEach((sl) => { if (sl && sl.key) counts[sl.key] = (counts[sl.key] || 0) + 1; });
-    /* ① 공터 건설 — 달마다 확률로 1칸, 없는 시설부터 */
-    const empty = st.slots.find((sl) => sl && !sl.key);
-    if (empty && Math.random() < 0.18 + 0.5 * b) {
-      const key = AI_BUILD_ORDER.find((k) => !counts[k]) || 'market';
-      empty.key = key;
-      empty.lv = Math.max(1, want - 2);   // 성장 단계보다 낮게 — 초반엔 Lv.1, 후반 도시는 Lv.3
-      empty.exp = 0;
-      empty.uid = null;
-      if (key === 'workshop') empty.craft = 0;
+    cs.slots.forEach((sl) => {
+      if (!sl || !sl.key || sl.uid || sl.key === 'academy') return;
+      const stat = (SLOT_DEFS[sl.key] || {}).stat || 'pol';
+      const pick = heroes
+        .filter((h) => !used['ai:' + h.gid])
+        .sort((a, b) => effStat(b, stat) - effStat(a, stat))[0];
+      if (!pick) return;
+      sl.uid = 'ai:' + pick.gid;
+      used[sl.uid] = 1;
       n += 1;
-    }
-    /* ② 증축 — 목표 Lv 까지, 달마다 1~2칸 (boost 가 클수록 자주) */
-    const maxUp = b >= 0.55 ? 2 : 1;
-    for (let i = 0; i < maxUp; i++) {
-      if (Math.random() > 0.32 + 0.55 * b) break;
-      const low = st.slots.filter((sl) => sl && sl.key && clamp(Math.round(Number(sl.lv) || 1), 1, 5) < want);
-      if (!low.length) break;
-      const pick = low[Math.floor(Math.random() * low.length)];
-      pick.lv = clamp(Math.round(Number(pick.lv) || 1), 1, 5) + 1;
-      pick.exp = 0;
-      n += 1;
-    }
+    });
+    /* 전투 에이스 — S·A급 중 가장 높은 자 (전투 편성이 이 값을 쓴다) */
+    const aces = heroes.filter((h) => (SK.GEN_BY_ID[h.gid] || {}).tier === 'S' || (SK.GEN_BY_ID[h.gid] || {}).tier === 'A')
+      .sort((a, b) => (SK.TIER_LV[(SK.GEN_BY_ID[b.gid] || {}).tier] || 0) - (SK.TIER_LV[(SK.GEN_BY_ID[a.gid] || {}).tier] || 0) || (b.lv || 1) - (a.lv || 1));
+    cs.aceId = aces.length ? aces[0].gid : ((cs.genIds || [])[0] || null);
     return n;
   }
-  SK.aiBuildFacilities = aiBuildFacilities;
+  SK.aiStaffCity = aiStaffCity;
 
-  function runAiDomestic(s) {
-    const news = [];    /* v5.75 — 내 평균 성 병력이 커진 만큼 적도 더 징병한다 (중후반 추격) */
-    const pScale = aiPowerScale(s);
-    /* v5.66 — 세력별 성 수 (자기 세력이 클수록 더 세게 자란다) */
-    const ownCount = {};
-    SK.CITY_LIST.forEach((c) => {
-      const st0 = s.cities[c.id];
-      if (!st0 || st0.owner === PF() || st0.owner === 'neutral') return;
-      ownCount[st0.owner] = (ownCount[st0.owner] || 0) + 1;
-    });
-    SK.CITY_LIST.forEach((c) => {
-      const st = s.cities[c.id];
-      if (!st || st.owner === PF() || st.owner === 'neutral') return;
-      /* v6.21 — 봉인된 땅은 봉인이 풀릴 때까지 성장하지 않는다(풀업·풀병력 그대로 대기) */
-      if (SK.isSealed && SK.isSealed(c.id)) return;
-      /* v5.66 — 중후반 스케일 (초반 12개월은 예전과 똑같음) */
-      const boost = aiLateBoost(s, ownCount[st.owner] || 1);
-      /* 군비 */
-      const tBefore = Math.round(st.troops || 0);
-      /* v5.75 — 병력 상한·월 징병량이 내 평균 병력을 따라간다 (pScale 1.0~2.2) */
-      const aiCap = Math.round(cityCap(st) * (1 + AI_CAP_BONUS * boost) * (1 + 0.25 * Math.max(0, pScale - 1)));
-      /* v5.81 — 난이도: 어려움·패왕은 같은 조건에서 더 많이 징병한다 */
-      const dMul = diffOf(s).recruit || 1;
-      const recruitGain = Math.round(((st.troops || 0) * (0.04 + 0.05 * boost) + (120 + 260 * boost) * pScale) * dMul);
-      const tAfter = Math.min(aiCap, Math.round((st.troops || 0) + recruitGain));
-      st.troops = tAfter;
-      /* v5.56 — 적 AI도 징병한 신병만큼 훈련도가 내려가고, 그래서 훈련을 챙긴다.
-         훈련도가 72 미만이면 달마다 +3, 그 위면 +1 (아군 태수 자동 내정과 같은 마음쓰기)
-         v5.66 — 중후반에는 +3/+1에 최대 +3을 더 붙여 성벽·수비병과 함께 따라 올라간다 */
-      const addT = Math.max(0, tAfter - tBefore);
-      if (addT > 0) {
-        const tch = recruitTrainAfter(st, addT);
-        st.train = tch.after;
+  /* ── ⑥ 한 가지 일의 값과 효과 — 플레이어 버튼(CMDS)과 **같은 식·같은 값** ──
+     금·군량은 그 성 창고(cs.gold·cs.food)에서 나간다. 돌려주는 exp 는 그 장수가 받는다. */
+  function factionAct(s, cityId, cs, actor, kind) {
+    if (!cs || !actor || !kind) return null;
+    const c = SK.CITY[cityId];
+    if (!c) return null;
+    const gold = () => Math.round(Number(cs.gold) || 0);
+    const food = () => Math.round(Number(cs.food) || 0);
+    if (kind === 'farm') {
+      /* CMDS.farm — 금 100 · 농업 +6×polMul(최소 2) · 군량 +300×polMul · 인구 +1% */
+      if (gold() < ACT_COST.farmGold || domCapped(cs, 'agri')) return null;
+      const m = polMul(cityId, actor) * (1 + cityPassivePct(cityId, 'farm'));
+      const capA = domCapOf(cs, 'agri'), roomA = domRoomOf(cs, 'agri');
+      if (roomA <= 0) return null;
+      const agri = Math.min(roomA, Math.max(2, Math.round(6 * m)));
+      const gain = Math.round(300 * m);
+      cs.gold = gold() - ACT_COST.farmGold;
+      cs.food = food() + gain;
+      cs.agri = clamp((cs.agri || 0) + agri, 0, capA);
+      cs.pop = Math.round((cs.pop || 0) * 1.01);
+      let text = `개간 농업 +${agri}·군량 +${gain}`;
+      if (roll(0.22)) {
+        const extra = Math.round(160 * m);
+        const bonus = Math.min(2, Math.max(0, roomA - agri));
+        cs.food = food() + extra;
+        cs.agri = clamp((cs.agri || 0) + bonus, 0, capA);
+        text = `개간 농업 +${agri + bonus}·군량 +${gain + extra}`;
       }
-      const trNow = st.train == null ? 50 : Math.round(st.train);
-      st.train = clamp(trNow + (trNow < 72 ? 3 : 1) + Math.round(3 * boost), 0, 100);
-      st.pop = Math.round((st.pop || 10000) * (1.003 + 0.004 * boost));
-      /* v6.24e — 적 AI도 실제 시설(st.slots)을 짓고 올린다.
-         예전에는 AI 성 시설이 시작 Lv.1 그대로라, 자란 세력의 성을 점령해도
-         빈 공터와 Lv.1 건물만 남았다(사용자 제보).
-         · AI 성은 세수·금고 경제로 움직이지 않는다(성장은 boost). 그래서 금으로 막지 않고
-           boost 에 맞춰 달마다 — 중반부터 공터가 메워지고 Lv 이 오른다.
-         · 목표 Lv 은 아래 aiFacLv(1 + boost×4)와 같은 값이라 내정 상한과 충돌하지 않는다. */
-      try { aiBuildFacilities(st, c, boost); } catch (e) { /* 시설 성장이 달력를 막지 않는다 */ }
-      /* v6.14b — AI도 같은 시설 상한을 쓴다. AI 성은 시설을 직접 올리지 않으므로
-         세력이 커진 만큼(boost 0→1) 시설 Lv을 1→5로 함께 올려 잡는다.
-         →초반 Lv.1(상한 60)·중반 Lv.2~3·후반 Lv.4~5(상한 100)로 예전 성장 곡선을 지킨다.
-         v6.24e — 이제 시설이 실제로 올라가므로, 이미 높은 시설 Lv보다 상한이 낮아지지 않게 max 로 묶는다 */
-      const maxSlotLv = (Array.isArray(st.slots) ? st.slots : [])
-        .reduce((a, sl) => (sl && sl.key ? Math.max(a, clamp(Math.round(Number(sl.lv) || 1), 1, 5)) : a), 1);
-      const aiFacLv = clamp(Math.max(1 + Math.round(boost * 4), maxSlotLv), 1, 5);
-      /* v6.14c — 성벽은 성벽 전용 상한표(75/85/92/100/100)를 쓴다 */
-      const aiDefCap = domCapStep('def', aiFacLv);
-      if (st.def < Math.min(95, aiDefCap) && Math.random() < 0.4 + 0.35 * boost) {
-        st.def = domGrow(st.def, boost > 0.5 && Math.random() < 0.4 ? 2 : 1, Math.min(100, aiDefCap));
+      return { kind: kind, exp: 12, text: text };
+    }
+    if (kind === 'trade') {
+      /* CMDS.trade — 군량 80 · 상업 +6×polMul · 금 +240×polMul */
+      if (food() < ACT_COST.tradeFood || domCapped(cs, 'comm')) return null;
+      const m = polMul(cityId, actor);
+      const capC = domCapOf(cs, 'comm'), roomC = domRoomOf(cs, 'comm');
+      if (roomC <= 0) return null;
+      const comm = Math.min(roomC, Math.max(2, Math.round(6 * m)));
+      const gain = Math.round(240 * m);
+      cs.food = food() - ACT_COST.tradeFood;
+      cs.gold = gold() + gain;
+      cs.comm = clamp((cs.comm || 0) + comm, 0, capC);
+      let text = `상업 +${comm}·금 +${gain}`;
+      if (roll(0.2)) {
+        const extra = Math.round(200 * m);
+        const bonus = Math.min(2, Math.max(0, roomC - comm));
+        cs.gold = gold() + extra;
+        cs.comm = clamp((cs.comm || 0) + bonus, 0, capC);
+        text = `상업 +${comm + bonus}·금 +${gain + extra}`;
       }
-      /* 내정 — 농업·상업·치안 (시설 상한 안에서) */
-      const aiDomCap = domCapStep('agri', aiFacLv);
-      /* v6.14d — 치안은 치안 전용 표(65/78/90/100/100)를 쓴다 */
-      const aiOrdCap = domCapStep('order', aiFacLv);
-      const pollCap = Math.min(95 + Math.round(5 * boost), aiDomCap);
-      const pollP = 0.62 + 0.3 * boost;
-      if (st.agri < pollCap) st.agri = domGrow(st.agri || 50, Math.random() < pollP ? 1 : 0, pollCap);
-      if (st.comm < pollCap) st.comm = domGrow(st.comm || 50, Math.random() < pollP ? 1 : 0, pollCap);
-      const oq = st.order == null ? 55 : st.order;
-      if (oq < Math.min(92, aiOrdCap)) st.order = domGrow(oq, Math.random() < 0.45 + 0.3 * boost ? 1 : 0, Math.min(100, aiOrdCap));
-      if (st.loyalty < 82 && Math.random() < 0.35) st.loyalty = clamp(st.loyalty + 1, 0, 100);
-      /* 장수 성장 — 경험치·공훈치·레벨업 */
-      aiGenBook(st);
-      /* v5.81 — AI 장수 레벨을 내 주력 5명 평균에 맞춰 끌어올린다 (달 +2 한도, 난이도 배율) */
-      const lvGoal = Math.round(aiLevelGoal(s) * (diffOf(s).lvf || 1));
-      (st.genIds || []).forEach((gid) => {
-        let lv = Number(st.genLv[gid]) || 1;
-        let exp = (Number(st.genExp[gid]) || 0) + 26 + Math.floor(Math.random() * 18);
-        let guard = 0;
-        while (lv < 30 && exp >= SK.expNeed(lv) && guard++ < 40) { exp -= SK.expNeed(lv); lv += 1; }
-        if (lvGoal > lv) lv = Math.min(lvGoal, lv + 2);
-        st.genLv[gid] = lv;
-        st.genExp[gid] = Math.round(exp);
-        st.genMerit[gid] = (Number(st.genMerit[gid]) || 0) + 2;
-      });
-      /* v5.81 — 성마다 S·A급 에이스 장수에게 병력을 몰아준다 (전투 편성에서 공유) */
-      const aces = (st.genIds || []).map((gid) => ({ gid, g: SK.GEN_BY_ID[gid], lv: Number(st.genLv[gid]) || 1 }))
-        .filter((x) => x.g && (x.g.tier === 'S' || x.g.tier === 'A'))
-        .sort((a, b) => (SK.TIER_LV[b.g.tier] || 0) - (SK.TIER_LV[a.g.tier] || 0) || b.lv - a.lv);
-      st.aceId = aces.length ? aces[0].gid : null;
-      /* 재야 인재 등용 — v6.37: 상한(5명)을 풀고 S·A급을 먼저 데려온다.
-         (예전에는 장수가 5명만 넘어도 재야 인재를 그냥 묵혔다 — 플레이어는 계속 등용하는데
-          AI만 제자리라 중반 이후 인재 격차가 벌어졌다. 성 하나에 10명까지, S·A급은 더 적극적으로) */
-      st.talents = st.talents || [];
-      if (st.talents.length) {
-        /* 등급 높은 인재부터 (같은 등급이면 원래 순서) */
-        st.talents.sort((a, b) => (SK.TIER_LV[(SK.GEN_BY_ID[b] || {}).tier] || 0) - (SK.TIER_LV[(SK.GEN_BY_ID[a] || {}).tier] || 0));
-        const room = 10 - (st.genIds || []).length;
-        const topG = SK.GEN_BY_ID[st.talents[0]] || {};
-        const elite = topG.tier === 'S' || topG.tier === 'A';
-        const chance = room > 0 ? (elite ? 0.5 : 0.26 + 0.25 * boost) : 0;
-        while (room > 0 && st.talents.length && Math.random() < chance) {
-          const gid = st.talents[0];
-          const g = SK.GEN_BY_ID[gid];
-          if (!g || SK.isDead(gid, g.name)) { st.talents.shift(); continue; }
-          st.talents.shift();
-          st.genIds = (st.genIds || []).concat([gid]);
-          aiGenBook(st);
-          st.genLv[gid] = Math.max(1, Math.round(aiLevelGoal(s) * 0.6));
-          st.genExp[gid] = 0;
-          st.genMerit[gid] = 0;
-          if (g.tier === 'S' || g.tier === 'A') {
-            news.push({ kind: 'recruit',
-              text: `${c.name}에서 ${josa(SK.factionName(st.owner), 'i')} ${josa(g.name, 'eul')} 등용했습니다` });
-          } else if (Math.random() < 0.22) {
-            news.push({ kind: 'recruit', text: `${SK.josa(SK.factionName(st.owner), 'i')} ${c.name}에서 ${g.name}을(를) 얻었습니다` });
-          }
-          break;   /* 한 성은 한 달에 한 명 (여러 성이 함께 움직이게) */
+      return { kind: kind, exp: 12, text: text };
+    }
+    if (kind === 'recruit') {
+      /* CMDS.recruit — 금 150 · 군량 75 · 인구 −0.8/명 · 민심 −2~7 · 훈련도 25 섞임 · fillCap 까지 */
+      if (gold() < ACT_COST.recruitGold || food() < ACT_COST.recruitFood) return null;
+      const cap = fillCap(cs);
+      if ((cs.troops || 0) >= cap) return null;
+      if ((cs.pop || 0) < 9000) return null;
+      const plan = recruitPlanOf(cityId, actor, { luck: roll(0.2) });
+      const want = plan.want;
+      if (!Number.isFinite(want) || want < 300) return null;
+      const banT = Math.round(Number(cs.troops) || 0);
+      cs.gold = gold() - ACT_COST.recruitGold;
+      cs.food = food() - ACT_COST.recruitFood;
+      cs.troops = banT + want;
+      const gained = Math.round(cs.troops) - banT;
+      if (!(gained > 0)) { cs.gold = gold() + ACT_COST.recruitGold; cs.food = food() + ACT_COST.recruitFood; return null; }
+      const tch = recruitTrainAfter(cs, want);
+      cs.train = tch.after;
+      cs.trainAlert = tch.after < 70 ? 1 : 0;
+      cs.pop = Math.max(6000, (cs.pop || 0) - Math.round(gained * 0.8));
+      cs.loyalty = clamp((cs.loyalty == null ? 50 : cs.loyalty) - recruitLoyaltyDrop(actor.cha), 0, 100);
+      return { kind: kind, exp: 12, text: `징병 +${gained}${tch.down ? `·훈련도 ${tch.before}→${tch.after}` : ''}` };
+    }
+    if (kind === 'train') {
+      /* CMDS.train — 금 80 · 훈련도 +5~ (지휘관 통솔·무력) */
+      if (gold() < ACT_COST.trainGold) return null;
+      cs.gold = gold() - ACT_COST.trainGold;
+      const before = cs.train == null ? 50 : cs.train;
+      const avg = ((Number(actor.tong) || 60) + (Number(actor.wu) || 60)) / 2;
+      const eff = clamp(0.8 + (avg - 50) * 0.008, 0.8, 1.35);
+      const trM = 1 + (policyFxOf(cs).train || 0) + Math.min(0.4, (cityTfx(cityId, 'train', 40) || 0) / 100);
+      const trDom = 1 + cityPassivePct(cityId, 'train');
+      const trnOff = 1 + officeBonusOf(cityId).tong;
+      cs.train = clamp(before + Math.max(5, Math.round(8 * eff * trM * trnOff * trDom)), 0, 100);
+      if (cs.train >= 70) cs.trainAlert = 0;
+      return { kind: kind, exp: 0, merit: Math.max(1, Math.round(8 * eff)), text: `훈련도 ${Math.round(before)}→${Math.round(cs.train)}` };
+    }
+    if (kind === 'repair') {
+      /* CMDS.repair — 금 120 · 성벽 +9×polMul · 민심 +1 */
+      if (gold() < ACT_COST.repairGold || (cs.def || 0) >= 100 || domCapped(cs, 'def')) return null;
+      const m = polMul(cityId, actor);
+      const wPct = (SK.techPct ? 1 + SK.techPct('wallPct') / 100 : 1);
+      const wM = 1 + (policyFxOf(cs).wall || 0);
+      const capD = domCapOf(cs, 'def'), roomD = domRoomOf(cs, 'def');
+      if (roomD <= 0) return null;
+      const up = Math.min(roomD, Math.max(3, Math.round(9 * m * wPct * wM)));
+      cs.gold = gold() - ACT_COST.repairGold;
+      cs.def = clamp((cs.def || 0) + up, 0, capD);
+      cs.loyalty = clamp((cs.loyalty == null ? 50 : cs.loyalty) + 1, 0, 100);
+      return { kind: kind, exp: 12, text: `성벽 +${up}` };
+    }
+    return null;
+  }
+  SK.factionAct = factionAct;
+
+  /* ── ⑦ 성 하나의 판단 — 지을 것·올릴 것·시킬 일을 고른다 ──
+     여기가 "사람 대신 판단하는" 부분이다. 자원은 한 푼도 공짜로 붙지 않는다. */
+  function aiCityDecide(s, cityId, cs, log) {
+    const out = log || [];
+    if (!cs || cs.owner === PF() || cs.owner === 'neutral') return out;
+    if (SK.isSealed && SK.isSealed(cityId)) return out;
+    const c = SK.CITY[cityId];
+    if (!c) return out;
+    ensureCityPurse(cs, c);
+    const gold = () => Math.round(Number(cs.gold) || 0);
+    const food = () => Math.round(Number(cs.food) || 0);
+    const fc = fillCap(cs);
+    const yields = citySlotYields(c, cs, cs.owner);
+    const upkeep = cityUpkeepSettled(c, cs, yields, cs.owner);
+    const netFood = (yields.food || 0) - upkeep;
+    const foodMonths = netFood < 0 ? food() / Math.max(1, -netFood) : 99;
+    const troops = Math.round(cs.troops || 0);
+    /* 성 사정에 맞춰 방침을 고른다 — 플레이어도 언제든 바꿀 수 있는 같은 방침표 */
+    const policy = foodMonths < 4 ? 'farm' : (troops < fc * 0.55 ? 'war' : (gold() < 400 ? 'trade' : 'balanced'));
+    if (cs.policy !== policy) cs.policy = policy;
+    /* ① 공터 건설 — 금이 되면 한 달 한 칸 (플레이어 태수와 같은 함수·같은 값) */
+    const built = autoBuildAt(cityId, cs, { gold: gold(), reserve: AUTO_BUILD_RESERVE });
+    if (built) out.push(`건설 ${built.name} Lv.1 (금 −${built.cost})`);
+    /* ② 증축 — 경험이 찬 시설을 한 달 두 칸까지 (같은 비용표 ECON.buildUp) */
+    const upUsed = [];
+    for (let u = 0; u < AUTO_UPGRADE_MAX; u += 1) {
+      const up = pickAutoUpgrade(cs, s, upUsed, { gold: gold(), reserve: AUTO_UPGRADE_RESERVE });
+      if (!up) break;
+      cs.gold = Math.max(0, gold() - up.cost);
+      up.sl.exp = Math.max(0, (up.sl.exp || 0) - slotExpNeed(up.sl.lv));
+      const from = up.sl.lv;
+      up.sl.lv = clamp(from + 1, 1, 5);
+      noteBuild(cityId, up.sl.key, from, up.sl.lv);
+      upUsed.push(up.sl);
+      out.push(`증축 ${up.name} Lv.${from}→${up.sl.lv} (금 −${up.cost})`);
+    }
+    /* ③ 장수에게 일을 시킨다 — 한 사람 한 달 한 가지 (플레이어 행동력 규칙 그대로) */
+    const gens = aiCityGenHeroes(cityId);
+    if (!gens.length) return out;
+    const acted = cs.genAct || (cs.genAct = {});
+    const free = gens.filter((g) => !acted[g.gid]);
+    /* 일 순서: 군량 위험 → 훈련도 → 병력 → 성벽 → 상업 → 개간 */
+    const pickKind = () => {
+      if (foodMonths < 4 && gold() >= ACT_COST.farmGold && !domCapped(cs, 'agri')) return 'farm';
+      if ((cs.train == null ? 50 : cs.train) < Math.min(AI_MIN_TRAIN + 5, 55) && gold() >= ACT_COST.trainGold) return 'train';
+      if (troops < fc * 0.9 && gold() >= ACT_COST.recruitGold && food() >= ACT_COST.recruitFood && (cs.pop || 0) >= 12000) return 'recruit';
+      if ((cs.def || 0) < Math.min(85, domCapOf(cs, 'def')) && gold() >= ACT_COST.repairGold) return 'repair';
+      if (gold() < 600 && food() >= ACT_COST.tradeFood && !domCapped(cs, 'comm')) return 'trade';
+      if (gold() >= ACT_COST.farmGold && !domCapped(cs, 'agri')) return 'farm';
+      if (food() >= ACT_COST.tradeFood && !domCapped(cs, 'comm') && gold() < 1500) return 'trade';
+      return null;
+    };
+    free.sort((a, b) => ((Number(b.pol) || 60) + (Number(b.tong) || 60)) - ((Number(a.pol) || 60) + (Number(a.tong) || 60)));
+    for (let i = 0; i < free.length; i += 1) {
+      const kind = pickKind();
+      if (!kind) break;
+      const g = free[i];
+      const r = factionAct(s, cityId, cs, g, kind);
+      if (!r) break;
+      acted[g.gid] = 1;
+      if (r.exp) aiGenGain(cs, g.gid, r.exp);
+      if (r.merit) aiGenGain(cs, g.gid, r.merit * 12);
+      out.push(`${g.name} ${r.text}`);
+    }
+    /* ④ 재야 인재 등용 — 플레이어와 **같은 등용비**(TALENT_COST)를 그 성 금고에서 낸다.
+       등용은 시도한 장수의 그 달 행동을 쓴다(플레이어 주점 등용과 같다). */
+    cs.talents = cs.talents || [];
+    if (cs.talents.length && (cs.genIds || []).length < 10) {
+      cs.talents.sort((a, b) => (SK.TIER_LV[((SK.GEN_BY_ID[b] || {}).tier)] || 0) - (SK.TIER_LV[((SK.GEN_BY_ID[a] || {}).tier)] || 0));
+      const gid = cs.talents[0];
+      const g = SK.GEN_BY_ID ? SK.GEN_BY_ID[gid] : null;
+      const cost = TALENT_COST[(g && g.tier) || 'C'] || TALENT_COST.C;
+      const pop0 = aiCityGenHeroes(cityId);
+      const idle = pop0.find((h) => !acted[h.gid]);
+      if (g && !SK.isDead(gid, g.name) && idle && gold() >= cost) {
+        const avgLv = Math.max(1, Math.round(pop0.reduce((a, h) => a + (h.lv || 1), 0) / Math.max(1, pop0.length)));
+        cs.gold = gold() - cost;
+        cs.talents.shift();
+        cs.genIds = (cs.genIds || []).concat([gid]);
+        cs.genLv = cs.genLv || {}; cs.genExp = cs.genExp || {};
+        cs.genLv[gid] = avgLv;
+        cs.genExp[gid] = 0;
+        acted[idle.gid] = 1;
+        out.push(`${idle.name} 등용 — ${g.name} (금 −${cost})`);
+      }
+    }
+    return out;
+  }
+  SK.aiCityDecide = aiCityDecide;
+
+  /* ── ⑧ 수송 — 후방 잉여를 전선·군량 적자 성으로 (병력·금·군량 모두) ──
+     플레이어 [수송 중시] 방침과 **같은 몫·같은 문턱**(SUPPLY_KEEP)을 쓴다. */
+  function factionSupply(s, fid, opts) {
+    const o = opts || {};
+    const res = { troops: 0, gold: 0, food: 0, moves: [] };
+    if (!s || !s.cities) return res;
+    const ids = (Array.isArray(o.ids) && o.ids.length) ? o.ids.slice()
+      : SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid).map((c) => c.id);
+    if (ids.length < 2) return res;
+    const isFront = (id) => SK.allNeighbors(id).some((n) => s.cities[n] && s.cities[n].owner !== fid
+      && !(SK.isSealed && SK.isSealed(n)));
+    const fronts = ids.filter(isFront);
+    const rears = ids.filter((id) => !isFront(id));
+    const pressure = (id) => {
+      const cs = s.cities[id];
+      const yields = citySlotYields(SK.CITY[id], cs, fid);
+      const up = cityUpkeepSettled(SK.CITY[id], cs, yields, fid);
+      return (up * 3 - (Number(cs.food) || 0)) + Math.max(0, fillCap(cs) * 0.5 - (Number(cs.troops) || 0));
+    };
+    const frontsByNeed = fronts.slice().sort((a, b) => pressure(b) - pressure(a));
+    const take = (toId, fromId, cap) => {
+      const from = s.cities[fromId], to = s.cities[toId];
+      if (!from || !to || from === to) return;
+      const keepT = Math.max(SUPPLY_KEEP.troopMin, Math.floor(cityCap(from) * SUPPLY_KEEP.troopRate));
+      const spare = Math.floor((Number(from.troops) || 0) - keepT);
+      const room = Math.max(0, fillCap(to) - (Number(to.troops) || 0));
+      const sendT = Math.max(0, Math.min(spare, room));
+      if (sendT >= 150) {
+        from.troops = Math.round((Number(from.troops) || 0) - sendT);
+        to.troops = Math.round((Number(to.troops) || 0) + sendT);
+        res.troops += sendT;
+        res.moves.push(`${SK.CITY[fromId].name}→${SK.CITY[toId].name} 병력 ${sendT}`);
+      }
+      if ((Number(from.gold) || 0) > SUPPLY_KEEP.gold) {
+        const sendG = Math.floor(((Number(from.gold) || 0) - SUPPLY_KEEP.gold) * 0.5);
+        if (sendG >= SUPPLY_KEEP.goldMin) {
+          from.gold = Math.round((Number(from.gold) || 0) - sendG);
+          to.gold = Math.round((Number(to.gold) || 0) + sendG);
+          res.gold += sendG;
+          res.moves.push(`금 ${sendG}`);
         }
       }
+      if ((Number(from.food) || 0) > SUPPLY_KEEP.food) {
+        const sendF = Math.floor(((Number(from.food) || 0) - SUPPLY_KEEP.food) * 0.5);
+        if (sendF >= SUPPLY_KEEP.foodMin) {
+          from.food = Math.round((Number(from.food) || 0) - sendF);
+          to.food = Math.round((Number(to.food) || 0) + sendF);
+          res.food += sendF;
+          res.moves.push(`군량 ${sendF}`);
+        }
+      }
+    };
+    /* ㉠ 후방 → 전선 (전선이 있으면) */
+    if (fronts.length && rears.length) {
+      rears.forEach((rid) => {
+        frontsByNeed.forEach((fid2) => {
+          if (!s.cities[fid2]) return;
+          take(fid2, rid);
+        });
+      });
+    }
+    /* ㉡ 군량이 바닥나기 직전인 성(전선이든 후방이든)을 세력에서 가장 넉넉한 성이 채운다 */
+    const all = ids.slice();
+    const foodMonthsOf = (id) => {
+      const cs = s.cities[id];
+      const yields = citySlotYields(SK.CITY[id], cs, fid);
+      const up = cityUpkeepSettled(SK.CITY[id], cs, yields, fid);
+      const net = (yields.food || 0) - up;
+      return net < 0 ? (Number(cs.food) || 0) / Math.max(1, -net) : 99;
+    };
+    all.forEach((poor) => {
+      if (foodMonthsOf(poor) >= 3) return;
+      const donors = all.filter((id) => id !== poor && (Number(s.cities[id].food) || 0) > SUPPLY_KEEP.food)
+        .sort((a, b) => (Number(s.cities[b].food) || 0) - (Number(s.cities[a].food) || 0));
+      if (!donors.length) return;
+      take(poor, donors[0]);
     });
-    /* v6.12 — 적 AI도 장수를 성 사이에 재배치한다 (후방 → 전방, 새 성에 태수 배치).
-       예전엔 장수가 처음 배치된 성에 영원히 머물러 전선 보강·후방 내정 균형이 없었다. */
+    /* ㉢ 금이 바닥난 성(건설·징병이 막힌다)도 같은 방식으로 */
+    all.forEach((poor) => {
+      if ((Number(s.cities[poor].gold) || 0) >= 400) return;
+      const donors = all.filter((id) => id !== poor && (Number(s.cities[id].gold) || 0) > SUPPLY_KEEP.gold)
+        .sort((a, b) => (Number(s.cities[b].gold) || 0) - (Number(s.cities[a].gold) || 0));
+      if (!donors.length) return;
+      take(poor, donors[0]);
+    });
+    if (o.maxMoves && res.moves.length > o.maxMoves) { /* 보고용으로만 자른다 */ }
+    return res;
+  }
+  SK.factionSupply = factionSupply;
+
+  /* ── ⑨ 달마다: 정산 → 판단 → 수송 (적 AI) ── */
+  function runAiDomestic(s) {
+    const news = [];
+    if (!s || !s.cities || !s.factions) return news;
+    const dormant = (typeof sealedBossDormant === 'function') ? sealedBossDormant(s) : null;
+    const me = s.playerFaction || PF();
+    const fids = Object.keys(s.factions || {}).filter((k) => k && k !== 'neutral' && k !== me && k !== dormant);
+    /* 성이 많은 세력부터 — 큰 나라가 살림도 먼저 굴린다 (판단 순서일 뿐 보정은 없다) */
+    const sizeOf = (fid) => SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid).length;
+    fids.sort((a, b) => sizeOf(b) - sizeOf(a));
+    fids.forEach((fid) => {
+      const ids = SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === fid);
+      if (!ids.length) return;
+      /* 정산 — 세수·시설·수확·유지비·봉급·굶주림 */
+      try { factionMonthSettle(s, fid, news); } catch (e) { /* 한 세력이 깨져도 달력은 간다 */ }
+      /* 판단 — 성마다 건설·증축·장수 행동 */
+      ids.forEach((c) => { try { aiCityDecide(s, c.id, s.cities[c.id], []); } catch (e) { /* ignore */ } });
+      /* 수송 — 후방 잉여(병력·금·군량) → 전선·적자 성 */
+      try {
+        const sup = factionSupply(s, fid);
+        if (sup.troops + sup.gold + sup.food > 0) {
+          const bits = [];
+          if (sup.troops) bits.push(`병력 ${fmt(sup.troops)}`);
+          if (sup.gold) bits.push(`금 ${fmt(sup.gold)}`);
+          if (sup.food) bits.push(`군량 ${fmt(sup.food)}`);
+          news.push({ kind: 'move', text: `${SK.factionName(fid)}이 후방에서 전선으로 ${bits.join(' · ')}을 옮겼습니다` });
+        }
+      } catch (e) { /* ignore */ }
+    });
+    /* 장수 재배치(후방 → 전선)·포로 회유는 판단 로직이라 그대로 둔다 */
     try { aiMoveGenerals(s, news); } catch (e) { /* ignore */ }
-    /* v6.37 — 후방 병력을 전선으로 올리고, 잡아 둔 포로를 회유한다 */
-    try { aiReinforceFronts(s, news); } catch (e) { /* ignore */ }
     try { aiRecruitCaptives(s, news); } catch (e) { /* ignore */ }
     return news;
   }
@@ -22240,160 +22709,25 @@
       });
       if (appointN) acts.push(`태수·군사 임명 ${appointN}건`);
       if (moveN) news.push({ kind: 'move', text: `${cp.name} — 장수 ${moveN}명을 전방으로 재배치했습니다` });
-      /* ⓪ v6.24e — 공터 건설 + 기존 시설 증축 (총도독이 맡은 성도 성을 키운다)
-         · 내정·징병보다 **먼저** 한다 — v5.50 태수 자동 내정과 같은 이유다(금을 다 쓴 뒤엔
-           건설비 220도 남지 않는다). 달마다 성당 1칸 건설 · 1칸 증축, 금은 그 성 금고에서.
-         · 지은 건물담당은 그 성 장수로 채운다(배속은 행동을 쓰지 않는다). */
-      let facBuilt = 0, facUp = 0;
+      /* ⓪ v6.85 — 살림(건설·증축·개간·상업·징병·훈련)은 **플레이어와 같은 엔진**이 한다.
+         군단 성도 auto=true 이므로 달마다 태수 자동 내정(runAutoDomestic)이 같은 비용
+         (ECON.buildNew·buildUp, ACT_COST)으로 건설·증축·징병·훈련을 돌린다.
+         예전에는 군단이 따로 금을 만져 한 달에 두 칸을 짓거나, 병력 1명당 다른 값
+         (goldRate·foodRate)으로 징병해 우리 성과 규칙이 달랐다 — 그 중복 살림을 걷어냈다. */
       const facBits = [];
-      ids.forEach((id) => {
-        const c2 = SK.CITY[id], cs2 = s.cities[id];
-        if (!c2 || !cs2) return;
-        ensureSlots(cs2, c2);
-        const bt = autoBuildAt(id, cs2, { reserve: AUTO_BUILD_RESERVE });
-        if (bt) { facBuilt += 1; facBits.push(`공터 ${bt.name} Lv.1`); }
-        const up2 = pickAutoUpgrade(cs2, s, null, { gold: Number(cs2.gold) || 0 });
-        if (up2) {
-          const from = up2.sl.lv, to = from + 1;
-          cs2.gold = Math.max(0, Math.round((Number(cs2.gold) || 0) - up2.cost));
-          up2.sl.exp = Math.max(0, (up2.sl.exp || 0) - slotExpNeed(from));
-          up2.sl.lv = to;
-          noteBuild(id, up2.sl.key, from, to);
-          facUp += 1; facBits.push(`${up2.name} Lv.${to}`);
-        }
-        /* 버린 자리(이동·전출)로 비어 있는 건물담당도 매꿔 준다 — 새로 지은 건물부터 */
-        if (cs2.slots.some((sl) => sl && sl.key && !sl.uid && sl.key !== 'academy')) fillEmptyDuty(id, cs2, bt && bt.slot);
-      });
-      if (facBuilt || facUp) {
-        const head = [facBuilt ? `건설 ${facBuilt}칸` : '', facUp ? `증축 ${facUp}칸` : ''].filter(Boolean).join(' · ');
-        acts.push(`시설 ${head} — ${facBits.slice(0, 3).join(', ')}${facBits.length > 3 ? ` 외 ${facBits.length - 3}` : ''}`);
+      /* ① 후방 → 전선 수송 (병력·금·군량) — 플레이어 [수송 중시]와 같은 몫(SUPPLY_KEEP) */
+      const sup = factionSupply(s, PF(), { ids: ids });
+      let moved = sup.troops, movedG = sup.gold, movedF = sup.food;
+      if (moved || movedG || movedF) {
+        const parts = [];
+        if (moved) parts.push(`병력 +${fmt(moved)}`);
+        if (movedG) parts.push(`금 +${fmt(movedG)}`);
+        if (movedF) parts.push(`군량 +${fmt(movedF)}`);
+        acts.push(`후방 전선수송 ${parts.join(' · ')}`);
       }
-      /* ① 자동 내정·징병
-         v6.63 — 사용자 리뷰: 군단에 맡긴 성이 병력 1,010으로 5개월 동안 출진 0회,
-         그 사이 성을 뺏겼다. 원인은 ① 출진 최소 병력(2,900)에 못 미치는데도
-         내정에 금을 먼저 쓰고, ② 금이 모자라면 징병 자체를 건너뛰고,
-         ③ 출진 조건인 훈련도 45를 올리는 단계가 아예 없어 징병으로 내려간 훈련도가 회복되지 않았다.
-         → 병력이 모자란 성은 **내정보다 징병·훈련을 먼저** 한다. */
-      let drafted = 0, developed = 0, trained = 0, purseSupport = 0, foodSupport = 0;
-      ids.forEach((id) => {
-        const c = SK.CITY[id], cs = s.cities[id];
-        if (!c || !cs) return;
-        const troopsNow = Math.round(cs.troops || 0);
-        const needTroops = Math.max(0, (AI_ATTACK_MIN + AI_CITY_RESERVE) - troopsNow);   // 출진 가능선까지 모자란 병력
-        /* v6.63 — 출진에는 군량 600이 든다. 곳간이 비면 총도독은 병력이 차도 나가지 못하므로,
-           직할 성 곳간에서 군량을 당겨 **군량 1,100**(징병분을 빼고도 600이 남는 선)을 채워 둔다.
-           달 최대 500 · 월정산 보고에 남는다. */
-        if ((cs.food || 0) < 1100) {
-          let needF = 1100 - Math.round(cs.food || 0);
-          Object.keys(s.cities).forEach((did) => {
-            if (needF <= 0 || did === id) return;
-            const dc = s.cities[did];
-            if (!dc || dc.owner !== PF()) return;
-            const take = Math.min(needF, 500, Math.round((dc.food || 0) - 900));
-            if (take > 0) { dc.food = Math.round((dc.food || 0) - take); cs.food = Math.round((cs.food || 0) + take); needF -= take; foodSupport += take; }
-          });
-        }
-        /* v6.14b — 군단 자동 내정도 시설 Lv 상한 안에서만 오른다
-           v6.63 — 병력이 모자란 동안은 내정(농업·상업)보다 징병을 먼저 한다 */
-        const capA = domCapOf(cs, 'agri'), capC = domCapOf(cs, 'comm');
-        if (needTroops <= 0 && (cs.gold || 0) >= 380 && (cs.agri < Math.min(92, capA) || cs.comm < Math.min(92, capC))) {
-          cs.gold -= 150;
-          if (cs.agri >= Math.min(92, capA)) cs.comm = domGrow(cs.comm, 4, capC);
-          else if (cs.comm >= Math.min(92, capC)) cs.agri = domGrow(cs.agri, 4, capA);
-          else if (cs.agri <= cs.comm) cs.agri = domGrow(cs.agri, 4, capA);
-          else cs.comm = domGrow(cs.comm, 4, capC);
-          developed += 1;
-        }
-        const room = Math.max(0, cityCap(cs) - troopsNow);
-        const monthly = Math.round((cp.policy === 'grow' ? 520 : 380) * (1 + (gov ? (gov.tong || 60) * 0.002 : 0)));
-        let want = Math.min(room, needTroops > 0 ? Math.max(monthly, needTroops) : monthly);
-        /* 병력이 급하면 징병 비율을 낮춰 잡아 금이 모자라도 조금이라도 채운다 */
-        const goldRate = needTroops > 0 ? 0.42 : 0.5;
-        const foodRate = needTroops > 0 ? 0.5 : 0.6;
-        /* v6.63 — 성 금고가 비었으면 수도 금고에서 징병비를 당겨 쓴다 (달 최대 400 · 보고에 남김) */
-        let costG = Math.round(want * goldRate);
-        if (want >= 80 && (cs.gold || 0) < costG && Number(s.gold || 0) >= 1200) {
-          const draw = Math.min(costG - Math.round(cs.gold || 0), needTroops > 0 ? 800 : 400, Math.round(Number(s.gold || 0) - 800));
-          if (draw > 0) { s.gold -= draw; cs.gold = Math.round((cs.gold || 0) + draw); purseSupport += draw; }
-          costG = Math.round(want * goldRate);
-        }
-        /* v6.63 — 군량이 모자라면 직할 성 곳간에서 군량을 당겨 온다 (달 최대 500 · 보고에 남김).
-           예전에는 군량이 0이 되면 징병 자체가 멈춰 병력이 2,010에서 더 늘지 않았고,
-           출진 최소선(2,900)을 영영 못 탐았다. */
-        if (want >= 80 && (cs.food || 0) < Math.round(want * foodRate)) {
-          let needF = Math.round(want * foodRate) - Math.round(cs.food || 0);
-          Object.keys(s.cities).forEach((did) => {
-            if (needF <= 0 || did === id) return;
-            const dc = s.cities[did];
-            if (!dc || dc.owner !== PF()) return;
-            const take = Math.min(needF, 500, Math.round((dc.food || 0) - 900));
-            if (take > 0) { dc.food = Math.round((dc.food || 0) - take); cs.food = Math.round((cs.food || 0) + take); needF -= take; foodSupport += take; }
-          });
-        }
-        /* v6.63 — 금·군량이 모자라면 징병을 통째로 건넌다기보다, 살 수 있는 만큼만 채운다 */
-        const affordable = Math.min(
-          Math.floor((cs.gold || 0) / goldRate),
-          Math.floor((cs.food || 0) / foodRate),
-          room
-        );
-        if (want > affordable) want = Math.max(0, affordable);
-        /* 징병량이 줄었으면 비용도 그만큼 줄인다 (예전 값으로 청구하지 않게) */
-        costG = Math.round(want * goldRate);
-        if (want >= 80 && (cs.gold || 0) >= costG && (cs.food || 0) >= Math.round(want * foodRate)) {
-          cs.gold = (cs.gold || 0) - costG;
-          cs.food = (cs.food || 0) - Math.round(want * foodRate);
-          cs.troops = troopsNow + want;
-          drafted += want;
-          /* 신병은 훈련도 25 — 병력을 비례로 섞어 성 평균 훈련도를 내린다(플레이어 규칙과 같게) */
-          const t0 = cs.train == null ? 50 : cs.train;
-          cs.train = clamp(Math.round((t0 * troopsNow + 25 * want) / Math.max(1, troopsNow + want)), 0, 100);
-        }
-        /* v6.63 — 훈련: 출진 조건(훈련도 45)에 못 미치면 징병 뒤에 바로 올린다.
-           예전에는 군단이 훈련을 전혀 하지 않아, 징병으로 40 밑으로 떨어진 성은 영원히 출진하지 못했다. */
-        const needTrain = needTroops > 0 || (cs.train == null ? 50 : cs.train) < AI_MIN_TRAIN;
-        if (needTrain || (cp.policy === 'grow' && (cs.train == null ? 50 : cs.train) < 70)) {
-          const t1 = cs.train == null ? 50 : cs.train;
-          /* 훈련 상한은 70 — 출진선(45)을 넘긴 뒤에는 훈련보다 병력·보급에 쓴다 */
-          if (t1 < 70 && Math.round(cs.troops || 0) >= 400) {
-            const tcost = (cs.gold || 0) >= 80 ? 80 : 0;
-            if ((cs.gold || 0) >= tcost) {
-              cs.gold = (cs.gold || 0) - tcost;
-              const gain = clamp(9 + Math.round(((gov ? gov.tong || 60 : 60) - 50) / 10), 6, 16);
-              cs.train = clamp(Math.round(t1 + gain), 0, 100);
-              trained += 1;
-            }
-          }
-        }
-      });
-      if (developed || drafted) acts.push(`${developed ? `내정 ${developed}곳 · ` : ''}징병 +${fmt(drafted)}`);
-      if (trained) acts.push(`훈련 ${trained}곳 — 출진 훈련도 ${AI_MIN_TRAIN} 이상으로 유지`);
-      if (purseSupport) acts.push(`징병비 수도 지원 금 ${fmt(purseSupport)}`);
-      if (foodSupport) acts.push(`군량 지원 ${fmt(foodSupport)}`);
-      /* ② 후방 → 전방 수송 (병력·금·군량) */
+      if (moved >= 1500) news.push({ kind: 'move', text: `${cp.name} — 후방 병력 ${fmt(moved)}을 전선으로 올렸습니다` });
+      /* ② 병력·훈련·출진 태세 점검 — 같은 기준(aiAttackVerdict)으로 본다 */
       const front = ids.filter((id) => enemyNeighborsOf(id).length > 0);
-      const rear = ids.filter((id) => enemyNeighborsOf(id).length === 0);
-      let moved = 0, movedG = 0, movedF = 0;
-      if (front.length && rear.length) {
-        const targetId = front.slice().sort((a, b) => (s.cities[a].troops || 0) - (s.cities[b].troops || 0))[0];
-        const tc = s.cities[targetId];
-        rear.forEach((id) => {
-          const rc = s.cities[id];
-          const keepT = Math.max(1000, Math.round(cityCap(rc) * 0.25));
-          const sendT = Math.max(0, Math.round(((rc.troops || 0) - keepT) * 0.6));
-          const sendG = Math.max(0, Math.round(((rc.gold || 0) - 300) * 0.5));
-          const sendF = Math.max(0, Math.round(((rc.food || 0) - 420) * 0.5));
-          if (sendT > 0) { rc.troops -= sendT; tc.troops = (tc.troops || 0) + sendT; moved += sendT; }
-          if (sendG > 0) { rc.gold -= sendG; tc.gold = (tc.gold || 0) + sendG; movedG += sendG; }
-          if (sendF > 0) { rc.food -= sendF; tc.food = (tc.food || 0) + sendF; movedF += sendF; }
-        });
-        if (moved || movedG || movedF) {
-          const parts = [];
-          if (moved) parts.push(`병력 +${fmt(moved)}`);
-          if (movedG) parts.push(`금 +${fmt(movedG)}`);
-          if (movedF) parts.push(`군량 +${fmt(movedF)}`);
-          acts.push(`후방 전방수송 ${SK.CITY[targetId].name} ${parts.join(' · ')}`);
-        }
-      }
       /* ③ 적극 공세면 이웃 적성 하나를 자동 공략 (군단당 달 1회)
          v6.24c — 승산 없는 출진 금지: 상대 성 수비 전력을 보고 이길 만할 때만 나간다.
          예전에는 병력 3,200만 있으면 재야성 수비 8,000~10,000에도 66%만 들고 무조건
@@ -22403,8 +22737,8 @@
         for (const id of front) {
           const cs = s.cities[id];
           const troops = Math.round(cs.troops || 0);
-          const food = Math.round(cs.food || 0);
-          if (food < 600) continue;
+          /* v6.85 — 출진에 군량을 미리 떼지 않는다. 행군 병력의 군량은 플레이어와 같이
+             달마다 유지비로 나간다 (예전에는 군단만 출진할 때 1,000명당 20을 즉시 냈다). */
           /* v6.29 — 적 AI(aiAttackPlan)와 **같은 기준**으로만 나간다.
              ① 성 병력 − 900 ≥ 2,000  ② 훈련도 ≥ 45  ③ 전력비 ≥ want  ④ 보내는 병력 ≥ 성 전력 1.15배
              예전에는 병력 3,200만 보면 적 전력을 따지지 않고 나가 약한 군단이 강한 성에 자살했다. */
@@ -22461,7 +22795,6 @@
           const atk = send * govMul * (1 + setB.atk) * (0.92 + Math.random() * 0.16);
           const def = cityPower(tcs) * 1.05;
           cs.troops = troops - send;
-          cs.food = Math.max(0, food - Math.round(send / 1000 * 20));
           const prevOwner = tcs.owner;
           if (atk > def) {
             const prevGenIds = (tcs.genIds || []).slice();
@@ -22970,18 +23303,8 @@
     if (!ai.length) return 0;
     return ai.reduce((a, c) => a + (s.cities[c.id].troops || 0), 0) / ai.length;
   }
-  function aiPowerScale(s) {
-    s = s || SK.state;
-    const p = playerArmyAvg(s), a = aiArmyAvg(s);
-    if (!p || !a) return 1;
-    const raw = clamp(p / Math.max(1200, a), 0.8, 2.2);
-    /* v5.81 — 3개월부터 조기 가동 (사용자 요청). 3개월 0 → 24개월 1.0 */
-    const phase = clamp(((s.turn || 1) - 3) / 21, 0, 1);
-    /* 난이도 공세 배율: 어려움·패왕은 같은 병력 차이에서도 더 세게 붙는다 */
-    const aggr = (diffOf(s).aggr || 1);
-    return (1 + (raw - 1) * phase) * (1 + (aggr - 1) * 0.5);
-  }
-  SK.aiPowerScale = aiPowerScale;
+  /* v6.85 — aiPowerScale(내 평균 병력에 맞춰 적 병력을 부풀리거나 깎는 숨은 배율)은 없앴다.
+     적의 세기는 오직 그 성에 실제로 있는 병력과 내정 결과로만 정해진다. */
   SK.playerArmyAvg = playerArmyAvg;
   SK.aiArmyAvg = aiArmyAvg;
 
