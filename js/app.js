@@ -3642,6 +3642,9 @@
     if (fresh) { openScenarioPicker(); return; }
     if (!SK.state) { SK.state = newState(SK.HIST[SK.HIST.length - 1] || null, 'caocao'); SK.save(); }
     if (SK.adminApply) { try { SK.adminApply(); } catch (e) { /* ignore */ } }
+    /* v6.88 — 초상 리뉴얼: 예전 세이브의 장수가 들고 있던 옛 그림 경로를 새 그림으로 맞춘다
+       (장수 카드·호송·이벤트는 h.portrait 를 그대로 그리므로 이걸 건너뛰면 옛 얼굴이 남는다). */
+    if (SK.refreshArtPortraits) { try { SK.refreshArtPortraits(SK.state); } catch (e) { /* ignore */ } }
     SK.showMap();
     SK.refreshHud();
     if (window.SKMap) SKMap.resetCamera();

@@ -1471,6 +1471,21 @@ SK.addTopArt = function (manifest) {
   });
 };
 SK.artFor = function (name) { return SK.ART[name] || null; };
+/* v6.88 — 초상 리뉴얼 182장: 예전 세이브의 장수는 만들 때의 그림 경로를 들고 있어(h.portrait),
+   장수 카드·호송·이벤트처럼 h.portrait를 그대로 그리는 자리에는 옛 그림이 남는다.
+   매니페스트(SK.ART)에 있는 이름만 새 경로로 맞춰 주고, 나머지 장수·전용 그림은 건드리지 않는다. */
+SK.refreshArtPortraits = function (s) {
+  if (!s || !s.heroes || !s.heroes.length) return 0;
+  let n = 0;
+  s.heroes.forEach((h) => {
+    if (!h || !h.name) return;
+    const a = SK.ART[h.name];
+    if (!a) return;
+    if (a.portrait && h.portrait !== a.portrait) { h.portrait = a.portrait; n++; }
+    if (a.unit && h.unit !== a.unit) h.unit = a.unit;
+  });
+  return n;
+};
 SK.ASSET_V = '199';   /* 초상 파일을 덮어써도 폰이 옛 그림을 들고 있지 않게 — 파일 경로에도 붙인다 */
 SK.ptSrc = function (p) {
   if (!p) return 'assets/portraits/v2/gen_bobyung.webp?v=' + SK.ASSET_V;
