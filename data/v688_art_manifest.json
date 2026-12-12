@@ -819,7 +819,7 @@
   "portrait": "assets/portraits/v2/gen_changbyung_v5.webp"
  },
  "석우로": {
-  "portrait": "assets/portraits/v2/gen_changbyung_v5.webp"
+  "portrait": "assets/portraits/v589a/seoguro.webp"
  },
  "맹우": {
   "portrait": "assets/portraits/v2/gen_changbyung_v5.webp"
@@ -879,7 +879,7 @@
   "portrait": "assets/portraits/v2/gen_chaeksa_v1.webp"
  },
  "명림어수": {
-  "portrait": "assets/portraits/v2/gen_chaeksa_v1.webp"
+  "portrait": "assets/portraits/v589a/myeongnimeosu.webp"
  },
  "관정": {
   "portrait": "assets/portraits/v2/gen_chaeksa_v1.webp"
@@ -909,7 +909,7 @@
   "portrait": "assets/portraits/v2/gen_chaeksa_v2.webp"
  },
  "성공영": {
-  "portrait": "assets/portraits/v2/gen_chaeksa_v2.webp"
+  "portrait": "assets/portraits/v589a/seonggongyeong.webp"
  },
  "국의": {
   "portrait": "assets/portraits/v2/gen_chaeksa_v2.webp"
@@ -1305,7 +1305,7 @@
   "portrait": "assets/portraits/v2/gen_sujeok_v2.webp"
  },
  "엄여": {
-  "portrait": "assets/portraits/v2/gen_sujeok_v2.webp"
+  "portrait": "assets/portraits/v589a/yanyu.webp"
  },
  "응창": {
   "portrait": "assets/portraits/v2/gen_sujeok_v3.webp"
@@ -1626,10 +1626,10 @@
   "portrait": "assets/portraits/v660/81_suro_r.webp"
  },
  "향랑": {
-  "portrait": "assets/portraits/v2/gen_dosa_r.webp"
+  "portrait": "assets/portraits/v589a/515.webp"
  },
  "화만": {
-  "portrait": "assets/portraits/v2/gen_yasubyung_r.webp"
+  "portrait": "assets/portraits/v589a/433.webp"
  },
  "유선": {
   "portrait": "assets/portraits/v579/121_r.webp"

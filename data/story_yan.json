@@ -50,7 +50,7 @@
         "pol": 38,
         "cha": 64
       },
-      "portrait": "assets/portraits/story/yanyu.webp",
+      "portrait": "assets/portraits/v589a/yanyu.webp",
       "unit": "assets/units/story/yanyu.webp",
       "passive": {
         "title": "백호의 송곳니",
@@ -108,7 +108,7 @@
         "pol": 40,
         "cha": 70
       },
-      "portrait": "assets/portraits/v2/zhoutai.webp",
+      "portrait": "assets/portraits/v579/44_r.webp",
       "unit": "assets/units/top100/44.webp",
       "passive": {
         "title": "불굴의 상흔",
@@ -6300,7 +6300,7 @@
           "troops": 220,
           "rival": true,
           "train": 74,
-          "portrait": "assets/portraits/v2/zhoutai.webp",
+          "portrait": "assets/portraits/v579/44_r.webp",
           "unit": "assets/units/top100/44.webp"
         },
         {
@@ -7284,7 +7284,7 @@
           "troops": 380,
           "boss": true,
           "train": 80,
-          "portrait": "assets/portraits/story/wanglang.webp",
+          "portrait": "assets/portraits/v64c/59_wanglang_r.webp",
           "unit": "assets/units/unified/287.webp"
         },
         {
@@ -7448,7 +7448,7 @@
           "troops": 460,
           "boss": true,
           "train": 82,
-          "portrait": "assets/portraits/story/youyao.webp",
+          "portrait": "assets/portraits/v64c/57_liuyao_r.webp",
           "unit": "assets/units/unified/286.webp"
         },
         {
@@ -7886,7 +7886,7 @@
           "cls": "gibi",
           "lv": 14,
           "troops": 410,
-          "portrait": "assets/portraits/story/lvmeng.webp",
+          "portrait": "assets/portraits/v64b/01_yeomong_r.webp",
           "unit": "assets/units/top100/40.webp"
         },
         {

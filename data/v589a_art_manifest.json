@@ -651,5 +651,25 @@
  },
  "남중 호족": {
   "portrait": "assets/portraits/v589a/nanjung.webp"
+ },
+ "화만": {
+  "id": 433,
+  "portrait": "assets/portraits/v589a/433.webp"
+ },
+ "향랑": {
+  "id": 515,
+  "portrait": "assets/portraits/v589a/515.webp"
+ },
+ "엄여": {
+  "portrait": "assets/portraits/v589a/yanyu.webp"
+ },
+ "명림어수": {
+  "portrait": "assets/portraits/v589a/myeongnimeosu.webp"
+ },
+ "석우로": {
+  "portrait": "assets/portraits/v589a/seoguro.webp"
+ },
+ "성공영": {
+  "portrait": "assets/portraits/v589a/seonggongyeong.webp"
  }
 }

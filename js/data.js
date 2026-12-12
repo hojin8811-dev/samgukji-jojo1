@@ -1486,7 +1486,7 @@ SK.refreshArtPortraits = function (s) {
   });
   return n;
 };
-SK.ASSET_V = '200';   /* 초상 파일을 덮어써도 폰이 옛 그림을 들고 있지 않게 — 파일 경로에도 붙인다 */
+SK.ASSET_V = '201';   /* 초상 파일을 덮어써도 폰이 옛 그림을 들고 있지 않게 — 파일 경로에도 붙인다 */
 SK.ptSrc = function (p) {
   if (!p) return 'assets/portraits/v2/gen_bobyung.webp?v=' + SK.ASSET_V;
   /* v5.89b — 전용 초상(v579·a_rank 등)도 같은 파일명으로 덮어썼으므로 경로 끝에 ?v= 를 붙여
@@ -1777,6 +1777,20 @@ SK.isDead = function (genId, name) {
   if (name && s.deadNames && s.deadNames[name]) return true;
   return false;
 };
+/* v6.90 — 병과 공용 얼굴 6변형(assets/portraits/v2/gen_<병과>_v1..v6.webp · 13병과 78장).
+   이름별 매니페스트(data/v688_art_manifest.json)가 붙은 장수는 그 그림이 먼저 잡히고,
+   명단에 없는 병과 공용 장수는 id % 변형수로 늘 같은 변형을 받아 81명이 한 얼굴을 쓰지 않는다. */
+SK.CLASS_VARIANTS = {
+  gen_bobyung: 6, gen_changbyung: 6, gen_gibyung: 6, gen_gungbyung: 6, gen_chaeksa: 6,
+  gen_gunak_m: 5, gen_dosa: 6, gen_mudoga: 6, gen_sujeok: 6, gen_pocha: 6,
+  gen_sanjeok: 6, gen_yasubyung: 6, gen_muhui: 3,
+};
+SK.classVariant = function (g, base) {
+  const n = (SK.CLASS_VARIANTS || {})[base] || 0;
+  const id = Number(g && g.id);
+  if (!n || !isFinite(id)) return base;
+  return base + '_v' + ((Math.abs(id) % n) + 1);
+};
 SK.genPortrait = function (g) {
   const art = SK.artPortrait(g && g.name);
   if (art) return art;
@@ -1784,8 +1798,8 @@ SK.genPortrait = function (g) {
   if (core) return core.pt;
   const cls = SK.genClass(g);
   /* 여성 초상은 여성 장수에게만 — 남성 군악대·무희가 여성 그림을 받지 않게 한다 */
-  if (cls === 'gunakdae' || cls === 'muhui') return SK.isFemaleGeneral(g) ? 'gen_muhui' : 'gen_gunak_m';
-  return SK.CLASS_PORTRAIT[cls] || 'gen_bobyung';
+  if (cls === 'gunakdae' || cls === 'muhui') return SK.classVariant(g, SK.isFemaleGeneral(g) ? 'gen_muhui' : 'gen_gunak_m');
+  return SK.classVariant(g, SK.CLASS_PORTRAIT[cls] || 'gen_bobyung');
 };
 SK.genUnit = function (g) {
   const art = SK.artUnit(g && g.name);

@@ -3654,7 +3654,7 @@
           kicker: '190년 1월',
           title: '천하의 서막',
           body: `<div class="intro-modal">
-            <div class="intro-portrait tf tier-S"><img src="assets/portraits/v2/caocao.webp" alt="조조"></div>
+            <div class="intro-portrait tf tier-S"><img src="assets/portraits/v579/1_r.webp" alt="조조"></div>
             <p>“천하는 넓고, 내 길은 멀다.”</p>
             <ul>
               <li><b>지도</b> — 87개 거점을 눌러 내정하고, 적성 인근에서 출진합니다.</li>
