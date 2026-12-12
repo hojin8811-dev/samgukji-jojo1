@@ -15112,7 +15112,8 @@
         tag, tagTone, reco,
         /* v6.74 — 문장을 끊지 않는다. 예전 카드가 '재야군 · 성벽 62 · 진류에서'로 끝나
            무엇을 하러 가는지(몇 개월 걸리는지)가 빠졌다. 출발 성 → 이 성 · 행군 개월까지 적는다. */
-        sub: `${armyName(fi) || '재야'} · 성벽 ${defN} · ${(CITY[fromId] || {}).name || ''}에서 ${marchTurns(fromId, id)}개월 행군`,
+        /* v6.92 — 미정찰 성은 카드에서도 성벽을 '?'로 (성 정보 창·편성 시트와 같은 규칙) */
+        sub: `${armyName(fi) || '재야'} · 성벽 ${known ? defN : '?'} · ${(CITY[fromId] || {}).name || ''}에서 ${marchTurns(fromId, id)}개월 행군`,
         title: `${(CITY[fromId] || {}).name || '출발 성'} → ${c2.name || id} · ${marchTurns(fromId, id)}개월 뒤 도착`,
         hot: known && (st2.troops || 0) < ourTroops * 0.6,
       };
