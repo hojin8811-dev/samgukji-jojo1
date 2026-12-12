@@ -2143,6 +2143,8 @@
       });
       /* v5.29 — 옛 저장의 단일 침공 경고(invasionWarn)를 배열로 옮기고, 대기열도 정리한다 */
       s.invasionQueue = (s.invasionQueue || []).filter((q) => q && s.cities && s.cities[q.target]);
+      /* v6.92 — 옛 세이브에 같은 성으로 겹쳐 쌓인 침공(강릉·강릉·강릉)을 한 건으로 정리 */
+      if (SK.dedupeInvasionQueue) s.invasionQueue = SK.dedupeInvasionQueue(s);
       if (s.invasionWarn && !Array.isArray(s.invasionWarn)) s.invasionWarns = [s.invasionWarn];
       s.invasionWarns = (s.invasionWarns || []).filter((w) => w && s.cities && s.cities[w.target]);
       s.invasionWarn = null;
@@ -15245,7 +15247,7 @@
     const body = `<div class="deploy-wrap">
       <div class="deploy-banner" style="--fc:${f.color}">
         <span class="db-flag">${SK.markOf(f)}</span>
-        <div><b>${armyName(f)} 수비병 ${scouted ? fmt(ts.troops) : '<span class="df-unknown">?</span>'}</b><span>${fc ? (scouted ? `전장 적 총병력 <b class="df-total">${fmt(fc.total)}</b> (${fc.count}부대)${fc.supportMax ? ` · 원군 최대 +${fmt(fc.supportMax)}` : ''} · ` : '미정찰 — 정찰하면 적 병력·부대 수가 보입니다 · ') : ''}성벽 ${ts.def}${isFortLike(tc) ? ` <b class="df-total">×2 (${typeName(tc.type)})</b>` : ''} · ${SK.BATTLE_TYPES[bt].desc}</span></div>
+        <div><b>${armyName(f)} 수비병 ${scouted ? fmt(ts.troops) : '<span class="df-unknown">?</span>'}</b><span>${fc ? (scouted ? `전장 적 총병력 <b class="df-total">${fmt(fc.total)}</b> (${fc.count}부대)${fc.supportMax ? ` · 원군 최대 +${fmt(fc.supportMax)}` : ''} · ` : '미정찰 — 정찰하면 적 병력·부대 수가 보입니다 · ') : ''}성벽 ${scouted ? Math.round(ts.def) : '<span class="df-unknown">?</span>'}${isFortLike(tc) ? ` <b class="df-total">×2 (${typeName(tc.type)})</b>` : ''} · ${SK.BATTLE_TYPES[bt].desc}</span></div>
       </div>
       ${deployQuote(pool, Object.keys(pick), s)}
       <p class="march-note">${(window.SKTUT && window.SKTUT.active) ? `<b>입문</b> · ${SK.CITY[origin].name} → ${tc.name} — [출진!]을 누르면 행군 없이 바로 공성전이 열립니다` : `<b>행군 ${marchTurns(origin, targetId)}개월</b> · ${SK.CITY[origin].name} → ${tc.name}${viaTxt ? `<b class="mn-via">${viaTxt}</b>` : ''}${marchTurns(origin, targetId) >= 3 ? ' — 먼 원정입니다. 2개월째에 중도 야영·보급을 고릅니다' : (marchTurns(origin, targetId) >= 2 ? ' — 길에서 적 요격대를 만날 수 있습니다' : ' — 바로 이어진 길 · 도착하면 80% 확률로 길목 요격전 뒤 공성전')}`}</p>
@@ -15461,7 +15463,15 @@
         const gar = Math.round(ts.troops || 0);
         const ratio = ours > 0 ? whole / ours : 0;
         let cls = 'idle', badge = '', txt = '';
-        if (!ours) txt = '출진 병력을 고르면 적 수비병과 비교해 드립니다.';
+        /* v6.92 — 미정찰 성: 배지·배율·비교 문장이 실제 수비병을 드러내지 않게 감춘다.
+           (제보: 카드는 '수비병 ?'인데 편성 시트가 '전멸 위험 · 1.7배 열세'로 숫자를 흘렸다) */
+        if (!scouted) {
+          cls = 'fog';
+          badge = '미정찰';
+          txt = ours
+            ? `이 성은 아직 <b>정찰하지 않아</b> 적 수비병·성벽을 알 수 없습니다. 우리 출진 <b>${fmt(ours)}</b> — 정찰하면 적 병력과 비교해 드립니다.`
+            : '이 성은 아직 정찰하지 않았습니다. 출진 병력을 고르면 우리 병력만 보여 드립니다.';
+        } else if (!ours) txt = '출진 병력을 고르면 적 수비병과 비교해 드립니다.';
         else if (ratio >= 2) {
           cls = 'danger'; badge = '전멸 위험';
           txt = `적 <b>${enemyTxt}</b> vs 우리 <b>${fmt(ours)}</b> — <b>${ratio.toFixed(1)}배</b> 열세. 이대로 나가면 전멸하기 쉽습니다. 병력을 더 모으거나, 요격전·계략으로 수비병을 먼저 줄이세요.`;
@@ -15485,10 +15495,12 @@
         const regSiege = (regs.pocha || 0) + (regs.balseokcha || 0);
         const siegeN = heroSiege + regSiege;
         let gateHint = '';
+        /* v6.92 — 미정찰이면 성벽 수치를 적지 않고 겹 수·병기 유무만 알린다 */
+        const defTxt = scouted ? `성벽 ${Math.round(ts.def)} · ` : '';
         if (gateAble) {
           gateHint = siegeN
-            ? `<div class="dr-gate good"><b>성문 돌파 유리</b><span>포차·발석 ${siegeN}부대 — 성벽 ${Math.round(ts.def)} · 문 ${ringN}겹을 두 배 속도로 침니다. 한 문에 집중!</span></div>`
-            : `<div class="dr-gate bad"><b>성문 돌파 불리 — 포차대 없음</b><span>성벽 ${Math.round(ts.def)} · 문 ${ringN}겹 — 근접만으로는 턴 제한 퇴각 위험. [병종 부대]의 <b>포차대·발석차대</b> 1~2부대면 문이 두 배 빨리 열립니다.</span></div>`;
+            ? `<div class="dr-gate good"><b>성문 돌파 유리</b><span>포차·발석 ${siegeN}부대 — ${defTxt}문 ${ringN}겹을 두 배 속도로 침니다. 한 문에 집중!</span></div>`
+            : `<div class="dr-gate bad"><b>성문 돌파 불리 — 포차대 없음</b><span>${defTxt}문 ${ringN}겹 — 근접만으로는 턴 제한 퇴각 위험. [병종 부대]의 <b>포차대·발석차대</b> 1~2부대면 문이 두 배 빨리 열립니다.</span></div>`;
         }
         riskEl.className = 'deploy-risk ' + cls;
         riskEl.hidden = false;
@@ -18377,11 +18389,66 @@
      한 달에 두 성이 동시에 침공받거나, 수성전이 끝난 같은 달에 행군 도착이 겹칠 때
      예전에는 pendingInvasion 하나가 덮어써져 뒤 침공이 사라졌다.
      이제 침공은 invasionQueue에 쌓고 pendingInvasion 하나씩 순서대로 연다. */
+  /* v6.92 — 같은 성·같은 세력을 노리는 침공은 대기열에 한 건만 남긴다.
+     제보(QA): [성에서 기다리기]로 미룰 때마다 같은 성(강릉) 침공이 대기열에 하나씩 더 쌓여
+     '뒤이을 침공 3곳 — 강릉·강릉·강릉'이 되고, 그 3창이 한 달에 연달아 떴다.
+     한 성을 한 달에 두 번 침공하는 규칙은 원래 없으므로(planPlayerInvasion의 byTarget)
+     같은 성·같은 세력의 겹친 침공은 병력이 큰 쪽(나중에 다시 계획된 쪽) 하나로 합친다. */
+  function dedupeInvasionQueue(s) {
+    const list = Array.isArray(s && s.invasionQueue) ? s.invasionQueue.filter(Boolean) : [];
+    const byKey = {};
+    const out = [];
+    let dropped = 0;
+    list.forEach((inv) => {
+      if (!inv || !inv.target) return;
+      const key = inv.target + '|' + (inv.faction || '');
+      const cur = byKey[key];
+      if (!cur) { byKey[key] = inv; out.push(inv); return; }
+      dropped += 1;
+      if ((inv.troops || 0) > (cur.troops || 0)) {
+        cur.troops = inv.troops; cur.from = inv.from;
+        cur.genIds = inv.genIds || cur.genIds; cur.helpers = inv.helpers || cur.helpers;
+        cur.survivingEnemies = inv.survivingEnemies || cur.survivingEnemies;
+      }
+      cur.waited = cur.waited || inv.waited;
+      if (inv.due != null && (cur.due == null || Number(inv.due) < Number(cur.due))) cur.due = inv.due;
+      if (!cur.intercepted && inv.intercepted) cur.intercepted = true;
+    });
+    if (dropped) { try { console.info('[v6.92] 같은 성에 겹친 침공 ' + dropped + '건을 한 건으로 합쳤습니다'); } catch (e) { /* ignore */ } }
+    return out;
+  }
+  SK.dedupeInvasionQueue = dedupeInvasionQueue;
   function pushInvasion(s, inv) {
     s = s || SK.state;
     if (!s || !inv) return null;
     s.invasionQueue = s.invasionQueue || [];
     if (!s.pendingInvasion && !s.invasionQueue.length) { s.pendingInvasion = inv; return inv; }
+    /* v6.92 — 같은 성·같은 세력을 노리는 침공이 이미 떠 있거나 대기열에 있으면 새로 쌓지 않고 합친다.
+       (미뤄 둔 침공의 도착 달(예: due 62)과 새 예고의 도착 달이 같으면, 달이 62로 넘어간 뒤에는
+        '미래 도착' 조건이 풀려 같은 성 침공이 두 건이 됐다 — 창이 두 번 뜨던 원인) */
+    const mergeInto = (cur) => {
+      if (!cur) return null;
+      cur.troops = Math.max(Math.round(cur.troops || 0), Math.round(inv.troops || 0));
+      cur.from = inv.from || cur.from;
+      cur.genIds = inv.genIds || cur.genIds;
+      cur.helpers = inv.helpers || cur.helpers;
+      if (inv.due != null && (cur.due == null || Number(inv.due) < Number(cur.due))) cur.due = inv.due;
+      cur.waited = cur.waited || inv.waited;
+      return cur;
+    };
+    if (s.pendingInvasion && s.pendingInvasion !== inv && s.pendingInvasion.target === inv.target
+      && (s.pendingInvasion.faction || '') === (inv.faction || '')) {
+      return mergeInto(s.pendingInvasion);
+    }
+    const same = s.invasionQueue.find((q) => q && q !== inv && q.target === inv.target
+      && (q.faction || '') === (inv.faction || ''));
+    if (same) {
+      same.troops = Math.max(Math.round(same.troops || 0), Math.round(inv.troops || 0));
+      same.from = inv.from || same.from;
+      same.genIds = inv.genIds || same.genIds;
+      same.helpers = inv.helpers || same.helpers;
+      return same;
+    }
     s.invasionQueue.push(inv);
     return inv;
   }
@@ -19763,6 +19830,9 @@
     if (turn < (s.invasionCalmUntil || 0)) return [];
     const pendingTargets = new Set((invasionWarnList(s) || []).map((w) => w.target));
     if (s.pendingInvasion) pendingTargets.add(s.pendingInvasion.target);
+    /* v6.92 — 이미 대기열에 있는 성(미뤄 둔 침공 포함)은 새 침공을 계획하지 않는다.
+       (예전에는 기다리기로 미뤄 둔 성에 다음 달 또 예고가 붙어, 같은 성 침공이 계속 쌓였다) */
+    (s.invasionQueue || []).forEach((q) => { if (q && q.target) pendingTargets.add(q.target); });
     const ownCities = SK.CITY_LIST.filter((c) => s.cities[c.id].owner === PF()).length;
     const MAX_WARN = ownCities >= 6 ? 2 : 1;
     if (pendingTargets.size >= MAX_WARN) return [];
@@ -21286,10 +21356,26 @@
     inv.waited = true;
     s.pendingInvasion = null;
     s.invasionQueue = s.invasionQueue || [];
-    s.invasionQueue.push(inv);
+    /* v6.92 — 같은 성을 노리는 미뤄 둔 침공이 이미 있으면 새로 쌓지 않고 하나로 합친다 */
+    const same = s.invasionQueue.find((q) => q && q !== inv && q.target === inv.target
+      && (q.faction || '') === (inv.faction || ''));
+    if (same) {
+      same.troops = Math.max(Math.round(same.troops || 0), Math.round(inv.troops || 0));
+      same.from = inv.from || same.from;
+      same.genIds = inv.genIds || same.genIds;
+      same.helpers = inv.helpers || same.helpers;
+      same.waited = true;
+      if (!same.due || Number(same.due) > inv.due) same.due = inv.due;
+    } else {
+      s.invasionQueue.push(inv);
+    }
     SK.save();
     SK.sfx.play('ui');
-    SK.toast('성문을 걸어 잠그고 수비 준비 — 적군이 다음 달 성 아래 도착합니다.');
+    /* v6.92 — 같은 달에 다른 성도 침공받았으면 그 창이 이어서 뜬다(문구-동작 일치) */
+    const also = (s.invasionQueue || []).filter((q) => q && q !== inv && q.target !== inv.target && (!q.due || Number(q.due) <= (s.turn || 0)));
+    SK.toast(also.length
+      ? '성문을 걸어 잠그고 수비 준비 — 이 침공은 다음 달, 다른 성의 침공이 이어서 벌어집니다.'
+      : '성문을 걸어 잠그고 수비 준비 — 적군이 다음 달 성 아래 도착합니다.');
     if (window.SKMap) { try { SKMap.refresh(); } catch (e) { /* ignore */ } }
     /* 대기 중인 우리 공격 도착 같은 다음 사건이 있으면 이어서 연다 */
     setTimeout(() => { if (SK.chainPendingEvents) SK.chainPendingEvents(); }, 320);
@@ -21493,8 +21579,24 @@
     /* v5.89 — 수성전 앞 길목 요격전 80% (성 밖에서 먼저 맞는다) */
     if (openInvasionIntercept(inv)) return;
     /* v5.29 — 같은 달에 더 들어오는 침공이 있으면 미리 알린다 */
-    const more = (s.invasionQueue || []).filter((q) => q && s.cities[q.target]);
-    const moreLine = more.length ? `<div class="rfg-tip"><b>뒤이을 침공 ${more.length}곳</b><span>${more.map((q) => `${CITY[q.target].name}(${SK.factionName(q.faction)} ${fmt(q.troops)})`).join(' · ')} — 이 수성전을 마치면 이어서 벌어집니다</span></div>` : '';
+    /* v6.92 — 제보: 뒤이을 침공 3곳이 전부 '강릉'으로 찍혀 어느 성을 지켜야 할지 알 수 없었다.
+       같은 성(같은 세력)의 겹친 침공은 한 줄로 묶고, 병력 합계와 '다음 달' 도착 여부를 적는다.
+       (같은 성에 두 세력이 몰리면 세력별로 한 줄씩 남긴다) */
+    const more = (s.invasionQueue || []).filter((q) => q && s.cities[q.target] && q !== inv);
+    const moreGroups = [];
+    const moreSeen = {};
+    more.forEach((q) => {
+      const key = q.target + '|' + (q.faction || '');
+      if (!moreSeen[key]) { moreSeen[key] = { target: q.target, faction: q.faction, list: [] }; moreGroups.push(moreSeen[key]); }
+      moreSeen[key].list.push(q);
+    });
+    const moreItems = moreGroups.map((g) => {
+      const cityName = (CITY[g.target] || {}).name || g.target;
+      const troops = g.list.reduce((a, x) => a + Math.max(0, Math.round(x.troops || 0)), 0);
+      const later = g.list.every((x) => x.due && Number(x.due) > (s.turn || 0));
+      return `${cityName}(${SK.factionName(g.faction)} ${fmt(troops)}${later ? ' · 다음 달' : ''})`;
+    });
+    const moreLine = moreGroups.length ? `<div class="rfg-tip"><b>뒤이을 침공 ${moreGroups.length}곳</b><span>${moreItems.join(' · ')} — 이 수성전을 마치면 이어서 벌어집니다</span></div>` : '';
     /* v5.9 — 옆 성에서 원군을 보낼 수 있는가 */
     const near = reinforceNeighbors(inv.target);
     const rfgAll = (s.reinforce && s.reinforce.target === inv.target) ? s.reinforce : null;
@@ -22606,6 +22708,9 @@
         }
         if (window.SKMap) { try { SKMap.refresh(); } catch (e) { /* ignore */ } }
         SK.save();
+        /* v6.92 — 군단 창설/수정 직후 지도 ⚑ 총도독 알약 숫자를 새로고침 없이 바로 갱신한다
+           (제보: 창설 직후 알약이 0, 새로고침해야 1) */
+        try { SK.refreshHud(); } catch (e) { /* ignore */ }
         editingId = null;
         draft = { name: '', govUid: '', policy: 'attack', cityIds: [] };
         render();
@@ -22635,6 +22740,7 @@
           const cityId = b.dataset.recall;
           cp.cityIds = cp.cityIds.filter((id) => id !== cityId);
           SK.save();
+          try { SK.refreshHud(); } catch (e) { /* ignore */ }
           SK.toast(`${SK.CITY[cityId] ? SK.CITY[cityId].name : cityId}을 직할로 회수했습니다.`);
           render();
         };
@@ -22653,6 +22759,7 @@
                 (cp.cityIds || []).forEach((id) => { const cs = s.cities[id]; if (cs && cs.auto === false) cs.auto = true; });
                 SK.save(); SK.toast('군단을 해산했습니다.');
                 if (window.SKMap) { try { SKMap.refresh(); } catch (e) { /* ignore */ } }
+                try { SK.refreshHud(); } catch (e) { /* ignore */ }
                 render();
               } },
             ],

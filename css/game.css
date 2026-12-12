@@ -9459,6 +9459,9 @@ body.tut-on #screen-city .city-commands { position: relative; z-index: 41; }
 .deploy-risk.danger { border-color: #c0392b; background: #fdecea; color: #7a1d12; }
 .deploy-risk.danger .dr-badge { background: linear-gradient(180deg, #d33b2a, #a01f12); box-shadow: 0 0 0 2px rgba(208, 60, 40, 0.18); }
 .deploy-risk.danger b { color: #8c1a10; }
+/* v6.92 — 미정찰 성: 수비병·성벽을 모르는 상태의 비교 줄 (숫자·배율 없음) */
+.deploy-risk.fog { border-style: dashed; border-color: #a8987a; background: #f6f1e6; color: #5c4c30; }
+.deploy-risk.fog .dr-badge { background: #6b5a3c; }
 .risk-confirm .tut-sl { margin: 6px 0; }
 .risk-confirm .modal-sub { font-size: 10px; color: #6a5230; margin: 4px 0 0; }
 

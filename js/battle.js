@@ -19222,11 +19222,16 @@
       });
       return;
     }
+    /* v6.92 — 보급대 습격전은 '적이 우리를 요격'한 판이 아니라 '우리가 적 보급대를 습격'한 판이다.
+       결과 문구가 요격당한 쪽처럼 뒤집혀 보이던 것을 갈래별로 나눈다(QA P0-2). */
+    const marchConvoy = (B.type === 'convoy');
     battleModal({
-      kicker: '요격전 승리',
-      title: `${B.def.name} 돌파`,
+      kicker: marchConvoy ? '보급대 습격 성공' : '요격전 승리',
+      title: marchConvoy ? `${B.def.name} 습격` : `${B.def.name} 돌파`,
       body: `<div class="result-modal win"><div class="rm-seal">승</div>
-        <p class="rm-line">길을 막던 적 요격대를 물리쳤습니다. <b>${left > 0 ? `${left}개월 뒤 도착` : '곧 도착'}</b> — 행군을 이어갑니다.</p>
+        <p class="rm-line">${marchConvoy
+          ? `호송대를 쳐부수고 군량고·무기고를 끊었습니다. <b>${left > 0 ? `${left}개월 뒤 도착` : '곧 도착'}</b> — 이어지는 공성전이 한결 쉬워집니다.`
+          : `길을 막던 적 요격대를 물리쳤습니다. <b>${left > 0 ? `${left}개월 뒤 도착` : '곧 도착'}</b> — 행군을 이어갑니다.`}</p>
         ${battleReportHTML({ mvp: true })}
         <div class="rm-rewards">
           <div><span>금</span><b>+${Math.round(B.rewards.gold).toLocaleString('ko-KR')}</b></div>
@@ -19305,11 +19310,15 @@
     const headOnLost = !!(B.intercept && B.intercept.headOn);
     const invName = (B.intercept && B.intercept.headOn && B.intercept.headOn.homeId && SK.CITY[B.intercept.headOn.homeId])
       ? SK.CITY[B.intercept.headOn.homeId].name : '우리 성';
+    /* v6.92 — 보급대 습격전 패배는 '요격대에 길이 막혔다'가 아니라 '습격이 실패했다'이다(QA P0-2) */
+    const convoyLost = (B.type === 'convoy');
     battleModal({
-      kicker: headOnLost ? '맞공격 요격 패배' : (fieldLost ? '성하 야전 패배' : '행군 실패'),
+      kicker: convoyLost ? '보급대 습격 실패' : (headOnLost ? '맞공격 요격 패배' : (fieldLost ? '성하 야전 패배' : '행군 실패')),
       title: homeName ? '회군' : '유랑군',
       body: `<div class="result-modal lose"><div class="rm-seal">패</div>
-        <p class="rm-line">${headOnLost ? '같은 길에서 마주친 적 침공군에게 밀렸습니다. 행군은 무산되고, 적이 그대로 성 앞으로 밀고 들어옵니다.' : (fieldLost ? '성 밖으로 나온 적에게 밀렸습니다.' : '요격대에 길이 막혔습니다.')} ${homeName ? `남은 병력은 <b>${homeName}</b>으로 돌아갑니다.` : '돌아갈 성이 없어 남은 병력이 흩어졌습니다.'}${hid && hid !== B.origin ? `<br><em>출발 성 ${SK.josa(SK.CITY[B.origin] ? SK.CITY[B.origin].name : '본성', 'i')} 이미 함락되어 가장 가까운 아군 성으로 향했습니다.</em>` : ''}</p>
+        <p class="rm-line">${convoyLost
+          ? `보급대를 습격했지만 호송대의 역습에 밀려 물러났습니다. ${homeName ? `남은 습격대는 <b>${homeName}</b>으로 돌아갑니다.` : '돌아갈 성이 없어 남은 병력이 흩어졌습니다.'}`
+          : `${headOnLost ? '같은 길에서 마주친 적 침공군에게 밀렸습니다. 행군은 무산되고, 적이 그대로 성 앞으로 밀고 들어옵니다.' : (fieldLost ? '성 밖으로 나온 적에게 밀렸습니다.' : '요격대에 길이 막혔습니다.')} ${homeName ? `남은 병력은 <b>${homeName}</b>으로 돌아갑니다.` : '돌아갈 성이 없어 남은 병력이 흩어졌습니다.'}${hid && hid !== B.origin ? `<br><em>출발 성 ${SK.josa(SK.CITY[B.origin] ? SK.CITY[B.origin].name : '본성', 'i')} 이미 함락되어 가장 가까운 아군 성으로 향했습니다.</em>` : ''}`}</p>
         ${battleReportHTML()}
         <p class="rm-note">복귀 병력 ${Math.round(back).toLocaleString('ko-KR')}${cut ? ` (패전 피해 감소 +${Math.round(back - troopsLeft)})` : ''} · 금 -100${headOnPush ? ` · <b>${invName}</b> 수성전으로 이어집니다` : ''}</p></div>`,
       actions: [{ label: headOnPush ? '성을 지킨다' : '지도로', primary: headOnPush, onClick: () => {
@@ -21356,6 +21365,15 @@
     spectateInfo() {
       return { live: !!B && !B.over, spectate: !!spectateMode, skip: !!skipMode, paused: !!specPaused };
     },
+    /* v6.92 — 지금 전장의 갈래. 뒤로가기 종료 창이 [후퇴]의 실제 결과(성 상실·열전 실패·습격 실패)를
+       그대로 적게 한다(js/backguard.js). */
+    context() {
+      if (!B) return null;
+      const side = B.defense ? 'defense' : (B.story ? 'story' : (B.arena ? 'arena' : (B.aiWatch ? 'watch' : (B.intercept ? 'intercept' : 'march'))));
+      return { side: side, name: B.name || '', type: B.type || null, convoy: B.type === 'convoy',
+        defense: !!B.defense, story: !!B.story, arena: !!B.arena, over: !!B.over,
+        spectate: !!spectateMode, skip: !!skipMode, turn: B.turn || 1 };
+    },
     /* v6.15 — 열전: 전투 중 아군 합류(우번) · 전용 책략 목록 · 사기 보상 (열전 모듈이 부른다) */
     addStoryAlly(spec) { return addStoryAlly(spec); },
     storySkillKeysOf(u) { return storySkillKeysOf(u); },
@@ -21595,6 +21613,10 @@
     retreat,
     debug: {
       get battle() { return B; },
+      /* v6.92 — 검수용 읽기 전용: 연출 잠금(busy)과 진행 중 애니메이션 수.
+         '전투가 멈췄다'를 화면 숫자만으로 판정하지 않기 위한 상태 확인 훅. */
+      get busy() { return !!busy; },
+      get anims() { return anims.length; },
       /* v5.90 — 검수용: 지도 칸수·월드 크기·끝 칸의 화면 좌표 */
       get cols() { return COLS; },
       get rows() { return ROWS; },

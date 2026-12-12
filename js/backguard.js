@@ -240,6 +240,41 @@
      · 계속 싸운다 → 가드를 다시 얹고 전장으로 돌아온다
      · 후퇴        → 이번 공격을 포기하고 지도로 (기존 후퇴와 같은 처리)
      · 종료        → 한 칸 더 나가 이전 페이지로 (갈 곳이 없으면 안내) */
+  /* v6.92 — 지금 전장의 갈래(수성전·열전·연무장·보급대 습격전…)를 읽어
+     [후퇴]가 실제로 무엇을 뜻하는지 종료 창 본문에 그대로 적는다. */
+  function battleCtx() {
+    try {
+      if (window.SKBattle && typeof window.SKBattle.context === 'function') return window.SKBattle.context();
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+  function exitBody() {
+    const ctx = battleCtx();
+    if (ctx && ctx.side === 'defense') {
+      return '<p class="modal-p">지금 나가면 이번 수성전은 <b>패배</b>로 끝나고, <b>이 성을 적에게 내줍니다</b>. 남은 병력·장수는 가까운 내 성으로 물러납니다.<br><span class="modal-sub">[후퇴]를 고르면 성을 지키지 않고 물러납니다. [계속 싸운다]로 성문으로 돌아갈 수 있습니다.</span></p>';
+    }
+    if (ctx && ctx.side === 'story') {
+      return '<p class="modal-p">지금 나가면 이번 화는 <b>실패</b>로 끝나고 열전 화면으로 돌아갑니다(다시 도전할 수 있습니다).<br><span class="modal-sub">[후퇴]를 고르면 이번 화를 포기합니다. [계속 싸운다]로 전장에 돌아갈 수 있습니다.</span></p>';
+    }
+    if (ctx && ctx.side === 'arena') {
+      return '<p class="modal-p">지금 나가면 연무는 <b>패배</b>로 기록됩니다 — 성·병력·금에는 아무 영향이 없습니다.<br><span class="modal-sub">[후퇴]를 고르면 연무를 포기합니다. [계속 싸운다]로 전장에 돌아갈 수 있습니다.</span></p>';
+    }
+    if (ctx && ctx.convoy) {
+      return '<p class="modal-p">지금 나가면 <b>보급대 습격</b>은 실패로 끝나고, 이번 행군은 여기서 멈춥니다. 맞아 온 아군은 성으로 돌아갑니다.<br><span class="modal-sub">[후퇴]를 고르면 습격을 포기합니다. [계속 싸운다]로 전장에 돌아갈 수 있습니다.</span></p>';
+    }
+    if (ctx && ctx.side === 'intercept') {
+      return '<p class="modal-p">지금 나가면 이번 요격전은 실패로 끝나고, 남은 병력은 성으로 돌아갑니다.<br><span class="modal-sub">[후퇴]를 고르면 요격을 포기합니다. [계속 싸운다]로 전장에 돌아갈 수 있습니다.</span></p>';
+    }
+    return '<p class="modal-p">지금 전투에서 나가면 이번 공격은 취소되고, 마지막 저장 지점부터 다시 시작합니다.<br><span class="modal-sub">계속 싸우거나, [후퇴]로 이번 공격을 포기하거나, 게임을 종료할 수 있습니다.</span></p>';
+  }
+  function exitRetreatLabel() {
+    const ctx = battleCtx();
+    if (!ctx) return '후퇴';
+    if (ctx.side === 'defense') return '후퇴 (성 상실)';
+    if (ctx.side === 'story') return '후퇴 (이번 화 실패)';
+    if (ctx.convoy) return '후퇴 (습격 포기)';
+    return '후퇴';
+  }
   function askBattleExit() {
     if (battleExitOpen) return;
     battleExitOpen = true;
@@ -270,10 +305,10 @@
     SK.modal({ battleOk: true,
       kicker: '전장',
       title: '게임을 종료하시겠습니까?',
-      body: '<p class="modal-p">지금 전투에서 나가면 이번 공격은 취소되고, 마지막 저장 지점부터 다시 시작합니다.<br><span class="modal-sub">계속 싸우거나, [후퇴]로 이번 공격을 포기하거나, 게임을 종료할 수 있습니다.</span></p>',
+      body: exitBody(),
       actions: [
         { label: '계속 싸운다', primary: true, onClick: function () { done(); if (SK.toast) SK.toast('전투를 계속합니다.'); } },
-        { label: '후퇴', onClick: function () { done(); if (window.SKBattle) SKBattle.retreat(); } },
+        { label: exitRetreatLabel(), onClick: function () { done(); if (window.SKBattle) SKBattle.retreat(); } },
         { label: '종료', onClick: function () { done(); leave(); } },
       ],
       dismissible: false,

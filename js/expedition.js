@@ -952,7 +952,14 @@
   function isOpen() { return !!root; }
   function back() {
     if (!root) return false;
-    if (B) { stopBattle(); renderRoom(); return true; }
+    /* v6.92 — 원정 전투 중 뒤로가기: 예전에는 확인 없이 전투를 통째로 버리고 대기실로 갔다.
+       전투 중에는 한 번 물어보고, [전투를 그만둔다]를 골라야 대기실로 돌아간다. */
+    if (B) {
+      if (root.querySelector('.ex-modal')) return true;      // 이미 확인 창이 떠 있으면 유지
+      askConfirm('전투 중', '지금 나가면 이번 전투는 <b>승패 없이</b> 끝나고 대기실로 돌아갑니다. 경험치·보상은 들어오지 않습니다.',
+        '전투를 그만둔다', () => { stopBattle(); renderRoom(); });
+      return true;
+    }
     if (root.querySelector('.ex-modal')) { const m = root.querySelectorAll('.ex-modal'); m[m.length - 1].remove(); return true; }
     close(); return true;
   }
