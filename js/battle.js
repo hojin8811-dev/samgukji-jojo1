@@ -150,6 +150,7 @@
   let lastT = 0;
   let busy = false;
   const floats = [];
+  let floatSeq = 0;   // v6.86 — 같은 자리 숫자의 흔들림(jit)도 서로 다르게 어긋나게 하는 순번
   const fx = [];
   /* v6.6 — 쓰러진 부대의 '몸'(쓰러짐·페이드아웃). 부대 목록(B.units)에서 alive를
      끄면 즉시 사라지던 것을, 마지막 0.6초 동안 눕혀 가며 흐려지는 그림으로 남긴다.
@@ -918,6 +919,9 @@
     try {
       const cp = document.getElementById('battle-compass');
       if (cp) cp.hidden = !story;
+      /* v6.86 — 열전 나침반이 왼쪽 위를 쓰므로 [자동 결산]을 그 아래로 내린다 */
+      const stg = document.querySelector('.battle-stage');
+      if (stg) stg.classList.toggle('has-compass', !!story);
     } catch (e) { /* ignore */ }
     /* v5.11 — 공성 진영 장식 (assets/battle). 격자 뒤에 깔려 부대를 가리지 않는다 */
     if (type === 'camp') {
@@ -1159,6 +1163,20 @@
              field = 성하 야전(길목 요격전) · clash = 길목 맞부딪혐 · intercept = 도중 요격 · siege/기타 = 공성·야전 */
           kind: intercept ? (intercept.headOn ? 'clash' : (intercept.field ? 'field' : 'intercept')) : (isSiege ? 'siege' : type),
           raiders: intercept ? (intercept.troops || 0) : 0,
+          /* v6.86 — **전장 지형·타입**을 세이브에도 남긴다. 스냅샷(localStorage)이 지워지거나 다른 판으로
+             덮여도 이어하기는 '그때 그 지형'(나루터 부교전·밀림 매복전 등)으로 다시 열린다.
+             (예전에는 스냅샷이 없으면 사건을 새로 열며 interceptTypeFor 주사위를 다시 굴려
+              부교전이 평야전으로 바뀌고 병력도 처음 값으로 돌아갔다) */
+          battleType: type,
+          /* 스냅샷 없이도 같은 전투를 다시 세울 수 있게 편성만 한 벌 남긴다 */
+          unitsSpec: (opts.units || []).map((u) => ({ kind: u.kind, uid: u.uid, cls: u.cls, name: u.name,
+            troops: u.troops, zone: u.zone, rfg: u.rfg ? 1 : 0, moraleBonus: u.moraleBonus || 0 })),
+          /* v6.86 — 요격전·수성전 메타(적 편성·길목 지형)도 함께. 스냅샷이 없을 때 그 전투를 그대로 다시 연다 */
+          interceptMeta: intercept ? { name: intercept.name, troops: intercept.troops, faction: intercept.faction,
+            from: intercept.from, genIds: (intercept.genIds || []).slice(0, 8),
+            marchId: intercept.marchId || null, field: intercept.field || null, headOn: intercept.headOn || null } : null,
+          defenseMeta: defense ? { faction: defense.faction, troops: defense.troops, from: defense.from,
+            genIds: (defense.genIds || []).slice(0, 8), survivingEnemies: defense.survivingEnemies || null } : null,
         };
         SK.save();
       }
@@ -1180,7 +1198,12 @@
     }
     const resumed = opts.snap ? applySnap(opts.snap) : false;
     if (opts.snap) { try { clearSnap(); } catch (e) { /* ignore */ } }
-    if (resumed) { B.introDone = true; }
+    if (resumed) {
+      B.introDone = true;
+      /* v6.86 — 되살린 턴 번호가 HUD 에 즉시 뜨게 다시 그린다.
+         (전에는 첫 그림이 복원 전에 돌아 '3턴 진행 중'인데도 `1/30턴`으로 보였다) */
+      try { SKBattle.refreshUI(); } catch (e) { /* ignore */ }
+    }
     /* v6.74 — 이어하기로 되살린 전장도 바로 다시 스냅샷을 남긴다.
        (예전에는 첫 턴을 마치기 전에 또 나가면 스냅샷이 비어 다시 '이어하기'를 못 골랐다) */
     try { saveSnap(); } catch (e) { /* ignore */ }
@@ -1371,6 +1394,20 @@
   SK.clearBattleSnap = clearSnap;
   SK.battleSnap = peekSnap;
   SK.resumeBattle = resumeBattle;
+  /* v6.86 — 앱을 내리거나 탭을 가릴 때도 그 순간의 병력·턴을 남긴다.
+     (아군이 2부대쯤 움직인 상태로 나가도 그 진도까지 되살린다 — 아군 턴 중에만 저장한다) */
+  function snapOnLeave() {
+    try {
+      if (!B || B.over || headlessMode || skipMode) return;
+      if (B.phase !== 'ally') return;
+      if (typeof window !== 'undefined' && window.SKTUT && window.SKTUT.active) return;
+      saveSnap();
+    } catch (e) { /* ignore */ }
+  }
+  try {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') snapOnLeave(); });
+    window.addEventListener('pagehide', snapOnLeave);
+  } catch (e) { /* ignore */ }
 
   /* v5.33 — 레벨 성장 배율 (1레벨마다 공·방 +1.8%, 전직 구간은 +6%) */
   function growMul(lv) {
@@ -7961,18 +7998,25 @@
       else if (text.charAt(0) === '+') kind = 'heal';
       else if (/반격/.test(text)) kind = 'counter';
     }
-    /* v6.55 — 같은 자리에 숫자가 거둠거둠 쌓이면 서로 엎어지지 않게 위로 올려 놓는다 */
+    /* v6.55 — 같은 자리에 숫자가 거둠거둠 쌓이면 서로 엎어지지 않게 위로 올려 놓는다.
+       v6.86 — 층 간격을 글자 높이(약 20px)에 맞춰 16 → 21px 로 벌리고, 마지막 층도 4→4칸 그대로 두되
+       위 라벨(back — 함정·사기 사유처럼 부대 위 두 칸에 뜨는 글)과 다른 길을 쓴다.
+       전에는 `사기↓ 10 · 함정`과 `함정! -180`이 같은 자리에서 겹쳐 읽을 수 없었다. */
     let lift = 0;
-    if (!o.back && !o.noLift) {   // v6.84 — `약점!` 판처럼 자리를 직접 잡은 팝업은 밀어 올리지 않는다
-      let near = 0;
+    if (!o.noLift) {   // v6.84 — `약점!` 판처럼 자리를 직접 잡은 팝업은 밀어 올리지 않는다
+      let near = 0, nearBack = 0;
+      const rx = TILE * 0.95, ry = TILE * 1.9;   // 같은 부대(같은 칸 언저리)만 이웃으로 센다
       for (let i = 0; i < floats.length; i++) {
         const f = floats[i];
-        if (f.back || f.say) continue;
-        if (Math.abs(f.x - x) < 20 && Math.abs(f.y - y) < 30) near += 1;
+        if (f.say) continue;
+        if (Math.abs(f.x - x) > rx || Math.abs(f.y - y) > ry) continue;
+        if (o.back) { if (f.back) nearBack += 1; }
+        else if (!f.back) near += 1;
       }
-      lift = Math.min(4, near) * 16;
+      lift = o.back ? Math.min(2, nearBack) * 20 : Math.min(4, near) * 22;
     }
-    floats.push({ x, y, text, color, life: 950, t: 0, back: !!o.back, kind, label: o.label || '', lift });
+    floatSeq = (floatSeq + 1) % 997;
+    floats.push({ x, y, text, color, life: 950, t: 0, back: !!o.back, kind, label: o.label || '', lift, seq: floatSeq });
   }
   /* v5.98 — 안내 말풍선: 부대/칸 위에 둥근 말풍선 한 줄을 띄운다.
      (빈 타일을 눌렀을 때 "거긴 아무도 없는데?!" 처럼 조작 안내를 숫자와 구분해 보여 준다) */
@@ -8973,7 +9017,7 @@
     floats.forEach((f) => {
       if (!f.back) return;
       const p = f.t / f.life;
-      const x = f.x, y = f.y - TILE * 2.0 - (p * 20) / zs;
+      const x = f.x, y = f.y - (118 + p * 12 + (f.lift || 0)) / zs;
       ctx.save();
       ctx.globalAlpha = (1 - p * 0.7) * 0.9;
       ctx.font = `bold ${Math.round(11 / zs)}px "Noto Serif CJK KR", serif`;
@@ -8994,8 +9038,8 @@
       const p = f.t / f.life;
       /* v5.97 — 난전에서 숫자가 서로 겹치지 않게 부대마다 높이를 조금씩 어긋나게 띄우고
          글자를 조금 줄인다 (17px → 15px). 판독은 아래 부대 카드가 정확한 값을 맡는다. */
-      const jit = f.hold ? 0 : (((f.x * 7 + f.y * 13) % 5) - 2) * 5;
-      const sx = f.x * cam.s + cam.x, sy = f.y * cam.s + cam.y - (f.hold ? 0 : p * 38) + jit - (f.lift || 0);
+      const jit = f.hold ? 0 : (((f.x * 7 + f.y * 13 + (f.seq || 0) * 3) % 5) - 2) * 4;
+      const sx = f.x * cam.s + cam.x, sy = f.y * cam.s + cam.y - (f.hold ? 0 : p * 30) + jit - (f.lift || 0);
       ctx.save();
       /* v5.98 — 말풍선(조작 안내)은 읽을 시간을 준다: 75%까지 그대로 있다가 짧게 사라진다 */
       ctx.globalAlpha = f.say ? (p < 0.75 ? 1 : Math.max(0, 1 - (p - 0.75) / 0.25)) : 1 - p * 0.85;
@@ -16153,6 +16197,10 @@
       }
     } catch (e) { /* ignore */ }
     clearAutoEnd();
+    /* v6.86 — 턴을 넘기기 직전(아군이 다 움직인 뒤)의 병력·좌표를 스냅샷에 남긴다.
+       전에는 아군 턴 **시작**에만 남겨, 그 턴에 가한 피해가 이탈 복구 때 통째로 되돌아갔다
+       (예: 아군 7,984 → 8,000 · 적 626 → 882). */
+    if (!skipMode) { try { saveSnap(); } catch (e) { /* ignore */ } }
     B.phase = 'enemy';
     B.sel = null; mode = 'idle'; B.reachCache = null;
     SKBattle.refreshUI();

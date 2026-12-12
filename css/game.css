@@ -15793,3 +15793,21 @@ body.month-busy #month-busy-chip { display: flex; }
   word-break: keep-all;
 }
 .deploy-wrap .deploy-locknote b { color: #5d3410; }
+
+/* ══════════════════════════════════════════════════════════════
+   v6.86 · 표지 첫 토스트 · 성 화면 하연 전신 · 전투 [자동 결산] 자리
+   ══════════════════════════════════════════════════════════════ */
+/* ① 표지: 오프닝 안내 토스트가 [새로 시작] 단추를 2.4초 덮던 문제.
+   토스트를 단추 줄 위(표지 그림 자리)로 올린다 — 단추·하단 메뉴는 가리지 않는다. */
+body.on-title #toast { bottom: calc(34vh + env(safe-area-inset-bottom)); }
+/* ② 성 화면: 하연 전신 일러스트가 내정 2열(농업·상업·치안)을 통째로 덮던 문제.
+   전신을 위쪽 그림 자리로 올리고 폭을 줄여 인구·민심·성벽·농업·상업·치안 여섯 칸과
+   [내정 지원]·[하연 조언]·[여군사] 줄, 하단 명령줄을 하나도 가리지 않는다. */
+body.on-city .stt.on .stt-hero {
+  top: calc(env(safe-area-inset-top) + 112px); bottom: auto; right: 0;
+  height: 22vh; max-height: 200px; max-width: 38vw;
+}
+/* ③ 전투 [⏩ 자동 결산]: 좌하단(아군 부대가 서는 자리)에서 전장 위쪽 빈 자리로 옮긴다.
+   목표 띠(가운데)와 겹치지 않게 그 아래 줄에 두고, 열전 나침반이 있으면 한 줄 더 내린다. */
+.battle-settle { left: 8px; right: auto; bottom: auto; top: 42px; }
+.battle-stage.has-compass .battle-settle { top: 62px; }

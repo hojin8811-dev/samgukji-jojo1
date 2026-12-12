@@ -2304,13 +2304,22 @@
         } else if (lm) {
           if (bi.intercept) {
             if (!lm.raiders && bi.raiders) lm.raiders = bi.raiders;
-            if (!lm.interceptType && bi.type) lm.interceptType = bi.type;
+            /* v6.86 — 다시 열리는 사건도 **그때 지형**을 유지한다.
+               예전에는 bi.type(전투 갈래)만 보고, 지형은 "요청이 없을 때"만 남겨 두었다.
+               이제 전투 당시의 battleType 을 그대로 넘겨 부교전→평야전 같은 교체가 없다. */
+            if (bi.battleType) lm.interceptType = bi.battleType;
+            else if (!lm.interceptType && bi.type) lm.interceptType = bi.type;
             s.battleRecover = { resume: 'intercept', city: lm.origin, target: lm.target, troops: 0 };
             /* 이미 같은 행군의 요격 사건이 대기 중이면 큐에 또 넣지 않는다 */
             const dupPending = s.pendingMarch && s.pendingMarch.marchId === lm.id;
             /* v6.74 — 전투 갈래를 그대로 되살린다 (성하 야전이 '도중 요격'으로 바뀌지 않게) */
             const qk = (bi.kind === 'field' || bi.kind === 'clash') ? bi.kind : 'intercept';
-            if (!dupPending) marchQueuePush(s, qk, lm.id);
+            /* v6.86 — 같은 행군의 '도착' 사건이 이미 큐/대기 중이면 그것을 걷고 요격전 사건으로 바꿔 단다.
+               (전에는 marchQueuePush 가 중복이라 거절해, 스냅샷이 없을 때 요격전이 사라지고
+                공성전 도착 창으로 넘어갔다 — 이어하기가 '다른 전투'로 바뀌는 경로) */
+            if (Array.isArray(s.marchQueue)) s.marchQueue = s.marchQueue.filter((q) => !q || q.marchId !== lm.id);
+            if (s.pendingMarch && s.pendingMarch.marchId === lm.id) s.pendingMarch = null;
+            marchQueuePush(s, qk, lm.id);
           } else if (sameTarget) {
             /* v6.75 — 공성전인데 스냅샷의 행군 id만 어긋난 경우: 도착 사건을 다시 넣어
                1턴·초기 병력으로 되돌리지 않고, 멈춘 그 전투로 되살린다. */
@@ -2347,6 +2356,16 @@
             const snap = (window.SKBattle && SK.battleSnap) ? SK.battleSnap() : null;
             if (snap && snap.opts && snap.opts.targetId === bi.targetId) {
               pendingBattleSnap = { snap: snap, homeId: hid, troops: Math.round(bi.troops), from: bi.origin, marchId: bi.marchId || null };
+            } else if (bi.battleType && Array.isArray(bi.unitsSpec) && bi.unitsSpec.length) {
+              /* v6.86 — 스냅샷이 사라졌어도 세이브에 남긴 전장 타입·편성이 있으면
+                 '그 전투'를 같은 지형으로 처음부터 다시 연다.
+                 (전에는 병력만 성으로 돌아와, 이어하기가 요격전을 통째로 잃었다) */
+              pendingBattleSnap = {
+                snap: { v: 1, at: Date.now(), turn: 1, units: [], rebuilt: true,
+                  opts: { origin: bi.origin, targetId: bi.targetId, type: bi.battleType, units: bi.unitsSpec,
+                    marchId: bi.marchId || null, intercept: bi.interceptMeta || undefined, defense: bi.defenseMeta || undefined } },
+                homeId: hid, troops: Math.round(bi.troops), from: bi.origin, marchId: bi.marchId || null,
+              };
             } else {
               home.troops = Math.min(cityCap(home), Math.round((home.troops || 0) + bi.troops));
               s.battleRecover = { city: hid, troops: Math.round(bi.troops), from: bi.origin };
@@ -2810,20 +2829,47 @@
       </div>`;
     const actions = wrap.querySelector('.modal-actions');
     /* v6.8a — 스크롤 힌트: 본문이 길어 아래가 가려졌을 때 그라데이션·화살표로 알린다.
-       (월정산처럼 긴 창에서 중요한 사건 요약이 화면 밖에 있는 걸 모르고 닫던 문제) */
-    if (opts.scrollHint) {
-      const hint = document.createElement('div');
-      hint.className = 'modal-scroll-hint';
-      hint.innerHTML = '<span>아래로 더 보기</span><b>⌄</b>';
-      wrap.querySelector('.modal').insertBefore(hint, actions);
-      const sync = () => {
+       (월정산처럼 긴 창에서 중요한 사건 요약이 화면 밖에 있는 걸 모르고 닫던 문제)
+       v6.86 — 이제 opts.scrollHint 를 적지 않아도 **본문이 넘치면 자동으로** 붙는다.
+       장수 상세·출진 편성·조작법·주점 목록처럼 줄이 잘려 보이던 긴 창을 그대로 덮는다.
+       (opts.scrollHint === false 로 끕 수 있다. 안쪽 목록만 스크롤하는 창도 함께 본다) */
+    if (opts.scrollHint !== false) {
+      /* v6.86 — 힌트가 필요 없을 때는 DOM에도 남기지 않는다.
+         (전에는 항상 20px 띠를 차지해 짧은 창이 밀렸다) */
+      let hint = null;
+      const scrollers = () => {
         const b = wrap.querySelector('.modal-body');
-        if (!b) return;
-        const more = b.scrollHeight - b.scrollTop - b.clientHeight > 12;
-        hint.classList.toggle('off', !more);
+        const out = [];
+        if (!b) return out;
+        const more = (el) => el && el.scrollHeight - el.scrollTop - el.clientHeight > 12;
+        if (more(b)) out.push(b);
+        b.querySelectorAll('*').forEach((el) => {
+          if (!el.offsetParent) return;
+          const st = getComputedStyle(el);
+          if (!/(auto|scroll)/.test(st.overflowY)) return;
+          if (more(el)) out.push(el);
+        });
+        return out;
+      };
+      const sync = () => {
+        const need = scrollers().length > 0;
+        if (need && !hint) {
+          hint = document.createElement('div');
+          hint.className = 'modal-scroll-hint';
+          hint.innerHTML = '<span>아래로 더 보기</span><b>⌄</b>';
+          wrap.querySelector('.modal').insertBefore(hint, actions);
+        } else if (!need && hint) {
+          hint.remove();
+          hint = null;
+        }
       };
       const b0 = wrap.querySelector('.modal-body');
-      if (b0) b0.addEventListener('scroll', sync, { passive: true });
+      if (b0) {
+        b0.addEventListener('scroll', sync, { passive: true, capture: true });
+        /* 터치 스크롤 한 번에 힌트가 즉시 걷히게 */
+        b0.addEventListener('wheel', sync, { passive: true });
+        b0.addEventListener('touchmove', sync, { passive: true });
+      }
       requestAnimationFrame(sync);
       setTimeout(sync, 280);
       setTimeout(sync, 900);
@@ -2984,6 +3030,12 @@
   SK.armPendingWatch = armPendingWatch;
   SK.show = function (id) {
     SCREENS.forEach((s) => $('#' + s).classList.toggle('active', s === id));
+    /* v6.86 — 화면별 안내 위치: 표지(첫 오프닝 토스트가 [새로 시작]을 덮지 않게)·성 화면(하연 전신이
+       내정 2열을 덮지 않게)만 CSS가 골라 낼 수 있도록 body 에 표식을 둔다. */
+    try {
+      document.body.classList.toggle('on-title', id === 'screen-title');
+      document.body.classList.toggle('on-city', id === 'screen-city');
+    } catch (e) { /* ignore */ }
     /* v6.80 — 결과 창이 덮고 있던 전장(result-open)은 다른 화면으로 넘어가면 같이 걷는다 */
     if (id !== 'screen-battle') { const bsc = document.getElementById('screen-battle'); if (bsc) bsc.classList.remove('result-open'); }
     /* v6.79 — 화면이 바뀔 때 남아 있는 닫힌 창 레이어를 걷어낸다.
@@ -3446,6 +3498,8 @@
     const kindLabel = snap.opts.intercept
       ? (snap.opts.intercept.headOn ? '맞공격 요격전' : (snap.opts.intercept.field ? '길목 요격전' : '도중 요격전'))
       : (snap.opts.defense ? '수성전' : tn);
+    /* v6.86 — 세이브에 남긴 전장 타입·편성으로 다시 세운 전장(임시 스냅샷이 지워진 경우) */
+    const rebuilt = !!snap.rebuilt;
     const giveBack = () => {
       const home = s.cities && s.cities[info.homeId];
       /* v6.74 — 길목 요격전처럼 행군이 살아 있는 전투를 포기하면 행군도 함께 거둔다.
@@ -3474,9 +3528,9 @@
     const m = SK.modal({
       kicker: '전투 중 이탈', title: '전장이 남아 있습니다',
       body: `<div class="resume-card">
-        <div class="rc-top"><span class="rc-chip">${kindLabel}</span><b>${cityName}</b><em>${Math.max(1, Math.round(Number(snap.turn) || 1))}턴째 · 멈춘 자리</em></div>
-        <p class="modal-p">전투가 끝나기 전에 앱을 닫거나 새로고침했습니다. <b>멈춘 그 자리에서 이어서</b> 싸우거나, <b>끝까지 자동으로 결산</b>할 수 있습니다.</p>
-        <p class="modal-sub">이어하면 <b>${kindLabel}</b>부터 그대로 진행합니다${snap.opts.intercept && !snap.opts.intercept.headOn ? ' (이기면 예정대로 공성전으로 이어집니다)' : ''}. [병력 회수]를 고르면 이번 전투를 포기하고 출진 병력 ${fmt(info.troops)}명을 성으로 돌려보냅니다.</p>
+        <div class="rc-top"><span class="rc-chip">${kindLabel}</span><b>${cityName}</b><em>${rebuilt ? '같은 지형 · 같은 편성' : `${Math.max(1, Math.round(Number(snap.turn) || 1))}턴째 · 멈춘 자리`}</em></div>
+        <p class="modal-p">전투가 끝나기 전에 앱을 닫거나 새로고침했습니다. <b>${rebuilt ? '같은 전장을 처음부터' : '멈춘 그 자리에서 이어서'}</b> 싸우거나, <b>끝까지 자동으로 결산</b>할 수 있습니다.</p>
+        <p class="modal-sub">이어하면 <b>${kindLabel}</b>부터 그대로 진행합니다${snap.opts.intercept && !snap.opts.intercept.headOn ? ' (이기면 예정대로 공성전으로 이어집니다)' : ''}. ${rebuilt ? '이 탭의 임시 기록이 지워져 턴 진행만 처음으로 돌아갔습니다(지형·편성은 그대로). ' : ''}[병력 회수]를 고르면 이번 전투를 포기하고 출진 병력 ${fmt(info.troops)}명을 성으로 돌려보냅니다.</p>
       </div>`,
       actions: [
         { label: '병력만 회수', onClick: () => { m.close(); giveBack(); } },
@@ -14991,7 +15045,11 @@
     /* 순위는 실제 수비병으로 매기되(엔진이 아는 값), 화면에는 정찰한 성만 숫자를 적는다.
        미정찰 성은 '가장 만만'이라는 표시만 — 수비병 수·배수는 ? 로 두는 규칙(v6.80)을 지킨다. */
     const estPower = (id) => Math.round(s.cities[id].troops || 0);
-    const ranked = ids.map((id) => ({ id, est: estPower(id) })).sort((a, b) => a.est - b.est);
+    /* v6.86 — 정찰하지 않은 성은 전력을 모르므로 '가장 만만'을 고를 수 없다.
+       (수비병이 ? 인 미정찰 성에 ⭐ 가장 만만이 붙어도 무엇을 근거로 고른 것인지 알 수 없고,
+        실제 병력으로 순위를 매기면 숨은 정보를 화면으로 흘리게 된다 — v6.80 미정찰 규칙) */
+    const scoutedIds = ids.filter((id) => isScouted(s.cities[id]));
+    const ranked = scoutedIds.map((id) => ({ id, est: estPower(id) })).sort((a, b) => a.est - b.est);
     const weakest = ranked[0] || null;
     const cards = ids.map((id) => {
       const st2 = s.cities[id];
@@ -15002,11 +15060,9 @@
       const defN = Math.round(st2.def || 0);
       let tag = '', tagTone = '', reco = false;
       const ratio = Math.round(st2.troops || 0) / ourTroops;
-      if (weakest && weakest.id === id) {
+      if (weakest && weakest.id === id && known) {
         reco = true; tagTone = 'good';
-        tag = known
-          ? (ratio > 0 ? `⭐ 추천 · 우리의 ${(1 / Math.max(ratio, 0.01)).toFixed(1)}배` : '⭐ 추천 · 수비병 없음')
-          : '⭐ 가장 만만';
+        tag = (ratio > 0 ? `⭐ 추천 · 우리의 ${(1 / Math.max(ratio, 0.01)).toFixed(1)}배` : '⭐ 추천 · 수비병 없음');
       } else if (known && ratio >= 1.2) {
         tagTone = 'bad'; tag = `⚠ 우리의 ${ratio.toFixed(1)}배`;
       }
@@ -15025,7 +15081,7 @@
     const ok = pickCityOnMap({
       kicker: `${CITY[origin].name} 출진`,
       title: '어느 적성을 칠까',
-      hint: `금빛으로 표시된 <b>${ids.length}</b>개 적성 중 하나를 누르거나 <b>아래 성 카드</b>를 누르세요.${ids.length > 2 ? ' 카드는 <b>두 줄</b>로 펼쳐집니다.' : ''} <b>⭐</b>는 지금 병력으로 가장 만만한 성, <b>⚠</b>는 우리보다 많은 성입니다. 배지는 수비병 수(미정찰은 ?)입니다. <b>길로 바로 이어진 인접 1칸</b> 거점에만 출진할 수 있습니다.`,
+      hint: `금빛으로 표시된 <b>${ids.length}</b>개 적성 중 하나를 누르거나 <b>아래 성 카드</b>를 누르세요.${ids.length > 2 ? ' 카드는 <b>두 줄</b>로 펼쳐집니다.' : ''} <b>⭐</b>는 정찰해 전력을 아는 성 중 지금 병력으로 가장 만만한 곳, <b>⚠</b>는 우리보다 많은 성입니다. 배지는 수비병 수(미정찰은 ?)입니다. <b>길로 바로 이어진 인접 1칸</b> 거점에만 출진할 수 있습니다.`,
       origin, ids, chips, items: cards,
       block: '이웃한(길로 직접 이어진) 적성에만 출진할 수 있습니다.',
       onPick: (id) => openDeploy(fromOf[id] || origin, id),
@@ -24980,6 +25036,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     /* v5.9 — 표지 화면의 테마 (첫 터치에서 소리가 열린다) */
     bgm('title');
+    /* v6.86 — 첫 화면이 표지(HTML 기본 active)이므로 body 표식을 여기서 한 번 잡는다 */
+    try { document.body.classList.add('on-title'); } catch (e) { /* ignore */ }
     loadCities();
     loadScenarios();
     loadClasses();
