@@ -1,0 +1,1844 @@
+{
+ "배서": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "순열": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "장집": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "정혼": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "정현": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "조흡": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "진초": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "하후은": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "이복": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "정전": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "비연": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "송문주": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "설례": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "염포": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "홍계남": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v1.webp"
+ },
+ "서막": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "양습": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "장홍": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "조엄": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "조방": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "종육": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "하후덕": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "하후혜": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "관통": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "한복": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "왕자복": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "김응서": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "성의": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "장아": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "환린": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v2.webp"
+ },
+ "순개": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "장세평": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "정서": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "환범": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "조숭": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "진단": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "하후위": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "하후화": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "유영": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "교유": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "장초": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "번민": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "염상": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "장위": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "후선": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v3.webp"
+ },
+ "사마부": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v4.webp"
+ },
+ "유정": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v4.webp"
+ },
+ "장반": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v4.webp"
+ },
+ "전서": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v4.webp"
+ },
+ "견초": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v4.webp"
+ },
+ "조옥": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v4.webp"
+ },
+ "진명": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v4.webp"
+ },
+ "호충": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v4.webp"
+ },
+ "황숭": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v4.webp"
+ },
+ "여예": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v4.webp"
+ },
+ "고상": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v4.webp"
+ },
+ "장남": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v4.webp"
+ },
+ "심영": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v4.webp"
+ },
+ "이정암": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v4.webp"
+ },
+ "왕침": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v5.webp"
+ },
+ "장검": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v5.webp"
+ },
+ "장진": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v5.webp"
+ },
+ "진교": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v5.webp"
+ },
+ "조승": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v5.webp"
+ },
+ "조은": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v5.webp"
+ },
+ "진준": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v5.webp"
+ },
+ "화영": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v5.webp"
+ },
+ "비위": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v5.webp"
+ },
+ "왕련": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v5.webp"
+ },
+ "상총": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v5.webp"
+ },
+ "호제": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v5.webp"
+ },
+ "번조": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v5.webp"
+ },
+ "김천일": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v5.webp"
+ },
+ "양송": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v6.webp"
+ },
+ "왕위": {
+  "portrait": "assets/portraits/v2/gen_bobyung_v6.webp"
+ },
+ "보정": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "응소": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "장예": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "정탁": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "조감": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "조빈": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "진원": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "양희": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "주군": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "유리": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "부영": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "손량": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "주치": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "동승": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "원담": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "황조": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "번능": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "신립": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "진응": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v1.webp"
+ },
+ "송금생": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "장무": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "장자겸": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "최림": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "조구": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "조환": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "진표": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "왕보": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "진수": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "장빈": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "설제": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "육경": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "장범": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "서영": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "장백기": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "무열태자": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "사일": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "염행": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v2.webp"
+ },
+ "순굉": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "장미": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "정밀": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "우규": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "조림": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "조훈": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "한형": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "이회": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "방회": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "고담": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "서상": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "전의": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "금상": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "신평": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "장양": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "거타지": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "소건": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "유의": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v3.webp"
+ },
+ "국연": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v4.webp"
+ },
+ "유방": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v4.webp"
+ },
+ "위유": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v4.webp"
+ },
+ "조유": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v4.webp"
+ },
+ "호열": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v4.webp"
+ },
+ "곽모": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v4.webp"
+ },
+ "진진": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v4.webp"
+ },
+ "장온": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v4.webp"
+ },
+ "가범": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v4.webp"
+ },
+ "상림": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v5.webp"
+ },
+ "장창": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v5.webp"
+ },
+ "조경": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v5.webp"
+ },
+ "조제": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v5.webp"
+ },
+ "황규": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v5.webp"
+ },
+ "구안": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v5.webp"
+ },
+ "설종": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v5.webp"
+ },
+ "화핵": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v5.webp"
+ },
+ "윤직": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v5.webp"
+ },
+ "순곤": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v6.webp"
+ },
+ "전속": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v6.webp"
+ },
+ "조부": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v6.webp"
+ },
+ "한정": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v6.webp"
+ },
+ "비시": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v6.webp"
+ },
+ "진지": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v6.webp"
+ },
+ "육운": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v6.webp"
+ },
+ "장분": {
+  "portrait": "assets/portraits/v2/gen_gungbyung_v6.webp"
+ },
+ "등충": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v1.webp"
+ },
+ "장숙": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v1.webp"
+ },
+ "정문": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v1.webp"
+ },
+ "조삭": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v1.webp"
+ },
+ "조침": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v1.webp"
+ },
+ "제갈상": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v1.webp"
+ },
+ "전기": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v1.webp"
+ },
+ "공손수": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v1.webp"
+ },
+ "원상": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v1.webp"
+ },
+ "산상왕": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v1.webp"
+ },
+ "공손공": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v1.webp"
+ },
+ "마휴": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v1.webp"
+ },
+ "이감": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v1.webp"
+ },
+ "순도": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v2.webp"
+ },
+ "장염": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v2.webp"
+ },
+ "호분": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v2.webp"
+ },
+ "조안": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v2.webp"
+ },
+ "한경": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v2.webp"
+ },
+ "조통": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v2.webp"
+ },
+ "공도": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v2.webp"
+ },
+ "단외": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v2.webp"
+ },
+ "장제": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v2.webp"
+ },
+ "박영규": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v2.webp"
+ },
+ "공손월": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v2.webp"
+ },
+ "어유소": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v2.webp"
+ },
+ "주포": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v2.webp"
+ },
+ "왕굉": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v3.webp"
+ },
+ "전주": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v3.webp"
+ },
+ "장호": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v3.webp"
+ },
+ "조앙": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v3.webp"
+ },
+ "호진": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v3.webp"
+ },
+ "오경": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v3.webp"
+ },
+ "공손속": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v3.webp"
+ },
+ "양추": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v3.webp"
+ },
+ "호재": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v3.webp"
+ },
+ "고람": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v3.webp"
+ },
+ "마철": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v3.webp"
+ },
+ "우보": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v3.webp"
+ },
+ "후성": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v3.webp"
+ },
+ "고유": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v4.webp"
+ },
+ "왕분": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v4.webp"
+ },
+ "정태": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v4.webp"
+ },
+ "조덕": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v4.webp"
+ },
+ "진랑": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v4.webp"
+ },
+ "하후칭": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v4.webp"
+ },
+ "유염": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v4.webp"
+ },
+ "반비": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v4.webp"
+ },
+ "원희": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v4.webp"
+ },
+ "선우보": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v4.webp"
+ },
+ "만정": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v5.webp"
+ },
+ "장선": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v5.webp"
+ },
+ "환계": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v5.webp"
+ },
+ "조례": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v5.webp"
+ },
+ "진손": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v5.webp"
+ },
+ "한윤": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v5.webp"
+ },
+ "조광": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v5.webp"
+ },
+ "장휴": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v5.webp"
+ },
+ "위속": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v5.webp"
+ },
+ "사환": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v6.webp"
+ },
+ "정원": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v6.webp"
+ },
+ "여건": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v6.webp"
+ },
+ "조찬": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v6.webp"
+ },
+ "하후무": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v6.webp"
+ },
+ "허의": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v6.webp"
+ },
+ "낙통": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v6.webp"
+ },
+ "양조": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v6.webp"
+ },
+ "정충신": {
+  "portrait": "assets/portraits/v2/gen_gibyung_v6.webp"
+ },
+ "사마망": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v1.webp"
+ },
+ "장성": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v1.webp"
+ },
+ "조심": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v1.webp"
+ },
+ "진용": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v1.webp"
+ },
+ "장준": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v1.webp"
+ },
+ "주곡": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v1.webp"
+ },
+ "유훈": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v1.webp"
+ },
+ "고정": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v1.webp"
+ },
+ "사광": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v1.webp"
+ },
+ "엄강": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v1.webp"
+ },
+ "주흔": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v1.webp"
+ },
+ "서소": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v2.webp"
+ },
+ "정은": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v2.webp"
+ },
+ "조안민": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v2.webp"
+ },
+ "진취": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v2.webp"
+ },
+ "손림": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v2.webp"
+ },
+ "주찬": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v2.webp"
+ },
+ "장훈": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v2.webp"
+ },
+ "금환삼결": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v2.webp"
+ },
+ "사흠": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v2.webp"
+ },
+ "옹개": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v2.webp"
+ },
+ "포륭": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v2.webp"
+ },
+ "석포": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v3.webp"
+ },
+ "조모": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v3.webp"
+ },
+ "조연": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v3.webp"
+ },
+ "채훈": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v3.webp"
+ },
+ "손소": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v3.webp"
+ },
+ "공손도": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v3.webp"
+ },
+ "황역": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v3.webp"
+ },
+ "도상": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v3.webp"
+ },
+ "송상현": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v3.webp"
+ },
+ "장영": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v3.webp"
+ },
+ "형도영": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v3.webp"
+ },
+ "순상": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v4.webp"
+ },
+ "악침": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v4.webp"
+ },
+ "조필": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v4.webp"
+ },
+ "곽익": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v4.webp"
+ },
+ "손이": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v4.webp"
+ },
+ "송헌": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v4.webp"
+ },
+ "권응수": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v4.webp"
+ },
+ "동도나": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v4.webp"
+ },
+ "양령": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v4.webp"
+ },
+ "장횡": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v4.webp"
+ },
+ "황룡": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v4.webp"
+ },
+ "순연": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v5.webp"
+ },
+ "위탄": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v5.webp"
+ },
+ "조현": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v5.webp"
+ },
+ "관이": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v5.webp"
+ },
+ "손휴": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v5.webp"
+ },
+ "왕광": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v5.webp"
+ },
+ "석우로": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v5.webp"
+ },
+ "맹우": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v5.webp"
+ },
+ "양백": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v5.webp"
+ },
+ "전해": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v5.webp"
+ },
+ "위관": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v6.webp"
+ },
+ "조민": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v6.webp"
+ },
+ "진기": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v6.webp"
+ },
+ "왕함": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v6.webp"
+ },
+ "제갈정": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v6.webp"
+ },
+ "유기": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v6.webp"
+ },
+ "영규": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v6.webp"
+ },
+ "무안국": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v6.webp"
+ },
+ "양임": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v6.webp"
+ },
+ "종보": {
+  "portrait": "assets/portraits/v2/gen_changbyung_v6.webp"
+ },
+ "변양": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v1.webp"
+ },
+ "왕덕미": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v1.webp"
+ },
+ "유헌": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v1.webp"
+ },
+ "장절": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v1.webp"
+ },
+ "조맹": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v1.webp"
+ },
+ "진우": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v1.webp"
+ },
+ "명림어수": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v1.webp"
+ },
+ "관정": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v1.webp"
+ },
+ "순심": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v1.webp"
+ },
+ "좌승조": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v1.webp"
+ },
+ "양부": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v2.webp"
+ },
+ "왕창": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v2.webp"
+ },
+ "장상": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v2.webp"
+ },
+ "장현": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v2.webp"
+ },
+ "조온": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v2.webp"
+ },
+ "김상헌": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v2.webp"
+ },
+ "성공영": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v2.webp"
+ },
+ "국의": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v2.webp"
+ },
+ "유형원": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v2.webp"
+ },
+ "배수": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v3.webp"
+ },
+ "정충": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v3.webp"
+ },
+ "종소": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v3.webp"
+ },
+ "한영": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v3.webp"
+ },
+ "진규": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v3.webp"
+ },
+ "육윤": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v3.webp"
+ },
+ "채옹": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v3.webp"
+ },
+ "상조": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v4.webp"
+ },
+ "조균": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v4.webp"
+ },
+ "좌함": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v4.webp"
+ },
+ "곽유지": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v4.webp"
+ },
+ "장표": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v4.webp"
+ },
+ "정병": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v4.webp"
+ },
+ "장막": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v4.webp"
+ },
+ "오질": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v5.webp"
+ },
+ "조랑": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v5.webp"
+ },
+ "최의": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v5.webp"
+ },
+ "비관": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v5.webp"
+ },
+ "고소": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v5.webp"
+ },
+ "주거": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v5.webp"
+ },
+ "김시습": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v5.webp"
+ },
+ "왕항": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v6.webp"
+ },
+ "조병": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v6.webp"
+ },
+ "하후유": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v6.webp"
+ },
+ "종예": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v6.webp"
+ },
+ "등윤": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v6.webp"
+ },
+ "원환": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v6.webp"
+ },
+ "김정호": {
+  "portrait": "assets/portraits/v2/gen_chaeksa_v6.webp"
+ },
+ "두서": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v1.webp"
+ },
+ "왕숙": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v1.webp"
+ },
+ "종승": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v1.webp"
+ },
+ "최거업": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v1.webp"
+ },
+ "한융": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v1.webp"
+ },
+ "번건": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v1.webp"
+ },
+ "장승": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v1.webp"
+ },
+ "온회": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v2.webp"
+ },
+ "하안": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v2.webp"
+ },
+ "진건": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v2.webp"
+ },
+ "학보": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v2.webp"
+ },
+ "호화": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v2.webp"
+ },
+ "양홍": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v2.webp"
+ },
+ "왕수": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v2.webp"
+ },
+ "완적": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v3.webp"
+ },
+ "조휘": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v3.webp"
+ },
+ "진량": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v3.webp"
+ },
+ "한순": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v3.webp"
+ },
+ "황보숭": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v3.webp"
+ },
+ "육기": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v3.webp"
+ },
+ "성헌": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v4.webp"
+ },
+ "유자혜": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v4.webp"
+ },
+ "정광": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v4.webp"
+ },
+ "조곤": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v4.webp"
+ },
+ "조옹": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v4.webp"
+ },
+ "진경동": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v4.webp"
+ },
+ "하후란": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v4.webp"
+ },
+ "호준": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v4.webp"
+ },
+ "왕웅": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v5.webp"
+ },
+ "장순": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v5.webp"
+ },
+ "위단": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v5.webp"
+ },
+ "조근": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v5.webp"
+ },
+ "좌령": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v5.webp"
+ },
+ "최용": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v5.webp"
+ },
+ "하후형": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v5.webp"
+ },
+ "환발": {
+  "portrait": "assets/portraits/v2/gen_gunak_m_v5.webp"
+ },
+ "고당륭": {
+  "portrait": "assets/portraits/v2/gen_dosa_v1.webp"
+ },
+ "왕필": {
+  "portrait": "assets/portraits/v2/gen_dosa_v1.webp"
+ },
+ "종불": {
+  "portrait": "assets/portraits/v2/gen_dosa_v1.webp"
+ },
+ "동궐": {
+  "portrait": "assets/portraits/v2/gen_dosa_v1.webp"
+ },
+ "고승": {
+  "portrait": "assets/portraits/v2/gen_dosa_v1.webp"
+ },
+ "마원의": {
+  "portrait": "assets/portraits/v2/gen_dosa_v1.webp"
+ },
+ "노육": {
+  "portrait": "assets/portraits/v2/gen_dosa_v2.webp"
+ },
+ "왕혼": {
+  "portrait": "assets/portraits/v2/gen_dosa_v2.webp"
+ },
+ "종신": {
+  "portrait": "assets/portraits/v2/gen_dosa_v2.webp"
+ },
+ "이적": {
+  "portrait": "assets/portraits/v2/gen_dosa_v2.webp"
+ },
+ "만욱": {
+  "portrait": "assets/portraits/v2/gen_dosa_v2.webp"
+ },
+ "변희": {
+  "portrait": "assets/portraits/v2/gen_dosa_v2.webp"
+ },
+ "배잠": {
+  "portrait": "assets/portraits/v2/gen_dosa_v3.webp"
+ },
+ "장화": {
+  "portrait": "assets/portraits/v2/gen_dosa_v3.webp"
+ },
+ "진백련": {
+  "portrait": "assets/portraits/v2/gen_dosa_v3.webp"
+ },
+ "요립": {
+  "portrait": "assets/portraits/v2/gen_dosa_v3.webp"
+ },
+ "조무": {
+  "portrait": "assets/portraits/v2/gen_dosa_v3.webp"
+ },
+ "원천강": {
+  "portrait": "assets/portraits/v2/gen_dosa_v3.webp"
+ },
+ "석도": {
+  "portrait": "assets/portraits/v2/gen_dosa_v4.webp"
+ },
+ "손자": {
+  "portrait": "assets/portraits/v2/gen_dosa_v4.webp"
+ },
+ "한종": {
+  "portrait": "assets/portraits/v2/gen_dosa_v4.webp"
+ },
+ "황호": {
+  "portrait": "assets/portraits/v2/gen_dosa_v4.webp"
+ },
+ "유우": {
+  "portrait": "assets/portraits/v2/gen_dosa_v4.webp"
+ },
+ "정제두": {
+  "portrait": "assets/portraits/v2/gen_dosa_v4.webp"
+ },
+ "순검": {
+  "portrait": "assets/portraits/v2/gen_dosa_v5.webp"
+ },
+ "조전": {
+  "portrait": "assets/portraits/v2/gen_dosa_v5.webp"
+ },
+ "호반": {
+  "portrait": "assets/portraits/v2/gen_dosa_v5.webp"
+ },
+ "등목": {
+  "portrait": "assets/portraits/v2/gen_dosa_v5.webp"
+ },
+ "괴도": {
+  "portrait": "assets/portraits/v2/gen_dosa_v5.webp"
+ },
+ "양준": {
+  "portrait": "assets/portraits/v2/gen_dosa_v6.webp"
+ },
+ "종리비": {
+  "portrait": "assets/portraits/v2/gen_dosa_v6.webp"
+ },
+ "호질": {
+  "portrait": "assets/portraits/v2/gen_dosa_v6.webp"
+ },
+ "주방": {
+  "portrait": "assets/portraits/v2/gen_dosa_v6.webp"
+ },
+ "길평": {
+  "portrait": "assets/portraits/v2/gen_dosa_v6.webp"
+ },
+ "가규": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v1.webp"
+ },
+ "유복": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v1.webp"
+ },
+ "조협": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v1.webp"
+ },
+ "손준": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v1.webp"
+ },
+ "두기": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v2.webp"
+ },
+ "유필": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v2.webp"
+ },
+ "종리목": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v2.webp"
+ },
+ "하의": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v2.webp"
+ },
+ "만위": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v3.webp"
+ },
+ "한호": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v3.webp"
+ },
+ "진송": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v3.webp"
+ },
+ "한맹": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v3.webp"
+ },
+ "배흠": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v4.webp"
+ },
+ "위월": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v4.webp"
+ },
+ "최량": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v4.webp"
+ },
+ "한섬": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v4.webp"
+ },
+ "성만": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v5.webp"
+ },
+ "조영": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v5.webp"
+ },
+ "호거아": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v5.webp"
+ },
+ "남이": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v5.webp"
+ },
+ "왕관": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v6.webp"
+ },
+ "조웅": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v6.webp"
+ },
+ "육개": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v6.webp"
+ },
+ "허종": {
+  "portrait": "assets/portraits/v2/gen_mudoga_v6.webp"
+ },
+ "맹건": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v1.webp"
+ },
+ "조간": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v1.webp"
+ },
+ "손교": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v1.webp"
+ },
+ "정운": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v1.webp"
+ },
+ "왕도": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v2.webp"
+ },
+ "조거": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v2.webp"
+ },
+ "손유": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v2.webp"
+ },
+ "엄여": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v2.webp"
+ },
+ "응창": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v3.webp"
+ },
+ "조루": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v3.webp"
+ },
+ "오찬": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v3.webp"
+ },
+ "주혼": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v3.webp"
+ },
+ "정륜": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v4.webp"
+ },
+ "진화": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v4.webp"
+ },
+ "장윤": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v4.webp"
+ },
+ "사마주": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v5.webp"
+ },
+ "창자": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v5.webp"
+ },
+ "박위": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v5.webp"
+ },
+ "왕경": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v6.webp"
+ },
+ "하후존": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v6.webp"
+ },
+ "장문휴": {
+  "portrait": "assets/portraits/v2/gen_sujeok_v6.webp"
+ },
+ "만분": {
+  "portrait": "assets/portraits/v2/gen_pocha_v1.webp"
+ },
+ "당빈": {
+  "portrait": "assets/portraits/v2/gen_pocha_v1.webp"
+ },
+ "징숭": {
+  "portrait": "assets/portraits/v2/gen_pocha_v1.webp"
+ },
+ "유은": {
+  "portrait": "assets/portraits/v2/gen_pocha_v1.webp"
+ },
+ "서곤": {
+  "portrait": "assets/portraits/v2/gen_pocha_v2.webp"
+ },
+ "비요": {
+  "portrait": "assets/portraits/v2/gen_pocha_v2.webp"
+ },
+ "채중": {
+  "portrait": "assets/portraits/v2/gen_pocha_v2.webp"
+ },
+ "보천": {
+  "portrait": "assets/portraits/v2/gen_pocha_v2.webp"
+ },
+ "유량": {
+  "portrait": "assets/portraits/v2/gen_pocha_v3.webp"
+ },
+ "조정": {
+  "portrait": "assets/portraits/v2/gen_pocha_v3.webp"
+ },
+ "최우": {
+  "portrait": "assets/portraits/v2/gen_pocha_v3.webp"
+ },
+ "응정": {
+  "portrait": "assets/portraits/v2/gen_pocha_v4.webp"
+ },
+ "조표": {
+  "portrait": "assets/portraits/v2/gen_pocha_v4.webp"
+ },
+ "한기": {
+  "portrait": "assets/portraits/v2/gen_pocha_v4.webp"
+ },
+ "전단": {
+  "portrait": "assets/portraits/v2/gen_pocha_v5.webp"
+ },
+ "진밀": {
+  "portrait": "assets/portraits/v2/gen_pocha_v5.webp"
+ },
+ "한충": {
+  "portrait": "assets/portraits/v2/gen_pocha_v5.webp"
+ },
+ "전만": {
+  "portrait": "assets/portraits/v2/gen_pocha_v6.webp"
+ },
+ "진조": {
+  "portrait": "assets/portraits/v2/gen_pocha_v6.webp"
+ },
+ "극정": {
+  "portrait": "assets/portraits/v2/gen_pocha_v6.webp"
+ },
+ "유자양": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v1.webp"
+ },
+ "하후걸": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v1.webp"
+ },
+ "양봉": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v1.webp"
+ },
+ "착융": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v1.webp"
+ },
+ "응순": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v2.webp"
+ },
+ "한덕": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v2.webp"
+ },
+ "이락": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v2.webp"
+ },
+ "추타": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v2.webp"
+ },
+ "조궐": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v3.webp"
+ },
+ "마막": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v3.webp"
+ },
+ "진란": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v3.webp"
+ },
+ "조잠": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v4.webp"
+ },
+ "영호우": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v4.webp"
+ },
+ "파재": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v4.webp"
+ },
+ "좌혁": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v5.webp"
+ },
+ "뇌박": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v5.webp"
+ },
+ "정문부": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v5.webp"
+ },
+ "하식": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v6.webp"
+ },
+ "배원소": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v6.webp"
+ },
+ "장개": {
+  "portrait": "assets/portraits/v2/gen_sanjeok_v6.webp"
+ },
+ "왕상": {
+  "portrait": "assets/portraits/v2/gen_yasubyung_v1.webp"
+ },
+ "여개": {
+  "portrait": "assets/portraits/v2/gen_yasubyung_v1.webp"
+ },
+ "아회남": {
+  "portrait": "assets/portraits/v2/gen_yasubyung_v1.webp"
+ },
+ "왕예": {
+  "portrait": "assets/portraits/v2/gen_yasubyung_v2.webp"
+ },
+ "염우": {
+  "portrait": "assets/portraits/v2/gen_yasubyung_v2.webp"
+ },
+ "장간": {
+  "portrait": "assets/portraits/v2/gen_yasubyung_v3.webp"
+ },
+ "사휘": {
+  "portrait": "assets/portraits/v2/gen_yasubyung_v3.webp"
+ },
+ "장도": {
+  "portrait": "assets/portraits/v2/gen_yasubyung_v4.webp"
+ },
+ "우독": {
+  "portrait": "assets/portraits/v2/gen_yasubyung_v4.webp"
+ },
+ "위막": {
+  "portrait": "assets/portraits/v2/gen_yasubyung_v5.webp"
+ },
+ "대래동주": {
+  "portrait": "assets/portraits/v2/gen_yasubyung_v5.webp"
+ },
+ "조해": {
+  "portrait": "assets/portraits/v2/gen_yasubyung_v6.webp"
+ },
+ "망아장": {
+  "portrait": "assets/portraits/v2/gen_yasubyung_v6.webp"
+ },
+ "허난설헌": {
+  "portrait": "assets/portraits/v2/gen_muhui_v1.webp"
+ },
+ "손노반": {
+  "portrait": "assets/portraits/v2/gen_muhui_v1.webp"
+ },
+ "손노육": {
+  "portrait": "assets/portraits/v2/gen_muhui_v2.webp"
+ },
+ "논개": {
+  "portrait": "assets/portraits/v2/gen_muhui_v3.webp"
+ },
+ "조헌": {
+  "portrait": "assets/portraits/v589a/358.webp"
+ },
+ "원효": {
+  "portrait": "assets/portraits/v589a/200_r.webp"
+ },
+ "원측": {
+  "portrait": "assets/portraits/v64b/23_woncheuk_r.webp"
+ },
+ "월명사": {
+  "portrait": "assets/portraits/v589a/300_r.webp"
+ },
+ "묘청": {
+  "portrait": "assets/portraits/v589a/320_r.webp"
+ },
+ "신돈": {
+  "portrait": "assets/portraits/v64c/67_sindon_r.webp"
+ },
+ "궁예": {
+  "portrait": "assets/portraits/v589a/307_r.webp"
+ },
+ "서산대사": {
+  "portrait": "assets/portraits/v589a/364_r.webp"
+ },
+ "도선국사": {
+  "portrait": "assets/portraits/v589a/314_r.webp"
+ },
+ "사명대사": {
+  "portrait": "assets/portraits/v589a/365_r.webp"
+ },
+ "여대": {
+  "portrait": "assets/portraits/v589a/273_r.webp"
+ },
+ "정중부": {
+  "portrait": "assets/portraits/v589a/321_r.webp"
+ },
+ "김취려": {
+  "portrait": "assets/portraits/v589a/325_r.webp"
+ },
+ "시적": {
+  "portrait": "assets/portraits/v589a/463_r.webp"
+ },
+ "사마사": {
+  "portrait": "assets/portraits/v579/113_r.webp"
+ },
+ "사마소": {
+  "portrait": "assets/portraits/v579/114_r.webp"
+ },
+ "성삼문": {
+  "portrait": "assets/portraits/v589a/350_r.webp"
+ },
+ "신숙주": {
+  "portrait": "assets/portraits/v589a/351_r.webp"
+ },
+ "하륜": {
+  "portrait": "assets/portraits/v589a/343_r.webp"
+ },
+ "한명회": {
+  "portrait": "assets/portraits/v589a/352_r.webp"
+ },
+ "세조": {
+  "portrait": "assets/portraits/v589a/353_r.webp"
+ },
+ "조준": {
+  "portrait": "assets/portraits/v589a/342_r.webp"
+ },
+ "황희": {
+  "portrait": "assets/portraits/v589a/344_r.webp"
+ },
+ "유성룡": {
+  "portrait": "assets/portraits/v589a/366_r.webp"
+ },
+ "이황": {
+  "portrait": "assets/portraits/v589a/368_r.webp"
+ },
+ "이이": {
+  "portrait": "assets/portraits/v589a/369_r.webp"
+ },
+ "동화": {
+  "portrait": "assets/portraits/v589a/434_r.webp"
+ },
+ "공민왕": {
+  "portrait": "assets/portraits/v589a/332_r.webp"
+ },
+ "최치원": {
+  "portrait": "assets/portraits/v589a/313_r.webp"
+ },
+ "보연사": {
+  "portrait": "assets/portraits/v579/90_r.webp"
+ },
+ "견희": {
+  "portrait": "assets/portraits/v579/91_r.webp"
+ },
+ "채문희": {
+  "portrait": "assets/portraits/v579/92_r.webp"
+ },
+ "박지원": {
+  "portrait": "assets/portraits/v64b/06_park_jiwon_r.webp"
+ },
+ "맹사성": {
+  "portrait": "assets/portraits/v64b/17_maeng_saseong_r.webp"
+ },
+ "근초고왕": {
+  "portrait": "assets/portraits/v660/73_geunchogo_r.webp"
+ },
+ "김수로": {
+  "portrait": "assets/portraits/v660/81_suro_r.webp"
+ },
+ "향랑": {
+  "portrait": "assets/portraits/v2/gen_dosa_r.webp"
+ },
+ "화만": {
+  "portrait": "assets/portraits/v2/gen_yasubyung_r.webp"
+ },
+ "유선": {
+  "portrait": "assets/portraits/v579/121_r.webp"
+ },
+ "맹달": {
+  "portrait": "assets/portraits/v579/136_r.webp"
+ },
+ "제갈근": {
+  "portrait": "assets/portraits/v589a/143_r.webp"
+ },
+ "감택": {
+  "portrait": "assets/portraits/v589a/280_r.webp"
+ },
+ "창조리": {
+  "portrait": "assets/portraits/v64b/25_changjori_r.webp"
+ },
+ "사마랑": {
+  "portrait": "assets/portraits/v64b/42_simalang_r.webp"
+ },
+ "양수": {
+  "portrait": "assets/portraits/v589a/228_r.webp"
+ },
+ "진등": {
+  "portrait": "assets/portraits/v589a/244_r.webp"
+ },
+ "황권": {
+  "portrait": "assets/portraits/v579/134_r.webp"
+ },
+ "봉기": {
+  "portrait": "assets/portraits/v589a/172_r.webp"
+ },
+ "장억": {
+  "portrait": "assets/portraits/v579/87_r.webp"
+ },
+ "고순": {
+  "portrait": "assets/portraits/v579/93_r.webp"
+ },
+ "동윤": {
+  "portrait": "assets/portraits/v579/129_r.webp"
+ },
+ "장익": {
+  "portrait": "assets/portraits/v579/137_r.webp"
+ },
+ "동습": {
+  "portrait": "assets/portraits/v589a/152_r.webp"
+ },
+ "문흠": {
+  "portrait": "assets/portraits/v589a/220_r.webp"
+ },
+ "마량": {
+  "portrait": "assets/portraits/v579/131_r.webp"
+ },
+ "한당": {
+  "portrait": "assets/portraits/v589a/150_r.webp"
+ },
+ "흥수": {
+  "portrait": "assets/portraits/v579/75_r.webp"
+ },
+ "사섭": {
+  "portrait": "assets/portraits/v64c/52_saseop_r.webp"
+ },
+ "화흠": {
+  "portrait": "assets/portraits/v579/118_r.webp"
+ },
+ "장수왕": {
+  "portrait": "assets/portraits/v660/184_jangsu_r.webp"
+ },
+ "신헌영": {
+  "portrait": "assets/portraits/v589a/235_r.webp"
+ },
+ "왕원희": {
+  "portrait": "assets/portraits/v589a/236_r.webp"
+ },
+ "유파": {
+  "portrait": "assets/portraits/v589a/261_r.webp"
+ },
+ "유심": {
+  "portrait": "assets/portraits/v64b/50_liushen_r.webp"
+ },
+ "관흥": {
+  "portrait": "assets/portraits/v579/122_r.webp"
+ },
+ "관색": {
+  "portrait": "assets/portraits/v589a/238_r.webp"
+ },
+ "알천": {
+  "portrait": "assets/portraits/v594/korea/17_alcheon_r.webp"
+ },
+ "죽지랑": {
+  "portrait": "assets/portraits/v64b/13_jukjirang_r.webp"
+ },
+ "연남생": {
+  "portrait": "assets/portraits/v650/19_yeon_namsaeng_r.webp"
+ },
+ "최윤덕": {
+  "portrait": "assets/portraits/v64b/16_choe_yundeok_r.webp"
+ },
+ "김방경": {
+  "portrait": "assets/portraits/v64b/09_kim_banggyeong_r.webp"
+ },
+ "정년": {
+  "portrait": "assets/portraits/v64b/24_jeongnyeon_r.webp"
+ },
+ "해구": {
+  "portrait": "assets/portraits/v64b/21_haegu_r.webp"
+ },
+ "전종": {
+  "portrait": "assets/portraits/v589a/155_r.webp"
+ },
+ "유유": {
+  "portrait": "assets/portraits/v589a/189_r.webp"
+ },
+ "진태": {
+  "portrait": "assets/portraits/v589a/214_r.webp"
+ },
+ "유종": {
+  "portrait": "assets/portraits/v64b/27_liucong_r.webp"
+ },
+ "복지겸": {
+  "portrait": "assets/portraits/v589a/310_r.webp"
+ },
+ "정지": {
+  "portrait": "assets/portraits/v589a/335_r.webp"
+ },
+ "이밀": {
+  "portrait": "assets/portraits/v589a/449_r.webp"
+ },
+ "손분": {
+  "portrait": "assets/portraits/v589a/453_r.webp"
+ },
+ "오언": {
+  "portrait": "assets/portraits/v589a/464_r.webp"
+ },
+ "장소": {
+  "portrait": "assets/portraits/v589a/141_r.webp"
+ },
+ "유장": {
+  "portrait": "assets/portraits/v589a/165_r.webp"
+ },
+ "왕릉": {
+  "portrait": "assets/portraits/v589a/223_r.webp"
+ },
+ "최염": {
+  "portrait": "assets/portraits/v589a/227_r.webp"
+ },
+ "장완": {
+  "portrait": "assets/portraits/v579/127_r.webp"
+ },
+ "장굉": {
+  "portrait": "assets/portraits/v589a/142_r.webp"
+ },
+ "반준": {
+  "portrait": "assets/portraits/v589a/149_r.webp"
+ },
+ "우번": {
+  "portrait": "assets/portraits/v589a/159_r.webp"
+ },
+ "곽도": {
+  "portrait": "assets/portraits/v589a/173_r.webp"
+ },
+ "왕윤": {
+  "portrait": "assets/portraits/v589a/180_r.webp"
+ },
+ "유찬": {
+  "portrait": "assets/portraits/v589a/462_r.webp"
+ },
+ "손건": {
+  "portrait": "assets/portraits/v64b/32_sunqian_r.webp"
+ },
+ "채모": {
+  "portrait": "assets/portraits/v589a/493_r.webp"
+ },
+ "모개": {
+  "portrait": "assets/portraits/v589a/226_r.webp"
+ },
+ "조광조": {
+  "portrait": "assets/portraits/v64b/07_jo_gwangjo_r.webp"
+ },
+ "고경명": {
+  "portrait": "assets/portraits/v589a/359_r.webp"
+ },
+ "김종서": {
+  "portrait": "assets/portraits/v579/348_r.webp"
+ },
+ "정몽주": {
+  "portrait": "assets/portraits/v579/339_r.webp"
+ },
+ "정도전": {
+  "portrait": "assets/portraits/v579/338_r.webp"
+ },
+ "박서": {
+  "portrait": "assets/portraits/v589a/326_r.webp"
+ },
+ "김경손": {
+  "portrait": "assets/portraits/v589a/327_r.webp"
+ },
+ "배중손": {
+  "portrait": "assets/portraits/v589a/329_r.webp"
+ },
+ "김통정": {
+  "portrait": "assets/portraits/v589a/330_r.webp"
+ },
+ "신숭겸": {
+  "portrait": "assets/portraits/v589a/309_r.webp"
+ },
+ "홍유": {
+  "portrait": "assets/portraits/v589a/312_r.webp"
+ },
+ "최충헌": {
+  "portrait": "assets/portraits/v589a/324_r.webp"
+ }
+}

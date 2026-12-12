@@ -3384,6 +3384,13 @@
         const r12 = await fetch('data/v616_art_manifest.json', { cache: 'no-cache' });
         if (r12.ok) SK.addTopArt(await r12.json());
       } catch (e12) { console.warn('v6.16 S급 초상 목록을 불러오지 못했습니다.', e12); }
+      /* v6.88 — 초상 리뉴얼 182장: 고유 초상 108명(B1·B2·B5)과 병과 공용 74변형을 쓰는 506명(B3·B4).
+         이름 → 그림 경로로 얹어 SK.genPortrait이 가장 먼저 보는 SK.ART에 들어간다(전용 초상보다 우선).
+         맨 마지막에 얹어 위의 어떤 목록에도 덮이지 않게 한다. */
+      try {
+        const r13 = await fetch('data/v688_art_manifest.json', { cache: 'no-cache' });
+        if (r13.ok) SK.addTopArt(await r13.json());
+      } catch (e13) { console.warn('v6.88 초상 182장 목록을 불러오지 못했습니다.', e13); }
       applyLordArt();
       return true;
     } catch (e) { console.warn('전용 일러스트 목록을 불러오지 못했습니다.', e); return false; }

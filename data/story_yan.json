@@ -6742,7 +6742,7 @@
         },
         {
           "name": "한당",
-          "portrait": "assets/portraits/a_rank/150_handang.webp",
+          "portrait": "assets/portraits/v589a/150_r.webp",
           "cls": "sujeok",
           "lv": 4,
           "troops": 150,
@@ -6914,7 +6914,7 @@
         },
         {
           "name": "한당",
-          "portrait": "assets/portraits/a_rank/150_handang.webp",
+          "portrait": "assets/portraits/v589a/150_r.webp",
           "cls": "sujeok",
           "lv": 5,
           "troops": 170,
@@ -7704,7 +7704,7 @@
           "cls": "sujeok",
           "lv": 9,
           "troops": 150,
-          "portrait": "assets/portraits/a_rank/150_handang.webp"
+          "portrait": "assets/portraits/v589a/150_r.webp"
         },
         {
           "name": "감녕",
