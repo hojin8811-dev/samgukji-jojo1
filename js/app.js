@@ -6735,6 +6735,9 @@
   function noteBuild(cityId, key, from, to) {
     const s = SK.state;
     if (!s || !key) return;
+    /* v6.85 — 적 AI 성의 공사는 **우리 월정산 '완공' 줄에 나오면 안 된다**.
+       적도 실제 금으로 짓게 되면서 낭아·남피·시상 같은 남의 성이 내 보고에 찍히던 문제. */
+    if (cityId && s.cities && s.cities[cityId] && s.cities[cityId].owner !== PF()) return;
     s.buildLog = Array.isArray(s.buildLog) ? s.buildLog : [];
     s.buildLog.push({ cityId: cityId, key: key, name: (SLOT_DEFS[key] || {}).name || key, from: Number(from) || 0, to: Number(to) || 1, turn: s.turn || 1 });
     if (s.buildLog.length > 24) s.buildLog = s.buildLog.slice(-24);
