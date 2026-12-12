@@ -15811,3 +15811,78 @@ body.on-city .stt.on .stt-hero {
    목표 띠(가운데)와 겹치지 않게 그 아래 줄에 두고, 열전 나침반이 있으면 한 줄 더 내린다. */
 .battle-settle { left: 8px; right: auto; bottom: auto; top: 42px; }
 .battle-stage.has-compass .battle-settle { top: 62px; }
+
+/* ══════════════════════════════════════════════════════════════
+   v6.87 · 🌸 여군사 12명 × 3동작(기본 · 계책 · 환호)
+   · 36장(downloads/strat_v687)을 webp 로 받아 assets/strategists/{id}_{pose}.webp
+   · 상황이 바뀌면 자세가 바뀐다 — 투어(하연 idle→think→action) · 내정 조언(think) ·
+     승전 결산(action) · 여군사 창(셋 다)
+   · 옛 {id}_full.png 는 폴백으로 남긴다(404 금지)
+   ══════════════════════════════════════════════════════════════ */
+
+/* ① 전신 무대 — 포즈가 바뀔 때 툭 끊기지 않고 살짝 떠오르며 바뀐다.
+   점프/양팔 벌림 포즈의 살짝 키우기(scale)가 발끝을 축으로 걸리게 transform-origin 을 바닥 가운데로. */
+.strat-car .sc-pic img { transform-origin: bottom center; transition: transform .18s ease; }
+.strat-car .sc-pic img.posein { animation: stratPoseIn .26s cubic-bezier(.2, .8, .3, 1) both; }
+/* 주의: transform 은 인물별 확대(scale)가 inline 으로 걸리므로 애니메이션은 opacity 만 건드린다
+   (transform 까지 애니메이션하면 fill-mode both 의 마지막 값이 확대를 덮어 버린다) */
+@keyframes stratPoseIn {
+  from { opacity: .2; }
+  to   { opacity: 1; }
+}
+
+/* ② 동작 고르기 줄(기본 · 계책 · 환호) — 무대 바로 아래, 엄지로 누를 수 있는 높이 */
+.strat-car .sc-poses {
+  display: flex; gap: 5px; justify-content: center; align-items: stretch;
+  margin: -1px 0 1px;
+}
+.strat-car .sc-pose {
+  flex: 1 1 0; min-width: 0; padding: 6px 4px; border-radius: 9px;
+  font-size: 10px; font-weight: 900; letter-spacing: .01em; color: #d8c39a;
+  border: 1px solid rgba(160, 122, 60, 0.45);
+  background: linear-gradient(180deg, rgba(46, 34, 16, 0.9), rgba(26, 20, 10, 0.92));
+}
+.strat-car .sc-pose.on {
+  color: #2c1a06; border-color: #f3d68f;
+  background: linear-gradient(180deg, #ffe7aa, #dfb260);
+  box-shadow: 0 2px 8px rgba(255, 214, 120, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.strat-car .sc-pose:active { transform: translateY(1px); }
+/* 동작 줄이 들어간 만큼 무대를 조금 줄여 창 전체 높이를 v6.86 그대로 둔다 */
+.strat-car .sc-stage { height: clamp(196px, 41vh, 344px); }
+@media (max-height: 720px) {
+  .strat-car .sc-stage { height: clamp(156px, 27vh, 226px); }
+  .strat-car .sc-pose { padding: 5px 3px; font-size: 9.5px; }
+}
+
+/* ③ 입문 투어 — 하연 전신도 자세가 바뀐다(idle → think → action).
+   v6.86 에서 맞춘 자리(성 화면 위쪽 · 22vh)는 그대로 두고 그림만 갈아 끼운다. */
+.stt .stt-hero.posein { animation: sttPoseIn .3s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes sttPoseIn {
+  from { opacity: .25; transform: translateY(5px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ④ 내정 조언 창 머리 — 계책(think) 자세로 서 있는 여군사.
+   이름·역할 옆 오른쪽에 작게 두고, 머리 줄만 조금 높아진다(본문을 밀지 않게 54px). */
+.advice-who img.aw-pose {
+  width: auto; height: 54px; max-width: 76px; margin-left: auto; flex: 0 0 auto;
+  border: 0; border-radius: 0; background: none; object-fit: contain; object-position: bottom center;
+  filter: drop-shadow(0 2px 3px rgba(74, 52, 16, 0.32));
+}
+
+/* ⑤ 승전 결산 — 환호(action) 자세로 함께 기뻐하는 한 줄 */
+.strat-win-strip {
+  display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; padding: 6px 8px;
+  border-radius: 10px; border: 1px solid rgba(214, 173, 92, 0.7);
+  background: linear-gradient(100deg, #fff4d8, #f3dfb4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.strat-win-strip .sws-pic {
+  width: auto; height: 56px; max-width: 74px; flex: 0 0 auto;
+  object-fit: contain; object-position: bottom center;
+  filter: drop-shadow(0 2px 3px rgba(74, 52, 16, 0.3));
+}
+.strat-win-strip .sws-tx { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.strat-win-strip .sws-tx b { font-family: var(--serif); font-size: 12px; line-height: 1.3; color: #4a3410; word-break: keep-all; }
+.strat-win-strip .sws-tx span { font-size: 9.5px; font-weight: 800; color: #6a5230; word-break: keep-all; }

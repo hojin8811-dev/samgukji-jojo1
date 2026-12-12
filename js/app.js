@@ -14816,7 +14816,8 @@
     let st = null;
     try { st = SK.stratActive ? SK.stratActive() : null; } catch (e) { st = null; }
     if (st) {
-      return { name: st.name, role: st.role, fx: st.fx, portrait: st.portrait, strat: true, adv: adv };
+      /* v6.87 — 조언하는 동안은 계책(think) 자세로 선다(장부·정찰을 살피는 그림) */
+      return { name: st.name, role: st.role, fx: st.fx, portrait: st.portrait, pose: st.think, strat: true, adv: adv };
     }
     if (adv) return { name: adv.name, role: '군사', fx: '', portrait: null, strat: false, adv: adv };
     return null;
@@ -14845,8 +14846,9 @@
     /* v6.56 — 누가 조언하는지 창 머리에 보여 준다 (여군사 우선) */
     const whoHtml = who
       ? `<div class="advice-who${who.strat ? ' strat' : ''}">` +
-          (who.portrait ? `<img src="${who.portrait}" alt="" loading="lazy">` : '') +
+          (who.portrait ? `<img class="aw-face" src="${who.portrait}" alt="" loading="lazy">` : '') +
           `<div><b>${who.strat ? '🌸 ' : ''}${who.name}</b><span>${who.strat ? '여군사' : '성 군사'} · ${who.role}${who.fx ? ' · ' + who.fx : ''}</span></div>` +
+          (who.pose ? `<img class="aw-pose" src="${who.pose}" alt="${who.name} 계책 세우는 모습" loading="lazy" onerror="this.style.display='none'">` : '') +
         `</div>`
       : '';
     SK.modal({

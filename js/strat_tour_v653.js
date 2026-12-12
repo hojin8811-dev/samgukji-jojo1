@@ -49,6 +49,12 @@
   'use strict';
   var SK = g.SK || (g.SK = {});
   var DIR = 'assets/strategists/';
+  /* v6.87 — 하연의 그림도 3동작이다(기본 → 계책 → 환호). 경로는 strategists_v653.js 한 곳에서 만든다. */
+  var HERO_ID = 'hayeon';
+  function heroUrl(pose) {
+    if (SK.stratPoseUrl) { try { return SK.stratPoseUrl(HERO_ID, pose); } catch (e) { /* ignore */ } }
+    return DIR + HERO_ID + '_' + pose + '.webp';
+  }
 
   /* 내 성 공터에 채우는 기본 6종 — js/app.js openBuildList 의 BASE6 와 같은 목록 */
   var BASE6 = [
@@ -362,7 +368,7 @@
       '<div class="stt-dim" aria-hidden="true"><i class="stt-sh top"></i><i class="stt-sh left"></i><i class="stt-sh right"></i><i class="stt-sh bottom"></i></div>' +
       '<svg class="stt-line" aria-hidden="true"><path d="M0 0 L0 0" /><circle cx="-9" cy="-9" r="3.2" /></svg>' +
       '<div class="stt-ring" aria-hidden="true"><b class="stt-here">지금 여기</b></div>' +
-      '<img class="stt-hero" src="' + DIR + 'hayeon_full.png" alt="여군사 하연" />' +
+      '<img class="stt-hero" id="stt-hero" src="' + heroUrl('idle') + '" alt="여군사 하연" />' +
       '<div class="stt-card" role="document">' +
         '<div class="stt-top">' +
           '<span class="stt-kick"></span>' +
@@ -657,11 +663,37 @@
     return { kick: (done ? '✓ ' : '') + kick, title: title, body: body, chips: chips, note: note };
   }
 
+  /* ───────────── 그림(하연)의 3동작 ─────────────
+     안내가 말하는 내용에 맞춰 자세가 바뀐다.
+       idle   첫 인사 · 첫 단계(기본 건물) — 붓을 들어 맞이하는 자세
+       think  배치·명령·탐색·달넘김 안내 — 죽간을 펼쳐 장부를 보는 자세
+       action 단계를 이뤘을 때(✓ 칭찬) · 마무리 — 주먹을 들고 환호하는 자세 */
+  function heroPoseNow() {
+    if (phase === 'final') return 'action';
+    var s = SK.state;
+    var st = s ? status(s) : null;
+    if (st && st.done[stepIdx + 1]) return 'action';
+    return stepIdx === 0 ? 'idle' : 'think';
+  }
+  function paintHero() {
+    var el = root && root.querySelector('.stt-hero');
+    if (!el) return;
+    var p = heroPoseNow();
+    var src = heroUrl(p);
+    if (el.getAttribute('src') === src) return;
+    el.setAttribute('src', src);
+    el.setAttribute('alt', '여군사 하연 — ' + (p === 'think' ? '장부를 보는 자세' : (p === 'action' ? '환호하는 자세' : '안내하는 자세')));
+    el.classList.remove('posein');
+    void el.offsetWidth;
+    el.classList.add('posein');
+  }
+
   function paint() {
     if (!active) return;
     /* ① 게임 창이 떠 있으면 통째로 접는다 — 창 위에 겹치지 않게 (v6.56) */
     if (windowOpen()) { show(false); return; }
     show(true);
+    try { paintHero(); } catch (e) { /* 그림 교체 실패가 안내를 막지 않는다 */ }
     var s = SK.state;
     if (!s) return;
     var st = status(s);

@@ -642,7 +642,7 @@
       var open = SK.stratUnlocked ? SK.stratUnlocked(d.id) : !!d.free;
       var on = active === d.id;
       return '<div class="p3s-card' + (open ? '' : ' locked') + (on ? ' on' : '') + '" data-sid="' + esc(d.id) + '">'
-        + '<span class="p3s-face"><img src="assets/strategists/' + esc(d.id) + '.webp" alt="" loading="lazy">'
+        + '<span class="p3s-face"><img src="' + (SK.stratFaceUrl ? esc(SK.stratFaceUrl(d.id)) : ('assets/strategists/' + esc(d.id) + '.webp')) + '" alt="" loading="lazy">'
         + (on ? '<i class="p3s-on">임명</i>' : '') + (!open ? '<i class="p3s-lock">🔒</i>' : '') + '</span>'
         + '<div class="p3s-main"><b>' + esc(d.name) + '</b><small>' + esc(d.role) + ' · ' + esc(d.tier) + '</small>'
         + '<em>' + esc(d.fx) + '</em></div>'

@@ -40,6 +40,33 @@
   'use strict';
   var SK = g.SK || (g.SK = {});
   var DIR = 'assets/strategists/';
+  /* ───────────── v6.87 — 3동작(포즈) ─────────────
+     여군사 12명을 **1인 3동작**으로 새로 뽑아 완전 누끼한 36장(downloads/strat_v687)을
+     webp 로 받았다. 상황에 따라 동작이 바뀐다 — 한 장을 돌려 쓰는 장식이 아니다.
+       idle   기본/안내 — 첫 인사 · 여군사 목록/상세 기본 화면
+       think  계책/고민 — 내정 조언 · 장부·정찰 분석 · 안내 단계
+       action 환호/지휘 — 승전 축하 · 투어 완료 칭찬 · 임명 축하
+     옛 전신 {id}_full.png 는 **지우지 않고 폴백**으로 남긴다(옛 캐시·옛 코드에서 404 금지). */
+  var POSES = ['idle', 'think', 'action'];
+  var POSE_LABEL = { idle: '기본', think: '계책', action: '환호' };
+  /* v6.87 — 그림 파일을 덮어썼을 때 폰 캐시가 옛 그림을 들고 있지 않도록 경로에 판 번호를 붙인다
+     ({id}.webp 작은 초상도 청란·단비는 새 그림으로 바뀌었다). */
+  var ASSET_Q = '?v=270';
+  /* 발끝 정렬 — 포즈마다 그림이 세로 860px 안에서 차지하는 비율이 달라, 점프·양팔 벌림
+     포즈는 같은 높이에서 인물이 조금 작아 보인다(README 가 짚은 세 장). 무대가
+     `object-fit: contain; object-position: bottom center` 로 발끝을 바닥에 맞춰 주므로
+     넘치는 확대는 쓰지 않는다(확대하면 머리·손이 무대 위에서 잘인다 — 실측).
+     앉은 자세(danbi_think)만 몸이 커 보여 살짝 줄인다(줄이는 쪽은 잘리지 않는다). */
+  var POSE_ZOOM = { danbi_think: 0.90 };
+  function poseUrl(id, pose) {
+    if (POSES.indexOf(pose) < 0) pose = 'idle';
+    return DIR + id + '_' + pose + '.webp' + ASSET_Q;
+  }
+  SK.stratPoseUrl = poseUrl;
+  /* 작은 초상(256px 얼굴) — 상점·세력 화면·성 화면 진입 줄이 함께 쓴다 */
+  SK.stratFaceUrl = function (id) { return DIR + String(id || 'hayeon') + '.webp' + ASSET_Q; };
+  SK.stratPoseLabel = function (pose) { return POSE_LABEL[pose] || POSE_LABEL.idle; };
+  SK.stratPoseZoom = function (id, pose) { return POSE_ZOOM[String(id) + '_' + (pose || 'idle')] || 1; };
   var PASS_ID = 'pass_strategist';   /* v6.55 — 더 이상 팔지 않는다. 테스트 기간에 묶음 패스를 해금했던
                                           기기 기록만 전원 해금으로 인정한다(옛 검수 데이터 보호) */
   var UNIT_PRICE = 1900;             /* v6.55 — 특별 여군사 1인 단품 가격 정본 (여기 한 곳만 고치면 상점·결제가 함께 바뀜) */
@@ -212,7 +239,24 @@
   }
   SK.stratActive = function () {
     var d = activeDef();
-    return d ? { id: d.id, name: d.name, role: d.role, fx: d.fx, portrait: DIR + d.id + '.webp', full: DIR + d.id + '_full.png' } : null;
+    if (!d) return null;
+    return {
+      id: d.id, name: d.name, role: d.role, fx: d.fx,
+      portrait: DIR + d.id + '.webp' + ASSET_Q, full: DIR + d.id + '_full.png',
+      idle: poseUrl(d.id, 'idle'), think: poseUrl(d.id, 'think'), action: poseUrl(d.id, 'action'),
+    };
+  };
+  /* 승전 결산 창에 붙는 '함께 기뻐하는' 한 줄 (js/battle.js battleModal 이 부른다).
+     참모가 없으면 빈 문자열 — 창 모양이 달라지지 않는다. */
+  SK.stratWinStrip = function () {
+    var d = activeDef();
+    if (!d) return '';
+    return '<div class="strat-win-strip" data-strat="' + d.id + '">' +
+        '<img class="sws-pic" src="' + poseUrl(d.id, 'action') + '" alt="' + d.name + ' 환호" loading="lazy" ' +
+          'data-pose="action" onerror="this.style.visibility=\'hidden\'">' +
+        '<div class="sws-tx"><b>🌸 여군사 ' + d.name + ' — 승전을 함께 기뻐합니다</b>' +
+          '<span>' + d.role + ' · ' + d.fx + '</span></div>' +
+      '</div>';
   };
   SK.stratActiveId = function () { var d = activeDef(); return d ? d.id : null; };
 
@@ -297,7 +341,7 @@
     if (nm) nm.textContent = d ? '여군사 · ' + d.name : '여군사 · 참모 없음';
     if (fx) fx.textContent = d ? (d.role + ' · ' + d.fx) : '참모를 임명하면 내정·계략이 강해집니다';
     if (face) {
-      var src = DIR + (d ? d.id : 'hayeon') + '.webp';
+      var src = SK.stratFaceUrl(d ? d.id : 'hayeon');
       if (face.getAttribute('src') !== src) face.setAttribute('src', src);
     }
     btn.classList.toggle('off', !d);
@@ -319,9 +363,23 @@
      ▸ 임명/해제·구매는 창 아래 고정 버튼(modal-actions)이 지금 보고 있는 사람에게 그대로 걸린다
        — 넘겨 보기만 하고, 마음에 드는 사람이 나왔을 때 한 번 누르면 된다. */
   var carIdx = 0;
+  var carPose = 'idle';               /* v6.87 — 지금 보고 있는 동작(기본/계책/환호) */
   function badgeOf(d) { return storeOpen() ? ((d.price || 1900).toLocaleString('ko-KR') + '원') : '준비 중'; }
   function idxOf(id) { for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return i; return -1; }
   function clampIdx(i) { i = Number(i) || 0; return Math.max(0, Math.min(LIST.length - 1, i)); }
+  /* v6.87 — 지금 보이는 동작 외의 두 장을 미리 받아 둔다(사람당 최대 2장 · 한 번만).
+     넘길 때마다 전부 받으면 36장(6MB)이 한꺼번에 내려오므로 한 명씩만 미리 받는다. */
+  var warmed = {};
+  function warmPoses(id, keep) {
+    if (!id) return;
+    POSES.forEach(function (p) {
+      if (p === keep) return;
+      var k = id + '_' + p;
+      if (warmed[k]) return;
+      warmed[k] = 1;
+      try { var im = new Image(); im.decoding = 'async'; im.src = poseUrl(id, p); } catch (e) { /* ignore */ }
+    });
+  }
   function ctaLabel(d, on, open) {
     if (on) return '임명 해제';
     if (open) return '참모로 임명하기';
@@ -335,11 +393,18 @@
           '<span class="sc-owned"></span>' +
         '</div>' +
         '<div class="sc-stage" id="sc-stage">' +
-          '<div class="sc-pic"><img id="sc-pic" src="' + DIR + (LIST[carIdx] || LIST[0]).id + '_full.png" alt="" draggable="false"></div>' +
+          '<div class="sc-pic"><img id="sc-pic" src="' + poseUrl((LIST[carIdx] || LIST[0]).id, carPose) + '" alt="" draggable="false"></div>' +
           '<button type="button" class="sc-nav prev" data-act="prev" aria-label="이전 여군사">‹</button>' +
           '<button type="button" class="sc-nav next" data-act="next" aria-label="다음 여군사">›</button>' +
           '<span class="sc-idx" id="sc-idx"></span>' +
           '<span class="sc-flag" id="sc-flag"></span>' +
+        '</div>' +
+        /* v6.87 — 1인 3동작: 지금 보고 있는 여군사의 동작을 직접 바꿀 수 있다.
+           (상황에 따른 자동 전환은 투어·내정 조언·승전 창이 맡고, 이 창은 셋을 다 보이는 자리다) */
+        '<div class="sc-poses" id="sc-poses" role="group" aria-label="동작 고르기">' +
+          POSES.map(function (p) {
+            return '<button type="button" class="sc-pose" data-pose="' + p + '" aria-label="' + POSE_LABEL[p] + ' 동작">' + POSE_LABEL[p] + '</button>';
+          }).join('') +
         '</div>' +
         '<div class="sc-info">' +
           '<div class="sc-name-row"><b class="sc-name" id="sc-name"></b><small class="sc-hanja" id="sc-hanja"></small><em class="sc-tier" id="sc-tier"></em></div>' +
@@ -363,11 +428,30 @@
     var open = unlocked(d);
     var q = function (sel) { return m.el.querySelector(sel); };
     var pic = q('#sc-pic');
-    var src = DIR + d.id + '_full.png';
+    var pose = POSES.indexOf(carPose) < 0 ? 'idle' : carPose;
+    var src = poseUrl(d.id, pose);
     if (pic && pic.getAttribute('src') !== src) {
       pic.setAttribute('src', src);
-      pic.setAttribute('alt', d.name + ' 전신');
+      pic.setAttribute('alt', d.name + ' ' + POSE_LABEL[pose] + ' 동작');
+      pic.classList.remove('posein');
+      void pic.offsetWidth;               /* 애니메이션 다시 시작 */
+      pic.classList.add('posein');
     }
+    /* 점프·양팔 벌림 포즈(aran_action 등)는 같은 높이에서 작아 보인다 — 발끝 기준으로 살짝 키운다 */
+    if (pic) {
+      var z = POSE_ZOOM[d.id + '_' + pose] || 1;
+      pic.style.transform = Math.abs(z - 1) > 0.01 ? 'scale(' + z + ')' : '';
+    }
+    var poseBar = q('#sc-poses');
+    if (poseBar) {
+      poseBar.querySelectorAll('.sc-pose').forEach(function (b) {
+        var onP = b.getAttribute('data-pose') === pose;
+        b.classList.toggle('on', onP);
+        b.setAttribute('aria-pressed', onP ? 'true' : 'false');
+      });
+    }
+    /* 이 사람의 다른 두 동작을 미리 받아 둔다 — 동작을 바꿀 때 비지 않게 */
+    warmPoses(d.id, pose);
     var stage = q('#sc-stage');
     if (stage) stage.classList.toggle('lock', !open);
     var idx = q('#sc-idx');
@@ -464,6 +548,14 @@
     if (next) next.onclick = function () { slideTo(m, carIdx + 1 > LIST.length - 1 ? 0 : carIdx + 1); };
     m.el.querySelectorAll('.sc-dot').forEach(function (b) {
       b.onclick = function () { slideTo(m, Number(b.dataset.dot)); };
+    });
+    /* v6.87 — 동작(기본/계책/환호) 고르기 */
+    m.el.querySelectorAll('.sc-pose').forEach(function (b) {
+      b.onclick = function () {
+        carPose = b.getAttribute('data-pose') || 'idle';
+        paintCar(m);
+        if (SK.sfx) { try { SK.sfx.play('tap'); } catch (e) { /* ignore */ } }
+      };
     });
     var tb = m.el.querySelector('[data-act="tour"]');
     if (tb) tb.onclick = function () {

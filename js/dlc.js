@@ -137,7 +137,7 @@
         one: s.role + ' — ' + s.fx,
         bullets: (s.lines || []).slice(0, 3).concat(['참모는 전장에 나가지 않고 성에서만 돕니다']),
         foot: '계정에 영구 적용 · 참모는 한 번에 한 명',
-        stratId: s.id, portrait: 'assets/strategists/' + s.id + '.webp',
+        stratId: s.id, portrait: (SK.stratFaceUrl ? SK.stratFaceUrl(s.id) : ('assets/strategists/' + s.id + '.webp')),
       };
     });
   }

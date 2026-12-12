@@ -107,6 +107,24 @@
       }
     } catch (e) { /* ignore */ }
     let adRes = '';
+    /* v6.87 — 승전 결산에 여군사가 환호(action) 자세로 함께 기뻐하는 한 줄.
+       참모가 없으면 SK.stratWinStrip() 이 빈 문자열이라 창 모양이 그대로다.
+       · result-modal win 일 때만(패배·항복·이벤트 창은 그대로)
+       · 열전·연무장·AI 관전은 내 성의 참모가 나선 싸움이 아니라 붙이지 않는다
+       · 자리는 승 도장 바로 아래 — 창을 열자마자 보이고, 본문 맨 끝(스크롤 아래)에
+         숨어 있지 않다. 도장이 없는 결과 창은 맨 끝에 붙인다. */
+    try {
+      const mine = !(B && (B.story || B.arena || B.aiWatch));
+      if (isWin && mine && SK.stratWinStrip) {
+        const strip = SK.stratWinStrip();
+        const bd = r && r.el ? r.el.querySelector('.modal-body') : null;
+        if (strip && bd) {
+          const seal = bd.querySelector('.rm-seal');
+          if (seal && seal.parentNode) seal.insertAdjacentHTML('afterend', strip);
+          else bd.insertAdjacentHTML('beforeend', strip);
+        }
+      }
+    } catch (e) { /* 한 줄 실패가 결산을 막지 않는다 */ }
     try {
       if (body.indexOf('result-modal') >= 0 && SK.Ads && SK.Ads.onBattleEnd) {
         const b = B;
