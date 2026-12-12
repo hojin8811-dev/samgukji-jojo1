@@ -4553,6 +4553,10 @@
     const gcell = $('#map-gold-cell'), fcell = $('#map-food-cell');
     if (gcell) gcell.title = `전 성 금고 합계 ${fmt(tg)}${pcs ? ` — ${CITY[purseId].name} 창고 ${fmt(pcs.gold)}` : ''}`;
     if (fcell) fcell.title = `전 성 창고 합계 ${fmt(tf)}${pcs ? ` — ${CITY[purseId].name} 창고 ${fmt(pcs.food)}` : ''}`;
+    /* v6.91 — 금이 바뀔 때만 오는 이 함수에서도 자릿수가 넘어가면(9,999→10,000) 바로 밀도를 다시 잰다 */
+    const mgTxt = mg ? mg.textContent : '', mfTxt = mf ? mf.textContent : '';
+    const sigNow = mgTxt.length + '|' + mfTxt.length;
+    if (sigNow !== hudMoneySig) { hudMoneySig = sigNow; try { fitMapHud(); } catch (e) { /* ignore */ } }
     /* v5.95 — 성 화면(#city-gold·#city-gold-total·#city-food·#city-food-total)도 함께 갱신한다.
        포상·성 승격·등용처럼 openCity를 다시 부르지 않는 금 소비에서도 성 화면 머리 숫자가
        즉시 줄어들게 하려는 것 (사용자 요청 '금은 실시간으로 사용할 때마다'). */
@@ -4569,6 +4573,37 @@
     }
   }
   SK.paintMoney = paintMoney;
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.91 — 상단 자원 줄 밀도를 '자릿수 합계'가 아니라 **실제 넘침**으로 정한다.
+     · 제보: 360×800 폰에서 병력이 5자리(10,004+)일 때 금·군량·병력 숫자가 옆 아이콘과
+       우측 [도감] 버튼을 덮었다. 자릿수 15개 기준에는 4+4+5=13자리라 'short'에 머물렀고,
+       .map-top .res 가 flex:0 1 auto 라 칸은 줄어드는데 숫자는 nowrap 으로 삐져나왔다.
+     · 이제 .res 는 줄지 않고(flex:0 0 auto), 그룹의 scrollWidth > clientWidth 를 재서
+       넘칠 때만 short → long → xlong → xxlong 으로 한 단계씩 줄인다.
+       기종·글꼴이 달라도 '지금 보이는 폭'만 보므로 5~7자리 어디서나 겹치지 않는다.
+     ══════════════════════════════════════════════════════════════ */
+  var HUD_RES_LVLS = ['short', 'long', 'xlong', 'xxlong'];
+  var hudMoneySig = '';
+  function fitMapHud() {
+    const bar = document.querySelector('.map-top');
+    if (!bar) return;
+    const grp = bar.querySelector('.res-group');
+    /* 지도 화면이 아니면(숨김) 잰 값이 0 이라 판정하지 않는다 — 지도로 돌아올 때 다시 잰다 */
+    if (!grp || !bar.offsetParent || !grp.clientWidth) return;
+    let i = 0;
+    bar.dataset.res = HUD_RES_LVLS[0];
+    while (grp.scrollWidth > grp.clientWidth + 1 && i < HUD_RES_LVLS.length - 1) {
+      i += 1;
+      bar.dataset.res = HUD_RES_LVLS[i];
+    }
+  }
+  SK.fitMapHud = fitMapHud;
+  /* 화면 폭이 바뀌면(기기 회전·분할 창) 다시 잰다 — 재는 값이라 CSS 미디어쿼리만으로는 부족하다 */
+  if (window.addEventListener) {
+    window.addEventListener('resize', () => { try { fitMapHud(); } catch (e) { /* ignore */ } });
+    window.addEventListener('orientationchange', () => setTimeout(() => { try { fitMapHud(); } catch (e) { /* ignore */ } }, 260));
+  }
 
   SK.refreshHud = function () {
     const s = SK.state;
@@ -4615,19 +4650,7 @@
     if (tmEl) tmEl.textContent = marchShort;
     const tcell = $('#map-troops-cell');
     if (tcell) tcell.title = `총병력 ${fmt(gateT + marchT)} — 주둔 ${fmt(gateT)}${marchT ? ` · 행군 ${fmt(marchT)}` : ''}`;
-    /* v5.21 — 상단 자원 줄 밀도: 숫자가 5~6자리로 길어지면 글씨·아이콘·보조 합계를 단계적으로 줄여
-       우측 도감 버튼과 겹치지 않게 한다 (좁은 폰 390px 기준) */
-    const topBar = document.querySelector('.map-top');
-    if (topBar) {
-      const digits = ['#map-gold', '#map-food', '#map-troops'].reduce((a, sel) => {
-        const el = $(sel);
-        return a + (el ? el.textContent.replace(/[^0-9]/g, '').length : 0);
-      }, 0) + ['#map-gold-total', '#map-food-total', '#map-troops-march'].reduce((a, sel) => {
-        const el = $(sel);
-        return a + (el ? el.textContent.replace(/[^0-9]/g, '').length : 0);
-      }, 0);
-      topBar.dataset.res = digits >= 20 ? 'xlong' : (digits >= 15 ? 'long' : 'short');
-    }
+    fitMapHud();
     $('#map-date').textContent = SK.dateLabel(s.eraYear || (195 + s.year), s.month);
     $('#map-fame').textContent = '명성 ' + fmt(s.fame);
     const rank = SK.rankFor(s.fame);

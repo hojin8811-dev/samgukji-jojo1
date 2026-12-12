@@ -131,14 +131,15 @@
       if (SK.cancelMapPick) SK.cancelMapPick();
       return 'sub';
     }
-    if (scr === 'screen-battle') {
-      /* v5.39 — 이동만 하고 아직 행동하지 않은 부대가 있으면 뒤로가기는 '이동 취소'다.
-         v5.53 — 그 밖에는 곧바로 후퇴시키지 않고, 다른 화면과 똑같이
-         "게임을 종료하시겠습니까?" 창을 띄운다 (계속 싸운다 / 후퇴 / 종료).
-         예전에는 후퇴 확인만 띄웠는데, 가드가 건너뛰어지면 그대로 앱이 닫혔다. */
-      /* v6.14a — 관전 중에는 이동 취소도, 후퇴도 뜻이 없다 → '관전 종료' 창으로 바로 */
-      if (isSpectating()) { askBattleExit(); return 'battle'; }
-      if (typeof SK.battleUndoMove === 'function' && SK.battleUndoMove()) return 'sub';
+    /* v6.91 — 전장 뒤로가기는 **언제나** "게임을 종료하시겠습니까?" 창이다.
+       제보: 실제 전장에서 뒤로가기를 누르면 이 창이 안 뜨고 앱이 나가 떨어졌다.
+       원인 세 갈래를 모두 없앤다.
+         ① 이동만 한 부대가 있으면 SK.battleUndoMove() 가 먼저 가로채 이동만 취소했다
+            → 전장에서는 이동 취소 대신 종료 창을 띄운다([계속 싸운다]로 돌아오면 이동은 그대로 남는다).
+         ② 관전 중에는 '관전을 마칠까요?'라는 다른 창이 떴다 → 같은 종료 창으로 통일.
+         ③ 화면 id 가 screen-battle 이 아니어도 전투가 살아 있으면(열전·원정·캠페인·수성전)
+            같은 창을 띄운다 — SK.battleLive() 까지 함께 본다. */
+    if (scr === 'screen-battle' || (typeof SK.battleLive === 'function' && SK.battleLive())) {
       askBattleExit();
       return 'battle';
     }
@@ -251,14 +252,16 @@
     /* v6.14a — 관전 중에는 '후퇴'를 묻지 않는다. 남은 전투는 자동 결산으로 마무리하고
        결과만 받는다(패배·사기 패널티 없음). */
     if (isSpectating()) {
+      /* v6.91 — 관전 중에도 같은 "게임을 종료하시겠습니까?" 창을 띄운다(제보).
+         다만 관전에는 '후퇴'가 없으므로 그 자리를 [관전 종료](= 남은 전투는 AI 결산)로 둔다. */
       SK.modal({ battleOk: true,
         kicker: '관전',
-        title: '관전을 마칠까요?',
-        body: '<p class="modal-p">남은 전투는 <b>AI 자동 결산</b>으로 끝까지 진행되고, 결과(승패·피해·점령)는 그대로 반영됩니다.<br><span class="modal-sub">관전을 그만두는 것이라 우리 부대에 패배·사기 패널티가 붙지 않습니다. 잠시 뒤 결과 창이 뜹니다.</span></p>',
+        title: '게임을 종료하시겠습니까?',
+        body: '<p class="modal-p">관전을 그만두면 남은 전투는 <b>AI 자동 결산</b>으로 끝까지 진행되고, 결과(승패·피해·점령)는 그대로 반영됩니다.<br><span class="modal-sub">관전을 마치거나, 게임을 종료할 수 있습니다. 관전 종료에는 패배·사기 패널티가 없습니다.</span></p>',
         actions: [
-          { label: '계속 관전', primary: true, onClick: function () { done(); if (SK.toast) SK.toast('관전을 이어갑니다.'); } },
+          { label: '계속 싸운다', primary: true, onClick: function () { done(); if (SK.toast) SK.toast('관전을 이어갑니다.'); } },
           { label: '관전 종료', onClick: function () { done(); if (window.SKBattle && SKBattle.leaveSpectate) SKBattle.leaveSpectate(); } },
-          { label: '게임 종료', onClick: function () { done(); leave(); } },
+          { label: '종료', onClick: function () { done(); leave(); } },
         ],
         dismissible: false,
       });

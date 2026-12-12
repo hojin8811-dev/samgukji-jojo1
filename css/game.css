@@ -3975,8 +3975,10 @@ input[type="range"].rp-range { width: 100%; height: 22px; }
 .map-top .res small, .city-res .res small {
   font-size: 8px; font-weight: 700; opacity: 0.78; margin-left: 1px; white-space: nowrap;
 }
-.map-top .res-group { min-width: 0; }
-.map-top .res { flex: 0 1 auto; min-width: 0; }
+.map-top .res-group { min-width: 0; overflow: hidden; }
+/* v6.91 — 칸은 줄지 않는다. 예전 flex:0 1 auto 는 칸만 줄고 nowrap 숫자가 밖으로 삐져나와
+   옆 아이콘·[도감] 버튼 위에 그려졌다(360×800에서 5자리 병력 100% 재현). */
+.map-top .res { flex: 0 0 auto; min-width: 0; }
 .map-top .res b { font-size: 11.5px; font-variant-numeric: tabular-nums; letter-spacing: -0.2px; }
 /* v5.21 — 자릿수별 밀도 (app.js refreshHud가 .map-top[data-res]를 정한다) */
 .map-top[data-res="long"] { gap: 5px; }
@@ -3991,6 +3993,30 @@ input[type="range"].rp-range { width: 100%; height: 22px; }
 .map-top[data-res="xlong"] .res-ic { width: 13px; height: 13px; }
 .map-top[data-res="xlong"] .res small { display: none; }
 .map-top[data-res="xlong"] .flag-chip span { display: none; }
+/* v6.91 — 4단계 밀도: 좁은 폰에서 6~7자리까지도 [도감]을 덮지 않게 (app.js fitMapHud가 실제 폭으로 고른다) */
+.map-top[data-res="xxlong"] { gap: 3px; }
+.map-top[data-res="xxlong"] .flag-chip { display: none; }
+.map-top[data-res="xxlong"] .res-group { gap: 2px; }
+.map-top[data-res="xxlong"] .res { gap: 2px; }
+.map-top[data-res="xxlong"] .res b { font-size: 9px; letter-spacing: -0.3px; }
+.map-top[data-res="xxlong"] .res-ic { width: 12px; height: 12px; }
+.map-top[data-res="xxlong"] .res small { display: none; }
+/* v6.91 — 360×800 같은 좁은 폰: 버튼·간격을 먼저 줄여 '읽히는 크기'를 지킨다 */
+@media (max-width: 379px) {
+  .map-top { gap: 4px; padding-left: 6px; padding-right: 6px; }
+  .map-top > .icon-btn { width: 30px; height: 30px; }
+  .map-top .flag-chip { padding: 2px 4px 2px 2px; }
+  .map-top .flag-chip span { display: none; }
+  .map-top .flag-chip img { width: 24px; height: 24px; }
+  .map-top .res-group { gap: 4px; }
+  .map-top .res { gap: 3px; }
+  .map-top .res b { font-size: 10.5px; }
+  .map-top .res-ic { width: 15px; height: 15px; }
+  .map-top .res small { display: none; }
+  .map-top[data-res="xxlong"] { gap: 2px; }
+  .map-top[data-res="xxlong"] .res b { font-size: 8.5px; }
+  .map-top[data-res="xxlong"] .res-ic { width: 11px; height: 11px; }
+}
 
 /* ④ v5.11 — 장수 카드 div 전환·터치 스크롤 완전 보장 */
 .city-mid, .city-mid *, .gen-card, .gen-card *,
@@ -15115,6 +15141,22 @@ body.tut-on #screen-map .map-side, body.tut-on #screen-map .map-list { padding-b
 .tut-mission.folded .tm-prog,
 .tut-mission.folded .tm-note,
 .tut-mission.folded .tm-dots { display: none; }
+/* v6.91 — 접힌 상태에서도 '지금 단계 + 진행'을 한 줄로 남긴다 (제보: 접으면 ✓가 사라져 멈춘 것처럼 보임) */
+.tut-mission .tm-foldline { display: none; }
+.tut-mission.folded .tm-foldline {
+  display: block; margin: 3px 0 0; font-size: 10px; line-height: 1.35;
+  font-weight: 700; color: #e9d6a8; word-break: keep-all;
+}
+.tut-mission.folded .tm-foldline b { color: #ffe08a; }
+/* v6.91 — 명령 결과창이 떠 있는 동안 창 안에 붙는 한 줄 (배너는 창 아래라 안 보인다) */
+.tut-inwin, .stt-inwin {
+  margin: 0 0 8px; padding: 6px 9px; border-radius: 8px; font-size: 10.5px; font-weight: 800; line-height: 1.4;
+  color: #4a3410; background: rgba(255, 232, 170, 0.55); border: 1px solid rgba(168, 124, 40, 0.55);
+  word-break: keep-all;
+}
+.stt-inwin { color: #ffe9c0; background: rgba(255, 226, 160, 0.14); border-color: rgba(227, 189, 99, 0.5); }
+.tut-inwin b, .stt-inwin b { color: #7a4a12; }
+.stt-inwin b { color: #ffe6a8; }
 .tut-mission.folded .tm-top { min-height: 17px; }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -15623,6 +15665,15 @@ body.month-busy #month-busy-chip { display: flex; }
 .stt.mini .stt-body, .stt.mini .stt-hint, .stt.mini .stt-chips, .stt.mini .stt-note,
 .stt.mini .stt-btns, .stt.mini .stt-dots, .stt.mini .stt-hero, .stt.mini .stt-kick { display: none !important; }
 .stt.mini .stt-title { margin: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* v6.91 — 최소화한 카드에서도 '지금 몇 단계 · 무엇을 했고 무엇이 남았는지'가 보이게 */
+.stt .stt-mstat { display: none; }
+.stt.mini .stt-title { flex: 0 1 auto; min-width: 0; }
+.stt.mini .stt-mstat {
+  display: inline-block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  font-style: normal; font-size: 10px; font-weight: 800; color: #e8d3a4; white-space: nowrap;
+}
+.stt.mini .stt-mstat b { color: #ffe6a8; }
+.stt.final .stt-mstat { display: none !important; }
 .stt.mini .stt-min { display: none; }
 .stt.mini .stt-expand { display: inline-block; margin-left: auto; font-size: 10.5px; font-weight: 900; color: #ffe6a8; white-space: nowrap; }
 .stt .stt-expand { display: none; }

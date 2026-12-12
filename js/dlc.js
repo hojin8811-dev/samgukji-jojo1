@@ -417,7 +417,10 @@
     if (!SK.modal) return null;
     var d = joinDecision();
     var pick = {};
-    list.forEach(function (h) { pick[h.id] = !(d && d.excluded.indexOf(h.id) >= 0); });
+    /* v6.91 — 아직 참전을 정하지 않은 판은 **아무도 선택되지 않은 상태**로 연다.
+       (예전에는 전원 선택으로 열려 [참전 확정]만 누르면 전원이 합류했다 — 제보)
+       이미 정한 판은 그 결정을 그대로 보여 준다. */
+    list.forEach(function (h) { pick[h.id] = d ? d.excluded.indexOf(h.id) < 0 : false; });
     function rowHtml(h) {
       var cd = (SK.CLASSES && SK.CLASSES[h.cls]) || {};
       return '<button type="button" class="dlc-jp-row' + (pick[h.id] ? ' on' : '') + '" data-jp="' + h.id + '">' +
@@ -431,12 +434,16 @@
       title: (opts && opts.first) ? '이번 판에 참전시킬까요' : '이번 판 참전 장수',
       wide: true, dark: true, cls: 'dlc-joinpick-modal',
       body: '<div class="dlc-joinpick">' +
-        '<p class="dlc-jp-note">해금한 특전 영웅 <b>' + list.length + '명</b>입니다. 이번 판 로스터에 <b>참전시킬 영웅</b>을 고르세요.' +
-        ' 제외한 영웅은 본성에 들어오지 않으며, 상점 [특전 영웅] 탭에서 언제든 바꿀 수 있습니다.</p>' +
+        '<p class="dlc-jp-note">해금한 특전 영웅 <b>' + list.length + '명</b>입니다. 이번 판 로스터에 <b>참전시킬 영웅</b>을 직접 누러 고르세요.' +
+        ' <b>아무도 고르지 않으면 이번 판에는 아무도 합류하지 않습니다.</b> 제외한 영웅은 본성에 들어오지 않으며, 상점 [특전 영웅] 탭에서 언제든 바꿀 수 있습니다.</p>' +
         '<div class="dlc-jp-list">' + list.map(rowHtml).join('') + '</div>' +
         '<p class="dlc-jp-sum"></p>' +
       '</div>',
       actions: [
+        { label: '모두 참전', onClick: function () {
+            list.forEach(function (h) { pick[h.id] = true; });
+            apply();
+          } },
         { label: '모두 제외', onClick: function () {
             list.forEach(function (h) { pick[h.id] = false; });
             apply();
@@ -490,7 +497,9 @@
      전투·다른 창 위에 끼어들면 출진 흐름을 끊는다(겹침·방해) → 지도가 한가할 때까지 몇 번 미룬다. */
   function joinPromptIdleOk() {
     if (!SK.state || joinDecision() || !ownedHeroes().length) return false;
-    if ((SK.state.turn || 1) > 2) return false;          /* 새 판에서만 묻는다 */
+    /* v6.91 — v6.56은 3개월차 이후엔 묻지 않았는데, 그러면 참전 결정을 안 한 판에서
+       유료 장수를 쓸 방법이 없었다(그 대신 예전 코드가 몰래 전원 합류시켰다).
+       이제 기다리는 창·전투만 피하면 언제든 한 번 묻는다(같은 세션에서 반복하지는 않는다). */
     if (SK.battleLive && SK.battleLive()) return false;
     if (document.querySelector('#screen-battle.active')) return false;
     if (document.querySelector('#modal-root .modal-layer')) return false;
@@ -518,13 +527,12 @@
   /* 해금된 특전 영웅은 참전 결정(이번 판)에 따라 본성 로스터에 있다. */
   function ensureRoster(opts) {
     if (!SK.state || !heroList().length) return 0;
-    /* v6.56 — 아직 '누구를 참전시킬까'를 정하지 않았으면 마음대로 넣지 않는다.
-       단, 이미 굴러간 옛 세이브(3개월차 이후)는 예전처럼 전원 합류로 본다 — 갑자기
-       결제한 장수가 사라지면 안 되기 때문. 새 판은 시작할 때 한 번 물어본다. */
-    if (!joinDecision()) {
-      if ((SK.state.turn || 1) > 2) SK.state.dlcJoin = { at: SK.state.turn || 1, decided: true, excluded: [], legacy: 1 };
-      else return 0;
-    }
+    /* v6.91 — 제보: 참전 선택을 한 번도 하지 않은 판이 3개월을 넘기면 예전 코드가
+       임의로 {decided:true, excluded:[]}(=전원 참전)를 확정해, 유저가 배치(참전 선택)도
+       하지 않은 유료 장수를 본성에 자동 합류시켰다.
+       → 이제 유저가 [참전 확정]으로 직접 고른 장수만 합류한다. 결정이 없으면 아무도 넣지 않는다.
+         (이미 합류해 있는 장수는 건드리지 않는다 — 결제한 장수가 갑자기 사라지면 안 되기 때문) */
+    if (!joinDecision()) return 0;
     var n = 0;
     readUnlocked().forEach(function (pid) {
       var h = byProduct[pid];

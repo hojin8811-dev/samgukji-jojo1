@@ -13,6 +13,15 @@
  *      5) [다음 달]로 턴 종료 → 주점 배속으로 인한 등용 성공/실패 결과 확인
  *      6) [군사] → [출진]으로 허창 공성 → 짧은 전장 체험 → 승리
  *    마지막에 “이렇게 내정을 다스리고 군사를 늘려 영지를 늘리세요” 안내 후 퇴장.
+ *
+ *  ── v6.91 (2026-12-13) — 3단계를 명령 하나씩 분리 (사용자 제보 반영) ──────────
+ *   3단계가 `백성 위로 + 징병 + 훈련` 세 명령을 한 단계에 묶고 있어서, 백성 위로만
+ *   하면 단계가 안 넘어가고 카드를 접으면 ✓ 표시마저 사라져 "안 넘어간다"로 보였다.
+ *   → 3·4·5단계를 백성 위로 / 징병 / 훈련으로 나누고, 각 명령 1회로 바로 다음 단계로
+ *     넘어간다. 순서를 바꿔 먼저 해 둔 명령은 그 단계에 오는 즉시 자동 통과시킨다.
+ *   → 접힌(한 줄) 상태에서도 현재 단계 목표+진행을 한 줄로 남기고,
+ *     명령 결과창이 떠 있는 동안에는 창 안에 "닫으면 이어집니다" 한 줄을 넣어
+ *     화면이 멈춘 것처럼 보이지 않게 했다. (전체 8단계)
  *  · 본편 세이브(SAVE_KEY 'samgukji-jojo-v4-save')와 완전히 분리:
  *      - 튜토리얼 중 SK.save()는 전용 키(sk_tutorial_v598)로만 적는다
  *      - 전투 이탈 복구 스냅샷(SNAP_KEY)도 건드리지 않고, 시작 전 값을 되돌려 놓는다
@@ -37,22 +46,35 @@
   var BUILD_NAME = { market: '시장', farm: '농원', barracks: '병영', tavern: '주점', training: '연병장', patrol: '순찰소' };
   var HOME_GOLD = 3000, HOME_FOOD = 5000, HOME_TROOPS = 8000;
   var FOE_TROOPS = 1200;
-  var TOTAL_STEPS = 6;
+  var TOTAL_STEPS = 8;
 
   var T = {
     active: false, step: 0, sub: '', prevState: null, prevSnap: null, prevType: null,
     timer: 0, inBattle: false, won: false,
     done: { comfort: false, recruit: false, train: false, explore: false },
     tavern: null, monthSeen: false, monthDone: false, before5: null, hint: '',
+    waitTicks: 0, justActed: 0,
   };
 
   var STEPS = {
-    1: { tag: '1/6 · 기본 건물', text: '진류의 <b>공터(＋)</b>를 눌러 <b>기본 건물 6종</b>을 지으세요 — 시장 · 농원 · 병영 · 주점 · 연병장 · 순찰소' },
-    2: { tag: '2/6 · 인원 배치', text: '지은 건물 <b>6곳</b>에 장수를 앉히세요 — <b>[＋ 자동 배속]</b>을 누르면 알맞은 장수가 한 번에 앉습니다' },
-    3: { tag: '3/6 · 내정 명령', text: '남은 장수로 <b>백성 위로</b> · <b>군사 징병</b> · <b>군사 훈련</b>을 한 번씩 — 등용은 인원을 배치하면 <b>다음 달</b>에 뜹니다' },
-    4: { tag: '4/6 · 탐색', text: '남는 인원을 <b>[인사·탐색] → 탐색</b>으로 산야에 보내 보물·인재를 찾으세요' },
-    5: { tag: '5/6 · 다음 달', text: '<b>[다음 달]</b>을 눌러 달을 넘기고 <b>주점 배속</b>이 데려온 등용 결과를 확인하세요' },
-    6: { tag: '6/6 · 출진', text: '<b>[군사] → [출진]</b>으로 허창(수비병 1,200)을 치세요 — 짧은 격자 전장이 열립니다' },
+    1: { tag: '1/8 · 기본 건물', text: '진류의 <b>공터(＋)</b>를 눌러 <b>기본 건물 6종</b>을 지으세요 — 시장 · 농원 · 병영 · 주점 · 연병장 · 순찰소' },
+    2: { tag: '2/8 · 인원 배치', text: '지은 건물 <b>6곳</b>에 장수를 앉히세요 — <b>[＋ 자동 배속]</b>을 누르면 알맞은 장수가 한 번에 앉습니다' },
+    3: { tag: '3/8 · 백성 위로', text: '남은 장수로 <b>[시설 관리] → [백성 위로]</b>를 <b>한 번</b> 하세요 — 한 번이면 바로 다음 단계(징병)로 넘어갑니다' },
+    4: { tag: '4/8 · 징병', text: '<b>[군사] → [징병]</b>으로 병력을 늘리세요 — <b>한 번</b>이면 바로 다음 단계(훈련)로 넘어갑니다' },
+    5: { tag: '5/8 · 훈련', text: '<b>[군사] → [훈련]</b>으로 병사 훈련도를 올리세요 — <b>한 번</b>이면 바로 다음 단계(탐색)로 넘어갑니다' },
+    6: { tag: '6/8 · 탐색', text: '남는 인원을 <b>[인사·탐색] → 탐색</b>으로 산야에 보내 보물·인재를 찾으세요' },
+    7: { tag: '7/8 · 다음 달', text: '<b>[다음 달]</b>을 눌러 달을 넘기고 <b>주점 배속</b>이 데려온 등용 결과를 확인하세요' },
+    8: { tag: '8/8 · 출진', text: '<b>[군사] → [출진]</b>으로 허창(수비병 1,200)을 치세요 — 짧은 격자 전장이 열립니다' },
+  };
+  /* 단계를 마쳤을 때 띄우는 한 줄 — 다음에 무엇을 누를지 바로 알려 준다 */
+  var ADV_NOTE = {
+    1: '기본 건물 6곳 완성! 이제 장수를 배치하세요',
+    2: '건물마다 담당이 앉았습니다 — 이제 [시설 관리] → [백성 위로]를 한 번 하세요',
+    3: '백성 위로 완료! 다음은 [군사] → [징병]입니다',
+    4: '징병 완료! 다음은 [군사] → [훈련]입니다',
+    5: '훈련 완료! 이제 [인사·탐색] → 탐색입니다',
+    6: '탐색 완료! [다음 달]로 달을 넘겨 주점 등용 결과를 보세요',
+    7: '달을 넘겼습니다 — 이제 [군사] → [출진]으로 허창을 칩니다',
   };
 
   /* ───────────── 저장 분리 ───────────── */
@@ -91,14 +113,42 @@
     sortieHooked = true;
     var orig = SK.openSortiePrep;
     SK.openSortiePrep = function (targetId, fromCityId) {
-      if (T.active && T.step < 6) {
+      if (T.active && T.step < 8) {
         SK.sfx.play && SK.sfx.play('deny');
-        SK.toast('먼저 내정 미션을 마쳐 주세요 — 6단계에서 허창으로 출진합니다.');
+        SK.toast('먼저 내정 미션을 마쳐 주세요 — 8단계에서 허창으로 출진합니다.');
         return;
       }
       return orig.apply(this, arguments);
     };
   }
+
+  /* v6.91 — 명령 결과창이 떠 있는 동안 배너는 창(z80) 아래에 가리고, 하단 명령줄은 창이 막는다.
+     그래서 화면이 멈춘 것처럼 보였다(제보). 튜토리얼 중에 뜼는 다른 창에는
+     '결과를 확인하고 창을 닫으면 이어집니다' 한 줄을 창 안에 붙인다. (튜토리얼 자신의 창은 tutOwn 로 제외) */
+  var modalHooked = false;
+  function hookModal() {
+    if (modalHooked || typeof SK.modal !== 'function') return;
+    modalHooked = true;
+    var orig = SK.modal;
+    SK.modal = function (opts) {
+      var m = orig.apply(SK, arguments);
+      try {
+        /* 명령을 막 마친 직후(5초 안)에 뜨는 창만 '결과창'으로 보고 한 줄을 붙인다.
+           건설 목록처럼 '고르는' 창에는 붙이지 않는다. */
+        if (T.active && opts && !opts.tutOwn && m && m.el && m.el.querySelector && (Date.now() - (T.justActed || 0) < 5000)) {
+          var body = m.el.querySelector('.modal-body');
+          if (body && !body.querySelector('.tut-inwin')) {
+            var p = document.createElement('p');
+            p.className = 'tut-inwin';
+            p.innerHTML = '🎓 <b>튜토리얼</b> — 결과를 확인하고 창을 닫으면 미션 배너가 이어집니다';
+            body.insertBefore(p, body.firstChild);
+          }
+        }
+      } catch (e) { /* 창을 막지 않는다 */ }
+      return m;
+    };
+  }
+  hookModal();
   hookSortie();
 
   /* ───────────── 상태 만들기 ───────────── */
@@ -322,21 +372,58 @@
       var d = dutyCount();
       return '<div class="tm-prog">' + chip('담당 ' + d + '/6', d >= 6) + chip('대기 ' + idleCount() + '명', false) + '</div>';
     }
-    if (T.step === 3) {
+    if (T.step === 3 || T.step === 4 || T.step === 5) {
+      /* v6.91 — 3·4·5단계(백성 위로·징병·훈련)는 같은 칩 줄을 쓰고, 지금 단계만 강조한다.
+         한 명령을 마치면 바로 다음 단계로 넘어가므로 '남은 것'이 한눈에 보여야 한다. */
+      var done3 = [T.done.comfort, T.done.recruit, T.done.train];
+      var left3 = ['백성 위로', '징병', '훈련'].filter(function (_, i) { return !done3[i]; });
+      var note3 = left3.length > 1
+        ? '이번 단계는 <b>' + ['백성 위로', '징병', '훈련'][T.step - 3] + '</b> — 한 번이면 다음 단계로 넘어갑니다 (남은 명령: ' + left3.join(' · ') + ')'
+        : (left3.length ? '이번 단계는 <b>' + left3[0] + '</b> — 한 번이면 다음 단계로 넘어갑니다' : '세 명령을 모두 마쳤습니다!');
       return '<div class="tm-prog">' + chip('백성 위로', T.done.comfort) + chip('징병', T.done.recruit) +
-        chip('훈련', T.done.train) + chip('대기 ' + idleCount() + '명', false) + '</div>';
+        chip('훈련', T.done.train) + chip('대기 ' + idleCount() + '명', false) + '</div>' +
+        '<p class="tm-note">' + note3 + '</p>';
     }
-    if (T.step === 4) {
+    if (T.step === 6) {
       return '<div class="tm-prog">' + chip('탐색', T.done.explore) + chip('대기 ' + idleCount() + '명', false) + '</div>';
     }
-    if (T.step === 5) {
+    if (T.step === 7) {
       var who = tavernOwnerName();
       return '<div class="tm-prog">' + chip('주점 담당 ' + (who || '없음'), !!who) + chip('다음 달', (SK.state.turn || 1) >= 2) + '</div>';
     }
-    if (T.step === 6) {
-      return '<div class="tm-prog">' + chip('내정 6단계 완료', true) + chip('허창 공략', !!T.inBattle) + '</div>';
+    if (T.step === 8) {
+      return '<div class="tm-prog">' + chip('내정 7단계 완료', true) + chip('허창 공략', !!T.inBattle) + '</div>';
     }
     return '';
+  }
+
+  /* v6.91 — 접힌(한 줄) 상태에서도 '지금 단계 목표 + 진행'을 한 줄로 남긴다.
+     예전에는 본문·칩·진행이 모두 숨고 단계 이름만 남아, 백성 위로를 하고도 ✓가 보이지 않아
+     '안 넘어간다'로 읽혔다(사용자 제보). */
+  function foldLine() {
+    var s = SK.state || {};
+    if (T.step === 1) {
+      var have = builtTypes().length;
+      return '기본 건물 <b>' + have + '/6</b>' + (have >= 6 ? ' ✓' : ' — 공터(＋)에 지으세요');
+    }
+    if (T.step === 2) {
+      var d = dutyCount();
+      return '담당 <b>' + d + '/6</b>' + (d >= 6 ? ' ✓' : ' — [＋ 자동 배속]');
+    }
+    if (T.step === 3 || T.step === 4 || T.step === 5) {
+      /* 접힌 한 줄: 지금 할 명령을 굵게, 마친 명령은 ✓ */
+      var cur = ['comfort', 'recruit', 'train'][T.step - 3];
+      var mk = function (k, label) {
+        var on = !!T.done[k];
+        var body = on ? '✓ ' + label : label;
+        return k === cur ? '<b>' + body + '</b>' : body;
+      };
+      return mk('comfort', '백성 위로') + ' · ' + mk('recruit', '징병') + ' · ' + mk('train', '훈련') +
+        ' · 대기 <b>' + idleCount() + '명</b>';
+    }
+    if (T.step === 6) return '탐색 ' + (T.done.explore ? '<b>✓ 완료</b>' : '— [인사·탐색]') + ' · 대기 <b>' + idleCount() + '명</b>';
+    if (T.step === 7) return '다음 달 ' + ((s.turn || 1) >= 2 ? '<b>✓ 넘김</b>' : '— [다음 달]') + ' · 주점 담당 <b>' + (tavernOwnerName() || '없음') + '</b>';
+    return '허창 공성 ' + (T.inBattle ? '— <b>전장</b>' : '— [군사] → [출진]');
   }
 
   function battleText() {
@@ -349,7 +436,7 @@
   }
 
   function stepText() {
-    if (T.step === 6 && T.inBattle) return battleText();
+    if (T.step === 8 && T.inBattle) return battleText();
     var st = STEPS[T.step] || STEPS[1];
     return st.text;
   }
@@ -359,7 +446,7 @@
     /* v6.65 — 전장에서는 18×18 격자를 가리지 않도록 한 줄 슬림 배너로 바꿔 단다 */
     if (document.body.classList.contains('tut-battle')) {
       el.classList.add('slim');
-      el.innerHTML = '<div class="tm-slim"><span class="tm-kicker">6/6 · 전장</span>' +
+      el.innerHTML = '<div class="tm-slim"><span class="tm-kicker">8/8 · 전장</span>' +
         '<b class="tm-stext">' + stepText() + '</b>' +
         '<button type="button" class="tm-exit">나가기</button></div>';
       var xb = el.querySelector('.tm-exit');
@@ -377,9 +464,10 @@
       dots += '<i class="' + (n < T.step ? 'on' : (n === T.step ? 'cur' : '')) + '"></i>';
     }
     el.innerHTML = '<div class="tm-top"><span class="tm-kicker">' + st.tag + '</span>' +
-      '<span class="tm-btns"><button type="button" class="tm-fold" aria-label="미션 배너 접기/펴기">접기</button>' +
+      '<span class="tm-btns"><button type="button" class="tm-fold" aria-label="미션 배너 접기/펴기">접기 ⌃</button>' +
       '<button type="button" class="tm-exit">튜토리얼 나가기</button></span></div>' +
       '<p class="tm-text">' + stepText() + '</p>' + progressHtml() +
+      '<p class="tm-foldline">' + foldLine() + '</p>' +
       '<div class="tm-dots">' + dots + '</div>';
     var x = el.querySelector('.tm-exit');
     if (x) x.onclick = askExit;
@@ -389,11 +477,11 @@
     try { folded = sessionStorage.getItem('tut-folded') === '1'; } catch (e) { folded = false; }
     el.classList.toggle('folded', folded);
     if (fold) {
-      fold.textContent = folded ? '펴기' : '접기';
+      fold.textContent = folded ? '펼치기 ⌄' : '접기 ⌃';
       fold.onclick = function () {
         var on = !el.classList.contains('folded');
         el.classList.toggle('folded', on);
-        fold.textContent = on ? '펴기' : '접기';
+        fold.textContent = on ? '펼치기 ⌄' : '접기 ⌃';
         try { sessionStorage.setItem('tut-folded', on ? '1' : '0'); } catch (e) { /* ignore */ }
         placeBanner(el);
       };
@@ -415,10 +503,11 @@
   function setStep(n, note) {
     if (!T.active || T.step === n) return;
     T.step = n; T.sub = '';
+    T.waitTicks = 0;
     if (SK.state) SK.state.tutorialStep = n;
-    /* 달을 먼저 넘겨 버린 경우(3·4단계에서 [다음 달])에도 5단계가 막히지 않게 — */
-    if (n === 5 && SK.state && (SK.state.turn || 1) >= 2) T.monthSeen = true;
-    if (n === 5 && SK.state && (SK.state.turn || 1) < 2) {
+    /* 달을 먼저 넘겨 버린 경우(3~6단계에서 [다음 달])에도 7단계가 막히지 않게 — */
+    if (n === 7 && SK.state && (SK.state.turn || 1) >= 2) T.monthSeen = true;
+    if (n === 7 && SK.state && (SK.state.turn || 1) < 2) {
       var cs = homeCs();
       T.before5 = {
         turn: SK.state.turn || 1,
@@ -432,11 +521,21 @@
     setTimeout(function () {
       if (!T.active) return;
       if (n === 1 || n === 2) goCity('facility');
-      else if (n === 3 || n === 4) goCity('domestic');
-      else if (n === 5) goCity('domestic');
-      else if (n === 6) goCity('domestic');
+      else if (n >= 3) goCity('domestic');
       if (T.active && banner) placeBanner(banner);
     }, 60);
+  }
+
+  /* v6.91 — 단계별 '참' 조건을 한 곳에 모은다. 각 단계는 그 단계의 명령 '1회'만 본다. */
+  function stepReqDone(n) {
+    if (n === 1) return builtTypes().length >= 6;
+    if (n === 2) return dutyCount() >= 6;
+    if (n === 3) return !!T.done.comfort;
+    if (n === 4) return !!T.done.recruit;
+    if (n === 5) return !!T.done.train;
+    if (n === 6) return !!T.done.explore;
+    if (n === 7) return (Number((SK.state || {}).turn) || 1) >= 2;
+    return false;
   }
 
   /* ───────────── 단계 확인 (가벼운 폴링) ───────────── */
@@ -445,44 +544,36 @@
     try {
       var s = SK.state;
       if (!s || !s.cities) return;
-      if (T.step === 1) {
-        var have = builtTypes();
-        if (have.length >= 6) setStep(2, '기본 건물 6곳 완성! 이제 장수를 배치하세요');
-        else render();
-        return;
+      /* v6.91 — 단계 판정은 stepReqDone 한 곳에서 본다. 3~5단계를 명령 하나씩 나눴으므로
+         '지금 단계가 이미 참'이면 곧바로 다음 단계로 밀어 올린다(순서를 벌려 해 둔 경우도
+         그 단계에 오는 즉시 자동 통과). 한 틱에 여러 단계를 건너뛸 수 있다. */
+      var guard = 0;
+      while (T.step >= 1 && T.step <= 7 && stepReqDone(T.step) && T.step < 8 && guard++ < 8) {
+        var done = T.step;
+        setStep(done + 1, ADV_NOTE[done]);
       }
-      if (T.step === 2) {
-        if (dutyCount() >= 6) setStep(3, '건물마다 담당이 앉았습니다 — 남은 장수로 내정 명령을 내려 보세요');
-        else render();
-        return;
-      }
-      if (T.step === 3) {
-        if (T.done.comfort && T.done.recruit && T.done.train) setStep(4, '위로·징병·훈련 완료! 이제 탐색입니다');
-        else render();
-        return;
-      }
-      if (T.step === 4) {
-        if (T.done.explore) setStep(5, '탐색 완료! [다음 달]로 달을 넘겨 주점 등용 결과를 보세요');
-        else render();
-        return;
-      }
-      if (T.step === 5) {
+      if (T.step === 7) {
+        /* 달을 넘기면 월정산·사건 창이 줄줄이 뜬다 — 창이 모두 닫힌 뒤에 등용 결과를 보여 준다 */
         if ((s.turn || 1) >= 2) {
           if (document.querySelector('#modal-root .month-report')) T.monthSeen = true;
           var open = document.querySelector('#modal-root .modal-layer:not(.out)');
-          if (T.monthSeen && !open) showTavernResult();
+          if (open) { render(); return; }
+          /* 월정산 창을 못 보고 지나쳤어도(설정 등) 3틱(≈1.3초) 뒤에는 결과로 넘어간다 */
+          T.waitTicks = (T.waitTicks || 0) + 1;
+          if (T.monthSeen || T.waitTicks >= 3) showTavernResult();
         } else {
           render();
         }
         return;
       }
-      if (T.step === 6) {
+      if (T.step === 8) {
         if (T.inBattle) { render(); return; }
         /* 출진 전 허창 수비병을 입문 값(1,200)으로 되돌려 둔다 (달이 바뀌며 자동 징집으로 늘어난다) */
         var fs = s.cities[FOE];
         if (fs && fs.owner === 'neutral' && fs.troops !== FOE_TROOPS) fs.troops = FOE_TROOPS;
         return;
       }
+      render();
     } catch (e) { /* 안내가 게임을 막지 않게 */ }
   }
 
@@ -540,7 +631,7 @@
         '</div>',
       actions: [{
         label: '출진 준비', primary: true, onClick: function () {
-          setStep(6, '이제 [군사] → [출진]으로 허창을 칩니다');
+          setStep(8, '이제 [군사] → [출진]으로 허창을 칩니다');
         },
       }],
     });
@@ -571,15 +662,17 @@
       title: '진류에서 허창까지 — 내정으로 시작해 첫 승리까지',
       body: '<div class="tut-intro">' +
         '<p class="modal-p">이번 입문은 <b>실제 내정 명령을 그대로</b> 따라갑니다. 빈 성에 기본 건물을 짓고, 장수를 배치하고, ' +
-        '남은 인원으로 백성 위로 · 징병 · 훈련 · 탐색을 돌린 뒤 달을 넘겨 <b>주점 등용</b> 결과를 보고, 마지막에 허창을 쳐서 ' +
-        '격자 전장을 한 판 맛봅니다. 본편 세이브와는 완전히 따로 놀기 때문에 여기서 무엇을 해도 본편 진행은 그대로입니다.</p>' +
+        '남은 인원으로 <b>백성 위로 → 징병 → 훈련</b>을 하나씩 하고 탐색을 돌린 뒤 달을 넘겨 <b>주점 등용</b> 결과를 보고, 마지막에 허창을 쳐서 ' +
+        '격자 전장을 한 판 맛봅니다. <b>명령 하나를 마치면 바로 다음 단계로 넘어갑니다.</b> 본편 세이브와는 완전히 따로 놀기 때문에 여기서 무엇을 해도 본편 진행은 그대로입니다.</p>' +
         '<ul class="tut-sl">' +
         '<li><b class="tnum">1</b><span class="tlx">빈터에 <b>기본 6종</b> 건물 — 시장·농원·병영·주점·연병장·순찰소</span></li>' +
         '<li><b class="tnum">2</b><span class="tlx">건물 6곳에 <b>전체 인원 배치</b></span></li>' +
-        '<li><b class="tnum">3</b><span class="tlx">남은 인원으로 <b>백성 위로 · 징병 · 훈련</b></span></li>' +
-        '<li><b class="tnum">4</b><span class="tlx">남는 인원으로 <b>탐색</b></span></li>' +
-        '<li><b class="tnum">5</b><span class="tlx"><b>다음 달</b> — 주점 배속 <b>등용 결과</b> 확인</span></li>' +
-        '<li><b class="tnum">6</b><span class="tlx"><b>출진</b> — 허창 공성으로 첫 승리</span></li>' +
+        '<li><b class="tnum">3</b><span class="tlx"><b>백성 위로</b> 한 번</span></li>' +
+        '<li><b class="tnum">4</b><span class="tlx"><b>징병</b> 한 번</span></li>' +
+        '<li><b class="tnum">5</b><span class="tlx"><b>훈련</b> 한 번</span></li>' +
+        '<li><b class="tnum">6</b><span class="tlx">남는 인원으로 <b>탐색</b></span></li>' +
+        '<li><b class="tnum">7</b><span class="tlx"><b>다음 달</b> — 주점 배속 <b>등용 결과</b> 확인</span></li>' +
+        '<li><b class="tnum">8</b><span class="tlx"><b>출진</b> — 허창 공성으로 첫 승리</span></li>' +
         '</ul>' +
         '<div class="tut-armies"><span class="ta ally"><b>아군 진류</b>조조 · 하후돈 · 곽가 외 12명<br>병력 8,000 · 금 3,000 · 군량 5,000</span>' +
         '<span class="ta vs">VS</span>' +
@@ -657,8 +750,8 @@
       SK.toast('진류를 먼저 차지해야 합니다.');
       return;
     }
-    if (T.step < 6) {
-      SK.toast('먼저 내정 미션을 마쳐 주세요 — 6단계에서 허창으로 출진합니다.');
+    if (T.step < 8) {
+      SK.toast('먼저 내정 미션을 마쳐 주세요 — 8단계에서 허창으로 출진합니다.');
       return;
     }
     if (SK.openDeploy) { SK.openDeploy(HOME, FOE); return; }
@@ -669,8 +762,8 @@
     var s = SK.state;
     var units = (o && o.units) || [];
     T.inBattle = true;
-    T.step = 6;
-    if (s) { s.tutorialStep = 6; s.lastCity = HOME; s.purseCity = HOME; }
+    T.step = 8;
+    if (s) { s.tutorialStep = 8; s.lastCity = HOME; s.purseCity = HOME; }
     document.body.classList.add('tut-battle');
     render();
     try {
@@ -689,7 +782,7 @@
     }
   }
 
-  /* 6단계 승리 → 마무리 안내 → 퇴장 */
+  /* 8단계 승리 → 마무리 안내 → 퇴장 */
   function onWin(info) {
     T.won = true; T.inBattle = false;
     document.body.classList.remove('tut-battle');
@@ -721,10 +814,10 @@
   function onLose() {
     T.inBattle = false;
     document.body.classList.remove('tut-battle');
-    T.step = 6;
+    T.step = 8;
     var cs = homeCs();
     if (SK.state) {
-      SK.state.tutorialStep = 6;
+      SK.state.tutorialStep = 8;
       if (SK.state.cities[FOE]) SK.state.cities[FOE].troops = FOE_TROOPS;
       if (cs && cs.troops < 3000) cs.troops = 4000;   /* 재도전할 수 있게 최소 병력은 되돌려 준다 */
     }
@@ -758,6 +851,7 @@
     if (!ACT_KEYS[key]) return;
     var first = !T.done[key];
     T.done[key] = true;
+    T.justActed = Date.now();
     actMap()[key] = Number((SK.state && SK.state.turn) || 1);
     try { SK.save(); } catch (e) { /* ignore */ }
     if (!first) return;

@@ -12,13 +12,18 @@
  *
  *     1단계 · 기본 건물 채우기   — 공터에 기본 6종 중 없는 건물
  *     2단계 · 전체 인원 배치     — 시설마다 장수 배속
- *     3단계 · 백성 위로 · 징병 · 훈련 — 각 1회
- *     4단계 · 탐색               — [인사·탐색] → 탐색 1회
- *     5단계 · [다음 달]          — 월정산 뒤 주점 배속 등용 성공/실패 확인
+ *     3단계 · 백성 위로           — 1회
+ *     4단계 · 징병               — 1회
+ *     5단계 · 훈련               — 1회
+ *     6단계 · 탐색               — [인사·탐색] → 탐색 1회
+ *     7단계 · [다음 달]          — 월정산 뒤 주점 배속 등용 성공/실패 확인
+ *
+ *   v6.91 — 예전 3단계가 '위로·징병·훈련'을 한 단계에 묶어 백성 위로 1회로는 넘어가지
+ *   않던 것을 명령 하나씩 단계로 나눴다(사용자 제보). 배너도 같은 7단계를 센다.
  *
  *   보상은 strat_tour 가 단계가 끝날 때 한 번만 지급한다(1단계 금 +1,000 · 3단계 쌀
- *   +2,000 · 5단계 보물 1개). 예전처럼 [🎁 받기]를 따로 두지 않아 두 안내가 서로 다른
- *   보상을 약속하는 일이 없다. 5단계까지 끝나면 여군사 안내와 함께 깔끔히 사라진다.
+ *   +2,000 · 7단계 보물 1개). 예전처럼 [🎁 받기]를 따로 두지 않아 두 안내가 서로 다른
+ *   보상을 약속하는 일이 없다. 7단계까지 끝나면 여군사 안내와 함께 깔끔히 사라진다.
  *
  *  · 진행 상황은 세이브(s.noviceQuest)에 남는다. 이 필드가 없으면 첫 지도 그리기 때
  *    한 번 만들되, 4개월차 이후(턴 > 3)면 조용히 접어 둔다(legacy).
@@ -29,23 +34,27 @@
 (function (g) {
   'use strict';
   var SK = g.SK || (g.SK = {});
-  var STEP_COUNT = 5;
+  var STEP_COUNT = 7;
 
   /* 배너 한 줄 문구 — 단계 번호·제목은 strat_tour 의 STEPS 와 같은 순서를 쓴다.
      (여기 문구는 '짧은 안내'일 뿐이고, 판정과 단계 이름은 strat_tour 가 정본이다) */
   var LINE = {
     1: '공터(＋)에 <b>기본 건물</b>을 채우세요 — 시장·농원·병영·주점·연병장·순찰소',
     2: '장수를 <b>건물마다 배속</b>하세요',
-    3: '남은 인원으로 <b>백성 위로 · 징병 · 훈련</b>을 한 번씩',
-    4: '남는 인원을 <b>[인사·탐색] → 탐색</b>으로 보내세요',
-    5: '<b>[다음 달]</b>로 달을 넘겨 <b>주점 등용 결과</b>를 확인하세요'
+    3: '남은 인원으로 <b>백성 위로</b>를 한 번 — 그러면 다음 단계(징병)로 넘어갑니다',
+    4: '<b>[군사] → [징병]</b>을 한 번 — 다음은 훈련입니다',
+    5: '<b>[군사] → [훈련]</b>을 한 번 — 다음은 탐색입니다',
+    6: '남는 인원을 <b>[인사·탐색] → 탐색</b>으로 보내세요',
+    7: '<b>[다음 달]</b>로 달을 넘겨 <b>주점 등용 결과</b>를 확인하세요'
   };
   var TIP = {
     1: '<em class="nq-hint">[시설 관리] → 건설에서 공터를 누르면 기본 6종이 맨 위에 옵니다</em>',
     2: '<em class="nq-hint">[시설] 탭의 [＋ 자동 배속]을 누르면 한 번에 앉습니다</em>',
-    3: '<em class="nq-hint">[시설 관리]의 백성 위로 · [군사]의 징병·훈련 — 대기 장수가 모자라면 [다음 달]</em>',
-    4: '<em class="nq-hint">대기 장수가 없으면 배속을 한 명 풀거나 [다음 달]로 넘기세요</em>',
-    5: '<em class="nq-hint">주점에 배속한 장수가 다음 달에 반값 등용을 협상합니다</em>'
+    3: '<em class="nq-hint">[시설 관리]의 백성 위로 — 대기 장수가 모자라면 [다음 달]</em>',
+    4: '<em class="nq-hint">금이 들고 장수 한 명의 이번 달 행동을 씁니다</em>',
+    5: '<em class="nq-hint">징병으로 내려간 병사 훈련도를 되돌리는 명령입니다</em>',
+    6: '<em class="nq-hint">대기 장수가 없으면 배속을 한 명 풀거나 [다음 달]로 넘기세요</em>',
+    7: '<em class="nq-hint">주점에 배속한 장수가 다음 달에 반값 등용을 협상합니다</em>'
   };
 
   function pfOf(s) { return (s && s.playerFaction) || 'caocao'; }
@@ -73,7 +82,7 @@
       var q = s.noviceQuest;
       if (!q.legacy && q.tv2 !== 1) {
         /* v6.39~v6.65 세이브 — 단계 번호가 달라 새 흐름으로 다시 잡는다 */
-        if ((s.turn || 1) > 3) { q.legacy = 1; q.step = 6; q.hidden = true; }
+        if ((s.turn || 1) > 3) { q.legacy = 1; q.step = STEP_COUNT + 1; q.hidden = true; }
         else { q.tv2 = 1; q.step = 1; q.at = s.turn || 1; }
       }
       return q;
@@ -82,7 +91,7 @@
     var fresh = (s.turn || 1) <= 3 && !s.tutorial && !s.story;
     var q2 = fresh
       ? { tv2: 1, step: 1, hidden: false, at: s.turn || 1 }
-      : { step: 6, hidden: true, legacy: 1, done: 0 };
+      : { step: STEP_COUNT + 1, hidden: true, legacy: 1, done: 0 };
     s.noviceQuest = q2;
     return q2;
   }
@@ -268,7 +277,7 @@
     /* ① 지도 — 내 성부터 */
     if (inMap) {
       if (cur) pushAll(out, '#city-markers .marker[data-id="' + cur + '"]');
-      if (step === 5) pushAll(out, '#btn-next-month');
+      if (step === 7) pushAll(out, '#btn-next-month');
     }
     /* ② 성 화면 명령 버튼 */
     if (inCity) {
@@ -277,22 +286,18 @@
         pushAll(out, '#btn-auto-duty');
         pushAll(out, '#city-tabs .ct-tab[data-tab="facility"]');
       }
-      if (step === 3) {
-        pushAll(out, '#screen-city .city-commands .cmd[data-grp="facility"]');
-        pushAll(out, '#screen-city .city-commands .cmd[data-grp="military"]');
-      }
-      if (step === 4) pushAll(out, '#screen-city .city-commands .cmd[data-grp="talent"]');
-      if (step === 5) pushAll(out, '#btn-city-next');
+      if (step === 3) pushAll(out, '#screen-city .city-commands .cmd[data-grp="facility"]');
+      if (step === 4 || step === 5) pushAll(out, '#screen-city .city-commands .cmd[data-grp="military"]');
+      if (step === 6) pushAll(out, '#screen-city .city-commands .cmd[data-grp="talent"]');
+      if (step === 7) pushAll(out, '#btn-city-next');
     }
     /* ③ 열린 선택창 안의 줄 */
     if (step === 1) { pushAll(out, '.grp-row[data-k="build"]'); pushAll(out, '.build-row.rec'); }
     if (step === 2) { pushAll(out, '#btn-auto-duty'); }
-    if (step === 3) {
-      pushAll(out, '.grp-row[data-k="comfort"]');
-      pushAll(out, '.grp-row[data-k="recruit"]');
-      pushAll(out, '.grp-row[data-k="train"]');
-    }
-    if (step === 4) pushAll(out, '.grp-row[data-k="explore"]');
+    if (step === 3) pushAll(out, '.grp-row[data-k="comfort"]');
+    if (step === 4) pushAll(out, '.grp-row[data-k="recruit"]');
+    if (step === 5) pushAll(out, '.grp-row[data-k="train"]');
+    if (step === 6) pushAll(out, '.grp-row[data-k="explore"]');
     return out;
   }
   SK.noviceQuestPulse = function () { pulseSet(pulseTargets()); };

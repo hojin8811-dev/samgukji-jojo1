@@ -69,7 +69,7 @@
 
   var STEPS = [
     {
-      k: '1 / 5 · 기본 건물',
+      k: '1 / 7 · 기본 건물',
       t: '공터에 기본 건물을 채워요',
       b: '성 화면 <b>[시설 관리]</b> → <b>[내성 시설 보기 · 건설]</b>에서 공터(＋)를 눌러 <b>기본 6종</b> 가운데 아직 없는 건물을 지으세요 — 시장 · 농원 · 병영 · 주점 · 연병장 · 순찰소.',
       doneT: '기본 건물 — 1단계 완료!',
@@ -77,7 +77,7 @@
       city: ['.city-commands .cmd[data-grp="facility"]']
     },
     {
-      k: '2 / 5 · 인원 배치',
+      k: '2 / 7 · 인원 배치',
       t: '장수를 건물마다 앉혀요',
       b: '성 화면 <b>[시설]</b> 탭의 <b>[＋ 자동 배속]</b>을 누르면 알맞은 장수가 한 번에 앉습니다. 직접 앉히려면 건물 카드를 눌러 담당을 고르세요. <b>빈 건물이 모두 차면</b> 완료!',
       doneT: '인원 배치 — 2단계 완료!',
@@ -85,27 +85,44 @@
       city: ['#btn-auto-duty', '#city-tabs .ct-tab[data-tab="facility"]']
     },
     {
-      k: '3 / 5 · 위로 · 징병 · 훈련',
-      t: '남은 인원으로 내정 명령을 내려요',
-      b: '<b>[시설 관리] → [백성 위로]</b> · <b>[군사] → [징병]</b> · <b>[군사] → [훈련]</b>을 각 <b>한 번씩</b> 하세요. 한 명령에 장수 한 명의 이번 달 행동이 쓰입니다.',
-      doneT: '위로 · 징병 · 훈련 — 3단계 완료!',
-      mapHint: '지도에서 <b>내 성</b>을 눌러 명령을 내리세요.',
-      city: ['.grp-row[data-k="comfort"]', '.grp-row[data-k="recruit"]', '.grp-row[data-k="train"]',
-        '.city-commands .cmd[data-grp="facility"]', '.city-commands .cmd[data-grp="military"]']
+      /* v6.91 — 예전 3단계는 위로·징병·훈련을 한 단계에 묶어 두어, 백성 위로 1회로는
+         단계가 넘어가지 않았다(사용자 제보). 이제 명령 하나가 한 단계다. */
+      k: '3 / 7 · 백성 위로',
+      t: '백성 위로를 한 번 하세요',
+      b: '<b>[시설 관리] → [백성 위로]</b>를 <b>한 번</b> 하면 바로 다음 단계(징병)로 넘어갑니다. 남은 인원 중 한 명이 이번 달 행동을 씁니다.',
+      doneT: '백성 위로 — 3단계 완료!',
+      mapHint: '지도에서 <b>내 성</b>을 눌러 <b>[시설 관리]</b>로 들어가세요.',
+      city: ['.grp-row[data-k="comfort"]', '.city-commands .cmd[data-grp="facility"]']
     },
     {
-      k: '4 / 5 · 탐색',
+      k: '4 / 7 · 징병',
+      t: '징병으로 병력을 늘려요',
+      b: '<b>[군사] → [징병]</b>을 <b>한 번</b> 하면 바로 다음 단계(훈련)로 넘어갑니다. 금이 들고 고른 장수가 이번 달 행동을 씁니다.',
+      doneT: '징병 — 4단계 완료!',
+      mapHint: '지도에서 <b>내 성</b>을 눌러 <b>[군사]</b>로 들어가세요.',
+      city: ['.grp-row[data-k="recruit"]', '.city-commands .cmd[data-grp="military"]']
+    },
+    {
+      k: '5 / 7 · 훈련',
+      t: '훈련으로 병사 훈련도를 올려요',
+      b: '<b>[군사] → [훈련]</b>을 <b>한 번</b> 하면 바로 다음 단계(탐색)로 넘어갑니다. 징병으로 섞인 신병 때문에 내려간 훈련도를 되돌리는 명령입니다.',
+      doneT: '훈련 — 5단계 완료!',
+      mapHint: '지도에서 <b>내 성</b>을 눌러 <b>[군사]</b>로 들어가세요.',
+      city: ['.grp-row[data-k="train"]', '.city-commands .cmd[data-grp="military"]']
+    },
+    {
+      k: '6 / 7 · 탐색',
       t: '남는 인원을 산야로 보내요',
-      b: '성 화면 <b>[인사·탐색]</b> → <b>[탐색 — 보물·은거 인재]</b>에서 장수를 골라 보내면 보물·인재·의용병을 찾습니다. <b>탐색 1회</b>면 4단계 완료!',
-      doneT: '탐색 — 4단계 완료!',
+      b: '성 화면 <b>[인사·탐색]</b> → <b>[탐색 — 보물·은거 인재]</b>에서 장수를 골라 보내면 보물·인재·의용병을 찾습니다. <b>탐색 1회</b>면 6단계 완료!',
+      doneT: '탐색 — 6단계 완료!',
       mapHint: '지도에서 <b>내 성</b>을 눌러 <b>[인사·탐색]</b>으로 들어가세요.',
       city: ['.grp-row[data-k="explore"]', '.city-commands .cmd[data-grp="talent"]']
     },
     {
-      k: '5 / 5 · 다음 달',
+      k: '7 / 7 · 다음 달',
       t: '달을 넘겨 주점 등용 결과를 봐요',
       b: '<b>[다음 달]</b>을 눌러 월정산을 받으면, <b>주점에 배속한 장수</b>가 재야 인재와 반값 등용을 협상합니다. 성공하면 그 장수가 성으로 합류합니다.',
-      doneT: '다음 달 — 5단계 완료!',
+      doneT: '다음 달 — 7단계 완료!',
       mapHint: '지도 아래 <b>[다음 달]</b>을 눌러도 됩니다.',
       city: ['#btn-city-next'],
       map: ['#btn-next-month']
@@ -116,6 +133,7 @@
   var FINAL_LINE = '이렇게 내정을 다스리고<br>군사를 늘려 영지를 늘리세요';
 
   var root = null, stepIdx = 0, timer = null, autoDone = false, lastSig = '';
+  var justActed = 0;   /* v6.91 — 명령을 막 마친 뒤 뜨는 '결과창'에만 안내 한 줄을 붙인다 */
   /* v6.56 — active = 안내가 '돌고 있는' 상태. 창이 열려 잠깐 접혀 있어도(숨김) active 는 유지된다 */
   var active = false, doneAt = 0, doneIdx = -1, closedAt = 0;
   var phase = 'step';                 /* 'step' | 'final' */
@@ -272,15 +290,18 @@
     var m = o.marks || {};
     var d1 = (built.length >= BASE6.length) || (free === 0);
     var d2 = d1 && (duty.empty === 0 || idle === 0);
-    var d3 = !!(m.comfort && m.recruit && m.train);
-    var d4 = !!m.explore;
-    var d5 = (Number(s.turn) || 1) > (Number(o.t0) || 1);
+    /* v6.91 — 명령 하나가 한 단계. 순서를 바꿔 먼저 해 둔 명령도 그 단계에서 바로 완료로 본다 */
+    var d3 = !!m.comfort;
+    var d4 = !!m.recruit;
+    var d5 = !!m.train;
+    var d6 = !!m.explore;
+    var d7 = (Number(s.turn) || 1) > (Number(o.t0) || 1);
     return {
       started: true, finished: o.tour === 1,
       base6: BASE6, built: built, freeSlots: free, dutyTotal: duty.total, dutyEmpty: duty.empty,
       idle: idle, marks: m, cities: myCityCount(s), turn: Number(s.turn) || 1, t0: Number(o.t0) || 1,
       taverner: tavernOwnerOf(s, homeCityId(s)), tlog: o.tlog.slice(), cityId: homeCityId(s),
-      done: { 1: d1, 2: d2, 3: d3, 4: d4, 5: d5 }
+      done: { 1: d1, 2: d2, 3: d3, 4: d4, 5: d5, 6: d6, 7: d7 }
     };
   }
   SK.stratTourStatus = status;
@@ -338,7 +359,7 @@
       o.rw[3] = st.turn; s.food += 2000;
       give.push('쌀 +2,000');
     }
-    if (st.done[5] && !o.rw[5]) {
+    if (st.done[7] && !o.rw[5]) {
       o.rw[5] = st.turn;
       var t = grantTreasure(s);
       if (t) give.push('보물 「' + (t.name || '') + '」');
@@ -355,6 +376,11 @@
   }
 
   /* ───────────── DOM ───────────── */
+  function dotsHtml() {
+    var out = '';
+    for (var i = 0; i < STEPS.length; i++) out += '<i></i>';
+    return out;
+  }
   function build() {
     if (root) return root;
     root = document.createElement('div');
@@ -374,9 +400,10 @@
           '<span class="stt-kick"></span>' +
           /* v6.80 — QA D-3: 지도 1/3을 덮어 시야가 답답하다. 접기/펼치기 단추를 카드 머리에 둔다. */
           '<button type="button" class="stt-min" aria-label="초보 안내 접기" title="안내 접기(지도 보기)">⌃</button>' +
-          '<span class="stt-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>' +
+          '<span class="stt-dots" aria-hidden="true">' + dotsHtml() + '</span>' +
         '</div>' +
         '<b class="stt-title"></b>' +
+        '<i class="stt-mstat" aria-hidden="true"></i>' +
         '<em class="stt-expand">펼치기 ⌄</em>' +
         '<p class="stt-body"></p>' +
         '<div class="stt-chips" hidden></div>' +
@@ -533,11 +560,30 @@
   function placeCard(rect) {
     var card = root.querySelector('.stt-card');
     var H = window.innerHeight;
+    var head = document.querySelector('#screen-city.active .city-top');
+    var headBottom = head ? head.getBoundingClientRect().bottom : 0;
+    function putTop() {
+      card.classList.add('top'); card.classList.remove('bottom');
+      root.classList.add('card-top');
+      card.style.top = (headBottom > 0 ? Math.max(66, Math.round(headBottom) + 8) : 66) + 'px';
+      card.style.bottom = '';
+    }
+    function putBottom() {
+      card.classList.remove('top'); card.classList.add('bottom');
+      root.classList.remove('card-top');
+      card.style.top = ''; card.style.bottom = '';
+    }
     var nearBottom = rect ? (rect.top + rect.height / 2) > H * 0.5 : false;
-    card.classList.toggle('top', nearBottom);
-    card.classList.toggle('bottom', !nearBottom);
-    root.classList.toggle('card-top', nearBottom);
+    if (nearBottom) putTop(); else putBottom();
     root.classList.toggle('no-target', !rect);
+    /* v6.91 — 성 화면에서 카드가 상단 헤더(‹ 지도로 · 성 이름 · 자원)를 덮던 문제.
+       헤더 아래로 내려 놓고, 그래도 목표물을 가리면 반대편으로 뒤집는다. */
+    if (rect) {
+      var cr = card.getBoundingClientRect();
+      var hit = Math.max(0, Math.min(cr.bottom, rect.bottom) - Math.max(cr.top, rect.top)) *
+        Math.max(0, Math.min(cr.right, rect.right) - Math.max(cr.left, rect.left));
+      if (hit > 0) { if (nearBottom) putBottom(); else putTop(); }
+    }
     /* v6.75 — 지도 화면에서는 안내 카드가 아래 지도 배지(세력일람·총도독)를 덮지 않게 위로 올린다 */
     try {
       var onMap = !!document.querySelector('#screen-map.active');
@@ -604,13 +650,22 @@
         note: st.dutyEmpty ? '담당이 빈 시설 <b>' + st.dutyEmpty + '곳</b>' : '모든 시설에 담당이 앉았습니다!'
       };
     }
-    if (i === 3) {
+    if (i === 3 || i === 4 || i === 5) {
+      /* v6.91 — 위로·징병·훈련은 각각 한 단계. 같은 칩 줄로 '무엇이 남았는지'를 늘 보여 준다 */
+      var now = ['백성 위로', '징병', '훈련'][i - 3];
+      var leftNow = [['comfort', '백성 위로'], ['recruit', '징병'], ['train', '훈련']]
+        .filter(function (p) { return !st.marks[p[0]]; }).map(function (p) { return p[1]; });
+      var note3 = st.idle === 0
+        ? '이번 달 대기 장수가 없습니다 — <b>[다음 달]</b>로 넘기면 모두의 행동이 새로 생깁니다.'
+        : (leftNow.length > 1
+          ? '이번 단계는 <b>' + now + '</b> — 한 번이면 다음 단계로 넘어갑니다 (남은 명령: ' + leftNow.join(' · ') + ')'
+          : '이번 단계는 <b>' + now + '</b> — 한 번이면 다음 단계로 넘어갑니다');
       return {
         chips: chip('백성 위로', !!st.marks.comfort) + chip('징병', !!st.marks.recruit) + chip('훈련', !!st.marks.train) + chip(idleTxt, false),
-        note: st.idle === 0 ? '이번 달 대기 장수가 없습니다 — <b>[다음 달]</b>로 넘기면 모두의 행동이 새로 생깁니다.' : ''
+        note: note3
       };
     }
-    if (i === 4) {
+    if (i === 6) {
       return {
         chips: chip('탐색', !!st.marks.explore) + chip(idleTxt, false),
         note: st.idle === 0 ? '이번 달 대기 장수가 없습니다 — 배속을 한 명 풀거나 <b>[다음 달]</b>로 넘기세요.' : ''
@@ -649,10 +704,10 @@
     var chips = '', note = '';
     if (done) {
       title = step.doneT;
-      body = (i === 4)
+      body = (i === STEPS.length - 1)
         ? tavernRows(st)
         : '<b>잘하셨습니다!</b> 다음 안내로 이어집니다.';
-      if (i < 4) {
+      if (i < STEPS.length - 1) {
         var ph = progressHtml(st);
         chips = ph.chips; note = ph.note;
       }
@@ -661,6 +716,22 @@
       chips = ph2.chips; note = ph2.note;
     }
     return { kick: (done ? '✓ ' : '') + kick, title: title, body: body, chips: chips, note: note };
+  }
+
+  /* v6.91 — 접힌(미니) 카드의 한 줄: '지금 몇 단계 · 무엇을 했고 무엇이 남았는지'.
+     예전에는 미니 카드에 단계 제목만 남아, 백성 위로를 해도 ✓가 보이지 않아
+     '안 넘어간다'로 읽혔다(사용자 제보). */
+  function miniStat(i, st, done) {
+    var head = (i + 1) + '/' + STEPS.length;
+    if (i === 0) return head + ' · 건물 <b>' + st.built.length + '/6</b>' + (done ? ' ✓' : '');
+    if (i === 1) return head + ' · 담당 <b>' + (st.dutyTotal - st.dutyEmpty) + '/' + st.dutyTotal + '</b>' + (done ? ' ✓' : '');
+    if (i === 2 || i === 3 || i === 4) {
+      var mk = function (on, label) { return on ? '✓' + label : label; };
+      return head + ' · ' + mk(!!st.marks.comfort, '위로') + ' · ' + mk(!!st.marks.recruit, '징병') +
+        ' · ' + mk(!!st.marks.train, '훈련') + (done ? ' ✓' : '');
+    }
+    if (i === 5) return head + ' · 탐색 ' + (st.marks.explore ? '✓' : '—') + ' · 대기 <b>' + st.idle + '명</b>';
+    return head + ' · 주점 <b>' + (st.taverner || '없음') + '</b> · 다음 달 ' + (st.turn > st.t0 ? '✓' : '—');
   }
 
   /* ───────────── 그림(하연)의 3동작 ─────────────
@@ -751,6 +822,8 @@
       var noteEl = card.querySelector('.stt-note');
       noteEl.innerHTML = info.note || '';
       noteEl.hidden = !info.note;
+      var mstEl = card.querySelector('.stt-mstat');
+      if (mstEl) mstEl.innerHTML = miniStat(stepIdx, st, done);
       var hintEl = card.querySelector('.stt-hint');
       var hint = '';
       if (done) hint = '';
@@ -855,7 +928,6 @@
     /* 열려 있던 게임 창을 닫고 깨끗한 화면에서 시작 (겹침 0) */
     var hadWin = windowOpen();
     if (hadWin) closeWindows();
-    if (stepIdx === 4) { /* 5단계는 흐름 시작 달(o.t0) 이후 첫 달을 기다린다 */ }
     paint();
     if (SK.noviceQuestPaint) { try { SK.noviceQuestPaint(); } catch (e) { /* ignore */ } }
     if (hadWin) setTimeout(function () { if (active) paint(); }, 340);
@@ -914,6 +986,7 @@
       /* v6.71 — 자동 내정·위임처럼 같은 달에 여러 번 불러도 저장·다시그리기는 한 번만 */
       if (o.marks[key] === tk) return;
       o.marks[key] = tk;
+      justActed = Date.now();
       o.marksAt = o.marksAt || {};
       o.marksAt[key] = { turn: Number(s.turn) || 1, city: cityId || '' };
       try { if (SK.save) SK.save(); } catch (e) { /* ignore */ }
@@ -934,6 +1007,32 @@
   }
   SK.stratTour.noteAction = noteAction;
   SK.stratTour.noteTavern = noteTavern;
+
+  /* v6.91 — 명령 결과창이 떠 있는 동안 안내 카드는 숨고(창 위에 겹치지 않게) 하단 명령줄은 창이 막는다.
+     화면이 멈춘 것처럼 보이지 않도록, 안내가 도는 중에 뜨는 창에는
+     '결과를 확인하고 창을 닫으면 이어집니다' 한 줄을 창 안에 붙인다. */
+  var modalHooked = false;
+  function hookModal() {
+    if (modalHooked || typeof SK.modal !== 'function') return;
+    modalHooked = true;
+    var orig = SK.modal;
+    SK.modal = function (opts) {
+      var m = orig.apply(SK, arguments);
+      try {
+        if (active && m && m.el && m.el.querySelector && !(opts && opts.sttOwn) && (Date.now() - justActed < 5000)) {
+          var body = m.el.querySelector('.modal-body');
+          if (body && !body.querySelector('.stt-inwin')) {
+            var p = document.createElement('p');
+            p.className = 'stt-inwin';
+            p.innerHTML = '🌸 <b>여군사 안내</b> — 결과를 확인하고 창을 닫으면 안내가 이어집니다';
+            body.insertBefore(p, body.firstChild);
+          }
+        }
+      } catch (e) { /* 창을 막지 않는다 */ }
+      return m;
+    };
+  }
+  hookModal();
 
   /* ───────────── 새 판에서 한 번 자동으로 ───────────── */
   function maybeAuto() {
