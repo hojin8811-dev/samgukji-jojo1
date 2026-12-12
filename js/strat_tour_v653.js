@@ -454,13 +454,14 @@
     root.querySelector('.stt-card').addEventListener('click', function (e) {
       e.stopPropagation();
       /* v6.80 — 접힌 미니 카드를 누르면 다시 펼친다 (QA D-3) */
-      if (root.classList.contains('mini')) root.classList.remove('mini');
+      if (root.classList.contains('mini')) { root.classList.remove('mini'); lastSig = ''; paint(); }
     });
     /* v6.80 — 접기: 카드를 한 줄 띠로 줄여 지도 시야를 살린다 */
     var minBtn = root.querySelector('.stt-min');
     if (minBtn) minBtn.addEventListener('click', function (e) {
       e.stopPropagation();
       root.classList.add('mini');
+      lastSig = ''; paint();          /* v6.91 — 접힌 띠 문구로 다시 그린다 */
     });
     return root;
   }
@@ -814,7 +815,10 @@
       card.classList.toggle('done', done);
       root.classList.toggle('done', done);
       card.querySelector('.stt-kick').textContent = info.kick;
-      card.querySelector('.stt-title').textContent = info.title;
+      /* v6.91 — 접힌(미니) 띠에서는 긴 목표 문장 대신 '3/7 · 백성 위로'처럼 짧게 적어
+         진행 줄(.stt-mstat)이 잘리지 않게 한다 */
+      card.querySelector('.stt-title').textContent = root.classList.contains('mini')
+        ? String(STEPS[stepIdx].k).split('·').pop().trim() : info.title;
       card.querySelector('.stt-body').innerHTML = info.body;
       var chEl = card.querySelector('.stt-chips');
       chEl.innerHTML = info.chips || '';
