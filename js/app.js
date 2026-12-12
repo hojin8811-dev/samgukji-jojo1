@@ -15013,7 +15013,9 @@
   SK.openSortiePrep = function (targetId, fromCityId) {
     const s = SK.state;
     /* v5.98 — 튜토리얼: 진류 → 허창 한 곳뿐이라 지도에서 고르는 단계를 건너뛰고 바로 편성 창을 연다 */
-    if (window.SKTUT && window.SKTUT.active && SKTUT.step >= 6) { SKTUT.openSortie(fromCityId); return; }
+    /* v6.91 — 입문 안내가 8단계가 됐다(출진은 8단계). 예전 6단계 기준이면 6·7단계(탐색·다음 달)에서도
+       입문 출진 경로로 새어 들어가 '먼저 내정 미션을' 토스트만 떴다. */
+    if (window.SKTUT && window.SKTUT.active && SKTUT.step >= 8) { SKTUT.openSortie(fromCityId); return; }
     if (fromCityId && SK.corpsGuard && SK.corpsGuard(fromCityId)) return;
     let origin = fromCityId || s.lastCity ||
       SK.CITY_LIST.find((c) => s.cities[c.id].owner === PF() && SK.allNeighbors(c.id).some((n) => s.cities[n].owner !== PF()))?.id;
@@ -15356,7 +15358,7 @@
           if (SK.hofSortie) SK.hofSortie(Object.keys(pick).map((uid) => (heroOf(uid) || {}).name).filter(Boolean));
           s.cities[origin].troops = Math.max(0, avail - totalCost());
           /* v5.98 — 튜토리얼은 행군 없이 그 자리에서 바로 공성전을 연다 (3분 입문) */
-          if (window.SKTUT && window.SKTUT.active && SKTUT.step >= 6) {
+          if (window.SKTUT && window.SKTUT.active && SKTUT.step >= 8) {   /* v6.91 — 8단계(출진) 기준 */
             m.close();
             window.SKTUT.battleStart({ origin: origin, targetId: targetId, units: units });
             return;
