@@ -1135,6 +1135,7 @@
     st.gold = 0; st.food = 0;   // 아래 installPurse가 가상 속성으로 바꾸기 전 임시값
     delete st.gold; delete st.food;
     st.purseCity = capital;
+    st.aiPurseV = 685;          // v6.85 — 새 판은 창고를 이미 맞춰 두었다(호환 보정 다시 안 함)
     installPurse(st);
     /* v5.87b — 이번 판의 세력 색을 지금 팔레트(data.js SK.FACTION_COLOR)로 맞춘다 */
     applyFactionColors(st);
@@ -20607,9 +20608,31 @@
   SK.factionSupply = factionSupply;
 
   /* ── ⑨ 달마다: 정산 → 판단 → 수송 (적 AI) ── */
+  /* v6.85 — 옛 세이브 한 번 보정: 그 전에는 적 성 금·군량이 '화면용 숫자'(금 240~660 · 군량 380~1,000)뿐이었다.
+     이제 진짜 살림을 하나, 성 규모·병력에 맞는 창고가 없으면 첫 달에 굵어 죽는다.
+     판(세이브)마다 **한 번만** 돌린다 (aiPurseV) — 이후에 가난해진 성을 다시 채우지 않는다. */
+  function migrateAiPurseV685(s) {
+    if (!s || s.aiPurseV === 685) return 0;
+    let n = 0;
+    SK.CITY_LIST.forEach((c) => {
+      const cs = s.cities[c.id];
+      if (!cs || cs.owner === PF() || cs.owner === 'neutral') return;
+      const up = Math.ceil((cs.troops || 0) / 1000 * ECON.upkeepPer1000);
+      const minGold = Math.round((c.gold || 6000) * 0.22 + (cs.troops || 0) * 0.05);
+      const minFood = Math.round(up * 10 + (c.food || 9000) * 0.10);
+      if (!Number.isFinite(Number(cs.gold)) || Number(cs.gold) < minGold) { cs.gold = minGold; n += 1; }
+      if (!Number.isFinite(Number(cs.food)) || Number(cs.food) < minFood) { cs.food = minFood; n += 1; }
+    });
+    s.aiPurseV = 685;
+    return n;
+  }
+  SK.migrateAiPurseV685 = migrateAiPurseV685;
+
   function runAiDomestic(s) {
     const news = [];
     if (!s || !s.cities || !s.factions) return news;
+    /* v6.85 — 옛 세이브 첫 달: 적 성 창고를 성 규모에 맞게 한 번만 채운다 */
+    try { migrateAiPurseV685(s); } catch (e) { /* 호환 보정이 달력를 막지 않는다 */ }
     const dormant = (typeof sealedBossDormant === 'function') ? sealedBossDormant(s) : null;
     const me = s.playerFaction || PF();
     const fids = Object.keys(s.factions || {}).filter((k) => k && k !== 'neutral' && k !== me && k !== dormant);
