@@ -15954,3 +15954,71 @@ body.on-city .stt.on .stt-hero {
 .rm-env { margin: 2px 8px 8px; padding: 4px 8px; border-radius: 7px; background: #f4e7c8;
   border: 1px solid #d8c193; font-size: 9.5px; font-weight: 800; color: #6b4a12; line-height: 1.45; word-break: keep-all; }
 .rm-env b { color: #4a3410; font-weight: 900; }
+
+/* ══════════════════════════════════════════════════════════════
+   v6.98 — 보물 일러스트 (183장 · 350종 id 매핑)
+   · 256×256 투명 WebP를 자리마다 object-fit: contain 으로 앉힌다
+   · 긴 보물 이름('고구려 천하태평 금동 군기' 등)이 카드 밖으로
+     튀어나오지 않게 모든 카드 컨테이너에 min-width:0 + keep-all/anywhere
+   ══════════════════════════════════════════════════════════════ */
+.tr-art {
+  display: inline-block; object-fit: contain; object-position: 50% 50%;
+  vertical-align: middle; flex: 0 0 auto; image-rendering: auto;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .16));
+}
+/* 자리별 크기 — 도감 카드 42 / 상세 104 / 슬롯 칩 15~17 / 목록 38 */
+.tr-art-eq { width: 15px; height: 15px; margin-right: 3px; vertical-align: -3px; }
+.tr-art-rs { width: 17px; height: 17px; margin-right: 4px; vertical-align: -4px; }
+.tr-art-ts { width: 26px; height: 26px; }
+.tr-art-ti { width: 38px; height: 38px; }
+.tr-art-tc { width: 26px; height: 26px; }
+.tr-art-gm { width: 32px; height: 32px; }
+.tr-art-cdx { width: 42px; height: 42px; }
+.tr-art-ex { display: block; width: 112px; height: 112px; margin: 0 auto 6px; }
+.tr-art-exr { width: 24px; height: 24px; margin-right: 5px; vertical-align: -7px; }
+.tr-art-rm { display: block; width: 92px; height: 92px; margin: 0 auto 2px; }
+.tr-art-hero { display: block; width: 104px; height: 104px; margin: 0 auto 2px; }
+
+/* 장착 슬롯 머리 — 그림 + 부위 + 등급을 한 줄에 */
+.ts-head { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.ts-head .ts-type { display: inline-block; }
+.ts-head .ts-grade { margin-left: auto; }
+.tr-slot b { display: block; }
+
+/* 도감 목록 — 등급 색 테두리 그림 + 등급 배지 (인물 도감 초상과 같은 결) */
+.cdx-tart { position: relative; flex: 0 0 auto; width: 44px; height: 44px; display: grid; place-items: center;
+  border-radius: 8px; border: 1px solid var(--gc, #d3bd90);
+  background: radial-gradient(circle at 50% 36%, #fffdf6, #f1e5c9); }
+.cdx-tg { position: absolute; left: -3px; bottom: -3px; font-style: normal; font-size: 7px; font-weight: 900;
+  letter-spacing: -0.02em; color: #fff8e8; background: var(--gc, #9a8a66); border-radius: 6px; padding: 1px 4px; }
+
+/* 포상 — 첫 글자 대신 그림 (그림이 없으면 글자로 폴백) */
+.tc-flag.tc-tart { background: #fffaf0; border: 1px solid var(--gc, #c3a568); padding: 1px; }
+
+/* 긴 이름이 카드 밖으로 나가지 않게 — 띄어쓰기에서 끊고, 한 낱말이 넘치면 그 안에서 끊는다 */
+.eq-chip, .rs-inv-chip, .cdx-row b, .cdx-row small, .tr-item b, .tr-slot b, .gm-item b,
+.tc-main b, .tc-main span, .cdx-tre-effect, .tr-det-effect, .tr-det-hint, .rm-treasure b,
+.rm-treasure em, .explore-card p, .cdx-tre-hint, .cdx-tre-where, .cdx-tre-top b {
+  min-width: 0; overflow-wrap: anywhere; word-break: keep-all;
+}
+.eq-chip, .rs-inv-chip { max-width: 100%; }
+.cdx-row, .tr-item, .gm-item, .target-card { min-width: 0; }
+.cdx-tart + div { flex: 1; min-width: 0; }
+
+/* v6.98 — 도감·업적 허브(campaign_v655) 보물 줄 그림 + 등급 배지 */
+.p3h-tart { position: relative; flex: 0 0 auto; width: 40px; height: 40px; display: grid; place-items: center;
+  border-radius: 8px; border: 1px solid var(--gc, #d3bd90);
+  background: radial-gradient(circle at 50% 36%, #fffdf6, #f1e5c9); }
+.tr-art-p3h { width: 38px; height: 38px; }
+.p3h-tg { position: absolute; left: -3px; bottom: -3px; font-style: normal; font-size: 7px; font-weight: 900;
+  letter-spacing: -0.02em; color: #fff8e8; background: var(--gc, #9a8a66); border-radius: 6px; padding: 1px 4px; }
+.p3h-row b, .p3h-row small { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+/* 장수 명부 카드 초상용 .rs-item img(width:30px·object-fit:cover)가 안쪽 보물 그림까지 키우지 않게 */
+.rs-item .eq-chip .tr-art, .rs-item .rs-inv-chip .tr-art {
+  width: 15px; height: 15px; border: 0; border-radius: 0; object-fit: contain; object-position: 50% 50%;
+}
+.rs-item .rs-inv-chip .tr-art { width: 17px; height: 17px; }
+/* v6.98 — 탐색 결과 한 줄에 보물 그림을 글자 옆에 붙인다 (span 이 block 이라 그림이 위로 떨어지던 것) */
+.exr-row .tr-art-exr { float: left; margin: 1px 6px 0 0; }
+/* v6.98 — 보물 세트 목록의 긴 이름도 칩 안에서 끊긴다 */
+.tsx-item { max-width: 100%; min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }

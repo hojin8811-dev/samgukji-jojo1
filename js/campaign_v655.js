@@ -625,8 +625,11 @@
     var shown = list.slice(0, hub.limit);
     var rows = shown.map(function (t) {
       var got = !!st.store.t[String(t.id)];
+      /* v6.98 — 보물 그림 (그림이 없으면 등급 글자 칩으로 돌아간다) */
+      var art = SK.treasureImg ? SK.treasureImg(t, 'tr-art-p3h') : '';
       return '<div class="p3h-row' + (got ? ' got' : '') + '" data-tid="' + t.id + '" role="button" tabindex="0" style="--gc:' + (SK.GRADE_COLOR && SK.GRADE_COLOR[t.grade] || '#9a8a66') + '">'
-        + '<span class="p3h-gd">' + esc(t.grade) + '</span>'
+        + (art ? '<span class="p3h-tart">' + art + '<i class="p3h-tg">' + esc(t.grade) + '</i></span>'
+                : '<span class="p3h-gd">' + esc(t.grade) + '</span>')
         + '<div><b>' + esc(t.name) + '</b><small>' + esc(t.type || '') + (t.effect ? ' · ' + esc(t.effect) : '') + '</small></div>'
         + '<em class="p3h-check">' + (got ? '✓' : '·') + '</em></div>';
     }).join('');

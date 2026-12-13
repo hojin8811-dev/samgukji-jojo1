@@ -3249,8 +3249,14 @@
   async function loadTreasures() {
     if (SK.TREASURES.length) return true;
     try {
-      const res = await fetch('data/treasures.json', { cache: 'no-cache' });
+      /* v6.98 — 보물 그림 매핑(data/treasure_art.json)을 함께 받는다.
+         매핑이 없거나 실패해도 글자 칩으로 그대로 동작한다. */
+      const [res, art] = await Promise.all([
+        fetch('data/treasures.json', { cache: 'no-cache' }),
+        fetch('data/treasure_art.json', { cache: 'no-cache' }).catch(() => null),
+      ]);
       if (!res.ok) throw new Error('HTTP ' + res.status);
+      SK.TREASURE_ART = (art && art.ok) ? await art.json() : {};
       SK.setTreasures(await res.json());
       return true;
     } catch (e) { console.warn('보물 데이터를 불러오지 못했습니다.', e); return false; }
@@ -5289,7 +5295,8 @@
       const id = (g.equip || {})[sl];
       const t = id ? SK.TREASURE_BY_ID[id] : null;
       if (!t) return `<span class="eq-chip none"><i>${SK.SLOT_NAMES[sl]}</i>없음</span>`;
-      return `<span class="eq-chip" style="--gc:${SK.GRADE_COLOR[t.grade]}"><i>${SK.SLOT_NAMES[sl]}</i>${t.name}</span>`;
+      /* v6.98 — 슬롯 칩에도 보물 그림 (그림 없으면 글자만) */
+      return `<span class="eq-chip" style="--gc:${SK.GRADE_COLOR[t.grade]}" title="${t.name}">${SK.treasureImg(t, 'tr-art-eq')}<i>${SK.SLOT_NAMES[sl]}</i>${t.name}</span>`;
     }).join('');
     const bonus = [];
     if (eq.war) bonus.push(`무력+${eq.war}`);
@@ -5353,9 +5360,9 @@
         const id = hero.equip[sl];
         const t = id ? SK.TREASURE_BY_ID[id] : null;
         return `<button class="tr-slot ${slot === sl ? 'sel' : ''}" data-slot="${sl}" style="--gc:${t ? SK.GRADE_COLOR[t.grade] : '#6d5a38'}">
-          <span class="ts-type">${SK.SLOT_NAMES[sl]}</span>
+          <span class="ts-head">${t ? SK.treasureImg(t, 'tr-art-ts') : ''}<span class="ts-type">${SK.SLOT_NAMES[sl]}</span>${t ? `<em class="ts-grade">${t.grade}</em>` : ''}</span>
           <b style="color:${t ? SK.GRADE_COLOR[t.grade] : '#6d5a38'}">${t ? t.name : '비어 있음'}</b>
-          ${t ? `<em class="ts-grade">${t.grade}</em><span class="ts-bonus">${bonusLine(t)}</span><span class="ts-effect">${t.effect}</span>${fxLine(t, 'ts-fx')}` : ''}
+          ${t ? `<span class="ts-bonus">${bonusLine(t)}</span><span class="ts-effect">${t.effect}</span>${fxLine(t, 'ts-fx')}` : ''}
         </button>`;
       }).join('');
       const owned = new Set();
@@ -5363,6 +5370,7 @@
       const inv = s.treasures.map((id) => SK.TREASURE_BY_ID[id]).filter((t) => t && SK.treasureSlot(t) === slot);
       const list = inv.length ? inv.map((t) => `<button class="tr-item" data-id="${t.id}" style="--gc:${SK.GRADE_COLOR[t.grade]}">
           <span class="tr-grade">${t.grade}</span>
+          ${SK.treasureImg(t, 'tr-art-ti')}
           <div><b>${t.name}</b><span class="tr-bonus">${bonusLine(t)}</span><span class="tr-eff">${t.effect}</span>${fxLine(t, 'tr-fx')}</div>
           <em>장착</em>
         </button>`).join('') : `<p class="tr-empty">${SK.SLOT_NAMES[slot]} 보물이 없습니다. 전장이나 [탐색]으로 얻을 수 있습니다.</p>`;
@@ -5675,7 +5683,7 @@
       const rowsHtml = s.heroes.map((h) => {
         const chips = Object.keys(SK.SLOT_NAMES).map((sl) => {
           const t = SK.TREASURE_BY_ID[(h.equip || {})[sl]];
-          return t ? `<span class="eq-chip" style="--gc:${SK.GRADE_COLOR[t.grade]}">${t.name}</span>` : '';
+          return t ? `<span class="eq-chip" style="--gc:${SK.GRADE_COLOR[t.grade]}">${SK.treasureImg(t, 'tr-art-eq')}${t.name}</span>` : '';
         }).join('');
         return `<button class="rs-item" data-uid="${h.uid}">
           <img class="${SK.tcls(h)}" src="${SK.ptSrc(h.portrait)}" alt="">
@@ -5684,7 +5692,7 @@
         </button>`;
       }).join('');
       m.el.querySelector('#rs-body').innerHTML = `<div class="rs-inv"><b>보관 중인 보물 ${inv.length}점 <em>칩을 누르면 자세히</em></b>
-          <span>${inv.map((t) => `<button type="button" class="rs-inv-chip" data-tid="${t.id}" style="--gc:${SK.GRADE_COLOR[t.grade]}">${t.name}</button>`).join('') || '없음'}</span></div>
+          <span>${inv.map((t) => `<button type="button" class="rs-inv-chip" data-tid="${t.id}" style="--gc:${SK.GRADE_COLOR[t.grade]}">${SK.treasureImg(t, 'tr-art-rs')}${t.name}</button>`).join('') || '없음'}</span></div>
         <div class="rs-items">${rowsHtml}</div>`;
       m.el.querySelectorAll('.rs-inv-chip').forEach((b) => {
         b.onclick = () => openStoredTreasure(b.dataset.tid);
@@ -8269,7 +8277,7 @@
         if (!hit) return null;
         s.treasures.push(hit.id);
         if (SK.codexTreasure) SK.codexTreasure(hit.id);
-        return { ok: true, kind: 'treasure', title: `보물을 찾았다 — ${hit.name}`, text: `${c.name} 근방 산야에서 ${hit.grade} 등급의 ${josa(hit.name, 'eul')} 캐냈습니다. ${hit.effect}`, gain: '보관함에 넣었습니다' };
+        return { ok: true, kind: 'treasure', tid: hit.id, title: `보물을 찾았다 — ${hit.name}`, text: `${c.name} 근방 산야에서 ${hit.grade} 등급의 ${josa(hit.name, 'eul')} 캐냈습니다. ${hit.effect}`, gain: '보관함에 넣었습니다' };
       }
     }
     if (kind === 'talent') {
@@ -8368,7 +8376,7 @@
           return;
         }
         SK.gainExp(actor, res.fail ? 10 : 22);
-        out.push({ name: actor.name, kind: res.kind || 'misc', title: res.title, text: res.text || '', gain: res.gain || '', fail: !!res.fail, freed });
+        out.push({ name: actor.name, kind: res.kind || 'misc', tid: res.tid || null, title: res.title, text: res.text || '', gain: res.gain || '', fail: !!res.fail, freed });
       });
       cityActorUid = null;
       SK.save(); SK.refreshHud();
@@ -8383,7 +8391,7 @@
           const r = out[0];
           SK.modal({
             kicker: `${CITY[cityId].name} 탐색 · ${r.name}`, title: r.title,
-            body: `<div class="explore-card ${r.kind}"><p>${r.text || r.gain}</p>${r.text ? `<b>${r.gain}</b>` : ''}${r.freed ? `<em class="ex-duty">${r.freed} 배속을 풀고 내보냈습니다</em>` : ''}</div>`,
+            body: `<div class="explore-card ${r.kind}">${r.tid ? `<span class="ex-art">${SK.treasureImg(SK.TREASURE_BY_ID[r.tid], 'tr-art-ex')}</span>` : ''}<p>${r.text || r.gain}</p>${r.text ? `<b>${r.gain}</b>` : ''}${r.freed ? `<em class="ex-duty">${r.freed} 배속을 풀고 내보냈습니다</em>` : ''}</div>`,
             actions: [{ label: '확인', primary: true }],
           });
           return;
@@ -8394,7 +8402,7 @@
           body: `<p class="talent-note"><b>${out.length}명</b>을 한 번에 보냈습니다 — 성과 ${good}건${freedN ? ` · 건물 담당 ${freedN}명은 배속을 풀고 나갔습니다` : ''}. 보낸 장수는 이번 달 행동을 마쳤습니다.</p>
           <div class="exr-list">${out.map((r) => `<div class="exr-row ${r.fail ? 'fail' : ''}">
             <b>${r.name}</b>
-            <div><span>${r.title}</span><em>${r.gain}</em></div>
+            <div>${r.tid ? SK.treasureImg(SK.TREASURE_BY_ID[r.tid], 'tr-art-exr') : ''}<span>${r.title}</span><em>${r.gain}</em></div>
           </div>`).join('')}</div>`,
           actions: [{ label: '확인', primary: true }],
         });
@@ -12905,10 +12913,15 @@
     if (!h) return;
     const inv = (s.treasures || []).map((id) => SK.TREASURE_BY_ID[id]).filter(Boolean);
     if (!inv.length) { SK.toast('보관 중인 보물이 없습니다.'); if (onDone) onDone(); return; }
-    const rows = inv.map((t) => `<button class="target-card" data-t="${t.id}">
-      <span class="tc-flag" style="background:${SK.GRADE_COLOR[t.grade] || '#8a6a2a'}">${t.name.charAt(0)}</span>
+    const rows = inv.map((t) => {
+      /* v6.98 — 보물 그림이 있으면 첫 글자 대신 그림을 세운다 */
+      const art = SK.treasureImg(t, 'tr-art-tc');
+      const gc = SK.GRADE_COLOR[t.grade] || '#8a6a2a';
+      return `<button class="target-card" data-t="${t.id}">
+      <span class="tc-flag${art ? ' tc-tart' : ''}" style="${art ? `--gc:${gc}` : `background:${gc}`}">${art || t.name.charAt(0)}</span>
       <div class="tc-main"><b>${t.name}</b><span>${t.grade} · ${t.type} · ${t.effect || ''}</span></div>
-      <span class="tc-go">▸</span></button>`).join('');
+      <span class="tc-go">▸</span></button>`;
+    }).join('');
     const m = SK.modal({
       kicker: `${h.name} — 포상`, title: '어떤 보물을 내릴까',
       body: `<p class="talent-note">보물을 내리면 충성 +15. 그 자리에 이미 장비가 있으면 보관함으로 돌아옵니다.</p><div class="target-list">${rows}</div>`,
@@ -12980,6 +12993,7 @@
         ${stock.length ? `<div class="gm-shop"><p class="gm-shop-title">대상인의 보물 상자 — 금으로 삽니다</p>
           ${stock.map((t) => `<button class="gm-item" data-tr="${t.id}" ${s.gold < gmPrice(t) ? 'disabled' : ''}>
             <span class="gmi-g" style="--gc:${SK.GRADE_COLOR[t.grade]}">${t.grade}</span>
+            ${SK.treasureImg(t, 'tr-art-gm')}
             <div><b>${t.name}</b><span>${t.effect}</span></div>
             <em>금 ${fmt(gmPrice(t))}</em></button>`).join('')}
         </div>` : ''}`;
@@ -13463,7 +13477,7 @@
       const tst = SK.treasureStats ? (SK.treasureStats(t) || {}) : {};
       const statTxt = TRE_STAT_MAP.filter(([k]) => tst[k]).map(([k, n]) => `${n} ${tst[k] > 0 ? '+' : ''}${tst[k]}`).join(' · ');
       return `<div class="cdx-row ${got ? 'got' : ''}" data-tid="${t.id}" role="button" tabindex="0" style="--gc:${SK.GRADE_COLOR[t.grade] || '#6d5a38'}">
-        <span class="cdx-gd">${t.grade}</span>
+        ${SK.treasureArt(t) ? `<span class="cdx-tart">${SK.treasureImg(t, 'tr-art-cdx')}<i class="cdx-tg">${t.grade}</i></span>` : `<span class="cdx-gd">${t.grade}</span>`}
         <div><b>${name}</b><small>${t.type}${t.effect ? ` · ${t.effect}` : ''}</small>${statTxt ? `<em class="cdx-stat-line">능력치 ${statTxt}</em>` : ''}${hint ? `<em class="cdx-hint">${hint}</em>` : ''}${where ? `<em class="cdx-where">노릴 곳 — ${where}</em>` : ''}</div>
         <em class="cdx-check" title="${got ? '보유' : '미보유'}">${got ? '✓' : '·'}</em>
       </div>`;
@@ -13572,6 +13586,7 @@
     SK.modal({
       kicker: `보관 중인 보물 · ${t.grade}`, title: t.name,
       body: `<div class="tr-det">
+        ${SK.treasureImg(t, 'tr-art-hero')}
         <div class="tr-det-top">
           <span class="tr-gd" style="--gc:${gc}">${t.grade}</span>
           <b>${t.type || slot}</b><em>${slot} 슬롯</em>
@@ -13641,6 +13656,7 @@
       /* v6.4e — 도감 전체 열람: 미수집 보물도 이름·효과·능력치를 그대로 보여 준다 */
       title: t.name,
       body: `<div class="cdx-tre">
+        ${SK.treasureImg(t, 'tr-art-hero')}
         <div class="cdx-tre-top"><span class="cdx-gd" style="--gc:${SK.GRADE_COLOR[t.grade] || '#6d5a38'}">${t.grade}</span>
           <b>${t.type}</b><em>${hold}</em><em class="cdx-origin-tag">${t.origin === 'korea' ? '한국' : '삼국지'}</em></div>
         <p class="cdx-tre-effect">${t.effect || '효과 없음'}</p>

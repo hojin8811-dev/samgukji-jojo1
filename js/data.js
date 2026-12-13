@@ -1821,10 +1821,30 @@ SK.TREASURE_SLOTS = { '무기': 'weapon', '방어구': 'armor', '명마': 'horse
   '병법서': 'manual', '문물': 'manual', '비보': 'manual' };
 SK.SLOT_NAMES = { weapon: '무기', armor: '방어구', horse: '명마', manual: '병법서' };
 SK.GRADE_COLOR = { '전설': '#a8443a', '영웅': '#7a5aa8', '희귀': '#3f7a5a', '일반': '#8a7a5a' };
+/* v6.98 — 보물 일러스트 매핑 (data/treasure_art.json, 350종 → assets/treasures/*.webp)
+   그림 경로는 세이브에 넣지 않는다 — id 로 매핑을 다시 찾으므로 옛 세이브도 그대로 뜬다. */
+SK.TREASURE_ART = SK.TREASURE_ART || {};
+SK.TREASURE_ART_V = '264';
 SK.setTreasures = function (list) {
   SK.TREASURES = list || [];
   SK.TREASURE_BY_ID = {};
-  SK.TREASURES.forEach((t) => { SK.TREASURE_BY_ID[t.id] = t; });
+  SK.TREASURE_ART = SK.TREASURE_ART || {};
+  SK.TREASURES.forEach((t) => {
+    t.art = SK.TREASURE_ART[t.id] || t.art || '';
+    SK.TREASURE_BY_ID[t.id] = t;
+  });
+};
+/* 보물 그림 주소 — 경로에 ?v= 를 붙여 폰 캐시를 비켜 간다 (초상 SK.ASSET_V 와 따로 센다) */
+SK.treasureArt = function (t) {
+  if (!t) return '';
+  if (!t.art && SK.TREASURE_ART && SK.TREASURE_ART[t.id]) t.art = SK.TREASURE_ART[t.id];
+  return t.art ? t.art + '?v=' + SK.TREASURE_ART_V : '';
+};
+/* 그림이 없으면 빈 문자열 — 부르는 쪽은 글자 칩으로 자연 폴백한다 */
+SK.treasureImg = function (t, cls) {
+  const src = SK.treasureArt(t);
+  if (!src) return '';
+  return '<img class="tr-art' + (cls ? ' ' + cls : '') + '" src="' + src + '" alt="" loading="lazy" decoding="async">';
 };
 /* ══════════════════════════════════════════════════════════════
    v5.33 — 보물 획득 '지역' 판정

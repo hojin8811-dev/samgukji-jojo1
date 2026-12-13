@@ -20663,6 +20663,7 @@
         ${vgGold.gold ? `<p class="rm-village">마을 <b>${vgGold.count}</b>곳 점령 수당 — 금 <b>+${vgGold.gold.toLocaleString('ko-KR')}</b></p>` : ''}
         ${battleReportHTML({ mvp: true })}
         ${drop ? `<div class="rm-treasure" style="--gc:${SK.GRADE_COLOR[drop.grade]}">
+          ${SK.treasureImg ? SK.treasureImg(drop, 'tr-art-rm') : ''}
           <span class="rt-grade">${drop.grade} 보물</span>
           <b>${drop.name}</b><em>${drop.effect}</em>
         </div>` : ''}
