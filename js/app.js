@@ -15211,8 +15211,18 @@
     const pick = {};          // uid → 병력
     (function autoPick() {
       /* v5.80 — 이번 달에 이미 행동한 장수는 기본 선택에서 뺀다 */
-      const list = pool.filter((h) => !h.actedThisMonth).slice(0, 4);
-      if (!list.length) return;
+      /* v6.95 — 기본 편성이 **첫 4명**만 골라, 병력이 넉넉해도 4부대(8~9천)만 나가
+         적 6~10부대와 붙어 전력 우세인데도 턴 제한으로 퇴각하던 문제.
+         (사용자·QA: "전력 우세인데 자동결산이 성을 못 뚫는다")
+         성을 지킬 몫(20%·최소 AI_CITY_RESERVE 900)을 빼고, 부대당 최소 2,000명을 채울 수 있는
+         만큼 장수를 세운다. 최소 4명은 종전과 같다(초반 소병력 판은 그대로). */
+      const all = pool.filter((h) => !h.actedThisMonth);
+      if (!all.length) return;
+      const keep = Math.max(900, Math.round(avail * 0.2));
+      const usable = Math.max(0, avail - keep);
+      const nCap = Math.max(1, Math.floor(usable / MIN_T));
+      const nPick = Math.min(all.length, Math.max(Math.min(4, all.length), nCap));
+      const list = all.slice(0, nPick);
       const caps = list.map((h) => Math.max(MIN_T, capOf(h)));
       const want = caps.reduce((a, b) => a + b, 0);
       if (want <= avail) { list.forEach((h, i) => { pick[h.uid] = caps[i]; }); return; }
@@ -19004,11 +19014,19 @@
     const tcs = s && s.cities ? s.cities[o2.targetId] : null;
     if (!tcs) return { ok: false, why: 'none', strength };
     const want = aiAttackNeedRatio(s, o2.cityCount || 1, !!o2.smallFaction, tcs.owner, tcs.troops, strength);
-    const ratio = strength / cityPower(tcs);
-    if (ratio < want) return { ok: false, why: 'ratio', strength, want, ratio };
     const send = Math.max(AI_ATTACK_MIN, Math.round(strength * 0.8));
-    if (send < cityPower(tcs) * AI_MIN_ATTACK_MUL) return { ok: false, why: 'send', strength, want, ratio, send };
-    return { ok: true, strength, want, ratio, send };
+    /* v6.95 — 총도독은 **실제 세울 수 있는 병력**과 **요새·정예까지 본 수비 전력**으로 비교한다.
+       (기존 식은 성 전체 병력 0.8을 다 들고 나가는 것으로 셈했지만, 장수 수 상한 때문에
+        실제로는 그보다 적은 부대가 나가고, 요새는 성벽 ×2·정예 장수만큼 더 버틴다) */
+    const power = o2.corps ? corpsTargetPower(s, tcs, o2.targetId) : cityPower(tcs);
+    const atk = (o2.corps && o2.deployTroops) ? Math.max(AI_ATTACK_MIN, Math.round(o2.deployTroops)) : strength;
+    const ratio = atk / power;
+    if (ratio < want) return { ok: false, why: 'ratio', strength, want, ratio, power, atk };
+    const mul = (o2.corps && SK.isFortTarget(tcs, o2.targetId)) ? 1.30 : AI_MIN_ATTACK_MUL;
+    /* 적 AI는 종전대로 '보내는 병력(send) ≥ 성 전력 × 1.15' — 총도독만 실제 편성 병력으로 본다 */
+    const need = o2.corps ? atk : send;
+    if (need < power * mul) return { ok: false, why: o2.corps ? 'deploy' : 'send', strength, want, ratio, power, atk, send };
+    return { ok: true, strength, want, ratio, send, power, atk };
   }
   SK.aiAttackVerdict = aiAttackVerdict;
   SK.aiAttackNeedRatio = aiAttackNeedRatio;
@@ -19018,6 +19036,56 @@
   /* v5.93 — 요새 거점은 성벽이 두 배로 버틴다 (cs.wallMul = 2 · 일반 성 1) */
   function cityPower(cs) { return (cs.troops || 0) + (cs.def || 0) * 6 * (cs.wallMul || 1) + 300; }
   SK.cityPower = cityPower;
+
+  /* ══════════════════════════════════════════════════════════════
+     v6.95 — 총도독(군단) 출진 판단을 실제 전장 기준으로.
+     사용자 제보(방글이 QA): "전력 비교가 약해 호로관 같은 요새에 자살 출진한다".
+     기존 cityPower(병력 + 성벽×6 + 300)는 ① 요새 성벽(×2)이 실제 전장에서 두 겹 성벽으로
+     버티는 힘 ② 여포·화웅 같은 정예 수비 장수의 질 ③ 총도독이 실제로 세울 수 있는
+     부대 수(장수 수·부대 상한)를 반영하지 못했다.
+     · 실측(2026-12-13): 진류 16,000 → 호로관 9,000(성벽 57×2, 여포·화웅·서영)을 판정 통과해
+       12,211명·6부대로 출진 → 문 950/950 그대로 36턴 제한 퇴각(자살 출진 재현).
+     ══════════════════════════════════════════════════════════════ */
+
+  /* 총도독이 실제로 세울 부대·병력 — startCorpsBattle 의 편성식과 같은 계산 */
+  function corpsDeployPlan(fromId, send) {
+    const UNIT_MIN = SK.MIN_UNIT_TROOPS || 2000;
+    const REGIMENT_CAP = SK.REGIMENT_CAP || 3600;
+    const MAX_UNITS = SK.MAX_FIELD_UNITS || 8;
+    const sendN = Math.max(0, Math.round(send || 0));
+    const gens = cityGens(fromId).slice(0, Math.max(1, Math.floor(sendN / UNIT_MIN)));
+    if (!gens.length) return { gens: 0, units: 0, troops: 0, rest: sendN, per: 0 };
+    const per = Math.max(UNIT_MIN, Math.floor(sendN / gens.length / 100) * 100);
+    let total = 0;
+    gens.forEach((h) => { total += Math.max(UNIT_MIN, Math.min(SK.troopCapOf(h), per)); });
+    let rest = sendN - total, regs = 0, guard = 0;
+    while (rest >= UNIT_MIN && (gens.length + regs) < MAX_UNITS && guard++ < MAX_UNITS) {
+      const t = Math.min(REGIMENT_CAP, rest);
+      total += t; rest -= t; regs += 1;
+    }
+    return { gens: gens.length, units: gens.length + regs, troops: total, rest: Math.max(0, rest), per };
+  }
+  SK.corpsDeployPlan = corpsDeployPlan;
+
+  /* 요새·성벽 난이도·정예 수비 장수까지 반영한 수비 전력 (총도독 판단용) */
+  function corpsTargetPower(s, cs, cityId) {
+    const base = cityPower(cs);
+    if (!cs) return base;
+    const meta = (SK.CITY && SK.CITY[cityId]) || {};
+    const wallMul = Number(cs.wallMul) || (SK.isFortLike && SK.isFortLike(meta) ? 2 : 1);
+    let extra = 0;
+    if (wallMul > 1) extra += Math.round((cs.troops || 0) * (wallMul - 1) * 0.35);
+    if (SK.isFortLike && SK.isFortLike(meta)) extra += 600;
+    const wars = ((cs.genIds || []).map((id) => SK.GEN_BY_ID[id]).filter(Boolean)
+      .map((g) => Number(g.war) || 0)).sort((a, b) => b - a).slice(0, 3);
+    wars.forEach((w) => { if (w >= 85) extra += (w - 75) * 25; });
+    return base + extra;
+  }
+  SK.corpsTargetPower = corpsTargetPower;
+  SK.isFortTarget = function (cs, cityId) {
+    const meta = (SK.CITY && SK.CITY[cityId]) || {};
+    return !!(Number(cs && cs.wallMul) > 1 || (SK.isFortLike && SK.isFortLike(meta)));
+  };
 
   function syncFactionCities(s) {
     if (!s || !s.factions) return;
@@ -22999,13 +23067,22 @@
             }
             /* v6.29 — 병력·훈련도·전력비는 적 AI와 같은 함수(aiAttackVerdict)로 판정한다.
                여기서는 총도독·보물 보정까지 넣어 실제 결산의 난수 하한(×0.92)으로도 이기게 본다 */
-            const v = aiAttackVerdict(s, { troops, train: cs.train, targetId: tid, cityCount: ids.length, smallFaction: ids.length <= 2 });
+            const dep0 = corpsDeployPlan(id, send);
+            const v = aiAttackVerdict(s, { troops, train: cs.train, targetId: tid, cityCount: ids.length, smallFaction: ids.length <= 2,
+              corps: true, deployTroops: dep0.troops, deployUnits: dep0.units });
             if (!v.ok) return false;
-            if (send * govMul * (1 + setB.atk) * 0.92 < cityPower(tcs) * 1.05) return false;
+            if (dep0.troops * govMul * (1 + setB.atk) * 0.92 < corpsTargetPower(s, tcs) * 1.05) return false;
             return true;
           }).sort((a, b) => cityPower(s.cities[a]) - cityPower(s.cities[b]));
           if (!cands.length) {
-            if (!holdNote) { acts.push('공세 보류 — 이웃 성 수비가 만만치 않아 징병·내정에 집중'); holdNote = true; }
+            if (!holdNote) {
+              /* v6.95 — 왜 못 나가는지 화면에서 보이게: 요새(성벽 ×2·정예)는 따로 적는다 */
+              const forts = enemyNeighborsOf(id).filter((tid) => s.cities[tid] && SK.isFortTarget(s.cities[tid], tid));
+              acts.push(forts.length
+                ? `공세 보류 — ${forts.map((tid) => SK.CITY[tid].name).join('·')} 요새(성벽 ×2·정예 수비)는 지금 출진 병력으로 이길 수 없어 징병·내정에 집중`
+                : '공세 보류 — 이웃 성 수비가 만만치 않아 징병·내정에 집중');
+              holdNote = true;
+            }
             continue;
           }
           const tid = cands[0];
@@ -23013,10 +23090,13 @@
           /* v6.12 — 장수가 있는 군단 성은 '실제 전장'으로 출진한다.
              달 바꿈 중에는 창을 띄울 수 없어 큐에 넣고, 월정산 뒤에
              [관전하기] / [자동결산]을 고르게 한다 (예전에는 화면 없이 숫자로만 결산됐다). */
+          const dep = corpsDeployPlan(id, send);
           const squad = cityGens(id).slice(0, Math.max(1, Math.floor(send / (SK.MIN_UNIT_TROOPS || 2000))));
           if (squad.length) {
-            corpsBattleQueuePush(s, { corpsId: cp.id, corpsName: cp.name, from: id, target: tid, troops: send });
-            acts.push(`${SK.CITY[id].name} → ${SK.CITY[tid].name} 출진 (${fmt(send)})`);
+            /* v6.95 — 실제 세울 병력을 큐·안내에 적는다(성 전체 0.8이 아니라 장수 상한 반영) */
+            corpsBattleQueuePush(s, { corpsId: cp.id, corpsName: cp.name, from: id, target: tid,
+              troops: dep.troops || send, units: dep.units });
+            acts.push(`${SK.CITY[id].name} → ${SK.CITY[tid].name} 출진 (${fmt(dep.troops || send)} · ${dep.units}부대)`);
             break;
           }
           const atk = send * govMul * (1 + setB.atk) * (0.92 + Math.random() * 0.16);

@@ -16845,7 +16845,11 @@
 
     /* 1) 회복 — HP 85% 이하 아군이 있으면 최우선 */
     const heals = skills.filter((s) => s.kind === 'heal' || s.kind === 'healArea');
-    const hurt = allies.filter((a) => a.hp < a.maxHp * 0.85).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp);
+    /* v6.95 — 공성 마무리(남은 턴 8 이하)에는 60% 아래로 떨어진 아군만 회복한다.
+       (85% 기준으로는 매 턴 조금 다친 아군을 회복하느라 성문·적을 칠 턴을 태웠다) */
+    const tLeftHeal = Math.max(0, battleTurnLimit() - ((B && B.turn) || 1));
+    const healCut = (B && !B.defense && !B.story && !B.arena && B.gates && B.gates.length && tLeftHeal <= 8) ? 0.60 : 0.85;
+    const hurt = allies.filter((a) => a.hp < a.maxHp * healCut).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp);
     if (heals.length && hurt.length) {
       let best = null;
       heals.forEach((sk) => {
@@ -17655,8 +17659,15 @@
     /* v5.17 — 책략보다 실제 공격·성문 공략을 먼저 본다.
        (예전엔 광역 버프가 늘 앞서서 성문 앞에서 버프만 되풀이하는 자동전투 교착이 있었다.
         회복이 급한 경우에만 책략을 앞세운다.) */
+    /* v6.95 — 공성 마무리 압박(endgame). 남은 턴이 8 이하면 '조금 다친 아군 회복'·'대기'보다
+       살아 있는 적·성문을 치는 것을 앞세운다. (전력 우세인데 46턴 제한으로 퇴각하던 판)
+       피해 공식·성문 HP·턴 제한 규칙은 그대로 — AI가 턴을 쓰는 순서만 바꾼다. */
+    const turnsLeftNow = Math.max(0, battleTurnLimit() - ((B && B.turn) || 1));
+    /* 성문이 있는 전장(공성·요새·수상 공성)에서만 — 야전·요격전의 회복 판단은 건드리지 않는다 */
+    const endgame = !!(isGateAttacker(u) && turnsLeftNow <= 8 && B && B.gates && B.gates.length
+      && !B.story && !B.arena);
     const sup = planSupportSkill(u);
-    if (sup && sup.mode === 'heal' && sup.score > 45) return sup;
+    if (sup && sup.mode === 'heal' && sup.score > (endgame ? 130 : 45)) return sup;
     const rng = effRng(u);
     const minR = u.minRng || 1;
     /* v5.14 — 성문 공략은 문을 부수는 진영만 고른다. 수비측은 적 부대 요격·망루 수사에 집중 */
@@ -17691,7 +17702,8 @@
     }
     /* v6.26 — 딸피(40% 이하)면 공격보다 생존: 회복 거점 → 거리 벌리기 → 군량 */
     const woundPlan = woundedPlan(u, tiles);
-    if (woundPlan) return aiNote(u, woundPlan);
+    /* v6.95 — 마무리 국면에서는 22% 아래로 떨어지기 전에는 회복하러 빠지지 않는다 */
+    if (woundPlan && !(endgame && u.hp / Math.max(1, u.maxHp) > 0.22)) return aiNote(u, woundPlan);
     /* v5.36 — 마지막 적 우선 (사용자 제보: 허창 공성전 11턴·적 368 포차를 남겨 두고 허저가 안쪽 성문을 침)       생존 적이 2부대 이하로 줄면, 이번 턴에 적을 때릴 수 있거나 적이 성문 안쪽이 아닌 쪽에 있으면
        성문 후보를 아예 포기하고 적 부대 섬멸을 먼저 한다. */
     const fewFoes = stormGate && gateIntact() && foes.length > 0 && foes.length <= 2;
@@ -17728,21 +17740,38 @@
     const blockGate = (!B.defense && stormGate) ? (B.gates || [B.gate]).find(
       (g) => g && g.hp > 0 && foes.some((e) => (u.y > g.row) !== (e.y > g.row))) || null : null;
     const sameRowOpen = !!blockGate && (B.gates || [B.gate]).some((g) => g && g.hp <= 0 && g.row === blockGate.row);
-    const mustBreakGate = !!(blockGate && !sameRowOpen);
+    /* v6.95 — 성 밖(모든 살아 있는 문 줄보다 남쪽)에서 안쪽 적을 볼 때는 **가장 바깥 문 줄**이
+       유일한 길이다. 안쪽 줄 판정만 보고 있으면 바깥 문이 살아 있는데도 문 공략을 건너뛴다. */
+    const intactGatesNow = ((B.gates && B.gates.length) ? B.gates : (B.gate ? [B.gate] : []))
+      .filter((g) => g && g.hp > 0);
+    const outerRowNow = intactGatesNow.length ? Math.max.apply(null, intactGatesNow.map((g) => g.row)) : null;
+    const outsideAllWalls = !!(!B.defense && stormGate && outerRowNow != null && u.y > outerRowNow
+      && foes.some((e) => e.y < outerRowNow));
+    const mustBreakGate = !!(outsideAllWalls || (blockGate && !sameRowOpen));
     /* v6.80 — 성문 정체 감시 (QA B-1: 대형 성 [자동 결산] 46턴 패배·문 725/763).
        적을 쫓느라·문 앞에서 서로 눈치를 보느라 살아 있는 성문 HP가 몇 턴째 그대로면,
        '남은 적을 먼저 잡는다'·'문은 뒤로' 규칙을 잠시 풀고 **전 부대를 문으로** 보낸다.
        (B._gateStall 은 endTurn 에서 아군 페이즈마다 문 HP 합계가 그대로면 +1)
        규칙 자체(피해·확률·턴 제한)는 그대로다 — AI가 문을 두드리게만 만든다. */
     const gateStall = Math.max(0, Number(B._gateStall) || 0);
-    const gatePushPanic = !!(stormGate && gateIntact() && gateStall >= 3);
+    /* v6.95 — 정체 감시는 **적에게 가는 길을 막은 문**에만 건다. 안쪽 빈 성벽의 문 하나가
+       남아 HP가 그대로라고 전 부대를 그 문으로 몰면, 문 앞 적과의 교전을 버리고 헛걸음했다. */
+    const gateOnPathNow = intactGatesNow.some((g) => foes.some((e) => (u.y > g.row) !== (e.y > g.row)));
+    const gatePushPanic = !!(stormGate && gateIntact() && gateOnPathNow && gateStall >= 3);
     const skipGateNow = gatePushPanic ? false : (skipGate || (foeReachable && !mustBreakGate));
     /* v5.88 — 공성 공격 AI: 가장 바깥에 남은 성문(B.gate)이 살아 있는 동안에는
        · 문 너머(안쪽 성벽 뒤)의 먼 적을 쫓지 않고
        · 문 하나에 병력을 집결시켜 집중 돌파한다. 문이 뚫리면 다음 문으로 이어진다. */
     const stormGateObj = (stormGate && gateIntact()) ? activeGate() : null;
-    const strikeGates = (stormGate && gateIntact()) ? gatePlanFor(u) : [];
-    const stormGateRow = stormGateObj ? stormGateObj.row : null;
+    let strikeGates = (stormGate && gateIntact()) ? gatePlanFor(u) : [];
+    /* v6.95 — 성 밖에서는 바깥 문 줄만 칠 수 있다. 측면 배분(gatePlanFor)이 안쪽 문만 골라
+       아무도 바깥 문을 두드리지 못하던 판을 막는다. */
+    if (outsideAllWalls) {
+      const outerNow = intactGatesNow.filter((g) => g.row === outerRowNow);
+      if (outerNow.length) strikeGates = outerNow;
+    }
+    let stormGateRow = stormGateObj ? stormGateObj.row : null;
+    if (outsideAllWalls) stormGateRow = outerRowNow;
     const stormGateX = stormGateObj ? stormGateObj.tiles.reduce((a, g) => a + g.x, 0) / stormGateObj.tiles.length : null;
     /* v6.43 — 목표 거리장. 열린 문이 있으면 그 문 너머의 적이 실제 목표가 되고,
        아직 살아 있는 문은 '부수고 지나갈 길'(throughGate)로 재서 문 앞에 모인다. */
@@ -17752,6 +17781,8 @@
     const foeWalkAt = (x, y) => fldFoe.dist(x, y);
     const gateWalkAt = (x, y) => (fldGate ? fldGate.dist(x, y) : WALK_INF);
     let best = null;
+    /* v6.95 — 이번 턴 칠 수 있는 성문 후보(가장 높은 점수) — endgame 우선순위에 쓴다 */
+    let bestGate = null;
     /* v6.43 — 제자리 왕복 판정용: 지금 칸의 점수와 목표 거리 */
     let hereScore = null, hereObj = WALK_INF, hereAlt = 99;
     const kind = attackKind(u);
@@ -17822,6 +17853,8 @@
             if (gate.side) sc += 14;
             if (ngx) sc -= Math.min(6, manh(t.x, t.y, ngx.tile.x, ngx.tile.y) * 0.4);
             if (!best || sc > best.score) best = { x: t.x, y: t.y, gate: { x: g.x, y: g.y }, score: sc, kind: 'gate', lethal: false, why: gate.side ? 'side-gate' : 'main-gate' };
+            /* v6.95 — 문 후보를 따로 들고 있어, 마무리 국면에서 '문이 유일한 길'이면 적 타격보다 문을 앞세운다 */
+            if (!bestGate || sc > bestGate.score) bestGate = { x: t.x, y: t.y, gate: { x: g.x, y: g.y }, score: sc, kind: 'gate', lethal: false, why: gate.side ? 'side-gate' : 'main-gate' };
           });
         });
       }
@@ -17852,7 +17885,11 @@
     }
     /* v6.26 — 검수용: 마지막 선점 후보 (null이면 후보 없음) */
     B._lastCapPick = capPick ? { x: capPick.x, y: capPick.y, cap: capPick.cap } : null;
-    if (best && capPick && best.kind === 'hit' && !best.lethal && best.score < 92) return aiNote(u, capPick);    if (best) return aiNote(u, best);
+    if (best && capPick && best.kind === 'hit' && !best.lethal && best.score < 92) return aiNote(u, capPick);
+    /* v6.95 — 마무리 국면에서 문이 유일한 길이면(안쪽 문 뒤에 남은 적) 적 타격보다 문을 먼저 친다.
+       (전에는 마지막 문 401/557 을 남기고 46턴이 끝나 퇴각했다) */
+    if (endgame && mustBreakGate && bestGate) return aiNote(u, bestGate);
+    if (best) return aiNote(u, best);
     if (capPick) return aiNote(u, capPick);
     if (sup) return aiNote(u, sup);
     /* v5.91 — 칠 적도 없고 성문도 사거리 밖이면, 사거리 안의 망루를 공략한다 */
@@ -17872,7 +17909,7 @@
         && (mustBreakGate ? gateW < WALK_INF : (foeW >= WALK_INF || gateW < foeW));
       /* v5.88 — 공성 공격수는 적과의 거리보다 '가장 바깥 문까지의 거리'로 움직인다 (문 앞 집결) */
       let score;
-      if (pushGate && gateW < WALK_INF) score = -gateW * 1.6 - Math.min(foeW < WALK_INF ? foeW : 8, 8) * 0.25;
+      if (pushGate && gateW < WALK_INF) score = -gateW * (endgame ? 2.4 : 1.6) - Math.min(foeW < WALK_INF ? foeW : 8, 8) * 0.25 + (endgame ? 12 : 0);
       else if (foeW < WALK_INF) score = -foeW;
       else if (gateW < WALK_INF) score = -gateW * 1.6;
       else score = -Math.min(d, gy);          // 둘 다 걸어서 못 닿는 자리 — 예전 직선거리(후퇴·엄폐 판단)
@@ -17903,7 +17940,9 @@
          서로 곁에만 붙어 서서 36턴을 태웠다(QA B-1: 북해 수상 공성전 문 506/617 그대로).
          지원할 전투 부대가 없거나 문이 정체된 판에서는 지원 대형 대신 목표(성문·적) 쪽으로 움직인다. */
       const hasCombatAlly = allies.some((a) => a !== u && !SUPPORT_CLS_SET[a.cls]);
-      if (!home && isSupport && hasCombatAlly && !gatePushPanic) {
+      /* v6.95 — 마무리 국면에 아직 부술 문이 있으면 보조 부대도 지원 대형 대신 문 쪽으로 간다 */
+      const supportCover = isSupport && hasCombatAlly && !gatePushPanic && !(endgame && mustBreakGate);
+      if (!home && supportCover) {
         const reach = supportReach(u);
         let cover = 0, near = 99;
         const walkNear = fldAlly ? fldAlly.dist(t.x, t.y) : WALK_INF;
@@ -18020,6 +18059,9 @@
           if (d <= 2) score -= 10;
         }
       }
+      /* v6.95 — 점수가 NaN 이면 비교가 전부 실패해 부대가 아무 칸도 고르지 못한다.
+         (관측: 성문 거리·좌표가 null 인 판에서 plan 점수 NaN → 'move' 로 정지) */
+      if (!Number.isFinite(score)) score = -999;
       if (t.x === u.x && t.y === u.y) { hereScore = score; hereObj = objW; hereAlt = altW; }
       if (!pick || score > pick.score) { pick = { x: t.x, y: t.y, score, kind: 'move', cap: capScore, obj: objW, alt: altW }; pickWhy = cap.why || tz.why || ''; }
       /* v6.26 — 검수용: B._aiScoreDebug 를 켜 두면 칸별 점수를 남긴다 */
