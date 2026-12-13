@@ -151,9 +151,9 @@
         { name: '감녕', lv: 10, troops: 660 }
       ],
       enemies: [
-        { name: '조조', cls: 'gunwoong', lv: 10, troops: 800, boss: true, holdRange: 1 },
-        { name: '조조 대군', cls: 'geombyung', lv: 6, troops: 400, holdRange: 40 },
-        { name: '조조 대군', cls: 'gungsu', lv: 6, troops: 350, holdRange: 40 }
+        { name: '조조', cls: 'gunwoong', lv: 10, troops: 760, boss: true, holdRange: 1 },
+        { name: '조조 대군', cls: 'geombyung', lv: 6, troops: 380, holdRange: 40 },
+        { name: '조조 대군', cls: 'gungsu', lv: 6, troops: 330, holdRange: 40 }
       ],
       intro: [
         { name: '조조', from: 'enemy', text: '강을 배로 메웠다. 오늘 이 물길이 천하의 끝이다.' },
