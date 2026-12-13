@@ -789,6 +789,12 @@ b { font-weight: 700; }
 
 .uc-stats b { color: #3b2e13; }
 .battle-actions { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+/* v6.94 — [해체] 는 붙을 함정·기름통이 있을 때만 8번째 칸으로 나온다 */
+.battle-actions.has-disarm { grid-template-columns: repeat(8, 1fr); }
+.act.disarm { display: none; }
+.battle-actions.has-disarm .act.disarm { display: flex; background: linear-gradient(180deg, #f2e6c6, #dcc79a); border-color: #8a6a32; }
+.act.disarm.on .act-ic { color: #7a4a10; }
+.act.disarm.off { opacity: 0.42; }
 .act {
   border: 1px solid #b99a5e; border-radius: 9px; padding: 5px 1px 4px; background: linear-gradient(180deg, #fffaf0, #e9d7b2);
   display: flex; flex-direction: column; align-items: center; gap: 1px; box-shadow: 0 2px 4px rgba(90, 70, 30, 0.14);
