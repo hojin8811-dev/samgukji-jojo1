@@ -4217,8 +4217,55 @@
     c.moveTo(X + TILE * 0.3, Y + TILE * 0.86); c.quadraticCurveTo(X + TILE * 0.5, Y + TILE * 0.8, X + TILE * 0.72, Y + TILE * 0.88);
     c.stroke();
   }
+  /* ══════════ v6.94b — 군량고·무기고·함정·기름통 조조전식 도트 프롭 ══════════
+     v6.94까지는 군량고·무기고가 캔버스 도형(네모 창고)이고, 함정은 초록 네모 바탕 위에
+     검은 타원을 얹어 도로 위에서도 잔디색 판이 드러났다. 이제 네 가지 모두 누끼 도트
+     그림(assets/battle/{granary,armory,trap,oil}.webp)으로 그린다.
+     · 함정·기름통은 밑에 깔린 바닥(o.under — 없으면 주변 추론)을 먼저 칠한 뒤 그림을
+       얹으므로, 도로(R)·풀밭(P)·판석(D) 어디에 놓여도 네모 바탕이 남지 않는다. */
+  const OBJ_ART = {
+    granary: { src: 'assets/battle/granary.webp?v=260', h: 1.34, by: 0.98 },
+    armory: { src: 'assets/battle/armory.webp?v=260', h: 1.34, by: 0.98 },
+    trap: { src: 'assets/battle/trap.webp?v=260', h: 0.80, by: 0.86 },
+    oil: { src: 'assets/battle/oil.webp?v=260', h: 0.84, by: 0.84 },
+  };
+  /* 그림이 늦게 도착해도 한 번 다시 굽게 한다 (덧칠 레이어는 캐시라서) */
+  function objArtImg(key) {
+    const cfg = OBJ_ART[key];
+    if (!cfg) return null;
+    const im = loadImg(cfg.src);
+    if (!im._objWired) {
+      im._objWired = 1;
+      im.addEventListener('load', () => { if (B) dropTerrainCache(); });
+      im.addEventListener('error', () => { /* 파일이 없으면 아래 도형 폴백으로 그린다 */ });
+    }
+    return im;
+  }
+  /* 도트 그림 한 장 — 칸 아래변(by)에 발을 붙이고 높이(h 타일)만큼 세운다 */
+  function drawObjImg(c, key, X, Y) {
+    const cfg = OBJ_ART[key];
+    if (!cfg) return false;
+    const im = objArtImg(key);
+    if (!im || !im.complete || !im.naturalWidth) return false;
+    const hh = TILE * cfg.h, ww = hh * (im.naturalWidth / im.naturalHeight);
+    c.drawImage(im, X + TILE / 2 - ww / 2, Y + TILE * cfg.by - hh, ww, hh);
+    return true;
+  }
+  /* 함정·기름통 칸의 밑바닥 — 깔 때 적어 둔 지형 그대로 다시 칠한다 */
+  function paintGimmickUnder(c, X, Y, x, y) {
+    const ch = gimmickUnderOf(objAt(x, y) || { x, y });
+    if (vdGround(c, X, Y, x, y, ch)) return;
+    /* 갈대(J)·고지대(U)·목책(N)·부교(L)처럼 덧칠 전용 지형은 그 붓으로 되살린다
+       (3막 적벽 갈대밭의 기름통이 맨 풀밭 위에 얹힌 것처럼 보이던 것) */
+    if (ch !== 'I' && ch !== 'X' && NT_PAINT[ch]) { drawNewTile(c, ch, X, Y, x, y); return; }
+    c.fillStyle = GROUND_BASE[ch] || CT.grass;
+    c.fillRect(X, Y, TILE, TILE);
+    vdGrassLush(c, X, Y, x, y);
+  }
   /* 군량고 — 마당에 선 나무 창고와 곡식 자루 */
   function ntGranary(c, X, Y, x, y) {
+    vdGround(c, X, Y, x, y, 'D');          // 창고 앞 마당(성 안이면 판석)
+    if (drawObjImg(c, 'granary', X, Y)) return;
     c.fillStyle = CT.yard; c.fillRect(X, Y, TILE, TILE);
     c.fillStyle = 'rgba(150,126,86,0.35)'; c.fillRect(X, Y + TILE - 6, TILE, 6);
     /* 창고 */
@@ -4239,6 +4286,8 @@
   }
   /* 무기고 — 돌벽 창고와 세워 둔 창·방패 */
   function ntArmory(c, X, Y, x, y) {
+    vdGround(c, X, Y, x, y, 'D');          // 창고 앞 마당(성 안이면 판석)
+    if (drawObjImg(c, 'armory', X, Y)) return;
     c.fillStyle = CT.yard; c.fillRect(X, Y, TILE, TILE);
     c.fillStyle = 'rgba(120,116,104,0.4)'; c.fillRect(X, Y + TILE - 6, TILE, 6);
     c.fillStyle = NT.armWall; c.fillRect(X + 12, Y + 20, TILE - 24, TILE - 26);
@@ -4367,6 +4416,8 @@
      기름통(I)·함정(X)·봉화대(Z)·비밀 샛길(p). 한 칸짜리 오브젝트 타일이라
      기존 지형 위에 얹어 그리고, 동작은 아래 전략 오브젝트 블록(objPhase 계열)이 맡는다. */
   function ntOil(c, X, Y, x, y) {
+    paintGimmickUnder(c, X, Y, x, y);
+    if (drawObjImg(c, 'oil', X, Y)) return;
     c.fillStyle = CT.grass; c.fillRect(X, Y, TILE, TILE);
     /* 기름이 밴 흙 — 통 주변에 검은 얼룩 */
     c.fillStyle = 'rgba(38,30,18,0.42)';
@@ -4391,6 +4442,8 @@
     c.beginPath(); c.ellipse(X + TILE * 0.76, Y + TILE * 0.84, 2.4, 1.7, 0, 0, 6.283); c.fill();
   }
   function ntTrap(c, X, Y, x, y) {
+    paintGimmickUnder(c, X, Y, x, y);
+    if (drawObjImg(c, 'trap', X, Y)) return;
     c.fillStyle = CT.grass; c.fillRect(X, Y, TILE, TILE);
     /* 파 놓은 움푹한 구덩이 + 뾰족한 말뚝 */
     c.fillStyle = 'rgba(30,24,12,0.55)';
@@ -5460,7 +5513,8 @@
     const step = 2;
     for (let y = -1; y < ROWS + 1; y += step) {
       for (let x = -1; x < COLS + 1; x += step) {
-        const ch = ctAt(x, y);
+        const ch0 = ctAt(x, y);
+        const ch = (ch0 === 'I' || ch0 === 'X') ? gimmickUnderOf(objAt(x, y) || { x, y }) : ch0;
         const grp = GROUND_GROUP[ch];
         if (!grp) continue;
         const hx = ctHash(x, y, 2000), hy = ctHash(x, y, 2010), hr = ctHash(x, y, 2020);
@@ -5514,7 +5568,9 @@
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const ch = ctAt(x, y);
-        const base = GROUND_BASE[ch];
+        /* v6.94b — 함정·기름통 칸은 밑에 깔린 원래 바닥색으로 깔아 둔다 (네모 흔적 방지) */
+        const bch = (ch === 'I' || ch === 'X') ? gimmickUnderOf(objAt(x, y) || { x, y }) : ch;
+        const base = GROUND_BASE[bch];
         if (!base) continue;
         c.fillStyle = base;
         c.fillRect(x * TILE, y * TILE, TILE, TILE);
@@ -5623,16 +5679,66 @@
     const KIND_COL = { granary: '236,206,120', armory: '140,190,240', oil: '255,110,70', beacon: '255,168,72', trap: '190,180,150' };
     const col = o.owner ? (o.owner === 'ally' ? '90,160,255' : (o.kind === 'trap' ? '190,180,150' : '255,90,60')) : (KIND_COL[o.kind] || '236,206,120');
     const t = performance.now() / 900;
+    const k = clamp(1 / Math.max(0.5, cam.s), 0.9, 1.25);
+    /* v6.94b — 군량고·무기고는 새 건물 그림이 주인 표시를 대신한다.
+       칸 전체를 색으로 덮던 실제 상자·점선 테두리를 걷고, 지붕 위 깃발과 이름표만 얹어
+       그림을 가리지 않는다(아군 청 · 적군 홍 · 주인 없음 크림). */
+    if (o.kind === 'granary' || o.kind === 'armory') {
+      const top = Y - TILE * 0.36;
+      /* 위·아래 칸에 건물이 또 서 있으면(성 안 창고 두 채가 한 줄로 붙은 자리) 이름표·깃발이
+         앞 건물을 덮는다. 위가 막혔으면 이름표를 건물 발치 아래로 내리고 깃발은 생략한다. */
+      const isBld = (xx, yy) => {
+        const o2 = objAt(xx, yy);
+        return !!o2 && !o2.done && (o2.kind === 'granary' || o2.kind === 'armory');
+      };
+      const above = isBld(x, y - 1), below = isBld(x, y + 1);
+      ctx.save();
+      /* 깃발 — 건물 오른쪽 지붕 끝 (위에 건물이 있으면 그 벽을 뚫으므로 생략) */
+      const px = X + TILE * 0.84, py = top + TILE * 0.10;
+      if (!above) {
+        ctx.strokeStyle = 'rgba(20,14,6,0.9)';
+        ctx.lineWidth = Math.max(1.4, 1.8 * k);
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + TILE * 0.32); ctx.stroke();
+        ctx.fillStyle = o.owner === 'ally' ? '#6fb0ff' : (o.owner === 'enemy' ? '#ff7a5c' : '#e8d9a8');
+        const fw = TILE * 0.24, fh = TILE * 0.12;
+        ctx.beginPath();
+        ctx.moveTo(px + 0.5, py);
+        ctx.lineTo(px + fw, py + fh * 0.55);
+        ctx.lineTo(px + 0.5, py + fh * 1.1);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(20,14,6,0.85)';
+        ctx.lineWidth = Math.max(0.9, 1.1 * k);
+        ctx.stroke();
+      }
+      /* 이름표 — 지붕 위 가운데 (위가 막혔으면 건물 아래로) */
+      const label = o.name || '';
+      ctx.font = `bold ${Math.round(9.2 * k)}px "Noto Sans CJK KR", sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(label).width + 11 * k, th = Math.round(14 * k);
+      if (above && below) { ctx.restore(); return; }
+      const bx = X + TILE / 2 - tw / 2;
+      const byy = above ? Y + TILE + 2 * k : top - th - 3 * k;
+      ctx.fillStyle = o.owner === 'ally' ? 'rgba(24,44,74,0.88)'
+        : (o.owner === 'enemy' ? 'rgba(74,26,18,0.88)' : 'rgba(30,24,14,0.86)');
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(bx, byy, tw, th, th / 2); ctx.fill(); }
+      else ctx.fillRect(bx, byy, tw, th);
+      ctx.strokeStyle = `rgba(${col},${(0.5 + 0.2 * Math.sin(t * 3)).toFixed(3)})`;
+      ctx.lineWidth = 1;
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(bx, byy, tw, th, th / 2); ctx.stroke(); }
+      ctx.fillStyle = '#f6ecd6';
+      ctx.fillText(label, X + TILE / 2, byy + th / 2 + 0.5);
+      ctx.restore();
+      return;
+    }
     ctx.save();
     ctx.strokeStyle = `rgba(${col},${(0.55 + 0.25 * Math.sin(t * 3)).toFixed(3)})`;
     ctx.lineWidth = o.kind === 'trap' ? 1.6 : 2.4;
     if (o.kind === 'trap') ctx.setLineDash([4, 3]);
     ctx.strokeRect(X + 3.5, Y + 3.5, TILE - 7, TILE - 7);
-    ctx.fillStyle = `rgba(${col},0.10)`;
+    ctx.fillStyle = `rgba(${col},${o.kind === 'oil' || o.kind === 'trap' ? '0.05' : '0.10'})`;
     ctx.fillRect(X + 3.5, Y + 3.5, TILE - 7, TILE - 7);
     if (o.done) ctx.setLineDash([]);
     /* 이름표 — 기름통·함정은 작은 글씨로만 (지도 위 글자 더미를 줄인다) */
-    const k = clamp(1 / Math.max(0.5, cam.s), 0.9, 1.25);
     const small = (o.kind === 'oil' || o.kind === 'trap');
     ctx.font = `bold ${Math.round((small ? 7.6 : 9) * k)}px "Noto Sans CJK KR", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
@@ -5726,7 +5832,15 @@
         else if (ch === 'D') { if (pavingMode) vdPaving(c, X, Y, x, y); else ctYard(c, X, Y, x, y, CT.yard); }
         else if (ch === 'V') ctYard(c, X, Y, x, y, '#bda97e');
         else if (ch === 'A' || ch === 'E') ctYard(c, X, Y, x, y, '#cbb98f');
-        else if (NT_PAINT[ch]) drawNewTile(c, ch, X, Y, x, y);   // v6.0 — 전략 지형
+      }
+    }
+    /* ② 전략 지형 — 다른 칸을 다 칠한 뒤에 얹는다.
+       v6.94b — 군량고·무기고 그림은 칸보다 넓어서(지붕이 위 칸까지 올라간다) 먼저 그리면
+       옆 칸이 덮어 자른다. */
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const ch = ctAt(x, y);
+        if (NT_PAINT[ch]) drawNewTile(c, ch, x * TILE, y * TILE, x, y);
       }
     }
     /* ③ 입체 그림자 — 지형이 다음 칸 위로 드리우는 그늘 */
