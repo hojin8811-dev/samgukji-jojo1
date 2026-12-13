@@ -1314,7 +1314,9 @@
         gates: (B.gates || []).map((g) => ({ row: g.row, hp: Math.round(g.hp), maxHp: Math.round(g.maxHp) })),
         /* v6.47 — 기름통·함정·군량고(주인·터짐·간파)도 그대로 되살린다 */
         objs: (B.objs || []).map((o) => ({ x: o.x, y: o.y, kind: o.kind, owner: o.owner || null, home: o.home || null,
-          done: !!o.done, known: !!o.known, burnt: !!o.burnt, name: o.name })),
+          done: !!o.done, known: !!o.known, burnt: !!o.burnt, name: o.name, under: o.under || null })),
+        /* v6.94a — 발견 전 함정·기름통을 숨기는 판이었는지도 남긴다 (이어하기가 은닉을 잃지 않게) */
+        hide: !!B._hideGimmicks,
         fire: (B.fire && typeof B.fire === 'object') ? Object.keys(B.fire).slice(0, 80).map((k) => [k, B.fire[k].t]) : null,
         units: B.units.map((u) => ({
           i: u.id, side: u.side, name: u.name, cls: u.cls,
@@ -1344,14 +1346,16 @@
     /* v6.47 — 이탈 전에 깔려 있던 기름통·함정·군량고를 되살린다 (지도 글자도 함께) */
     if (Array.isArray(snap.objs) && snap.objs.length) {
       B.objs = snap.objs.map((o) => ({ x: o.x, y: o.y, kind: o.kind, owner: o.owner || null, home: o.home || null,
-        done: !!o.done, known: !!o.known, burnt: !!o.burnt,
+        done: !!o.done, known: !!o.known, burnt: !!o.burnt, under: o.under || null,
         name: o.name || (o.kind === 'granary' ? '군량고' : o.kind === 'armory' ? '무기고' : o.kind === 'oil' ? '기름통' : o.kind === 'trap' ? '함정' : '봉화대') }));
+      /* v6.94a — 공성(공격측) 은닉 상태도 되살린다 */
+      B._hideGimmicks = !!snap.hide;
       const mark = { granary: 'Q', armory: 'Y', oil: 'I', trap: 'X', beacon: 'Z' };
       B.objs.forEach((o) => {
         if (!B.tiles[o.y] || B.tiles[o.y][o.x] == null) return;
         const ch = mark[o.kind];
         if (!ch) return;
-        B.tiles[o.y][o.x] = o.done ? 'P' : ch;
+        B.tiles[o.y][o.x] = o.done ? (o.under && GROUND_BASE[o.under] ? o.under : 'P') : ch;
       });
       B._terrain = null; B._detail = null;
     }
@@ -5478,7 +5482,24 @@
      통이미지가 칸당 39px 라서 확대하면 결이 뭉개지는데, 우리가 다시 칠한 바탕은
      96px/칸으로 구워 두면 확대해도 풀잎·자갈이 살아 있다. */
   const DETAIL_SCALE = 1.25;
-  function buildDetailLayer() {
+  /* v6.94a — 덧칠 레이어를 굽는 동안만 tiles 사본을 바꿔, 아직 발견되지 않은 적
+     함정·기름통 칸을 '원래 바닥(도로·풀밭)'으로 계산한다. 지형 붓·바탕색·그림자가
+     모두 이 사본을 보므로 아이콘은 물론 바탕의 네모난 흔적도 남지 않는다. */
+  function withHiddenGimmickTiles(fn) {
+    const hid = hiddenGimmickCells();
+    const real = B && B.tiles;
+    const keys = Object.keys(hid);
+    if (!real || !keys.length) return fn(null);
+    const copy = real.map((row) => (Array.isArray(row) ? row.slice() : row));
+    keys.forEach((k) => {
+      const y = Math.floor(Number(k) / COLS), x = Number(k) % COLS;
+      if (copy[y] && copy[y][x] != null) copy[y][x] = hid[k];
+    });
+    B.tiles = copy;
+    try { return fn(hid); } finally { B.tiles = real; }
+  }
+  function buildDetailLayer() { return withHiddenGimmickTiles(bakeDetailLayer); }
+  function bakeDetailLayer(hidCells) {
     const __t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
     const cw = Math.max(1, Math.round(WORLD_W * DETAIL_SCALE));
     const chh = Math.max(1, Math.round(WORLD_H * DETAIL_SCALE));
@@ -5534,9 +5555,11 @@
         drawNewTile(c, ch, x * TILE, y * TILE, x, y, true);
       }
     }
-    /* ③ 전장 소품 — 부대를 가리지 않게 드물게 */
+    /* ③ 전장 소품 — 부대를 가리지 않게 드물게.
+       v6.94a — 숨은 함정·기름통 칸에는 소품도 놓지 않는다(통·궤짝이 단서가 된다) */
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
+        if (hidCells && hidCells[y * COLS + x]) continue;
         if (NT_PAINT[ctAt(x, y)]) continue;
         vdWarProps(c, x * TILE, y * TILE, x, y);
       }
@@ -6298,7 +6321,7 @@
       if (ch === 'Q') out.push({ x, y, kind: 'granary', owner: null, name: '군량고' });
       else if (ch === 'Y') out.push({ x, y, kind: 'armory', owner: null, name: '무기고' });
       /* v6.20 — 열전 전략 오브젝트 */
-      else if (ch === 'I') out.push({ x, y, kind: 'oil', owner: null, name: '기름통', done: false });
+      else if (ch === 'I') out.push({ x, y, kind: 'oil', owner: null, name: '기름통', done: false, known: false });
       else if (ch === 'X') out.push({ x, y, kind: 'trap', owner: null, name: '함정', done: false, known: false });
       else if (ch === 'Z') out.push({ x, y, kind: 'beacon', owner: 'enemy', name: '봉화대', done: false });
     }));
@@ -6445,7 +6468,7 @@
     if (!B || !o || o.kind !== 'oil' || o.done) return 0;
     o.done = true;
     o.owner = side || null;
-    if (B.tiles[o.y] && B.tiles[o.y][o.x] === 'I') B.tiles[o.y][o.x] = 'P';
+    if (B.tiles[o.y] && B.tiles[o.y][o.x] === 'I') B.tiles[o.y][o.x] = gimmickRestoreChar(o);
     B._terrain = null; B._detail = null;        // 터진 통은 지도에서 사라진다
     const rad = 2;
     const hits = [];
@@ -6518,7 +6541,7 @@
   function springTrap(o, u) {
     if (!B || !o || o.done) return;
     o.done = true;
-    if (B.tiles[o.y] && B.tiles[o.y][o.x] === 'X') B.tiles[o.y][o.x] = 'P';
+    if (B.tiles[o.y] && B.tiles[o.y][o.x] === 'X') B.tiles[o.y][o.x] = gimmickRestoreChar(o);
     B._terrain = null; B._detail = null;
     /* v6.36 — 열전(개인 체력)은 함정 피해도 1/10 (120 → 12) */
     const dmg = storyScaleOn()
@@ -6540,7 +6563,7 @@
   function disarmTrap(o, u) {
     if (!B || !o || o.done) return;
     o.done = true; o.known = true;
-    if (B.tiles[o.y] && B.tiles[o.y][o.x] === 'X') B.tiles[o.y][o.x] = 'P';
+    if (B.tiles[o.y] && B.tiles[o.y][o.x] === 'X') B.tiles[o.y][o.x] = gimmickRestoreChar(o);
     B._terrain = null; B._detail = null;
     addFloat((o.x + 0.5) * TILE, (o.y + 0.15) * TILE, '함정 간파!', '#9ef0b8', { back: true });
     addFx({ kind: 'ring', x: (o.x + 0.5) * TILE, y: (o.y + 0.5) * TILE, life: 620, color: '150,240,180' });
@@ -6616,6 +6639,38 @@
      ══════════════════════════════════════════════════════════════════════ */
   function gimmickOf(o) { return !!o && (o.kind === 'trap' || o.kind === 'oil') && !o.done; }
   function gimmickHidden(o) { return !!(B && B._hideGimmicks && gimmickOf(o) && !o.known); }
+  /* v6.94a — 숨은 함정·기름통 칸 밑에 깔려 있던 원래 바닥.
+     tiles 글자는 'I'·'X'로 덮여 있으므로, 깔 때(o.under) 적어 두고 없으면 주변에서 읽는다. */
+  function inferUnderChar(x, y) {
+    const cnt = {};
+    [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([dx, dy]) => {
+      const c = ctAt(x + dx, y + dy);
+      if (!c || c === 'I' || c === 'X' || !GROUND_BASE[c]) return;
+      cnt[c] = (cnt[c] || 0) + 1;
+    });
+    let best = 'P', bn = 0;
+    Object.keys(cnt).forEach((k) => { if (cnt[k] > bn) { bn = cnt[k]; best = k; } });
+    return best;
+  }
+  function gimmickUnderOf(o) {
+    if (o && o.under && GROUND_BASE[o.under] && o.under !== 'I' && o.under !== 'X') return o.under;
+    return inferUnderChar(o ? o.x : 0, o ? o.y : 0);
+  }
+  /* 치운 칸에 돌려놓을 글자 — 깔 때 적어 둔 바닥만 믿고, 모르면 예전대로 풀밭.
+     (추론값을 지형으로 되돌리면 길·물길이 의도치 않게 바뀔 수 있다) */
+  function gimmickRestoreChar(o) {
+    return (o && o.under && GROUND_BASE[o.under] && o.under !== 'I' && o.under !== 'X') ? o.under : 'P';
+  }
+  /* 숨은 칸 → 밑에 깔린 지형 글자 (덧칠 레이어가 tiles 사본으로 갈아 끼운다) */
+  function hiddenGimmickCells() {
+    const map = {};
+    if (!B || !B._hideGimmicks || !Array.isArray(B.objs)) return map;
+    B.objs.forEach((o) => {
+      if (!gimmickOf(o) || o.known) return;
+      map[o.y * COLS + o.x] = gimmickUnderOf(o);
+    });
+    return map;
+  }
   function revealGimmicks() {
     if (!B || B.over || !B._hideGimmicks) return 0;
     let n = 0;
@@ -6630,7 +6685,13 @@
       feed(`${label}을(를) 발견했다 — ${o.x},${o.y} · 1칸 안에서 [해체]`, 'info');
       SK.sfx.play('ui');
     });
-    if (n) { B.foundN = (B.foundN || 0) + n; try { SKBattle.refreshUI(); } catch (e) { /* ignore */ } }
+    if (n) {
+      B.foundN = (B.foundN || 0) + n;
+      /* v6.94a — 발견 즉시 그림이 나타나야 한다. 덧칠 레이어는 캐시라서,
+         버리지 않으면 '발견!' 글자만 뜨고 함정·기름통 그림은 다음 판까지 안 나온다. */
+      dropTerrainCache();
+      try { SKBattle.refreshUI(); } catch (e) { /* ignore */ }
+    }
     return n;
   }
   /* 해체할 수 있는 대상 — 1칸 안, 발견됨, 아직 안 터짐, 내 것이 아님 */
@@ -6642,7 +6703,7 @@
   function disarmGimmick(o, u) {
     if (!B || !o || o.done || !u) return false;
     o.done = true; o.known = true;
-    if (B.tiles[o.y] && (B.tiles[o.y][o.x] === 'X' || B.tiles[o.y][o.x] === 'I')) B.tiles[o.y][o.x] = 'P';
+    if (B.tiles[o.y] && (B.tiles[o.y][o.x] === 'X' || B.tiles[o.y][o.x] === 'I')) B.tiles[o.y][o.x] = gimmickRestoreChar(o);
     dropTerrainCache();
     u.acted = true;
     u.movedThisTurn = true;
@@ -6835,10 +6896,12 @@
       /* 같은 종류끼리 붙여 놓지 않는다 (한 방에 다 터지거나 한 줄에 다 걸리지 않게) */
       if (used.some((o) => Math.abs(o.x - p.x) + Math.abs(o.y - p.y) <= 1)) continue;
       if (mainObjBlocked(p.x, p.y)) continue;
+      /* v6.94a — 덮기 전 바닥을 기억한다 (발견 전에는 이 지형으로 그린다) */
+      const under = B.tiles[p.y][p.x];
       B.tiles[p.y][p.x] = kind === 'oil' ? 'I' : 'X';
       B.objs.push(kind === 'oil'
-        ? { x: p.x, y: p.y, kind: 'oil', owner: null, name: '기름통', done: false }
-        : { x: p.x, y: p.y, kind: 'trap', owner: null, name: '함정', done: false, known: false });
+        ? { x: p.x, y: p.y, kind: 'oil', owner: null, name: '기름통', done: false, known: false, under: under }
+        : { x: p.x, y: p.y, kind: 'trap', owner: null, name: '함정', done: false, known: false, under: under });
       used.push({ x: p.x, y: p.y });
       placed.push({ x: p.x, y: p.y, why: p.why, sc: p.sc });
     }
@@ -6906,7 +6969,7 @@
       (B.objs || []).forEach((o) => {
         if (o.kind !== 'trap' || o.done) return;
         o.done = true; o.known = true;
-        if (B.tiles[o.y] && B.tiles[o.y][o.x] === 'X') B.tiles[o.y][o.x] = 'P';
+        if (B.tiles[o.y] && B.tiles[o.y][o.x] === 'X') B.tiles[o.y][o.x] = gimmickRestoreChar(o);
       });
       B._terrain = null; B._detail = null;
       feed('작전 — 책사가 함정을 미리 걷어 냈습니다', 'good');

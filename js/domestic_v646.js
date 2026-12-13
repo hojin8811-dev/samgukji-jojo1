@@ -792,8 +792,9 @@
       var ch = tileAtB(B, x, y);
       if (!ch || WALL_BLOCK[ch]) continue;
       if (occupiedB(B, x, y)) continue;
+      /* v6.94a — 덮기 전 바닥을 기억한다 (발견 전에는 이 지형으로 그린다) */
       B.tiles[y][x] = 'I';
-      B.objs.push({ x: x, y: y, kind: 'oil', owner: null, name: '기름통', done: false });
+      B.objs.push({ x: x, y: y, kind: 'oil', owner: null, name: '기름통', done: false, known: false, under: ch });
       B._terrain = null; B._detail = null;
       return { x: x, y: y };
     }
@@ -813,7 +814,7 @@
       if (!ch || WALL_BLOCK[ch]) continue;
       if (occupiedB(B, x, y)) continue;
       B.tiles[y][x] = 'X';
-      B.objs.push({ x: x, y: y, kind: 'trap', owner: null, name: '함정', done: false, known: false });
+      B.objs.push({ x: x, y: y, kind: 'trap', owner: null, name: '함정', done: false, known: false, under: ch });
       B._terrain = null; B._detail = null;
       return { x: x, y: y };
     }
