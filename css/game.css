@@ -12237,6 +12237,11 @@ button, .btn, .icon-btn, .round-btn, .tt-cell, .tt-main, .tt-bar, [role="button"
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.42);
   filter: brightness(0.97);
 }
+/* v6.99 — 성안 이름표(.hs-pin: 관아·주점·공터…)·옛 마당 표식(.yard-b·.hotspot)은 translate(-50%,-50%)로
+   제자리를 잡는다. 위 공통 누름 변형이 그 transform 을 통째로 덮어써, 누르는 순간 핀이 오른쪽 아래로
+   (22,18)px 튀고 손을 뗀 자리가 핀 밖이 되어 명령이 열리지 않았다(360×800 [관아] 글자 가운데를 눌러도
+   무반응, 12px 아래를 눌러야 열리던 제보). 중심 배치를 지킨 채 1px 만 내려앉힌다. */
+:where(.hs-pin, .yard-b, .hotspot):active { transform: translate(-50%, -50%) translateY(1px); }
 
 /* ───────────── ② 표지 — 옻칠 목판(탈-웹게임) ───────────── */
 #screen-title { background: #0a0806; }
@@ -16022,3 +16027,57 @@ body.on-city .stt.on .stt-hero {
 .exr-row .tr-art-exr { float: left; margin: 1px 6px 0 0; }
 /* v6.98 — 보물 세트 목록의 긴 이름도 칩 안에서 끊긴다 */
 .tsx-item { max-width: 100%; min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
+
+/* ═══════════════ v6.99 — 📣 결과 공유하기 · 표지 교차 홍보 1줄 ═══════════════ */
+/* 표지 맨 아래(수치 줄과 검은망고 배지 사이) 얇은 1줄 — 옻칠 판 + 금테 톤, 컬러 이모지 없음 */
+.title-siblings {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  margin: 8px auto 0; padding: 4px 11px;
+  max-width: calc(100% - 8px); border-radius: 999px;
+  background: linear-gradient(180deg, rgba(30, 23, 14, 0.66), rgba(14, 11, 7, 0.82));
+  border: 1px solid rgba(201, 162, 85, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.09), 0 1px 3px rgba(0, 0, 0, 0.4);
+  color: #9d8b69; font-size: 9.5px; font-weight: 700; letter-spacing: 0.01em; line-height: 1;
+  text-shadow: none;
+}
+.title-siblings .ts-head { color: #8b7a57; white-space: nowrap; }
+.title-siblings .ts-link {
+  display: inline-flex; align-items: center; min-height: 22px; padding: 0 1px;
+  color: #e6cd99; text-decoration: none; white-space: nowrap;
+  border-bottom: 1px solid rgba(216, 176, 98, 0.4);
+  -webkit-tap-highlight-color: transparent;
+}
+.title-siblings .ts-link:active { color: #ffeec0; border-bottom-color: #ffd98e; }
+.title-siblings .ts-dot { width: 2px; height: 2px; border-radius: 50%; background: rgba(201, 162, 85, 0.55); flex: 0 0 auto; }
+@media (max-width: 719px) and (max-height: 860px) {
+  .title-siblings { margin-top: 6px; padding: 3px 10px; gap: 6px; }
+}
+@media (max-width: 719px) and (max-height: 700px) {
+  .title-siblings { margin-top: 4px; padding: 3px 9px; font-size: 9px; }
+  .title-siblings .ts-link { min-height: 20px; }
+}
+
+/* 결산 창 단추줄 맨 아래 [결과 공유하기] — 주 단추를 밀지 않는 얇은 금테 보조 단추.
+   (#modal-root .modal .modal-actions .btn 의 붉은 기본 단추색보다 이겨야 해서 특이도를 맞춰 둔다) */
+#modal-root .modal .modal-actions .btn.rm-share {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  flex: 1 1 100%; min-height: 40px; margin-top: 3px; padding: 8px 10px;
+  font-size: 12.5px; font-weight: 800; letter-spacing: 0.01em; white-space: nowrap;
+  color: #e2c894;
+  background: linear-gradient(180deg, #33271a 0%, #241b11 55%, #191209 100%);
+  border: 1.5px solid rgba(201, 162, 85, 0.62);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.16), 0 2px 6px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+/* 단추가 하나뿐인 결산 창에서는 주 단추 옆에 나란히 (한 줄 높이를 늘리지 않는다) */
+#modal-root .modal .modal-actions .btn.rm-share.solo { flex: 1 1 88px; }
+#modal-root .modal .modal-actions .btn.rm-share:active { transform: translateY(1px); filter: brightness(1.12); }
+#modal-root .modal .modal-actions .btn.rm-share .rms-ic { width: 15px; height: 15px; flex: 0 0 auto; color: #d9b877; }
+
+/* 복사까지 막힌 환경 — 문구를 직접 복사하는 창 */
+.promo-share-manual .psm-line { margin: 0 0 8px; font-size: 12px; line-height: 1.55; color: #3a2f1a; }
+.promo-share-manual .psm-text {
+  width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px;
+  border: 1.5px solid #cdb887; background: #fffdf6; color: #3b2e13;
+  font-family: var(--sans, inherit); font-size: 12.5px; line-height: 1.55; resize: none;
+}

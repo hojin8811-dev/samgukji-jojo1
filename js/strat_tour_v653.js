@@ -574,9 +574,65 @@
       root.classList.remove('card-top');
       card.style.top = ''; card.style.bottom = '';
     }
+    /* v6.99 — 성 화면 세 번째 자리: 탭 줄 바로 아래(내정 목록 위). 장면 위 표지 핀을 덮지 않는 자리다. */
+    function putUnderTabs() {
+      var tabs = document.querySelector('#screen-city.active #city-tabs');
+      if (!tabs) return false;
+      var tb = tabs.getBoundingClientRect().bottom;
+      card.classList.add('top'); card.classList.remove('bottom');
+      root.classList.add('card-top');
+      card.style.top = Math.round(tb + 8) + 'px';
+      card.style.bottom = '';
+      return true;
+    }
     var nearBottom = rect ? (rect.top + rect.height / 2) > H * 0.5 : false;
     if (nearBottom) putTop(); else putBottom();
     root.classList.toggle('no-target', !rect);
+
+    /* v6.99 — 안내 카드가 장면 위 표지 핀([관아]·[주점]·[공터]…)을 덮어, 핀 가운데를 눌러도 열리지 않던 문제.
+       자리 후보를 [헤더 아래 → 탭 아래 → 맨 아래] 순서로 놓아 보고, 목표물·핀·하단 명령줄을
+       가리지 않는 첫 자리를 쓴다. (성 화면 밖 지도·다른 화면은 예전 규칙 그대로) */
+    try {
+      var cityOn = !!document.querySelector('#screen-city.active');
+      if (cityOn) {
+        var pins = [].slice.call(document.querySelectorAll('#scene-hotspots .hs-pin, #scene-hotspots .hotspot'));
+        var cmds = document.querySelector('#screen-city.active .city-commands');
+        var overlap = function (a, b) {
+          if (!a || !b) return 0;
+          return Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) *
+            Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+        };
+        var bad = function () {
+          var cr = card.getBoundingClientRect();
+          if (rect && overlap(cr, rect) > 0) return true;
+          if (cmds && overlap(cr, cmds.getBoundingClientRect()) > 0) return true;
+          for (var i = 0; i < pins.length; i++) {
+            var pr = pins[i].getBoundingClientRect();
+            if (pr.width < 2 || pr.height < 2) continue;
+            if (overlap(cr, pr) > 0) return true;
+          }
+          return cr.bottom > H - 4;
+        };
+        if (bad()) {
+          var saved = { top: card.style.top, bottom: card.style.bottom,
+            cls: card.className, rcls: root.className };
+          var tries = [putUnderTabs, putBottom, putTop];
+          var placed = false;
+          for (var t = 0; t < tries.length; t++) {
+            if (tries[t]() === false) continue;
+            if (!bad()) { placed = true; break; }
+            /* 실패하면 다음 후보를 위해 원래대로 되돌린다 */
+            card.className = saved.cls; root.className = saved.rcls;
+            card.style.top = saved.top; card.style.bottom = saved.bottom;
+          }
+          if (!placed) {
+            card.className = saved.cls; root.className = saved.rcls;
+            card.style.top = saved.top; card.style.bottom = saved.bottom;
+          }
+        }
+      }
+    } catch (e) { /* 안내 자리 계산 실패는 안내를 막지 않는다 */ }
+
     /* v6.91 — 성 화면에서 카드가 상단 헤더(‹ 지도로 · 성 이름 · 자원)를 덮던 문제.
        헤더 아래로 내려 놓고, 그래도 목표물을 가리면 반대편으로 뒤집는다. */
     if (rect) {
