@@ -151,9 +151,9 @@
         { name: '감녕', lv: 10, troops: 660 }
       ],
       enemies: [
-        { name: '조조', cls: 'gunwoong', lv: 10, troops: 460, boss: true, holdRange: 40 },
-        { name: '조조 대군', cls: 'geombyung', lv: 6, troops: 190 },
-        { name: '조조 대군', cls: 'gungsu', lv: 6, troops: 160 }
+        { name: '조조', cls: 'gunwoong', lv: 10, troops: 800, boss: true, holdRange: 1 },
+        { name: '조조 대군', cls: 'geombyung', lv: 6, troops: 400, holdRange: 40 },
+        { name: '조조 대군', cls: 'gungsu', lv: 6, troops: 350, holdRange: 40 }
       ],
       intro: [
         { name: '조조', from: 'enemy', text: '강을 배로 메웠다. 오늘 이 물길이 천하의 끝이다.' },
@@ -161,7 +161,7 @@
         { name: '황개', text: '불길은 제가 엽니다. 감녕, 뒤를 받쳐 주시오!' },
         { name: '감녕', text: '물 위는 내 집이다. 따라와라!' }
       ],
-      tips: ['조조 진영은 북안 갈대밭 안이다 — 불을 옮기면 진영째 탄다(연소한 칸은 매 턴 피해).',
+      tips: ['조조는 진지에서 나오지 않는다 — 갈대밭 안으로 들어가 진영째 태워야 한다(연소한 칸은 매 턴 피해).',
         '진영 옆 기름통을 화공·포격으로 터뜨리면 주변 2칸이 통째로 휩쓸린다.',
         '수적(황개·감녕)은 물 위를 걸어 다닌다. 다리를 두고 강을 곧장 건너라.'],
       reward: { gold: 1500, food: 800, treasure: 104, treasureName: '화공방화포' }

@@ -415,7 +415,9 @@
 
   const STEPS_PER_BAR = 16;
   const MASTER_VOLUME = 0.75;
-  const MUSIC_VOLUME = 0.4;
+  /* v6.93 — 배경음이 폰 스피커에서 묻히지 않게 올린다 (0.4 → 0.55 · mp3 0.42 → 0.60).
+     효과음(1.6)이 우선이고, 배경음은 공용 컴프레서를 지나 겹쳐도 찌그러지지 않는다 */
+  const MUSIC_VOLUME = 0.55;
   /* v6.83 — 폰 스피커에서도 눌리는 느낌이 나도록 효과음 버스 게인을 올리고,
      버스 끝에 빠른 리미터를 두어 겹쳐도 찢어지지 않게 받쳐 준다 */
   const SFX_VOLUME = 1.6;
@@ -516,7 +518,7 @@
        효과음과 같은 컴프레서를 지나므로 둘이 겹쳐도 찢어지지 않는다.
      · 음원을 못 받았을 때(404·디코드 실패·8초 안에 준비 안 됨)에만 합성 BGM 으로 폴백한다.
      ══════════════════════════════════════════════════════════════ */
-  const MP3_VOLUME = 0.42;      /* 음원 BGM 볼륨 — 효과음(1.6)을 덮지 않는 선 */
+  const MP3_VOLUME = 0.60;      /* v6.93 — 음원 BGM 볼륨 상향(0.42 → 0.60). 효과음(1.6)보다 낮게 두어 대사·타격음을 가리지 않는다 */
   const MP3_SRC = { title: 'assets/bgm/title.mp3', battle: 'assets/bgm/battle.mp3' };
   const TRACK_OF = {
     title: 'title', domestic: 'title', map: 'title',

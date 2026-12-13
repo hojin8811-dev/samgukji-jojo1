@@ -12035,7 +12035,7 @@
         addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.4) * TILE, `${AIL[k].n} -${d}`, `rgb(${AIL[k].c})`);
         addFx({ kind: 'buff', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.45) * TILE, life: 460, color: AIL[k].c });
         u.flash = 0.6;
-        if (u.hp <= 0) downUnit(u);
+        if (u.hp <= 0) { downUnit(u); creditKill(u, null); }
       });
       if (!u.alive) return;
       /* v6.0 — 연소 중인 갈대밭 위에 서 있으면 턴마다 화상 피해 (추가 화상 4%) */
@@ -12047,7 +12047,7 @@
         u.ail.burn = Math.max(u.ail.burn || 0, 2);
         addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.4) * TILE, `불길 -${fd}`, 'rgb(255,154,92)');
         addFx({ kind: 'fire', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.5) * TILE, life: 520 });
-        if (u.hp <= 0) { downUnit(u); return; }
+        if (u.hp <= 0) { downUnit(u); creditKill(u, null); return; }
       }
       if (u.stunCd > 0) u.stunCd -= 1;
       if (u.ail.stun) {
@@ -12702,6 +12702,15 @@
     u.stat = u.stat || { dealt: 0, taken: 0, heal: 0, kills: 0 };
     return u.stat;
   }
+  /* v6.93 — 격파 집계를 한 곳으로 모은다 (#13520 후속).
+     · B.downEnemies : 이 전장에서 쓰러진 **적 부대** 수 (downUnit 에서 한 번만 센다 → 결과창 `격파 N부대`)
+     · B.envKills    : 그중 때린 부대가 없는 환경·함정·화공 피해로 쓰러진 수 (연출·검수용)
+     · 장수 전과(stat.kills)는 때린/시전한 아군에게 붙인다 — 책략·필살기로 끝낸 적도 그 장수 처치로 센다. */
+  function creditKill(d, killer) {
+    if (!d || d.side !== 'enemy') return;
+    if (killer && killer.side === 'ally') { statOf(killer).kills += 1; return; }
+    if (B) B.envKills = (B.envKills || 0) + 1;
+  }
   function addHeal(target, amount, src) {
     const n = Math.max(0, Math.round(Number(amount) || 0));
     if (n && src && src.side === 'ally') statOf(src).heal += n;
@@ -12826,6 +12835,8 @@
     if (!u || !u.alive) return;
     u.hp = 0;
     u.alive = false;
+    /* v6.93 — 적 부대가 쓰러진 수를 전장 단위로 센다 (결과창 `격파 N부대`의 정본) */
+    if (u.side === 'enemy' && B) B.downEnemies = (B.downEnemies || 0) + 1;
     const plain = !namedUnit(u);
     u.plain = plain;
     u.fate = plain ? '퇴각' : (Math.random() < 0.15 ? '생포' : '퇴각');
@@ -12873,7 +12884,7 @@
           guard.hp = Math.max(0, guard.hp - share);
           statOf(guard).taken += share;
           addFloat((rxOf(guard) + 0.5) * TILE, (ryOf(guard) + 0.3) * TILE, `가로막음 ${share}`, '#ffe08a');
-          if (guard.hp <= 0) downUnit(guard);
+          if (guard.hp <= 0) { downUnit(guard); creditKill(guard, a); }
         }
       }
     }
@@ -12935,7 +12946,7 @@
     }
     /* v6.84 — 기름통·함정으로 적이 쓰러진 판 (#13520). 때린 부대가 없어(`a` 없음) 장수 전과에는
        붙일 수 없지만, 결과창의 '격파 N부대'에는 세야 한다. 전장 단위로 하나만 세고 결과 요약이 더한다. */
-    if (wasAlive && d.hp <= 0 && !a && B && d.side === 'enemy') B.envKills = (B.envKills || 0) + 1;
+    if (wasAlive && d.hp <= 0 && !a) creditKill(d, null);
     if (wasAlive && d.hp <= 0 && a) {
       statOf(a).kills += 1;
       /* v5.81 — 연격 돌파(고유 특기): 처치하면 곧바로 가장 가까운 다른 적을 한 번 더 친다 */
@@ -14693,7 +14704,7 @@
             addMagicDamage(u, t, dmg);
             t.flash = 1; t.shake = 240;
             addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.4) * TILE, String(dmg), '#ffb36a', { kind: 'skill', label: '계략!' });
-            if (t.hp <= 0) downUnit(t);
+            if (t.hp <= 0) { downUnit(t); creditKill(t, u); }
             else skillAilApply(u, t, sk);   // v5.31 — 낙뢰(기절)·독무술(중독)·천벌폭풍
             /* v5.60 — 지진술 같은 '적 방어 -N%' 광역 약화 */
             if (t.alive && sk.defDown && sk.defDown.amount) {
@@ -14728,7 +14739,7 @@
         if (B && !B.over) { oilReaction(u, target); if (target.alive) burnObjReaction(u, target, sk); }
         addFx({ kind: 'fire', x: (x + 0.5) * TILE, y: (y + 0.55) * TILE, life: 720 });
         addFx({ kind: 'burst', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, life: 520, color: '255,150,80' });
-        if (target.hp <= 0) downUnit(target);
+        if (target.hp <= 0) { downUnit(target); creditKill(target, u); }
         SK.sfx.play('hit');
         finishCheck();
         finish(520);
@@ -15193,7 +15204,7 @@
     addMagicDamage(u, t, dmg);
     t.flash = 1; t.shake = 240;
     addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.45) * TILE, String(dmg), '#ffb36a', { kind: 'ult', label: '필살기' });
-    if (t.hp <= 0) downUnit(t);
+    if (t.hp <= 0) { downUnit(t); creditKill(t, u); }
     return dmg;
   }
   function ultFoesAt(x, y, r, side) {
@@ -18904,6 +18915,12 @@
     }
     /* v5.16 — 총공격력·총피해·총회복 합계 줄 */
     const sum = list.reduce((a, r) => ({ dealt: a.dealt + r.dealt, taken: a.taken + r.taken, heal: a.heal + r.heal, kills: a.kills + r.kills }), { dealt: 0, taken: 0, heal: 0, kills: 0 });
+    /* v6.93 — 기름통·함정·연소처럼 때린 장수가 없는 피해로 쓰러진 적을 따로 적는다
+       (표의 합계는 장수 전과라 0으로 남을 수 있다 — 결과 요약의 격파 수와 어긋나지 않게) */
+    const envKills = Math.max(0, (Number(B.downEnemies) || 0) - sum.kills);
+    const envLine = envKills > 0
+      ? `<p class="rm-env">환경·함정·화공으로 무너진 적 <b>${envKills}부대</b> — 격파 합계 <b>${Math.max(Number(B.downEnemies) || 0, sum.kills)}부대</b></p>`
+      : '';
     return `<div class="rm-report">
       <div class="rm-report-head"><b>전투 결산</b><span>MVP <em>👑 ${best.name}</em></span></div>
       ${mvpBub}
@@ -18916,6 +18933,7 @@
         </tr>`).join('')}</tbody>
         <tfoot><tr class="rm-sum"><td>합계</td><td>${fmtN(sum.dealt)}</td><td>${fmtN(sum.taken)}</td><td>${sum.heal ? '+' + fmtN(sum.heal) : '0'}</td><td>${sum.kills}</td></tr></tfoot>
       </table></div>
+      ${envLine}
     </div>`;
   }
 
@@ -19801,8 +19819,9 @@
       turns: Math.max(1, Number(B.turn) || 1),
       allyTotal: mine.length, allyAlive: mineAlive.length,
       enemyTotal: theirs.length, enemyAlive: thAlive.length,
-      /* v6.84 — 기름통·함정으로 쓰러진 적도 격파로 센다 (B.envKills · #13520) */
-      kills: kills + (Number(B.envKills) || 0), bossDown: !theirs.some((u) => u.storyBoss && u.alive),
+      /* v6.84 — 기름통·함정으로 쓰러진 적도 격파로 센다 (B.envKills · #13520)
+         v6.93 — 책략·필살기·연소로 쓰러진 적까지 빠짐없이 세도록 전장 카운터(B.downEnemies)를 쓴다 */
+      kills: Math.max(kills + (Number(B.envKills) || 0), Number(B.downEnemies) || 0), bossDown: !theirs.some((u) => u.storyBoss && u.alive),
       /* v6.20 — 전술 성과(기름통·함정·봉화대·군량고)를 결산 창에 넘긴다 */
       tact: { planId: B.planId || null, boomN: B.boomN || 0, trapN: B.trapN || 0, trapCleared: B.trapCleared || 0,
         beaconTaken: B.beaconTaken || null, beaconSignal: B.beaconSignal || 0, fedCut: B.fedCut || 0 },
@@ -19849,7 +19868,7 @@
         <div class="rm-rewards">
           <div><span>내 잔존</span><b>${mineAlive.length} / ${mine.length}</b></div>
           <div><span>상대 잔존</span><b>${thAlive.length} / ${theirs.length}</b></div>
-          <div><span>격파</span><b>${kills}부대</b></div>
+          <div><span>격파</span><b>${Math.max(kills, Number(B.downEnemies) || 0)}부대</b></div>
           <div><span>주고받은 피해</span><b>${fmtN(dealt)} / ${fmtN(taken)}</b></div>
         </div>
         <div class="rm-survivors">${strip(mineAlive)}</div>
@@ -21049,6 +21068,7 @@
     feed(`망루 포격 — ${target.name}에게 ${dmg} 피해`, target.side === 'ally' ? 'bad' : 'good');
     if (wasAlive && target.hp <= 0) {
       downUnit(target);
+      creditKill(target, null);   /* v6.93 — 망루 포격으로 쓰러진 적도 격파로 센다 */
       addFloat((rxOf(target) + 0.5) * TILE, (ryOf(target) + 0.2) * TILE,
         fateFloatOf(target), target.fate === '생포' ? '#ffd166' : '#ff9a7a');
       if (target.plain) feed(`${target.name} — 퇴각했습니다`, target.side === 'ally' ? 'bad' : 'good');
