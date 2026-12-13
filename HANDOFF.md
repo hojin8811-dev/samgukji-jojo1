@@ -5312,6 +5312,7 @@ v6.81 실플레이 QA 보고서(`preview/v681_duel_qa/duel_qa_report.md`)의 **C
 | 수성전·요격전·야전·열전 | — | endgame은 `B.defense`·`B.story`·`B.arena` 제외, 문 있는 전장만 — 회귀 없음 |
 
 - 콘솔 error 0 · HTTP 4xx/404 0 · 가로 넘침 0.
+- **라이브 검수(`?v=261`)** — 표지 `v6.95`, `js/app.js`·`js/battle.js` 새 코드 확인. 390×844에서 세이브를 넣고 [이어하기] → [다음 달] → 월정산 `총도독 군단 · 전군 · 하후돈 공세 보류 — 호로관 요새(성벽 ×2·정예 수비)는 지금 출진 병력으로 이길 수 없어 징병·내정에 집중` 노출. 공성은 소패 → 수춘 [출진!] → [⏩ 자동 결산] `수춘 성하 돌파` → `수춘 함락`(출진 26,485·12부대). 콘솔 error 0 · 404 0 · 가로 넘침 0. 스샷 `preview/v695/lv695_02_month.png`·`lv_siege_11_siege0_result.png`.
 - 세이브 구조(`version: 5`)·피해 공식·성문 HP·턴 제한·확률·보상 **무변경**.
 - 스샷·로그: `preview/v695/` (gitignore) — `c3_21_corps0_result.png`(수정 전 퇴각), `c6` 월정산(공세 보류), `c7_21_corps0_result.png`(3만 함락), `s17`·`s18_*`(공성 함락), `s16before`(수정 전 퇴각).
 - 재현 하네스: `tools/_v695_play.py` (세이브 주입 · STEP=city/corps/corpswatch · SEED 고정).
