@@ -454,7 +454,10 @@
       if (b.sea.indexOf(a.id) < 0) b.sea.push(a.id);
       SK.SEALANES.push([a.id, b.id]);
     });
-    try { if (window.SKMap && SKMap.refresh) SKMap.refresh(); } catch (e2) { /* 지도 화면이 아직 없으면 다음에 그려진다 */ }
+    try {
+      if (window.SKMap && SKMap.rebuild) SKMap.rebuild();
+      else if (window.SKMap && SKMap.refresh) SKMap.refresh();
+    } catch (e2) { /* 지도 화면이 아직 없으면 다음에 그려진다 */ }
     var extra = wst.cities.filter(function (x) { return !wbase.byId[x.id]; }).length;
     setStatus('지도에 적용했습니다 — 이번 판만(새로고침하면 원래대로).'
       + (extra ? ' 새 거점 ' + extra + '곳은 저장 구조가 없어 좌표만 보입니다.' : ''));

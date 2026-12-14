@@ -1826,6 +1826,25 @@
   window.SKMap = {
     init() { if (!SK.state || !SK.MAPGEO) return; if (!built) build(); else refresh(); },
     refresh,
+    /* v7.07 — 천하맵 편집의 '지도에 적용'이 실제 지도에 보이게 하는 재건축.
+       좌표·도로는 buildStatic 이 만든 Path2D(roadPath·seaPath·산맥 자리)에 구워져 있어,
+       refresh() 만으로는 지도가 그대로였다(QA #15238 · P1: "적용했습니다"만 뜨고 지도는 그대로).
+       지형·지물·길·거점 표식을 모두 다시 만든다. */
+    rebuild() {
+      if (!SK.state || !SK.MAPGEO) return false;
+      if (!built || !canvas) { build(); return true; }
+      buildStatic(bgState !== 'failed');
+      renderTerrain(1.25);
+      renderFeatures(1.25);
+      renderRoutes();
+      buildMarkers();          // 거점 종류·이름·자리가 바뀜 → 표식 다시
+      terrSig = '';            // 영토도 새 좌표로 다시 칠한다
+      if (SK.state) drawTerritory();
+      refresh();
+      camClamp();
+      apply();
+      return true;
+    },
     resetCamera,
     focusCity,
     fitAll,

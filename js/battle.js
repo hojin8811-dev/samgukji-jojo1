@@ -2132,12 +2132,51 @@
   }
 
   function resizeCanvas() {
-    const r = stage.getBoundingClientRect();
+    const r = stageSize();
     dpr = Math.min(2.5, window.devicePixelRatio || 1);
-    canvas.width = Math.round(r.width * dpr);
-    canvas.height = Math.round(r.height * dpr);
-    canvas.style.width = r.width + 'px';
-    canvas.style.height = r.height + 'px';
+    const cw = Math.round(r.w * dpr), chh = Math.round(r.h * dpr);
+    if (canvas.width !== cw) canvas.width = cw;
+    if (canvas.height !== chh) canvas.height = chh;
+    canvas.style.width = r.w + 'px';
+    canvas.style.height = r.h + 'px';
+    lastStageW = r.w; lastStageH = r.h;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     v7.07 — 전장이 검게 비고 미니맵만 보이던 조건의 자가 복구 (QA #15238 · P1)
+     · 전장을 여는 순간 무대가 아직 0×0(화면 전환·레이아웃 전)이면 canvas 가 0×0 이 되고,
+       그 상태에서 맞춘 배율로는 전장이 점처럼 작아지거나 화면 밖으로 밀린다.
+       그러면 캔버스는 바탕색(#2a2317)만 남아 **검은 화면**이 되고, 따로 그리는 미니맵만 보인다.
+     · 크기·배율·위치를 매 프레임 싼 값으로 확인해, 깨졌으면 스스로 다시 맞춘다.
+     ══════════════════════════════════════════════════════════════ */
+  let lastStageW = 0, lastStageH = 0;
+  function stageSize() {
+    const w = stage ? Math.round(stage.clientWidth) : 0;
+    const h = stage ? Math.round(stage.clientHeight) : 0;
+    if (w >= 2 && h >= 2) return { w: w, h: h };
+    /* 무대가 아직 안 보이면 창 크기로 갈음한다 — 0×0 으로 캔버스를 만들지 않는다 */
+    return { w: Math.round(window.innerWidth || 390), h: Math.round(window.innerHeight || 844) };
+  }
+  function camSane() {
+    if (!canvas || !stage || !B) return;
+    if (canvas.width < 8 || canvas.height < 8) { resizeCanvas(); }
+    else {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      if (w >= 2 && h >= 2 && (Math.abs(w - lastStageW) > 4 || Math.abs(h - lastStageH) > 4)) {
+        resizeCanvas();
+        camClamp();
+      }
+    }
+    const vw = canvas.width / dpr, vh = canvas.height / dpr;
+    if (!isFinite(cam.s) || cam.s <= 0 || !isFinite(cam.x) || !isFinite(cam.y)) {
+      cam.s = 0.6; frameStartView(); camClamp();
+      return;
+    }
+    const sw = WORLD_W * cam.s, sh = WORLD_H * cam.s;
+    const tooSmall = sw < 40 || sh < 40;                  // 점처럼 작아졌다
+    const offX = cam.x >= vw - 8 || cam.x + sw <= 8;        // 전장이 화면 밖
+    const offY = cam.y >= vh - 8 || cam.y + sh <= 8;
+    if (tooSmall || offX || offY) { frameStartView(); camClamp(); }
   }
 
   function camClamp() {
@@ -2396,8 +2435,9 @@
   /* v5.90 — 여백(CAM_PAD_*)을 뺀 상자에 지도 전체가 들어가는 배율 */
   function viewFit() {
     if (!stage) return 1;
-    const iw = Math.max(40, stage.clientWidth - CAM_PAD_L - CAM_PAD_R);
-    const ih = Math.max(40, stage.clientHeight - CAM_PAD_T - CAM_PAD_B);
+    const sz = stageSize();
+    const iw = Math.max(40, sz.w - CAM_PAD_L - CAM_PAD_R);
+    const ih = Math.max(40, sz.h - CAM_PAD_T - CAM_PAD_B);
     return Math.min(iw / WORLD_W, ih / WORLD_H);
   }
   function zoomAt(ns, fx2, fy2) {
@@ -2452,6 +2492,8 @@
       sdt *= 0.06;
     }
     const fdt = specPaused ? 0 : dt * timeScale * Math.min(2, spd);
+    /* v7.07 — 전장 캔버스·배율이 깨졌으면(0×0·화면 밖·점처럼 작음) 그리기 전에 자가 복구 */
+    if (!headlessMode && B) { try { camSane(); } catch (e) { /* ignore */ } }
     updateFx(sdt, fdt);
     updateAnims(sdt);
     updateUnits(sdt);
@@ -22507,7 +22549,7 @@
       get autoOn() { return autoOn; },
       get cam() { return cam; },
       centerCam(x, y) { centerCam(x, y); },
-      zoomFit() { if (!stage) return; const fit = viewFit(); cam.s = fit; cam.x = (stage.clientWidth - WORLD_W * fit) / 2; cam.y = (stage.clientHeight - WORLD_H * fit) / 2; camClamp(); },
+      zoomFit() { if (!stage) return; const fit = viewFit(); const vw = canvas.width / dpr, vh = canvas.height / dpr; cam.s = fit; cam.x = (vw - WORLD_W * fit) / 2; cam.y = (vh - WORLD_H * fit) / 2; camClamp(); },
       get enemies() { return B ? B.units.filter((u) => u.side === 'enemy' && u.alive).map((u) => u.name) : []; },
       get anims() { return anims.map((a) => a.kind); },
       get fx() { return fx.map((f) => f.kind); },
@@ -23506,9 +23548,10 @@
     $('#b-zoom-out').onclick = () => zoomAt(cam.s / 1.25, stage.clientWidth / 2, stage.clientHeight / 2);
     $('#b-zoom-fit').onclick = () => {
       const fit = viewFit();
+      const vw = canvas.width / dpr, vh = canvas.height / dpr;
       cam.s = fit;
-      cam.x = (stage.clientWidth - WORLD_W * fit) / 2;
-      cam.y = (stage.clientHeight - WORLD_H * fit) / 2;
+      cam.x = (vw - WORLD_W * fit) / 2;
+      cam.y = (vh - WORLD_H * fit) / 2;
       camClamp();
     };
   });

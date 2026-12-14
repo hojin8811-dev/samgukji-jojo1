@@ -16279,3 +16279,22 @@ body.on-city .stt.on .stt-hero {
 @media (prefers-reduced-motion: reduce) {
   .battle-stage.wx-snow::after { animation: none; opacity: 0.32; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   v7.07 — 패망한 판의 [다음 달] 단추 (지도 · 성 화면)
+   누르면 패망 창이 다시 뜬다(잠그되 숨기지는 않는다) — 달이 계속 도는 것처럼 보이지 않게.
+   ═══════════════════════════════════════════════════════════════ */
+.btn-next.run-over,
+#screen-city .cmd.next.run-over {
+  opacity: 0.42;
+  filter: grayscale(0.7);
+  border-color: rgba(140, 44, 36, 0.55);
+  color: #e6c3bb;
+}
+.btn-next.run-over::after,
+#screen-city .cmd.next.run-over::after {
+  content: ' 패망';
+  font-size: 0.82em;
+  letter-spacing: 0.04em;
+  color: #d88274;
+}

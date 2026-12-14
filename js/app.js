@@ -994,6 +994,43 @@
 
   /* ───────────── 상태 ───────────── */
   /* ───────────── 새 게임 상태 ───────────── */
+  /* ══════════════════════════════════════════════════════════════
+     v7.07 — 1막 소국의 '초반 확장 벽' 완화 (QA #15238 · P1)
+     · 1막 《천하제일 대난투》에서 엄백호군(오)은 장수 6명 × 출진 상한 2,000 = 12,000명이 전부인데,
+       맞닿은 건업(유요 15,400·성벽 86)·시상(손견 9,600·성벽 76)은 정면 공성이 성립하지 않았다.
+       (실측: 건업 전력 16,216 · 시상 10,356 vs 내 최대 출진 12,000 — 첫 성을 못 먹고 3년차에 패망)
+     · 지도에 새 거점을 더하지 않고(밀도·AI 파급) **맞닿은 강적의 초반 수비병만** 낮춘다.
+       표에 없는 세력·시나리오는 예전 그대로다 — 엄백호군으로 시작할 때만 적용된다.
+     · 수비병만 낮추면 소용없다 — 실측(2026-12-14): 시상 2,400 으로 시작해도 **한 달 만에 14,049**로
+       불어난다(AI 성은 장수마다 징병을 돌려 성 상한까지 채운다). 그래서 맞닿은 두 성은
+       **6개월 동안 자동 징병을 멈춘다**(`holdDraftUntil`). 성 주인이 강적이어도 첫 정벌 창이 열린다.
+     · 값: 시상 6,000·성벽 60, 건업 8,000·성벽 72 (표에 없는 세력·시나리오는 예전 그대로).
+     ══════════════════════════════════════════════════════════════ */
+  const OPENING_SOFT_TROOPS = {
+    yanbaihu: { shishang: 2000, jianye: 8000 },
+  };
+  const OPENING_SOFT_DEF = {
+    yanbaihu: { shishang: 55, jianye: 72 },
+  };
+  const OPENING_DRAFT_HOLD = 6;      // 개월 — 이 동안 맞닿은 강적 성은 징병을 돌리지 않는다
+  function softenOpeningGarrison(st, sc, fid) {
+    if (!st || !sc || Number(sc.id) !== 1 || !fid) return 0;
+    const tbl = OPENING_SOFT_TROOPS[fid];
+    if (!tbl) return 0;
+    const dbl = OPENING_SOFT_DEF[fid] || {};
+    let n = 0;
+    Object.keys(tbl).forEach((id) => {
+      const cs = st.cities[id];
+      if (!cs || cs.owner === fid) return;
+      cs.troops = Math.max(600, Math.min(Math.round(cs.troops || 0), tbl[id]));
+      if (dbl[id] && Number(cs.def) > dbl[id]) cs.def = dbl[id];
+      cs.holdDraftUntil = Math.max(Number(cs.holdDraftUntil) || 0, (Number(st.turn) || 1) + OPENING_DRAFT_HOLD);
+      n += 1;
+    });
+    return n;
+  }
+  SK.softenOpeningGarrison = softenOpeningGarrison;
+
   function newState(sc, factionId) {
     const cities = {};
     SK.CITY_LIST.forEach((c) => {
@@ -1039,6 +1076,10 @@
       campaignMode: (sc && sc.mode === 'korea') ? 'korea' : 'jungwon',
       koreaBoss: null,
       chinaBoss: null,
+      /* v7.07 — 판 식별자. 한 번 지급한 특전(응원 팩·열전 연계)을 **이 판**에 다시 주지 않기 위한 표식.
+         계정 단위 지급 대장(아래 grantLedger)과 짝을 이룬다. 옛 세이브에는 없으므로
+         saveSigOf()가 세력·군주·시작 연월로 같은 값을 만들어 낸다. */
+      gid: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
     };
     SK.CITY_LIST.forEach((c) => enforceStartLevel(cities[c.id], c));
     if (sc) {
@@ -1054,6 +1095,8 @@
           if (!SK.FactionShuffle.remap(st, sc)) st.shuffled = false;
         } catch (e) { st.shuffled = false; }
       }
+      /* v7.07 — 1막 소국(엄백호군)의 초반 확장 벽 완화 — 셔플 뒤에 적용한다 */
+      try { softenOpeningGarrison(st, sc, factionId || st.playerFaction); } catch (e) { /* ignore */ }
     }
     if (!st.factions[st.playerFaction]) {
       // 폴백 — 시나리오 데이터가 없을 때
@@ -3119,6 +3162,11 @@
     /* v6.58 — 엄백호전 클리어 특전(본판 S급 엄백호·엄여·우번)을 지도에서 맞춘다.
        열전 특전 창(820ms) 뒤에 오도록 늦게 부르고, 창이 떠 있으면 js/yan_perk_v658.js 가 미룬다. */
     setTimeout(() => { try { if (SK.YanPerk && SK.YanPerk.check) SK.YanPerk.check(); } catch (e) { /* ignore */ } }, 1560);
+    /* v7.07 — 이미 성을 다 잃은 세이브를 다시 열었으면(패망 창을 못 본 채 저장된 판) 지도에서
+       패망을 한 번 받아내게 한다 — [다음 달]으로 0성 판이 계속 돌지 않게 (QA #15238 · P1). */
+    if (SK.state && !SK.state.unified) {
+      setTimeout(() => { try { if (SK.checkRuin) SK.checkRuin('거점을 모두 잃어 천하를 잃었습니다.'); } catch (e) { /* ignore */ } }, 2100);
+    }
   };
 
   /* ══════════════════════════════════════════════════════════════
@@ -4748,6 +4796,25 @@
   }
   SK.paintMoney = paintMoney;
 
+  /* v7.07 — 패망 상태를 단추 모양에 반영한다 (지도 · 성 화면 [다음 달]) */
+  function paintOverLock(s) {
+    s = s || SK.state;
+    const over = !!(s && s.over);
+    ['btn-next-month', 'btn-city-next'].forEach((id) => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.classList.toggle('run-over', over);
+      if (over) {
+        b.setAttribute('aria-disabled', 'true');
+        b.title = '이미 천하를 잃었습니다 — 새 판을 열어 주세요';
+      } else if (b.getAttribute('aria-disabled') === 'true') {
+        b.removeAttribute('aria-disabled');
+        b.removeAttribute('title');
+      }
+    });
+  }
+  SK.paintOverLock = paintOverLock;
+
   /* ══════════════════════════════════════════════════════════════
      v6.91 — 상단 자원 줄 밀도를 '자릿수 합계'가 아니라 **실제 넘침**으로 정한다.
      · 제보: 360×800 폰에서 병력이 5자리(10,004+)일 때 금·군량·병력 숫자가 옆 아이콘과
@@ -4806,6 +4873,9 @@
       capBtn.setAttribute('aria-label', `수도로 — ${capName}`);
     }
     paintMoney(s);
+    /* v7.07 — 패망한 판은 [다음 달]을 잠근 모습으로 둔다 (QA #15238 · P1).
+       누르면 confirmNextMonth 가 패망 창을 다시 띄운다. */
+    paintOverLock(s);
     /* v6.9a — 응원 팩 후원자 표식 (군주 초상 위 왕관) */
     const supFlag = $('#flag-sup');
     if (supFlag) {
@@ -13963,7 +14033,12 @@
     const n = done || {};
     const once = (k) => !n[k];
     const trNow = Math.round(cs.train == null ? 50 : cs.train);
-    if (cs.troops < cap * 0.7 && s.gold >= 150 && s.food >= 120 && cs.pop > 12000 && once('recruit')) return 'recruit';
+    /* v7.07 — 민심이 무너진 성은 다른 무엇보다 백성 위로가 먼저다 (QA #15238 · P1:
+       "민심 15까지 떨어졌는데 방치"). 예전에는 징병·훈련이 앞에 있어 금을 다 쓴 뒤라
+       위로할 돈이 남지 않았고, 민심 15짜리 성이 그대로 폭동까지 갔다. */
+    if (cs.loyalty < 40 && s.gold >= 100 && once('comfort')) return 'comfort';
+    /* 민심 40 미만이면 징병은 미룬다 — 징병 자체가 민심을 더 깎고, 폭동 직전에는 병사가 새어 나간다 */
+    if (cs.loyalty >= 40 && cs.troops < cap * 0.7 && s.gold >= 150 && s.food >= 120 && cs.pop > 12000 && once('recruit')) return 'recruit';
     /* v5.56 — 징병으로 훈련도가 내려갔거나 72 아래면 훈련을 먼저 챙긴다 */
     if ((cs.trainAlert || trNow < 72) && s.gold >= 80 && once('train')) return 'train';
     /* v6.14b — 시설 상한에 닿은 내정(개간·상업·보수)은 고르지 않는다 */
@@ -13995,6 +14070,8 @@
     const cs = s.cities[cityId];
     const cap = cityCap(cs);
     const n = done || {};
+    /* v7.07 — 민심 40 아래면 태수도 다른 일보다 위로가 먼저 (QA #15238 · P1) */
+    if (cs.loyalty < 40 && s.gold >= 100 && !n.comfort) return 'comfort';
     if (s.gold < 200) return null;                       // 군자금은 남겨 둔다
     const pol = policyOf(cs);
     const lowFood = s.food < upkeepOf(s) * 5;
@@ -14722,9 +14799,51 @@
   SK.openAutoCityAll = openAutoCityAll;
 
   /* ══════════════════════════════════════════════════════════════
+     v7.07 — 1회 지급 대장 (계정 단위 · localStorage)
+     · 응원 팩(+3,000금·군량·보물)과 열전 연계 특전이 **세이브를 다시 열 때마다**
+       또 들어오던 문제(QA #15238 · P1)를 막는다.
+     · 세이브 안의 표식(s.supGrant · s.storyGift)만으로는 부족하다 — 세이브 슬롯·직전 저장처럼
+       **표식이 찍히기 전의 사본**을 불러오면 그 사본에는 표식이 없어 매번 다시 지급됐다.
+     · 그래서 '어느 판에 이미 줬는지'를 세이브 밖(계정)에 적어 두고, 판 식별자(gid)로 대조한다.
+       새 게임은 newState 가 새 gid 를 받으므로 그 판에서 한 번은 받는다(설계 그대로).
+     ══════════════════════════════════════════════════════════════ */
+  const GRANT_LEDGER_KEY = 'samgukji-jojo-grant-ledger-v1';
+  function saveSigOf(s) {
+    s = s || SK.state;
+    if (!s) return '';
+    if (s.gid) return String(s.gid);
+    /* 옛 세이브 — 같은 판이면 늘 같은 값이 나오는 지문(세력·군주·시작 연월·회차·시나리오) */
+    const st = s.startedAt || {};
+    const lord = ((s.factions || {})[s.playerFaction] || {}).lord || '';
+    return 'f:' + [s.playerFaction || '', lord, st.year || '', st.month || '', s.round || 1, s.scenario || ''].join('|');
+  }
+  SK.saveSigOf = saveSigOf;
+  function grantLedgerRead() {
+    try { const o = JSON.parse(localStorage.getItem(GRANT_LEDGER_KEY) || 'null'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+  }
+  function grantLedgerHas(kind, sig) {
+    if (!kind || !sig) return false;
+    const l = grantLedgerRead()[kind];
+    return Array.isArray(l) && l.indexOf(sig) >= 0;
+  }
+  function grantLedgerMark(kind, sig) {
+    if (!kind || !sig) return;
+    const o = grantLedgerRead();
+    const l = Array.isArray(o[kind]) ? o[kind].slice() : [];
+    if (l.indexOf(sig) < 0) l.push(sig);
+    o[kind] = l.slice(-24);          // 판 24개까지 기억한다 — 그 이상은 옛 판이라 의미가 없다
+    o.at = Date.now();
+    try { localStorage.setItem(GRANT_LEDGER_KEY, JSON.stringify(o)); } catch (e) { /* 저장 불가 브라우저 */ }
+    /* 이 사본에도 판 식별자를 심어, 다음 로드부터는 지문 없이 바로 대조된다 */
+    if (SK.state && !SK.state.gid) { try { SK.state.gid = sig; } catch (e) { /* ignore */ } }
+  }
+  SK.grantLedger = { has: grantLedgerHas, mark: grantLedgerMark, read: grantLedgerRead };
+
+  /* ══════════════════════════════════════════════════════════════
      v6.9a — 『개발자 응원 팩』(pack_supporter_once) 초기 지원
      · 금 +3,000 · 군량 +3,000 · S/A급(전설·영웅) 보물 1개를 본성 금고로 지급한다.
      · 세이브에 s.supGrant 를 찍어 **한 세력당 한 번만** 지급한다(중복 지급 방지).
+     · v7.07 — 계정 대장(supporter)까지 확인해, 표식이 없는 옛 사본을 다시 불러와도 재지급하지 않는다.
      · 새 게임을 시작해도 s.supGrant 가 없으므로 그 세력이 한 번 받는다.
      ══════════════════════════════════════════════════════════════ */
   const SUPPORT_GOLD = 3000, SUPPORT_FOOD = 3000;
@@ -14732,6 +14851,14 @@
     const s = SK.state;
     if (!s) return null;
     if (s.supGrant) return null;
+    /* 이 판에 이미 줬으면(옛 사본·슬롯) 표식만 다시 찍고 끝낸다 — 금·군량·보물은 그대로 */
+    const sig = saveSigOf(s);
+    if (grantLedgerHas('supporter', sig)) {
+      s.supporter = true;
+      s.supGrant = true;
+      if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
+      return null;
+    }
     const capId = (s.playerCapital && s.cities[s.playerCapital] && s.cities[s.playerCapital].owner === PF()) ? s.playerCapital
       : (SK.CITY_LIST.find((c) => s.cities[c.id] && s.cities[c.id].owner === PF()) || {}).id;
     if (!capId) return null;
@@ -14759,6 +14886,7 @@
     }
     s.supporter = true;
     s.supGrant = true;
+    grantLedgerMark('supporter', sig);
     return { city: CITY[capId].name, cityId: capId, gold: SUPPORT_GOLD, food: SUPPORT_FOOD, treasure: treasure };
   }
   SK.grantSupporterSupport = grantSupporterSupport;
@@ -14822,6 +14950,7 @@
     const f = storyGiftFlags();
     if (!f.five && !f.ten) return null;
     s.storyGift = (s.storyGift && typeof s.storyGift === 'object') ? s.storyGift : {};
+    const sig = saveSigOf(s);
     const got = [];
     const pushTreasure = (id) => {
       const t = (SK.TREASURE_BY_ID && SK.TREASURE_BY_ID[id]) || (SK.TREASURES || []).find((x) => x.id === id) || null;
@@ -14832,25 +14961,36 @@
       return t;
     };
     if (f.five && !s.storyGift.five) {
-      const t = pushTreasure(STORY_GIFT_FIVE);
-      s.storyGift.five = Date.now();
-      got.push({ level: 5, label: '5화 완주 특전', treasure: t ? t.name : '호피망토', effect: t ? t.effect : '' });
+      /* v7.07 — 표식이 없는 옛 사본(세이브 슬롯·직전 저장)을 다시 불러와도 재지급하지 않는다 */
+      if (grantLedgerHas('story5', sig)) {
+        s.storyGift.five = Date.now();
+      } else {
+        const t = pushTreasure(STORY_GIFT_FIVE);
+        s.storyGift.five = Date.now();
+        grantLedgerMark('story5', sig);
+        got.push({ level: 5, label: '5화 완주 특전', treasure: t ? t.name : '호피망토', effect: t ? t.effect : '' });
+      }
     }
     if (f.ten && !s.storyGift.ten) {
-      const t = pushTreasure(STORY_GIFT_TEN);
-      /* 엄백호 특전 — 본성 금고에 금·군량 (전투력·확률을 파는 것이 아니라 시작 자금) */
-      let cityName = null;
-      const capId = (s.playerCapital && s.cities[s.playerCapital] && s.cities[s.playerCapital].owner === PF()) ? s.playerCapital
-        : (SK.CITY_LIST.find((c) => s.cities[c.id] && s.cities[c.id].owner === PF()) || {}).id;
-      if (capId) {
-        const cs = s.cities[capId];
-        cs.gold = Math.round(Number(cs.gold) || 0) + STORY_GIFT_GOLD;
-        cs.food = Math.round(Number(cs.food) || 0) + STORY_GIFT_FOOD;
-        cityName = (SK.CITY && SK.CITY[capId] && SK.CITY[capId].name) || '본성';
+      if (grantLedgerHas('story10', sig)) {
+        s.storyGift.ten = Date.now();
+      } else {
+        const t = pushTreasure(STORY_GIFT_TEN);
+        /* 엄백호 특전 — 본성 금고에 금·군량 (전투력·확률을 파는 것이 아니라 시작 자금) */
+        let cityName = null;
+        const capId = (s.playerCapital && s.cities[s.playerCapital] && s.cities[s.playerCapital].owner === PF()) ? s.playerCapital
+          : (SK.CITY_LIST.find((c) => s.cities[c.id] && s.cities[c.id].owner === PF()) || {}).id;
+        if (capId) {
+          const cs = s.cities[capId];
+          cs.gold = Math.round(Number(cs.gold) || 0) + STORY_GIFT_GOLD;
+          cs.food = Math.round(Number(cs.food) || 0) + STORY_GIFT_FOOD;
+          cityName = (SK.CITY && SK.CITY[capId] && SK.CITY[capId].name) || '본성';
+        }
+        s.storyGift.ten = Date.now();
+        grantLedgerMark('story10', sig);
+        got.push({ level: 10, label: '1부(1~10화) 완료 특전', treasure: t ? t.name : '옥새', effect: t ? t.effect : '',
+          gold: STORY_GIFT_GOLD, food: STORY_GIFT_FOOD, city: cityName });
       }
-      s.storyGift.ten = Date.now();
-      got.push({ level: 10, label: '1부(1~10화) 완료 특전', treasure: t ? t.name : '옥새', effect: t ? t.effect : '',
-        gold: STORY_GIFT_GOLD, food: STORY_GIFT_FOOD, city: cityName });
     }
     if (!got.length) return null;
     if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
@@ -18396,6 +18536,43 @@
     });
   };
   SK.lastStandDone = false;
+  /* ══════════════════════════════════════════════════════════════
+     v7.07 — 패망 감시 (QA #15238 · P1: "패망해도 게임오버 팝업 없이 [다음 달]이 살아 있다")
+     · 성을 모두 잃는 길은 수성전 패배·철수뿐이 아니다 — 남만 반란·특수 세력 처리·
+       이벤트처럼 성 소유만 바뀌는 경로에서는 패망 창도 잠금도 없이 0성 상태로 달이 돌았다.
+     · 한 곳(SK.checkRuin)에서 터뜨린다: 성 0 · 아직 안 끝난 판이면
+       남은 원정대가 있을 때만 배수지를 묻고, 아니면 바로 패망 창을 띄우고 달 진행을 잠근다.
+     · 여러 경로에서 불려도 창은 한 번만(ruinBusy 래치 + 모달 존재 확인).
+     ══════════════════════════════════════════════════════════════ */
+  let ruinBusy = false;
+  let ruinRetry = 0;
+  function playerCityCount(s) {
+    s = s || SK.state;
+    if (!s || !s.cities) return 0;
+    return SK.CITY_LIST.filter((c) => s.cities[c.id] && s.cities[c.id].owner === PF()).length;
+  }
+  SK.playerCityCount = playerCityCount;
+  SK.checkRuin = function (reason) {
+    const s = SK.state;
+    if (!s || s.over || s.unified) return false;
+    if (playerCityCount(s) > 0) return false;
+    if (ruinBusy) return true;
+    /* 다른 창(이세계 특전·월정산 등)이 떠 있으면 그 창이 닫힐 때까지 몇 번 더 기다린다 */
+    if (document.querySelector('#modal-root .modal-layer')) {
+      if (ruinRetry < 10) {
+        ruinRetry += 1;
+        setTimeout(() => { if (SK.checkRuin) SK.checkRuin(reason); }, 900);
+      }
+      return false;
+    }
+    ruinRetry = 0;
+    ruinBusy = true;
+    setTimeout(() => { ruinBusy = false; }, 1200);
+    const army = (s.marches || []).filter((m) => (m.units || []).some((u) => u.uid && u.troops > 0));
+    if (army.length && SK.openLastStand) { SK.openLastStand(); return true; }
+    SK.gameOver(reason || '거점을 모두 잃어 천하를 잃었습니다.');
+    return true;
+  };
   SK.openLastStand = function () {
     const s = SK.state;
     const army = (s.marches || []).filter((m) => (m.units || []).some((u) => u.uid && u.troops > 0));
@@ -19599,6 +19776,9 @@
     }
     syncFactionCities(s);
     SK.save();
+    /* v7.07 — 내 마지막 성을 내준 경로(남만 반란·이벤트·AI 점령)도 패망 감시로 넘긴다.
+       전투 결과 창이 이미 떠 있으면 checkRuin 이 비켜서고, 창이 닫힌 뒤 지도에서 다시 잡는다. */
+    if (lostTo === PF() && SK.checkRuin) { try { setTimeout(() => { if (SK.checkRuin) SK.checkRuin('마지막 성을 잃었습니다.'); }, 500); } catch (e) { /* ignore */ } }
     return { refuge, moved };
   }
   SK.loseCity = loseCity;
@@ -20899,10 +21079,12 @@
     const acted = cs.genAct || (cs.genAct = {});
     const free = gens.filter((g) => !acted[g.gid]);
     /* 일 순서: 군량 위험 → 훈련도 → 병력 → 성벽 → 상업 → 개간 */
+    /* v7.07 — 초반 숨통: 맞닿은 강적 성은 정해진 달까지 징병을 돌리지 않는다(1막 소국 완화와 한 쌍) */
+    const draftHold = Number(cs.holdDraftUntil || 0) >= (s.turn || 1);
     const pickKind = () => {
       if (foodMonths < 4 && gold() >= ACT_COST.farmGold && !domCapped(cs, 'agri')) return 'farm';
       if ((cs.train == null ? 50 : cs.train) < Math.min(AI_MIN_TRAIN + 5, 55) && gold() >= ACT_COST.trainGold) return 'train';
-      if (troops < fc * 0.9 && gold() >= ACT_COST.recruitGold && food() >= ACT_COST.recruitFood && (cs.pop || 0) >= 12000) return 'recruit';
+      if (!draftHold && troops < fc * 0.9 && gold() >= ACT_COST.recruitGold && food() >= ACT_COST.recruitFood && (cs.pop || 0) >= 12000) return 'recruit';
       if ((cs.def || 0) < Math.min(85, domCapOf(cs, 'def')) && gold() >= ACT_COST.repairGold) return 'repair';
       if (gold() < 600 && food() >= ACT_COST.tradeFood && !domCapped(cs, 'comm')) return 'trade';
       if (gold() >= ACT_COST.farmGold && !domCapped(cs, 'agri')) return 'farm';
@@ -22527,7 +22709,10 @@
   function confirmNextMonth() {
     const s = SK.state;
     if (!s) return;
-    if (s.over) { SK.toast('이미 천하를 잃었습니다. [새로 시작]으로 새 판을 열어 주세요.'); return; }
+    /* v7.07 — 패망한 판은 달을 넘기지 않는다. 예전에는 토스트 한 줄만 띄워
+       [다음 달] 단추가 살아 있는 것처럼 보였다(QA #15238 · P1). 패망 창을 다시 띄운다. */
+    if (s.over) { SK.gameOver('이미 천하를 잃었습니다 — 새 판을 열어 주세요.'); return; }
+    if (playerCityCount(s) === 0 && SK.checkRuin) { SK.checkRuin('거점을 모두 잃었습니다.'); return; }
     const n = pendingCount();
     SK.modal({
       kicker: SK.dateLabel(s.eraYear || (195 + s.year), s.month),
@@ -24365,6 +24550,12 @@
     /* v5.78 — 이번 달(또는 지난 달)에 문을 닫은 세력이 있으면 월정산 창보다 먼저
        코믹 멸망 속보를 차례로 띄우고, 배너를 다 넘기면 월정산을 연다. */
     const falls = SK.takeFallQueue ? SK.takeFallQueue(s) : [];
+    /* v7.07 — 달 정산 중에 마지막 성을 잃었으면(남만 반란·이벤트·특수 처리) 월정산보다
+       패망을 먼저 알리고 달 진행을 잠근다 (QA #15238 · P1). */
+    if (!s.unified && playerCityCount(s) === 0 && !s.over) {
+      if (SK.checkRuin) SK.checkRuin('거점을 모두 잃어 천하를 잃었습니다.');
+      return;
+    }
     /* v6.11 — 전투 중이면 멸망 속보·월정산을 전투가 끝난 뒤로 미룬다 */
     if (falls.length && SK.showFallBanners && SK.battleLive()) {
       if (SK.queuePopup) SK.queuePopup(() => SK.showFallBanners(falls, showReport));
@@ -25106,6 +25297,42 @@
     });
   }
 
+  /* v7.07 — 휴전·동맹 상대는 치지 않는다 (QA #15238 · P1: "휴전 맺은 상대 성을 계속 공격")
+     · s.truce = {세력id: 끝나는 턴} · s.pacts = {세력id: {kind:'pact'|'truce', until}}
+     · 예전 올자동은 truce 만 보고 **동맹(pact) 상대 성을 그대로 쳤다**. */
+  function obsAtPeaceWith(s, fid) {
+    if (!s || !fid || fid === 'neutral') return false;
+    const now = s.turn || 1;
+    if (s.truce && Number(s.truce[fid] || 0) > now) return true;
+    const p = s.pacts && s.pacts[fid];
+    if (p && Number(p.until || 0) > now) return true;
+    return false;
+  }
+  /* 올자동이 실제로 세울 수 있는 부대를 먼저 짜고, **나가는 병력**으로 승산을 본다.
+     예전에는 성 전체 병력(avail)으로 비율을 재고, 실제로는 장수·부대 상한 때문에
+     훨씬 적은 병력(예: 3,335명)이 나가 15,920명 성에 자살 공성했다(QA #15238 · P1). */
+  function obsSortieUnits(cs, gens, avail) {
+    const UNIT_MIN = SK.MIN_UNIT_TROOPS || 2000;
+    const leaders = gens.slice()
+      .sort((a, b) => (b.tong * 0.6 + b.wu * 0.4) - (a.tong * 0.6 + a.wu * 0.4))
+      .slice(0, 6);
+    let budget = Math.min(Math.floor(avail * 0.55), Math.max(2000, avail - 2600));
+    const units = [];
+    leaders.forEach((h) => {
+      if (budget < 1000) return;
+      const cap = SK.troopCapOf(h) || 5000;
+      const give = Math.min(cap, Math.max(1000, Math.floor(budget / leaders.length / 100) * 100), budget);
+      if (give < 1000) return;
+      units.push({ kind: 'hero', uid: h.uid, troops: give });
+      budget -= give;
+    });
+    while (budget >= UNIT_MIN && units.length < 10) {
+      units.push({ kind: 'regiment', cls: 'changbyung', name: '창병대', troops: UNIT_MIN });
+      budget -= UNIT_MIN;
+    }
+    const total = units.reduce((a, u) => a + u.troops, 0);
+    return { units: units, total: total };
+  }
   function devObsSortie(s, owned) {
     const targeted = {};
     (s.marches || []).forEach((m) => { if (m && m.target) targeted[m.target] = 1; });
@@ -25119,38 +25346,28 @@
       if (Math.floor(cs.food || 0) < 500) return;
       const gens = cityGens(c.id).filter((h) => !h.marchId && !h.rfgTo && !h.captured);
       if (!gens.length) return;
+      const plan = obsSortieUnits(cs, gens, avail);
+      if (!plan.units.length || plan.total < (SK.AI_ATTACK_MIN || 2000)) return;
       SK.allNeighbors(c.id).forEach((nid) => {
         if (nid === c.id || targeted[nid]) return;
         const ns = s.cities[nid];
         if (!ns || ns.owner === PF()) return;
-        if (ns.owner !== 'neutral' && s.truce && s.truce[ns.owner] > (s.turn || 1)) return;
-        const ratio = avail / Math.max(600, cityPower(ns));
-        if (ratio < 1.25) return;
+        if (obsAtPeaceWith(s, ns.owner)) return;              // 휴전·동맹 상대는 건드리지 않는다
+        if (SK.isSealed && SK.isSealed(nid)) return;          // 봉인된 땅
+        const power = (SK.corpsTargetPower ? SK.corpsTargetPower(s, ns, nid) : cityPower(ns));
+        const fort = !!(Number(ns.wallMul) > 1 || (SK.isFortTarget && SK.isFortTarget(ns, nid)));
+        const need = fort ? 1.35 : 1.25;
+        const ratio = plan.total / Math.max(600, power);
+        if (ratio < need) return;                             // 실제 나가는 병력이 모자라면 나가지 않는다
         const turns = marchTurns(c.id, nid);
         const score = ratio / (1 + (turns - 2) * 0.35) + (ns.owner === 'neutral' ? 0.25 : 0);
-        if (!best || score > best.score) best = { origin: c.id, target: nid, score: score, avail: avail, gens: gens };
+        if (!best || score > best.score) best = { origin: c.id, target: nid, score: score, avail: avail, units: plan.units, total: plan.total };
       });
     });
     if (!best) return;
     const cs = s.cities[best.origin];
-    const leaders = best.gens.slice()
-      .sort((a, b) => (b.tong * 0.6 + b.wu * 0.4) - (a.tong * 0.6 + a.wu * 0.4))
-      .slice(0, 6);
-    let budget = Math.min(Math.floor(best.avail * 0.55), Math.max(2000, best.avail - 2600));
-    const units = [];
-    leaders.forEach((h) => {
-      if (budget < 1000) return;
-      const cap = SK.troopCapOf(h) || 5000;
-      const give = Math.min(cap, Math.max(1000, Math.floor(budget / leaders.length / 100) * 100), budget);
-      if (give < 1000) return;
-      units.push({ kind: 'hero', uid: h.uid, troops: give });
-      budget -= give;
-    });
-    while (budget >= 2000 && units.length < 10) {
-      units.push({ kind: 'regiment', cls: 'changbyung', name: '창병대', troops: 2000 });
-      budget -= 2000;
-    }
-    const total = units.reduce((a, u) => a + u.troops, 0);
+    const units = best.units;
+    const total = best.total;
     if (!units.length || total < 2000) return;
     const supply = Math.ceil(total / 1000 * 5 * (1 - cityAdminPct(best.origin, 'supply')));
     if ((cs.food || 0) < supply + 120) return;
