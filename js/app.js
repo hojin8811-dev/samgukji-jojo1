@@ -3008,7 +3008,7 @@
   /* ───────────── 화면 전환 ───────────── */
   /* v6.15 — 열전 《엄백호전》 대기실(screen-story)도 같은 화면 전환 목록에 둔다 */
   /* v6.57 — 열전 화면이 둘(2막 엄백호전 · 3막 유비전)이라 #screen-yubi 를 화면 목록에 넣는다 */
-  const SCREENS = ['screen-title', 'screen-scenario', 'screen-faction', 'screen-expedition', 'screen-story', 'screen-yubi', 'screen-dongzhuo', 'screen-map', 'screen-city', 'screen-battle'];
+  const SCREENS = ['screen-title', 'screen-scenario', 'screen-faction', 'screen-expedition', 'screen-story', 'screen-yubi', 'screen-dongzhuo', 'screen-gongsun', 'screen-map', 'screen-city', 'screen-battle'];
   let lastTheme = null;
   function bgm(theme) {
     if (!window.JojoBGM) return;
@@ -3930,6 +3930,42 @@
       </button>`;
   }
 
+  /* 제5막 자리 = 열전 《🐎 공손강전 · 요동 구석에서 하북의 왕까지》 카드.
+     · 2막 엄백호전·3막 유비전·4막 동탁전 카드와 같은 모양(같은 클래스)이고, 입구만 #screen-gongsun 으로 간다.
+     · 진도는 공손강전 전용 저장(samgukji-jojo-story-gongsun-v1)에서 읽는다. */
+  function storyGongsunCard() {
+    const admin = !!(SK.isAdmin && SK.isAdmin());
+    /* 일반 유저에게는 잠금 카드 — 5막은 관리자 모드에서만 열린다 (사용자 지시 2026-12-14) */
+    if (!admin) {
+      return `<button class="scbn soon" data-soon="5막" style="--ac:#2b4b6b" aria-disabled="true">
+        <span class="scbn-art"><img src="assets/story/gongsun/hall.webp" alt="" /></span>
+        <span class="scbn-soon-tag" aria-hidden="true">🚧 준비중</span>
+        <span class="scbn-body">
+          <span class="scbn-year">5막</span>
+          <span class="scbn-name">🐎 공손강전</span>
+          <span class="scbn-sub">곧 열립니다 — 요동 구석에서 하북의 왕까지</span>
+        </span>
+        <span class="scbn-lock" aria-hidden="true">🔒</span>
+      </button>`;
+    }
+    const prog = (SK.StoryGongsun && SK.StoryGongsun.progress) ? SK.StoryGongsun.progress() : null;
+    const clear = prog ? prog.clear : 0;
+    const rel = (prog && prog.playable != null) ? prog.playable : 50;
+    const total = (prog && prog.total) || 50;
+    const done = rel >= total;
+    return `<button class="scbn story" id="sc-story-gongsun" data-story="3" type="button" style="--ac:#2b4b6b">
+        <span class="scbn-art"><img src="assets/story/gongsun/hall.webp" alt="" /></span>
+        <span class="scbn-new" aria-hidden="true">DEV</span>
+        <span class="scbn-body">
+          <span class="scbn-year">5막</span>
+          <span class="scbn-name">🐎 공손강전</span>
+          <span class="scbn-sub">스토리 모드 · 총 ${total}화 · 요동 → 유주 → 하북 → 천하</span>
+          <span class="scbn-meta">클리어 ${clear}/${rel} · ${done ? '50화 완결본' : `${rel + 1}화부터 준비 중`}</span>
+        </span>
+        <span class="scbn-go" aria-hidden="true">›</span>
+      </button>`;
+  }
+
   function soonCard(s) {
     return `<button class="scbn soon" data-soon="${s.act}" style="--ac:${s.color}" aria-disabled="true">
         <span class="scbn-art"><img src="assets/scenarios/${s.art}.webp" alt="" /></span>
@@ -4048,7 +4084,7 @@
       <span class="scbn-go" aria-hidden="true">›</span>
     </button>` : '';
     /* v6.57 — 3막은 《유비전》 카드, 4막만 '새 컨텐츠 준비중'으로 남긴다 */
-    list.innerHTML = act1 + koreaPackCardHtml() + storyCard() + storyYubiCard() + storyDongzhuoCard();
+    list.innerHTML = act1 + koreaPackCardHtml() + storyCard() + storyYubiCard() + storyDongzhuoCard() + storyGongsunCard();
     const btn = list.querySelector('.scbn[data-sc]');
     if (btn) btn.onclick = () => openFactionPicker(open);
     const pkBtn = list.querySelector('#sc-pack-korea');
@@ -4071,12 +4107,20 @@
       if (SK.StoryDongzhuo && SK.StoryDongzhuo.open) SK.StoryDongzhuo.open();
       else SK.toast('동탁전을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
     };
+    /* 제5막 카드 = 열전 《공손강전》 입구 (관리자 모드에서만 카드가 열린다) */
+    const gsBtn = list.querySelector('#sc-story-gongsun');
+    if (gsBtn) gsBtn.onclick = () => {
+      if (!(SK.isAdmin && SK.isAdmin())) { SK.toast('5막은 새 컨텐츠 준비중입니다. 곧 업데이트됩니다!'); return; }
+      if (SK.StoryGongsun && SK.StoryGongsun.open) SK.StoryGongsun.open();
+      else SK.toast('공손강전을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
+    };
     list.querySelectorAll('.scbn[data-soon]').forEach((b) => {
       b.onclick = () => SK.toast(`${b.dataset.soon}은 새 컨텐츠 준비중입니다. 곧 업데이트됩니다!`);
     });
     /* v6.59 — 유비전 데이터를 미리 받아 3막 카드의 '클리어 x/10' 이 처음부터 맞게 (story_yubi.js preload) */
     if (SK.StoryYubi && SK.StoryYubi.preload) { try { SK.StoryYubi.preload(); } catch (e) { /* ignore */ } }
     if (SK.StoryDongzhuo && SK.StoryDongzhuo.preload) { try { SK.StoryDongzhuo.preload(); } catch (e) { /* ignore */ } }
+    if (SK.StoryGongsun && SK.StoryGongsun.preload) { try { SK.StoryGongsun.preload(); } catch (e) { /* ignore */ } }
   }
   SK.paintScenarioList = paintScenarioList;
 
