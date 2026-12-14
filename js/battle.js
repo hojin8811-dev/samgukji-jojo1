@@ -2204,7 +2204,19 @@
        남는 여백은 위아래로 고르게 나눈다. */
   function startViewBox() {
     const w = stage.clientWidth, h = stage.clientHeight;
-    const padL = 4, padR = 4, padT = 30, padB = 26;
+    /* v7.10 — 위 목표 띠가 두 줄로 접히는 화(49화 '천단을 지켜 천하통일을 완성하라 · 24턴' 등)에서는
+       띠 높이가 30px 를 넘어 적 1선 머리·이름표를 덮었다. 실제 띠 높이를 재서 위 여백으로 쓴다. */
+    let padT = 30;
+    try {
+      const chip = document.getElementById('battle-objective');
+      const sr = stage.getBoundingClientRect();
+      if (chip && chip.offsetParent !== null) {
+        const cr = chip.getBoundingClientRect();
+        const bottom = Math.round(cr.bottom - sr.top);
+        if (bottom > 0) padT = clamp(bottom + 6, 30, Math.round(h * 0.34));
+      }
+    } catch (e) { /* ignore */ }
+    const padL = 4, padR = 4, padB = 26;
     return { x: padL, y: padT, w: Math.max(60, w - padL - padR), h: Math.max(60, h - padT - padB) };
   }
   function frameStartView() {
@@ -3120,6 +3132,7 @@
     drawTerrainTint();
     /* v6.1 — 전략 지형은 drawDetailLayer 안에서 함께 구워졌다 (drawStrategyTiles 는 호환용) */
     drawObjMarkers();         // v6.0 — 군량고·무기고 표식(점령 진영 색)
+    drawStoryGoal();          // v7.10 — 열전 목표 칸(성문 안쪽 마당 등) 표시
     drawWaterWaves();
     drawBattleProps();
     drawBrokenGates();
@@ -5728,6 +5741,79 @@
   /* 배경 그림 전장: 새 지형 칸만 위에 덧그린다 (이전 버전 호환 — 지금은 drawDetailLayer 로 합쳤다) */
   function drawStrategyTiles() { drawDetailLayer(); }
   /* 군량고·무기고 표식 — 커스텀 전장·배경 그림 전장 모두에 그린다 */
+
+  /* ═══════════════ v7.10 — 열전 목표 칸 표시 ═══════════════
+     data 의 stage.goal = {type:'capture', x, y, label} 은 승리 조건인데도
+     전장에 아무 표시가 없어, 유저가 '성문 안쪽 마당'이 어느 칸인지 알 수 없었다
+     (제보: 3화 광종성 — 목표 칸 표시 없음). 금빛 점선 테두리·숨쉬는 원·깃발·이름표로
+     목표 칸을 그 자리에 표시한다. 그리는 것만 하고 판정에는 관여하지 않는다. */
+  function storyGoalOf() {
+    if (!B || !B.story) return null;
+    const g = (B.story.stage || {}).goal;
+    if (!g || g.type !== 'capture') return null;
+    const x = Number(g.x), y = Number(g.y);
+    if (!(x >= 0 && y >= 0)) return null;
+    return { x, y, label: g.label || '목표 지점' };
+  }
+  function drawStoryGoal() {
+    const g = storyGoalOf();
+    if (!g || B.over) return;
+    if (!inViewBoard(g.x, g.y)) return;
+    const X = g.x * TILE, Y = g.y * TILE;
+    const k = clamp(1 / Math.max(0.5, cam.s), 0.9, 1.3);
+    const t = performance.now() / 1000;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
+    ctx.save();
+    /* 바닥 — 옅은 금빛 깔개 */
+    ctx.fillStyle = `rgba(255,214,120,${0.10 + 0.06 * pulse})`;
+    ctx.fillRect(X + 2, Y + 2, TILE - 4, TILE - 4);
+    /* 점선 테두리 (천천히 도는 느낌) */
+    ctx.setLineDash([TILE * 0.16, TILE * 0.10]);
+    ctx.lineDashOffset = -t * TILE * 0.35;
+    ctx.strokeStyle = 'rgba(255,228,152,0.95)';
+    ctx.lineWidth = Math.max(1.6, 2.2 * k);
+    ctx.strokeRect(X + 3, Y + 3, TILE - 6, TILE - 6);
+    ctx.setLineDash([]);
+    /* 숨쉬는 원 */
+    ctx.beginPath();
+    ctx.arc(X + TILE / 2, Y + TILE / 2, TILE * (0.24 + 0.10 * pulse), 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255,236,176,${0.30 + 0.45 * pulse})`;
+    ctx.lineWidth = Math.max(1.2, 1.8 * k);
+    ctx.stroke();
+    /* 깃대 + 깃발 */
+    const px = X + TILE * 0.76, py = Y + TILE * 0.18;
+    ctx.strokeStyle = 'rgba(40,26,8,0.9)';
+    ctx.lineWidth = Math.max(1.3, 1.7 * k);
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + TILE * 0.46); ctx.stroke();
+    ctx.fillStyle = '#ffd76a';
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px - TILE * 0.30, py + TILE * 0.11);
+    ctx.lineTo(px, py + TILE * 0.22);
+    ctx.closePath(); ctx.fill();
+    /* 이름표 — 칸 위쪽에 붙인다 (부대 이름표와 겹치면 살짝 띄운다) */
+    const label = '🎯 ' + g.label;
+    ctx.font = `700 ${Math.round(9.5 * k)}px "Noto Sans KR", system-ui, sans-serif`;
+    const tw = ctx.measureText(label).width;
+    const bx = X + TILE / 2 - tw / 2 - 5 * k, by = Y - 15 * k;
+    ctx.fillStyle = 'rgba(28,20,8,0.82)';
+    ctx.beginPath();
+    const rr = 4 * k, bw = tw + 10 * k, bh = 14 * k;
+    ctx.moveTo(bx + rr, by);
+    ctx.lineTo(bx + bw - rr, by); ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + rr);
+    ctx.lineTo(bx + bw, by + bh - rr); ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - rr, by + bh);
+    ctx.lineTo(bx + rr, by + bh); ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - rr);
+    ctx.lineTo(bx, by + rr); ctx.quadraticCurveTo(bx, by, bx + rr, by);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,214,120,0.75)';
+    ctx.lineWidth = Math.max(1, 1.2 * k);
+    ctx.stroke();
+    ctx.fillStyle = '#ffeec6';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, X + TILE / 2, by + bh / 2 + 0.5);
+    ctx.restore();
+  }
+
   function drawObjMarkers() {
     if (!B || !B.objs) return;
     B.objs.forEach((o) => {
@@ -17648,6 +17734,13 @@
   function captureValueAt(u, x, y) {
     if (!B || !u) return { val: 0, why: '' };
     let val = 0, why = '';
+    /* v7.10 — 열전 목표 칸(성문 안쪽 마당 등)은 그 화의 승리 조건이다.
+       아군 AI·[자동]·[자동 결산]이 이 칸을 모르고 적만 쫓아가, 점령 화를 자동으로 돌리면
+       늘 턴 제한 패배였다(3화 실측: 12턴 패배 · 마당 미점령). 본진처럼 가장 높은 값으로 둔다. */
+    if (u.side === 'ally' && B.story) {
+      const g = (B.story.stage || {}).goal;
+      if (g && g.type === 'capture' && Number(g.x) === x && Number(g.y) === y) return { val: 120, why: 'capture-goal' };
+    }
     const s = siteAt(x, y);
     if (s && !s.captured) {
       if (s.type === 'enemyHQ' && u.side === 'ally') { val = 70; why = 'capture-hq'; }

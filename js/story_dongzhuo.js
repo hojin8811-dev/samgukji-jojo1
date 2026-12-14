@@ -26,7 +26,10 @@
   var SAVE_VER = 1;             // 제4막 동탁전 첫 판 (새 저장 키라 옛 기록이 없다)
   var SAVE_VER_REFORM = 0;
   /* 지금 유저가 출진할 수 있는 마지막 화 번호. 이 브랜치에서는 40화 전부 검수용으로 연다. */
-  var PUBLIC_PART_END = 50;   /* 1부 1~12 · 2부 13~27 · 3부 28~44 · 4부 45~50 (50화 완결) */
+  /* v7.10 — 일반 유저 잠금을 3·5막과 같게 0으로 맞춘다(카드도 '준비 중'으로 나온다).
+     엔진만 50으로 열려 있어, 카드·엔진의 공개 범위가 서로 어긋나 있었다.
+     출시할 때 이 한 줄을 50으로 올리면 4막 1~50화가 일반에 열린다. */
+  var PUBLIC_PART_END = 0;    /* 1부 1~12 · 2부 13~27 · 3부 28~44 · 4부 45~50 (50화 완결) */
   var BTN_ID = 'btn-story-dongzhuo';
   var LV_CAP = 15;            /* 40화 대장정 — 레벨 상한 15 */
   /* 출진 상한. 화(무대)마다 data 의 maxDeploy 가 그 화의 상한이고, 없으면 이 값.
@@ -1778,6 +1781,17 @@
     return changed;
   }
 
+  /* v7.10 — 이 화가 이 열전의 마지막 화인가.
+     마지막 화(50화) 결산 창에서도 '다음 화에서도 레벨과 보물이 그대로 이어집니다'가 적혀
+     다음 화가 있는 것처럼 읽혔다. */
+  function isLastChapter(ch) {
+    var list = (data && data.chapters) || [];
+    if (!ch || !list.length) return false;
+    var last = 0;
+    list.forEach(function (c) { if (Number(c.no) > last) last = Number(c.no); });
+    return Number(ch.no) >= last;
+  }
+
   function startChapter(chId, opt) {
     opt = opt || {};
     if (!adminOn()) { if (SK.toast) SK.toast('🐗 동탁전은 준비 중입니다 — 곧 열립니다.'); return; }
@@ -2126,6 +2140,11 @@
   function battleMove(B, u) {
     if (!B || !B.story || !stageState || B.over || !u) return;
     if (u.side !== 'ally') return;
+    /* v7.10 — 목표 칸(마당·수문 등)에 발을 들이면 그 자리에서 점령으로 결산한다 */
+    if (!stageState.goalDone && goalMetNow(B)) {
+      setTimeout(function () { if (B && !B.over && stageState) goalTick(B); }, 320);
+      return;
+    }
     var stage = B.story.stage || {};
     var groups = ambushGroups(stage);
     if (!groups.length) return;
@@ -2459,7 +2478,15 @@
         title: '낙양으로 물러났다',
         body: '<div class="sy-lose">'
           + '<p class="sy-lose-line">' + (report.reason === '후퇴' ? '아군이 물러났습니다.'
-            : report.reason === '턴 제한' ? '턴 안에 두목을 잡지 못했습니다.' : '아군이 모두 쓰러졌습니다.') + '</p>'
+            : report.reason === '턴 제한' ? (function () {
+                /* v7.10 — 목표가 있는 화(점령·N턴 사수)는 '두목을 잡지 못했습니다'가 아니라 그 목표로 적는다 */
+                var stg = ((data && data.stage) || {})[ch.stage || ''] || {};
+                var g = stg.goal || null;
+                if (!g) return '턴 안에 두목을 잡지 못했습니다.';
+                if (g.type === 'capture') return (g.label || '목표 지점') + '에 닿지 못했습니다.';
+                if (g.type === 'survive') return (Number(g.turns) || 8) + '턴을 버티지 못했습니다.';
+                return '턴 안에 두목을 잡지 못했습니다.';
+              })() : '아군이 모두 쓰러졌습니다.') + '</p>'
           + '<p class="sy-lose-note">' + report.turns + '턴 · 격파 ' + (report.kills || 0) + '부대 · 남은 적 ' + (report.enemyAlive || 0) + '부대</p>'
           + '<p class="sy-lose-tip">' + esc(ch.loseTip || '고지대와 숲을 먼저 잡고, 전용 책략은 기력이 찰 때 아껴 쓰세요. 아군이 부족하면 합류 이벤트를 기다려 보십시오.') + '</p>'
           + '</div>',
@@ -2498,7 +2525,8 @@
     if (gain) {
       var upTxt = gain.ups.length
         ? gain.ups.map(function (u) { return '<span class="sy-lvup">⬆ ' + esc(u.name) + ' Lv.' + u.from + ' → <b>Lv.' + u.to + '</b></span>'; }).join('')
-        : '<p class="sy-gain-note">레벨은 그대로 — 경험치는 다음 화로 이어집니다.</p>';
+        : (isLastChapter(ch) ? '<p class="sy-gain-note">레벨은 그대로 — 경험치는 이 열전의 기록으로 남습니다.</p>'
+          : '<p class="sy-gain-note">레벨은 그대로 — 경험치는 다음 화로 이어집니다.</p>');
       gainLine = '<div class="sy-gain">'
         + '<div class="sy-gain-top"><span class="sy-gain-exp">EXP +' + gain.exp + '</span><span class="sy-gain-party">참전 ' + gain.party.length + '명</span></div>'
         + upTxt
@@ -2514,7 +2542,8 @@
       wide: true,
       body: '<div class="sy-win">'
         + '<p class="sy-win-line">' + (goalTxt ? esc(goalTxt) + ' ' : '')
-        + '다음 화에서도 레벨과 보물이 그대로 이어집니다.</p>'
+        + (isLastChapter(ch) ? '마지막 화입니다 — 레벨·보물·등용한 장수는 다음 열전으로 이어집니다.</p>'
+          : '다음 화에서도 레벨과 보물이 그대로 이어집니다.</p>')
         + '<div class="sy-win-row"><span>' + report.turns + '턴</span><span>격파 ' + (report.kills || 0) + '부대</span><span>최고 기록 ' + (rec && rec.best ? rec.best + '턴' : report.turns + '턴') + '</span></div>'
         + tactHtml
         + '<div class="sy-win-hp">' + hpLine + '</div>'
@@ -2682,7 +2711,9 @@
       SK.adminMode = true;
       var exp = document.getElementById('btn-expedition');
       if (exp && /[?&]admin=(1|true)/.test(location.search)) exp.hidden = false;
-      try { if (/[?&]story=1/.test(location.search)) setTimeout(open, 400); } catch (e) { /* ignore */ }
+      try { /* v7.10 — ?story=1 이 네 막을 동시에 열어 대기실이 겹치던 문제: 첫 모듈만 연다 */
+        if (/[?&]story=1/.test(location.search) && !window.__storyAutoOpen) {
+          window.__storyAutoOpen = 'dongzhuo'; setTimeout(open, 400); } } catch (e) { /* ignore */ }
     }
     /* v6.19 — 탭·연대기 컷인 */
     renderTabs();

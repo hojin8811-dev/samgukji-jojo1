@@ -4743,6 +4743,11 @@
         <div class="ec-line"><span>병력 유지 ${fmt(totalTroops() + marchTroopsOf(s))}명</span><b class="minus">−${fmt(eco.upkeep)}</b></div>
         <div class="ec-line"><span>농원 비축</span><b class="plus">+${fmt(eco.farm)}</b></div>
         <div class="ec-line sum"><span>이번 달 군량</span><b class="${eco.foodNet >= 0 ? 'plus' : 'minus'}">${sign(eco.foodNet)}</b></div>
+        ${(() => { /* v7.10 — 10월 대수확을 빼고 이번 달만 보면 매달 적자처럼 읽힌다. 1년 평균을 함께 적는다(밸런스 무변경, 표시만) */
+          const yearFood = Math.round(har.total + (eco.farm - eco.upkeep) * 12);
+          const mAvg = Math.round(yearFood / 12);
+          return `<div class="ec-line ec-yearavg"><span>1년 평균 <em>10월 대수확 포함</em></span><b class="${mAvg >= 0 ? 'plus' : 'minus'}">${sign(mAvg)} / 월</b></div>`;
+        })()}
         <div class="ec-harvest">
           <div class="eh-top"><b>🌾 다음 가을 대수확</b><em>${s.month === ECON.harvestMonth ? '이번 달 거뒀습니다' : `${monthsUntilHarvest(s)}개월 뒤 · 10월`}</em></div>
           <div class="eh-num">예상 <b>+${fmt(har.total)}</b> <i>미</i></div>
@@ -4957,7 +4962,11 @@
       eg.classList.toggle('down', eco.goldNet < 0);
       ef.textContent = `${owned >= 2 ? '전 성 월 군량' : '월 군량'} ${eco.foodNet >= 0 ? '+' : '−'}${fmt(Math.abs(eco.foodNet))}`;
       ef.classList.toggle('down', eco.foodNet < 0);
-      ef.title = `전 성 합계 — 농원 생산 +${fmt(eco.farm)} · 병력 유지 −${fmt(eco.upkeep)}${eco.marchUpkeep ? ` (행군 중 병력 ${fmt(eco.marchUpkeep)} 포함)` : ''} · 한 성만 보려면 성 화면 '이 성의 한 달'`;
+      /* v7.10 — 매달 '월 군량 −N'만 보이면 10월 대수확을 빼고 읽어 늘 적자처럼 느껴진다.
+         툴팁에 1년 평균(대수확 포함)을 함께 적는다(밸런스 무변경). */
+      const yearAvg = Math.round((harvestOf(s).total + (eco.farm - eco.upkeep) * 12) / 12);
+      ef.title = `전 성 합계 — 농원 생산 +${fmt(eco.farm)} · 병력 유지 −${fmt(eco.upkeep)}${eco.marchUpkeep ? ` (행군 중 병력 ${fmt(eco.marchUpkeep)} 포함)` : ''}`
+        + ` · 1년 평균 ${yearAvg >= 0 ? '+' : '−'}${fmt(Math.abs(yearAvg))}/월 (10월 대수확 포함) · 한 성만 보려면 성 화면 '이 성의 한 달'`;
       const m = monthsUntilHarvest(s);
       const harv = harvestOf(s).total;
       eh.textContent = s.month === ECON.harvestMonth ? '🌾 대수확 거뒀음' : `🌾 대수확 ${m}개월`;
@@ -13187,7 +13196,7 @@
     }).join('');
     const m = SK.modal({
       kicker: `${h.name} — 포상`, title: '어떤 보물을 내릴까',
-      body: `<p class="talent-note">보물을 내리면 충성 +15. 그 자리에 이미 장비가 있으면 보관함으로 돌아옵니다.</p><div class="target-list">${rows}</div>`,
+      body: `<p class="talent-note">보물을 내리면 충성 +15. 그 자리에 이미 장비가 있으면 보관함으로 돌아옵니다. 같은 장수에게 <b>이미 준 보물</b>은 장착만 바뀌고 충성은 오르지 않습니다.</p><div class="target-list">${rows}</div>`,
       wide: true, actions: [{ label: '취소' }],
     });
     m.el.querySelectorAll('.target-card').forEach((b) => {
@@ -13204,11 +13213,22 @@
         s.treasures.splice(at, 1);
         if (prev) s.treasures.push(prev);
         if (SK.heroTfxReset) SK.heroTfxReset();
-        h.loyal = clamp(loyalOf(h) + 15, 0, 100);
+        /* v7.10 — 보물 한 점을 돌려가며 반복 포상하면 충성이 무한으로 올랐다
+           (보물 A → +15, 다른 보물 B → A가 보관함으로, 다시 A → +15 …).
+           같은 장수가 이미 받았던 보물은 다시 충성을 올리지 않는다(장착만 바뀐다).
+           보물마다 한 사람당 한 번 — 서로 다른 보물로는 지금처럼 오른다. */
+        h.treGift = (h.treGift && typeof h.treGift === 'object') ? h.treGift : {};
+        const firstGift = !h.treGift[t.id];
+        if (firstGift) {
+          h.treGift[t.id] = 1;
+          h.loyal = clamp(loyalOf(h) + 15, 0, 100);
+        }
         SK.save(); SK.refreshHud(); m.close();
         SK.sfx.play('levelup');
         if (onDone) onDone(); else openReward(cityId);
-        SK.toast(`${h.name}에게 ${SK.josa(t.name, 'eul')} 내렸습니다 — 충성 +15 (${h.loyal})`);
+        SK.toast(firstGift
+          ? `${h.name}에게 ${SK.josa(t.name, 'eul')} 내렸습니다 — 충성 +15 (${h.loyal})`
+          : `${h.name}에게 ${SK.josa(t.name, 'eul')} 내렸습니다 — 이미 받은 보물이라 충성은 그대로 (${h.loyal})`);
       };
     });
   }
@@ -23830,10 +23850,16 @@
      ══════════════════════════════════════════════════════════════ */
   const AFF = {
     DEFAULT: 30, TRUCE_MIN: 40, ALLY_MIN: 65,
+    /* v7.10 — 친화도 교환은 '호의를 사는 값'이라 시세보다 불리해야 한다.
+       예전 값(금 1000 → 쌀 2000 = 1금당 쌀 2.0)은 군량 상인의 어느 달 시세(금 100 → 쌀 80~160,
+       즉 1금당 쌀 0.8~1.6)보다도 쌌다. 그래서 금 →(교환)→ 쌀 →(군량 상인 판매)→ 금 이
+       매달 반복 가능한 무한 이득이 됐다(390×844 실측: 봄 1,000금 → 2,500금, 10월에도 1,250금).
+       이제 교환은 어떤 달에도 상인 시세보다 손해가 되게 낮춘다(1금당 쌀 0.70 · 1금당
+       군량 2400 → 금 900 = 0.375). 친화도를 올리는 값은 그대로다. */
     GIFT_GOLD: { amount: 1500, gain: 12 },
     GIFT_FOOD: { amount: 3000, gain: 12 },
-    TRADE_G2F: { giveGold: 1000, getFood: 2000, gain: 6 },
-    TRADE_F2G: { giveFood: 2400, getGold: 1000, gain: 6 },
+    TRADE_G2F: { giveGold: 1000, getFood: 700, gain: 6 },
+    TRADE_F2G: { giveFood: 2400, getGold: 900, gain: 6 },
   };
   SK.AFF = AFF;
   function affinityOf(fid) {

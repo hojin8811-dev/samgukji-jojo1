@@ -2935,6 +2935,9 @@ b { font-weight: 700; }
 .ec-line b.plus { color: #3f7a3c; }
 .ec-line b.minus { color: #a8443a; }
 .ec-line.sum { background: rgba(247, 236, 210, 0.9); border-radius: 6px; font-weight: 800; }
+.ec-line.ec-yearavg { margin-top: -2px; padding-left: 10px; }
+.ec-line.ec-yearavg span { color: #7a6640; font-size: 11px; }
+.ec-line.ec-yearavg em { font-style: normal; color: #9a8558; font-size: 10px; }
 .ec-harvest {
   margin: 7px 0 2px; padding: 8px 9px; border-radius: 10px;
   background: linear-gradient(100deg, #fdf4d2, #f0dc97); border: 1px solid #d9b64e;
@@ -11130,6 +11133,15 @@ body:has(#screen-story.active):has(#adm-fab:not([hidden])) .sy-scroll { padding-
 /* v7.09 — 같은 규칙이 3·4·5막 스크롤 칸에 없어, 화 목록·장수 탭에서 상국부/요동/성도 무대(.sy-den)가
    flex-shrink 로 2px 금색 줄까지 찌그러졌다. 네 막 모두 고정한다. */
 #yb-scroll > *, #dz-scroll > *, #gs-scroll > * { flex: 0 0 auto; }
+/* v7.10 — 열전 대기실 탭(화 목록·장수·줄거리)이 스크롤과 함께 화면 밖으로 밀려나
+   (390×844 실측: 탭 top 811 → 스크롤 뒤 −8054) 탭을 바꾸려면 다시 위로 올려야 했다.
+   스크롤 칸 안에서 제자리에 붙어 있게 한다. */
+.sy-scroll > .sy-tabs {
+  position: sticky; top: 0; z-index: 7;
+  margin: 2px 0 3px;
+  background: linear-gradient(180deg, rgba(26, 19, 10, 0.97), rgba(26, 19, 10, 0.9));
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45);
+}
 .sy-pane { display: flex; flex-direction: column; gap: 7px; }
 .sy-pane .sy-sec-h { margin: 2px 0 0; }
 
@@ -12274,7 +12286,10 @@ button, .btn, .icon-btn, .round-btn, .tt-cell, .tt-main, .tt-bar, [role="button"
    제자리를 잡는다. 위 공통 누름 변형이 그 transform 을 통째로 덮어써, 누르는 순간 핀이 오른쪽 아래로
    (22,18)px 튀고 손을 뗀 자리가 핀 밖이 되어 명령이 열리지 않았다(360×800 [관아] 글자 가운데를 눌러도
    무반응, 12px 아래를 눌러야 열리던 제보). 중심 배치를 지킨 채 1px 만 내려앉힌다. */
-:where(.hs-pin, .yard-b, .hotspot):active { transform: translate(-50%, -50%) translateY(1px); }
+/* v7.10 — 열전 화 목록 지도 핀(.sy-pin)도 같은 중심 배치라 같은 규칙이 필요했다.
+   빠져 있어서 누르는 순간 핀이 (12,12)px 오른쪽 아래로 튀고 손을 뗀 자리가 핀 밖이 되어,
+   핀 정중앙에서 1~2px 만 벗어나도 화가 열리지 않았다(390×844 실측: (184,333) 성공 · (183,332) 무반응). */
+:where(.hs-pin, .yard-b, .hotspot, .sy-pin):active { transform: translate(-50%, -50%) translateY(1px); }
 
 /* ───────────── ② 표지 — 옻칠 목판(탈-웹게임) ───────────── */
 #screen-title { background: #0a0806; }

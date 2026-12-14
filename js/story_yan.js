@@ -2467,7 +2467,15 @@
         title: '산채로 물러났다',
         body: '<div class="sy-lose">'
           + '<p class="sy-lose-line">' + (report.reason === '후퇴' ? '아군이 물러났습니다.'
-            : report.reason === '턴 제한' ? '턴 안에 두목을 잡지 못했습니다.' : '아군이 모두 쓰러졌습니다.') + '</p>'
+            : report.reason === '턴 제한' ? (function () {
+                /* v7.10 — 목표가 있는 화(점령·N턴 사수)는 '두목을 잡지 못했습니다'가 아니라 그 목표로 적는다 */
+                var stg = ((data && data.stage) || {})[ch.stage || ''] || {};
+                var g = stg.goal || null;
+                if (!g) return '턴 안에 두목을 잡지 못했습니다.';
+                if (g.type === 'capture') return (g.label || '목표 지점') + '에 닿지 못했습니다.';
+                if (g.type === 'survive') return (Number(g.turns) || 8) + '턴을 버티지 못했습니다.';
+                return '턴 안에 두목을 잡지 못했습니다.';
+              })() : '아군이 모두 쓰러졌습니다.') + '</p>'
           + '<p class="sy-lose-note">' + report.turns + '턴 · 격파 ' + (report.kills || 0) + '부대 · 남은 적 ' + (report.enemyAlive || 0) + '부대</p>'
           + '<p class="sy-lose-tip">' + esc(ch.loseTip || '고지대와 숲을 먼저 잡고, 전용 책략은 기력이 찰 때 아껴 쓰세요. 아군이 부족하면 합류 이벤트를 기다려 보십시오.') + '</p>'
           + '</div>',
@@ -2778,7 +2786,9 @@
       SK.adminMode = true;
       var exp = document.getElementById('btn-expedition');
       if (exp && /[?&]admin=(1|true)/.test(location.search)) exp.hidden = false;
-      try { if (/[?&]story=1/.test(location.search)) setTimeout(open, 400); } catch (e) { /* ignore */ }
+      try { /* v7.10 — ?story=1 이 네 막을 동시에 열어 대기실이 겹치던 문제: 첫 모듈만 연다 */
+        if (/[?&]story=1/.test(location.search) && !window.__storyAutoOpen) {
+          window.__storyAutoOpen = 'yan'; setTimeout(open, 400); } } catch (e) { /* ignore */ }
     }
     /* v6.19 — 탭·연대기 컷인 */
     renderTabs();
