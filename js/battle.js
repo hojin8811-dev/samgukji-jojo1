@@ -1721,15 +1721,20 @@
     const cls = SK.CLASSES[sp.cls] ? sp.cls : 'sanjeok';
     const C = SK.CLASSES[cls];
     const lv = clamp(Math.round(Number(sp.lv) || 3), 1, 30);
-    /* v6.36 — 열전 개인 체력 눈금(기본 80~650). 하한도 1/10(20)로 내린다 */
-    const hp = Math.max(20, Math.round(Number(sp.troops) || 90));
+    /* v6.36 — 열전 개인 체력 눈금(기본 80~650). 하한도 1/10(20)로 내린다
+       v7.02 — 열전 전용 버프: 무대 데이터가 적마다 hpMul·atkMul·defMul·skills 를 줄 수 있다.
+       (동탁군 맹장·여포처럼 본편 천하통일과 다른 눈금이 필요한 보스만 쓴다. 본편 전투는 이 함수를 쓰지 않는다) */
+    const hpMul = clamp(Number(sp.hpMul) || 1, 0.3, 3);
+    const hp = Math.max(20, Math.round((Number(sp.troops) || 90) * hpMul));
     const lvMul = 1 + LV_GROW * (lv - 1);
     const boss = !!sp.boss;
+    const extraSkills = Array.isArray(sp.skills) ? sp.skills.filter((k) => SK.SKILLS[k]) : [];
+    const baseSkills = SK.skillsFor(cls, lv) || [];
     return {
       id: (boss ? 'sboss' : 'se') + i, side: 'enemy', name: sp.name || '황건 약탈병', hanja: '', cls, lv,
       hp, maxHp: hp, mp: maxMpBase(C.mp + lv, cls), maxMp: maxMpBase(C.mp + lv, cls),
-      atk: (C.atk - 0.5 + (boss ? 4.5 : 0)) * lvMul,
-      def: (C.def - 0.5 + (boss ? 3.2 : 0)) * lvMul,
+      atk: (C.atk - 0.5 + (boss ? 4.5 : 0)) * lvMul * clamp(Number(sp.atkMul) || 1, 0.5, 2.2),
+      def: (C.def - 0.5 + (boss ? 3.2 : 0)) * lvMul * clamp(Number(sp.defMul) || 1, 0.5, 2.2),
       mov: C.mov, rng: C.rng, minRng: C.minRng || 1,
       wu: boss ? 80 : 54, ji: 42 + (C.ji || 0), tong: boss ? 72 : 50, cha: boss ? 62 : 50,
       boss, storyBoss: boss,
@@ -1740,7 +1745,8 @@
       /* v6.18 — 열전 2화 주태처럼 두목은 아니지만 만나면 설전이 오가는 적 */
       storyRival: !!sp.rival,
       portrait: sp.portrait || CLASS_PORTRAIT[cls], unit: sp.unit || CLASS_UNIT[cls],
-      skills: SK.skillsFor(cls, lv), x: 0, y: 0, acted: false, alive: true, buffs: {}, items: 1, face: -1,
+      skills: extraSkills.concat(baseSkills.filter((k) => extraSkills.indexOf(k) < 0)),
+      x: 0, y: 0, acted: false, alive: true, buffs: {}, items: 1, face: -1,
       train: Number(sp.train) || (boss ? 68 : 46),
       stat: { dealt: 0, taken: 0, heal: 0, kills: 0 },
     };

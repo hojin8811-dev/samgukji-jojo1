@@ -22,22 +22,31 @@
   /* { yubi_01: { clear, at, turns, best, kills }, roster: { <castId>: { lv, exp, treasures:[id] } } }
      v6.15의 옛 기록(화 키만 있는 객체)도 그대로 읽는다. */
   var SAVE_KEY = 'samgukji-jojo-story-yubi-v1';
-  var SAVE_VER = 1;             // v6.57 — 유비전 첫 판 (새 저장 키라 옛 기록이 없다)
+  var SAVE_VER = 702;           // v7.03 — 유장전 16~50화 추가 판 (1~15화 기록은 그대로 이어 쓴다)
   var SAVE_VER_REFORM = 0;
   /* 지금 유저가 출진할 수 있는 마지막 화 번호. 5화씩 묶음을 더할 때 이 한 줄만 올린다. */
-  var PUBLIC_PART_END = 15;   /* v6.60 — 제3부(11~15화 · 군웅할거) 공개 */
+  /* v7.03 — 일반 유저에게는 《유비전 → 유장전》 전체를 잠근다(PUBLIC_PART_END = 0).
+     관리자 모드(?admin=1)에서는 1~50화 전편을 그대로 열어 검수한다.
+     출시 때 이 한 줄만 50으로 올리면 전 유저에게 열린다. */
+  var PUBLIC_PART_END = 0;
   var BTN_ID = 'btn-story-yubi';
-  var LV_CAP = 12;
+  /* v7.03 — 16~50화 확장으로 성장 상한을 30까지 연다(본편·엄백호전과 같은 상한).
+     1~15화 밸런스는 그대로다 — 상한에 걸려 버려지던 경험치가 12레벨 이후에도 이어진다. */
+  var LV_CAP = 30;
   /* 출진 상한. 화(무대)마다 data 의 maxDeploy 가 그 화의 상한이고, 없으면 이 값.
      군주 유비는 어떤 화에서도 반드시 출진한다(빈 편성으로 나가는 일이 없다). */
   var MAX_DEPLOY = 10;
-  /* 군주 필수 출진 — 15화까지는 유비, 16화(유비 객사)부터는 관우가 군주 자리를 잇는다.
-     (제4장 '길 위의 유언' 이후 열전 이름도 《유장전》이 된다) */
+  /* 군주 필수 출진 — 1~15화는 유비, 16~17화는 관우가 형의 자리를 잇고,
+     18화(유장이 군주로 출진)부터는 유장이 반드시 나선다. 열전 이름도 《유장전》이 된다. */
   var MUST_DEPLOY = ['liubei'];
   var MUST_DEPLOY_AFTER = ['guanyu'];
+  var MUST_DEPLOY_LORD = ['yuzhang'];
   var ARC_SWITCH_NO = 16;
+  var LORD_SWITCH_NO = 18;
   function mustOf(ch) {
-    return (Number(ch && ch.no) >= ARC_SWITCH_NO) ? MUST_DEPLOY_AFTER : MUST_DEPLOY;
+    var no = Number(ch && ch.no);
+    if (no >= LORD_SWITCH_NO) return MUST_DEPLOY_LORD;
+    return (no >= ARC_SWITCH_NO) ? MUST_DEPLOY_AFTER : MUST_DEPLOY;
   }
 
   var data = null;
@@ -57,8 +66,8 @@
   var dlgQ = [];              // v6.21 — 전투 중 대사 팝업 큐 (겹쳐 뜨지 않게 하나씩)
   var dlgBusy = false;
   /* 유비전 장수 명부 순서 — 화를 깨며 이 순서대로 합류한다 (5화 공개 기준 4인) */
-  var CAST_ORDER = ['liubei', 'guanyu', 'zhangfei', 'jianyong', 'zhaoyun', 'zhugeliang',
-    'pangtong', 'huangzhong', 'machao', 'weiyan', 'fazheng', 'liru'];
+  var CAST_ORDER = ['liubei', 'yuzhang', 'guanyu', 'zhangfei', 'jianyong', 'zhaoyun', 'zhugeliang',
+    'fazheng', 'zhangren', 'yanan', 'huangquan', 'pangtong', 'huangzhong', 'machao', 'weiyan', 'liru'];
   var MAX_TREASURE = 4;       // 장수 한 명이 낄 수 있는 보물·장비 수
 
   /* ───────────────────────────── 데이터 ───────────────────────────── */
@@ -236,11 +245,20 @@
   function partyOf(ch) {
     var max = maxDeployOf(ch);
     var bench = benchAll();
+    var no = Number(ch && ch.no) || 0;
+    /* v7.02 — leavesAfter(유비 15화 객사)를 지난 화에서는, 그 화를 아직 클리어하지 않은
+       관리자·개발 출진이라도 그 장수를 편성에 넣지 않는다. */
+    function gone(id) {
+      var c = (data.cast || {})[id] || {};
+      if (!c.leavesAfter) return false;
+      var ln = Number(String(c.leavesAfter).split('_')[1]) || 0;
+      return no > ln;
+    }
     var out = [];
-    mustOf(ch).forEach(function (id) { if (out.length < max && joinedOf(id)) out.push(id); });
+    mustOf(ch).forEach(function (id) { if (out.length < max && joinedOf(id) && !gone(id)) out.push(id); });
     squadOrder(ch).forEach(function (id) {
       if (out.length >= max || out.indexOf(id) >= 0) return;
-      if (bench.indexOf(id) >= 0) return;
+      if (bench.indexOf(id) >= 0 || gone(id)) return;
       out.push(id);
     });
     return out;
@@ -404,6 +422,7 @@
     var ser = data ? seriesInfo() : null;
     return {
       clear: clear,
+      total: (ser ? ser.total : list.length),
       playable: (ser ? ser.released : (list.length || 5)),
       implemented: (ser ? ser.implemented : (list.length || 5)),
       partEnd: (ser && ser.partEnd) || 5,
@@ -550,7 +569,8 @@
   /* v6.37 — 다음 부 공개 판정. 관리자 모드(?admin=1·?story=1·5연타)에서는 공개 범위 밖 화도 열린다. */
   function chapterOpenToUser(ch) {
     if (!ch) return false;
-    var end = Number(PUBLIC_PART_END) || 5;
+    /* v7.03 — PUBLIC_PART_END = 0(전체 잠금)을 || 기본값이 삼키지 않게 0을 그대로 쓴다 */
+    var end = (PUBLIC_PART_END == null) ? 5 : Number(PUBLIC_PART_END);
     if (!(Number(ch.no) > end)) return true;
     return adminOn();
   }
@@ -623,7 +643,7 @@
   function unlockedOf(ch) {
     if (!ch || !ch.stage) return false;
     /* v6.37 — 관리자 모드에서는 후속 부(공개 범위 밖 화)의 출판 잠금이 자동으로 풀린다 */
-    if (adminOn() && Number(ch.no) > (Number(PUBLIC_PART_END) || 5)) return true;
+    if (adminOn() && Number(ch.no) > ((PUBLIC_PART_END == null) ? 5 : Number(PUBLIC_PART_END))) return true;
     var list = playableChapters();
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === ch.id) return i === 0 ? true : clearedOf(list[i - 1].id);
@@ -705,7 +725,7 @@
         head.textContent = arc ? '🌾 유장전' : '🌾 유비전';
         /* v6.68 — '총 60화 대장정' 같은 내부 계획 문구는 관리자 모드에서만 적는다 */
         var sm = document.querySelector('#screen-yubi .sy-heading small');
-        if (sm) sm.textContent = arc ? '열전 · 유비의 동생들, 익주를 잇다'
+        if (sm) sm.textContent = arc ? '열전 · 유장, 천하의 밥상을 차리다'
           : (adminOn() ? '열전 · 총 ' + ser.total + '화 대장정' : '열전 · 도원결의에서 천하까지');
         var chSm = document.querySelector('#screen-yubi [data-pane="chapters"] .sy-sec-h small');
         if (chSm) chSm.textContent = adminOn()
@@ -722,10 +742,12 @@
       /* v6.24 — '10화로 끝'이 아니라 '1부 5 / 10' 으로 보이게 */
       /* v6.60 — 3부까지 구현되면 '제1~3부' (series.part3End) */
       /* v6.67 — 실제 공개 범위(ser.released)로 판단 — 관리자 선행분 때문에 배지가 앞서 나가지 않게 */
-      var partTxt = (ser.part3End && ser.released >= ser.part3End) ? '제1~3부'
-        : (ser.released > ser.partEnd ? '제1~2부' : ser.part);
+      var partTxt = (ser.released >= ser.total) ? '전 ' + ser.total + '화'
+        : ((ser.part3End && ser.released >= ser.part3End) ? '제1~3부'
+          : (ser.released > ser.partEnd ? '제1~2부' : ser.part));
       /* v6.68 — 총 화수는 관리자 모드에서만 붙인다 */
-      badge.textContent = partTxt + ' ' + clearCount() + '/' + ser.released
+      /* v7.03 — 오픈 전(공개 0화)에는 '제1부 0/0' 대신 '오픈 전' 으로 적는다 */
+      badge.textContent = (ser.released > 0 ? partTxt + ' ' + clearCount() + '/' + ser.released : '오픈 전')
         + (adminOn() ? ' · 총 ' + ser.total + '화' : '');
       badge.title = adminOn()
         ? '열전 클리어 기록 — ' + ser.part + ' ' + clearCount() + ' / ' + ser.released
@@ -1119,7 +1141,10 @@
       return '<button type="button" class="sy-sd' + (id === 'liubei' ? ' lord' : '') + (isBack ? ' back' : '') + '" data-cast="' + id + '" '
         + 'style="left:' + x.toFixed(2) + '%;bottom:' + bottom + 'px;z-index:' + z + ';width:' + sz + 'px" '
         + 'aria-label="' + esc(h.name || id) + ' 상세">'
-        + '<img src="' + SK.ptSrc(c.unit || (SK.CLASS_UNIT && SK.CLASS_UNIT[c.cls]) || 'assets/units/unified/285.webp') + '" alt="">'
+        /* v7.03 — cast.unit 이 SD 경로가 아니면(병과 키) 초상으로 대체한다.
+           병과 키를 그대로 ptSrc 에 넣으면 assets/portraits/v2/jojo.webp 같은 404가 났다. */
+        + '<img src="' + SK.ptSrc((String(c.unit || '').indexOf('/') >= 0) ? c.unit
+            : (c.portrait || 'assets/units/unified/285.webp')) + '" alt="">'
         + '<span class="sy-sd-tag"><b>' + esc(h.name || id) + '</b>' + tagLv + '</span>'
         + '</button>';
     }
@@ -1250,7 +1275,7 @@
     flashPin(chId);
     if (!ch.stage) { if (SK.toast) SK.toast('제' + ((ch.no || 0) + 1) + '화는 다음 업데이트에서 이어집니다.'); return; }
     if (!chapterOpenToUser(ch)) {
-      if (SK.toast) SK.toast('🔒 제4부(16~20화)는 다음 업데이트에서 열립니다 — 제1~3부의 기록은 그대로 이어집니다.');
+      if (SK.toast) SK.toast('🔒 이 화는 아직 열리지 않았습니다 — 앞 화의 기록은 그대로 이어집니다.');
       return;
     }
     if (!unlockedOf(ch) && !devOpen) { if (SK.toast) SK.toast('앞 화를 먼저 클리어하면 열립니다.'); return; }
@@ -2497,7 +2522,8 @@
   function showFinale(ch) {
     var f = ch.finale || {};
     var ser = seriesInfo();
-    var nm = (data.cast || {}).liubei || {};
+    var isFinal = Number(ch.no) >= (Number(ser.total) || 60);
+    var nm = (data.cast || {})[(Number(ch.no) >= ARC_SWITCH_NO) ? 'yuzhang' : 'liubei'] || {};
     var admin = adminOn();
     var cleared = clearCount();
     /* v6.68 — 일반 유저에게는 전체 화수·다음 열전 이름(내부 계획)을 적지 않는다 */
@@ -2522,10 +2548,13 @@
         + (admin ? '<em>총 ' + ser.total + '화 중 ' + ser.remain + '화 남음</em>' : '<em>묶음 완결</em>') + '</div>'
         + '<span class="sy-fin-bar"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></span></div>'
         + '<div class="sy-fin-row"><span>군자금 ' + coinOf() + '</span><span>도원 식구 ' + members().length + '인</span>'
-        + '<span>' + (admin ? '다음 묶음 제' + ser.nextNo + '~' + Math.min(ser.total, ser.nextNo + 4) + '화' : '다음 이야기 준비 중') + '</span></div>'
-        + '<div class="sy-fin-next"><b>다음 이야기 · 제' + ser.nextNo + '화부터</b>'
-        + '<p>' + esc(admin ? (ser.nextDesc || ser.nextTitle) : '다음 이야기를 준비하고 있습니다. 지금까지의 기록·레벨·보물은 그대로 이어집니다.') + '</p>'
-        + (admin ? partsRows({ parts: (ser.parts || []).slice(0, 3) }, 'sy-fin-next-parts') : '')
+        + '<span>' + (isFinal ? '천하통일 · 60화 완결'
+          : (admin ? '다음 묶음 제' + (ch.no + 1) + '~' + Math.min(ser.total, ch.no + 5) + '화' : '다음 이야기 준비 중')) + '</span></div>'
+        + '<div class="sy-fin-next"><b>' + (isFinal ? '사분지계 · 천하통일' : '다음 이야기 · 제' + (ch.no + 1) + '화부터') + '</b>'
+        + '<p>' + esc(isFinal
+          ? '중원의 동탁, 강동의 엄백호, 하북의 공손강 — 세 왕이 쓰러지고 사분지계가 끝났습니다. 누워 있고 싶었던 군주가 천하의 밥상을 차렸습니다.'
+          : (admin ? (ser.nextDesc || ser.nextTitle) : '다음 이야기가 곧 이어집니다. 지금까지의 기록·레벨·보물은 그대로 이어집니다.')) + '</p>'
+        + (admin && !isFinal ? partsRows({ parts: (ser.parts || []).slice(0, 3) }, 'sy-fin-next-parts') : '')
         + '</div>'
         + '<p class="sy-fin-thanks">' + esc(thanksTxt) + '</p>'
         + '</div>',
@@ -2641,7 +2670,7 @@
       playableCount: data ? playableChapters().length : 0,
       allPlayableCount: data ? allPlayableChapters().length : 0,
       admin: adminOn(),
-      publicPartEnd: Number(PUBLIC_PART_END) || 5,
+      publicPartEnd: (PUBLIC_PART_END == null) ? 5 : Number(PUBLIC_PART_END),
       series: data ? seriesInfo() : null,
       progress: data ? progress() : null,
       lastReport: lastReport,

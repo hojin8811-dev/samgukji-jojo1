@@ -3865,18 +3865,19 @@
   function storyYubiCard() {
     const prog = (SK.StoryYubi && SK.StoryYubi.progress) ? SK.StoryYubi.progress() : null;
     const clear = prog ? prog.clear : 0;
-    const total = (prog && prog.total) || 60;
-    const rel = (prog && prog.playable) || 5;
+    const total = (prog && prog.total) || 50;
+    /* v7.03 — 일반 유저에게는 《유비전 → 유장전》 전체 잠금(PUBLIC_PART_END = 0).
+       playable 0 을 || 기본값이 삼키지 않게 null 검사로 읽는다. */
+    const rel = (prog && prog.playable != null) ? prog.playable : 5;
     const admin = !!(SK.isAdmin && SK.isAdmin());
-    /* 공개된 화 수만큼 '제1~N부' 를 만든다(5화 = 한 부) — 15화면 제1~3부 */
     const parts = Math.max(1, Math.ceil(rel / 5));
     const partTxt = parts === 1 ? '제1부' : `제1~${parts}부`;
     const sub = admin
       ? `스토리 모드 · 총 ${total}화 · 유비전 1~15화 → 유장전`
-      : `스토리 모드 · ${partTxt} 1~${rel}화`;
+      : (rel === 0 ? '스토리 모드 · 곧 열립니다' : `스토리 모드 · ${partTxt} 1~${rel}화`);
     const meta = admin
-      ? `클리어 ${clear}/${rel} · 5화씩 순차 업데이트`
-      : `클리어 ${clear}/${rel} · ${rel + 1}화부터 준비 중`;
+      ? `클리어 ${clear}/${rel} · 1~${total}화 검수 가능`
+      : (rel === 0 ? '준비 중 · 오픈 전 검수' : `클리어 ${clear}/${rel} · ${rel + 1}화부터 준비 중`);
     return `<button class="scbn story" id="sc-story-yubi" data-story="2" type="button" style="--ac:#7a4b1f">
         <span class="scbn-art"><img src="assets/scenarios/scen_208.webp" alt="" /></span>
         <span class="scbn-new" aria-hidden="true">${admin ? 'DEV' : 'NEW'}</span>
