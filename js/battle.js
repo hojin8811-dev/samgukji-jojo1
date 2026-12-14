@@ -19803,7 +19803,12 @@
       if (h) { h.marchId = null; h.actedThisMonth = true; if (hid) h.city = hid; h.hp = Math.max(1, Math.round(SK.maxHpOf(h.cls, h.lv) * (u.alive ? 0.5 : 0.2))); }
     });
     if (st) s.purseCity = hid;
-    s.gold = Math.max(0, s.gold - 100);
+    /* v7.01 — 잔액이 음수로 보이지 않게: 실제로 낸 금과 남은 금을 나눠 적는다 */
+    const goldBefore100 = Math.round(Number(s.gold) || 0);
+    s.gold = Math.max(0, goldBefore100 - 100);
+    const goldNote100 = (goldBefore100 > 0)
+      ? `패전 비용 금 −${Math.min(100, goldBefore100).toLocaleString('ko-KR')} (남은 금 ${Math.round(s.gold).toLocaleString('ko-KR')})`
+      : '패전 비용 없음 (금고 0)';
     s.pendingMarch = null;
     /* v5.80 — 맞공격 요격 패배: 행군은 무산되고, 적 침공군은 그대로 우리 성 앞으로 밀고 들어온다 */
     const headOnPush = !!restoreHeadOnInvasion();
@@ -19823,7 +19828,7 @@
           ? `보급대를 습격했지만 호송대의 역습에 밀려 물러났습니다. ${homeName ? `남은 습격대는 <b>${homeName}</b>으로 돌아갑니다.` : '돌아갈 성이 없어 남은 병력이 흩어졌습니다.'}`
           : `${headOnLost ? '같은 길에서 마주친 적 침공군에게 밀렸습니다. 행군은 무산되고, 적이 그대로 성 앞으로 밀고 들어옵니다.' : (fieldLost ? '성 밖으로 나온 적에게 밀렸습니다.' : '요격대에 길이 막혔습니다.')} ${homeName ? `남은 병력은 <b>${homeName}</b>으로 돌아갑니다.` : '돌아갈 성이 없어 남은 병력이 흩어졌습니다.'}${hid && hid !== B.origin ? `<br><em>출발 성 ${SK.josa(SK.CITY[B.origin] ? SK.CITY[B.origin].name : '본성', 'i')} 이미 함락되어 가장 가까운 아군 성으로 향했습니다.</em>` : ''}`}</p>
         ${battleReportHTML()}
-        <p class="rm-note">복귀 병력 ${Math.round(back).toLocaleString('ko-KR')}${cut ? ` (패전 피해 감소 +${Math.round(back - troopsLeft)})` : ''} · 금 -100${headOnPush ? ` · <b>${invName}</b> 수성전으로 이어집니다` : ''}</p></div>`,
+        <p class="rm-note">복귀 병력 ${Math.round(back).toLocaleString('ko-KR')}${cut ? ` (패전 피해 감소 +${Math.round(back - troopsLeft)})` : ''} · ${goldNote100}${headOnPush ? ` · <b>${invName}</b> 수성전으로 이어집니다` : ''}</p></div>`,
       actions: [{ label: headOnPush ? '성을 지킨다' : '지도로', primary: headOnPush, onClick: () => {
         closeBattle();
         SK.showMap();
@@ -20752,7 +20757,12 @@
     /* v5.9 — 퇴각해도 잃은 병력의 일부는 부상병으로 본성에 돌아온다 */
     const woundedAdd = (originMine && lostOf('ally') && SK.addWounded) ? SK.addWounded(hid, lostOf('ally'), { ratio: SK.woundedRatio(hid) }) : 0;
     if (st) s.purseCity = hid;
-    s.gold = Math.max(0, s.gold - 200);
+    /* v7.01 — '보유 금 -200' 은 잔액이 -200 처럼 읽혔다. 실제 지출과 남은 금으로 나눠 적는다 */
+    const goldBefore200 = Math.round(Number(s.gold) || 0);
+    s.gold = Math.max(0, goldBefore200 - 200);
+    const goldNote200 = (goldBefore200 > 0)
+      ? `패전 비용 금 −${Math.min(200, goldBefore200).toLocaleString('ko-KR')} (남은 금 ${Math.round(s.gold).toLocaleString('ko-KR')})`
+      : '패전 비용 없음 (금고 0)';
     B.units.forEach((u) => {
       if (u.side === 'ally' && u.uid) {
         const h = s.heroes.find((x) => x.uid === u.uid);
@@ -20825,7 +20835,7 @@
         ${reasonDetail}
         ${battleReportHTML()}
         ${SK.quoteOf('조조', 'retreat') ? `<p class="rm-quote">“${SK.quoteOf('조조', 'retreat')}”</p>` : ''}
-        <p class="rm-note">보유 금 -200 · 부상병 ${woundedAdd ? `${Math.round(woundedAdd).toLocaleString('ko-KR')}명이 ${SK.CITY[hid] ? SK.CITY[hid].name : '본성'}에서 회복 중입니다` : '없음'}${salv ? ` · 패전 피해 감소 +${Math.round(salv).toLocaleString('ko-KR')}` : ''}${captured ? ` · 사로잡힌 장수 <b>${captured}</b>` : ''}</p></div>`,
+        <p class="rm-note">${goldNote200} · 부상병 ${woundedAdd ? `${Math.round(woundedAdd).toLocaleString('ko-KR')}명이 ${SK.CITY[hid] ? SK.CITY[hid].name : '본성'}에서 회복 중입니다` : '없음'}${salv ? ` · 패전 피해 감소 +${Math.round(salv).toLocaleString('ko-KR')}` : ''}${captured ? ` · 사로잡힌 장수 <b>${captured}</b>` : ''}</p></div>`,
       actions: [(window.SKTUT && SKTUT.active)
         /* v5.98 — 튜토리얼에서 지면 같은 전장을 다시 열 수 있게 한다 */
         ? { label: '다시 도전', primary: true, onClick: () => { closeBattle(); SKTUT.onLose(); } }
