@@ -837,6 +837,10 @@
       var open = playable && !soon && (unlockedOf(c) || devOpen);
       var cls = 'sy-ch' + (playable ? '' : ' locked') + (cleared ? ' cleared' : '')
         + (playable && !open ? ' seq-lock' : '');
+      /* v7.13 — 잠긴 화 스포일러 가림: 아직 열리지 않은 화(앞 화 미클리어)는 일반 유저에게
+         제목·기믹·줄거리·클리어 보물·등용 장수를 숨기고 잠금 안내만 보여 준다.
+         (사용자 제보: 엄백호전 잠긴 3화 이후의 제목·기믹·줄거리·보물·등용이 그대로 노출) */
+      var masked = playable && !soon && !open && !cleared && !adminOn();
       /* v7.09 — 제50화(최종화)는 '클리어' 대신 '최종화 완결'로 보여 준다 */
       var isFinal = playable && Number(c.no) >= Number(ser.total);
       var tag = (cleared && isFinal) ? '<em class="sy-ch-clear">🏆 최종화 · 완결' + (rec && rec.best ? ' · 최고 ' + rec.best + '턴' : '') + '</em>'
@@ -870,6 +874,13 @@
       var recTxt = rcCast ? '<p class="sy-ch-recruit">🤝 등용 「' + esc(((data.cast || {})[rcCast] || {}).name || '') + '」 · '
         + esc(roleName((data.cast || {})[rcCast] || {})) + (joinedOf(rcCast) ? ' <em>합류</em>' : '') + '</p>' : '';
       var coinTxt = rw.coin ? '<span class="sy-ch-coin">💰 ' + (cleared ? '재출진 ' : '') + Math.round(rw.coin * (cleared ? 0.35 : 1)) + '</span>' : '';
+      if (masked) {
+        return '<article class="' + cls + ' masked" data-ch="' + c.id + '">'
+          + '<div class="sy-ch-top"><span class="sy-ch-label">' + esc(c.label) + '</span>'
+          + '<b class="sy-ch-title">???</b></div>'
+          + '<p class="sy-ch-note">🔒 앞 화를 먼저 클리어하면 열립니다.</p>'
+          + '</article>';
+      }
       return '<article class="' + cls + '" data-ch="' + c.id + '">'
         + '<div class="sy-ch-top"><span class="sy-ch-label">' + esc(c.label) + '</span>'
         + '<b class="sy-ch-title">' + esc(c.title) + '</b>' + tag

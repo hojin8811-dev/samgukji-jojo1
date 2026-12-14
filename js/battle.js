@@ -17802,7 +17802,9 @@
       if (rate <= 0) return;
       const th = threatAt(u, t.x, t.y, foes);
       const pen = rashPenalty(u, t.x, t.y, foes, allies, { threat: th });
-      const sc = rate * 260 - pen * 2 - th.n * 4;
+      /* v7.13 — 딸피 후퇴도 드러난 함정은 피한다(적·아군 자동이 같이 쓰는 함수 — 후퇴 경로에는
+         함정 감점이 아예 없어서, 적이 눈앞의 함정으로 물러나 밟던 구멍) */
+      const sc = rate * 260 - pen * 2 - th.n * 4 - trapAvoidScore(u, t.x, t.y);
       if (!best || sc > best.sc) best = { x: t.x, y: t.y, sc: sc };
     });
     if (best) return { x: best.x, y: best.y, kind: 'move', why: 'retreat-heal', recover: true };
@@ -17813,6 +17815,8 @@
         const th = threatAt(u, t.x, t.y, foes);
         const nd = foes.length ? Math.min.apply(null, foes.map((f) => manh(t.x, t.y, f.x, f.y))) : 12;
         let sc = -th.dmg * 1.2 - th.n * 16 - (th.melee ? 55 : 0) + Math.min(10, nd) * 2.2;
+        /* v7.13 — 거리를 벌릴 때도 함정 칸으로 물러나지 않는다 */
+        sc -= trapAvoidScore(u, t.x, t.y);
         if (t.x === u.x && t.y === u.y) sc += 0.5;   // 제자리보다는 한 칸이라도 벗어난다
         if (!far || sc > far.sc) far = { x: t.x, y: t.y, sc: sc };
       });
@@ -18657,12 +18661,19 @@
   function trapSeenBy(e, o) {
     if (!B || !o || o.kind !== 'trap' || o.done) return false;
     if (o.known) return true;
-    return (B.units || []).some((u) => u.alive && u.side === e.side && manh(u.x, u.y, o.x, o.y) <= 3);
+    /* v7.13 — '눈앞 3칸'만 보면 이동 4~5 부대가 4칸 밖에서 함정으로 한 번에 뛰어들어 밟았다
+       (실측: 황건 약탈병·창이 (7,14)→(11,14) 4칸 이동으로 함정). 이번 턴 걸어 닿는 거리까지 눈앞으로 본다. */
+    const rad = Math.max(3, movOf(e));
+    return (B.units || []).some((u) => u.alive && u.side === e.side && manh(u.x, u.y, o.x, o.y) <= rad);
   }
   function trapAvoidScore(e, x, y) {
     const o = objAt(x, y);
     if (!o || o.kind !== 'trap' || o.done) return 0;
-    return trapSeenBy(e, o) ? 55 : 0;
+    /* v7.13 — 55 → 420. 감점이 55로는 공격·접근·점령 점수(100~300+)에 밀려
+       눈앞에 드러난 함정도 그냥 밟았다(사용자 제보: 적 AI가 눈앞 함정을 밟음).
+       다른 칸이 있는 한 드러난 함정 칸을 고르지 않을 만큼 크게 벌한다.
+       성문 바로 앞 병목을 막은 함정을 밟아 치우는 예외(trapClearWorth)는 그대로 둔다. */
+    return trapSeenBy(e, o) ? 420 : 0;
   }
   /* v6.74 — 성문 바로 앞 통행로를 막은 함정은 밟아 치울 만한가.
      · 문을 부수는 진영 + 문이 살아 있음 + 부대가 건강(HP 62% 이상) + 함정이 문에 붙어 있음
