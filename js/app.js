@@ -3894,10 +3894,23 @@
      · 2막 엄백호전·3막 유비전 카드와 같은 모양(같은 클래스)이고, 입구만 #screen-dongzhuo 로 간다.
      · 진도는 동탁전 전용 저장(samgukji-jojo-story-dongzhuo-v1)에서 읽는다. */
   function storyDongzhuoCard() {
+    const admin = !!(SK.isAdmin && SK.isAdmin());
+    /* 일반 유저에게는 잠금 카드 — 4막은 관리자 모드에서만 열린다 (사용자 지시 2026-12-14) */
+    if (!admin) {
+      return `<button class="scbn soon" data-soon="4막" style="--ac:#4b2f6b" aria-disabled="true">
+        <span class="scbn-art"><img src="assets/scenarios/scen_220.webp" alt="" /></span>
+        <span class="scbn-soon-tag" aria-hidden="true">🚧 준비 중</span>
+        <span class="scbn-body">
+          <span class="scbn-year">4막</span>
+          <span class="scbn-name">동탁전 · 서량 패왕의 폭풍</span>
+          <span class="scbn-sub">곧 열립니다 — 서량 패왕 50화 대서사</span>
+        </span>
+        <span class="scbn-lock" aria-hidden="true">🔒</span>
+      </button>`;
+    }
     const prog = (SK.StoryDongzhuo && SK.StoryDongzhuo.progress) ? SK.StoryDongzhuo.progress() : null;
     const clear = prog ? prog.clear : 0;
     const rel = (prog && prog.playable) || 50;
-    const admin = !!(SK.isAdmin && SK.isAdmin());
     const parts = Math.max(1, Math.ceil(rel / 5));
     const sub = admin
       ? `스토리 모드 · 총 50화 · 동탁전 1~${rel}화 (4부 완결)`

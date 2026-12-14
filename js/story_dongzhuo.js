@@ -622,8 +622,8 @@
   /* 순차 해금 — 앞선 화(무대가 있는 화)를 모두 클리어해야 다음 화가 열린다 */
   function unlockedOf(ch) {
     if (!ch || !ch.stage) return false;
-    /* v6.37 — 관리자 모드에서는 후속 부(공개 범위 밖 화)의 출판 잠금이 자동으로 풀린다 */
-    if (adminOn() && Number(ch.no) > (Number(PUBLIC_PART_END) || 5)) return true;
+    /* 관리자 모드에서는 50화 전부를 바로 열 수 있다 (일반 유저는 open() 단계에서 잠긴다) */
+    if (adminOn()) return true;
     var list = playableChapters();
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === ch.id) return i === 0 ? true : clearedOf(list[i - 1].id);
@@ -657,6 +657,11 @@
   }
   var openedFrom = null;      // v6.25 — 어느 화면에서 열었는지 (닫으면 그 화면으로 돌아간다)
   function open() {
+    /* 제4막은 관리자 모드에서만 진입한다 (일반 유저는 시나리오 화면의 잠금 카드만 본다) */
+    if (!adminOn()) {
+      if (SK.toast) SK.toast('🐗 동탁전은 준비 중입니다 — 곧 열립니다.');
+      return;
+    }
     load().then(function (ok) {
       if (!ok) {
         if (SK.toast) SK.toast('열전 데이터를 불러오지 못했습니다. 잠시 뒤 다시 여세요.');
@@ -1739,6 +1744,7 @@
   }
   function startChapter(chId, opt) {
     opt = opt || {};
+    if (!adminOn()) { if (SK.toast) SK.toast('🐗 동탁전은 준비 중입니다 — 곧 열립니다.'); return; }
     load().then(function (ok) {
       if (!ok) { if (SK.toast) SK.toast('열전 데이터를 불러오지 못했습니다.'); return; }
       var ch = chapterOf(chId);
