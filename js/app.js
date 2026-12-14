@@ -3603,6 +3603,11 @@
       : (snap.opts.defense ? '수성전' : tn);
     /* v6.86 — 세이브에 남긴 전장 타입·편성으로 다시 세운 전장(임시 스냅샷이 지워진 경우) */
     const rebuilt = !!snap.rebuilt;
+    /* v7.11 — 수성전은 성의 주둔병이 성에 남은 채 벌어진다(출진처럼 성 밖으로 빠져나가지 않는다).
+       그래서 [병력만 회수]를 고르면 그 병력을 성에 한 번 더 더해 주둔병이 두 배가 됐다
+       (390×844 실측: 영안 3,136 → 6,272 = 수성전 출진 3,136이 그대로 복사됨).
+       수성전에는 회수 선택지를 주지 않고(성을 비우고 나갈 수 없다), 남은 경로로도 병력을 더하지 않는다. */
+    const defBattle = String((snap.opts && snap.opts.type) || '') === 'defense' || !!(snap.opts && snap.opts.defense);
     const giveBack = () => {
       const home = s.cities && s.cities[info.homeId];
       /* v6.74 — 길목 요격전처럼 행군이 살아 있는 전투를 포기하면 행군도 함께 거둔다.
@@ -3616,7 +3621,7 @@
          같은 판을 다시 물지 않게 한다(병력을 두 번 돌려받는 일도 없다). */
       try { s.battleInProgress = null; } catch (e) { /* ignore */ }
       try { if (SK.clearBattleSnap) SK.clearBattleSnap(); } catch (e) { /* ignore */ }
-      if (home && home.owner === PF() && info.troops > 0) {
+      if (home && home.owner === PF() && info.troops > 0 && !defBattle) {
         home.troops = Math.min(cityCap(home), Math.round((home.troops || 0) + info.troops));
         SK.save(); SK.refreshHud();
         SK.toast(`출진했던 병력 ${fmt(info.troops)}명을 ${CITY[info.homeId] ? SK.josa(CITY[info.homeId].name, 'euro') : '성으로'} 돌려보냈습니다.`);
@@ -3639,9 +3644,12 @@
       body: `<div class="resume-card">
         <div class="rc-top"><span class="rc-chip">${kindLabel}</span><b>${cityName}</b><em>${rebuilt ? '같은 지형 · 같은 편성' : `${Math.max(1, Math.round(Number(snap.turn) || 1))}턴째 · 멈춘 자리`}</em></div>
         <p class="modal-p">전투가 끝나기 전에 앱을 닫거나 새로고침했습니다. <b>${rebuilt ? '같은 전장을 처음부터' : '멈춘 그 자리에서 이어서'}</b> 싸우거나, <b>끝까지 자동으로 결산</b>할 수 있습니다.</p>
-        <p class="modal-sub">이어하면 <b>${kindLabel}</b>부터 그대로 진행합니다${snap.opts.intercept && !snap.opts.intercept.headOn ? ' (이기면 예정대로 공성전으로 이어집니다)' : ''}. ${rebuilt ? '이 탭의 임시 기록이 지워져 턴 진행만 처음으로 돌아갔습니다(지형·편성은 그대로). ' : ''}[병력 회수]를 고르면 이번 전투를 포기하고 출진 병력 ${fmt(info.troops)}명을 성으로 돌려보냅니다.</p>
+        <p class="modal-sub">[이어하기]를 고르면 <b>${kindLabel}</b>부터 그대로 진행합니다${snap.opts.intercept && !snap.opts.intercept.headOn ? ' (이기면 예정대로 공성전으로 이어집니다)' : ''}. ${rebuilt ? '이 탭의 임시 기록이 지워져 턴 진행만 처음으로 돌아갔습니다(지형·편성은 그대로). ' : ''}${defBattle ? '수성전은 성을 비우고 나갈 수 없어 <b>병력 회수</b>를 고를 수 없습니다 — 끝까지 자동으로 결산하거나 이어서 지키십시오.' : `[병력 회수]를 고르면 이번 전투를 포기하고 출진 병력 ${fmt(info.troops)}명을 성으로 돌려보냅니다.`}</p>
       </div>`,
-      actions: [
+      actions: defBattle ? [
+        { label: '자동 결산', onClick: () => { m.close(); setTimeout(() => go(true), 120); } },
+        { label: '이어하기', primary: true, onClick: () => { m.close(); setTimeout(() => go(false), 120); } },
+      ] : [
         { label: '병력만 회수', onClick: () => { m.close(); giveBack(); } },
         { label: '자동 결산', onClick: () => { m.close(); setTimeout(() => go(true), 120); } },
         { label: '이어하기', primary: true, onClick: () => { m.close(); setTimeout(() => go(false), 120); } },
@@ -7480,11 +7488,15 @@
       kicker: `${c.name} · 공터 ${idx + 1}번째 · 남은 공터 ${freeN}곳`, title: '무엇을 지을까',
       body: `<p class="br-rec-note">기본 건물 <b>${baseHave.length}/6</b>${baseHave.length < 6 ? ` · 추천: <b>${BASE6.filter((k) => baseHave.indexOf(k) < 0).map((k) => SLOT_DEFS[k].name).join(' · ')}</b>` : ''}${freeN > 1 ? ' — 지은 뒤 <b>다음 공터</b>가 이어서 열립니다' : ''}</p>
         <p class="talent-note">대부분의 건물은 담당자가 없어도 기본 효과의 50%를 냅니다. <b>첩보소는 담당이 있어야만 돌고, 공방은 담당이 있어야 보물을 만듭니다.</b> 담당 장수를 앉히면 정치·통솔·매력에 따라 100~150%까지 오르고, 그 장수는 그달 건물 일을 맡습니다.</p>
+        ${freeN > 0 ? `<label class="br-skip"><input type="checkbox" id="br-skip"${buildSkipConfirm ? ' checked' : ''}><span>확인 없이 바로 짓기</span><em>공터를 한 번에 채울 때</em></label>` : ''}
         <div class="build-list">${rows}</div>`, wide: true, actions: [{ label: '닫기' }],
     });
     m.el.querySelectorAll('.build-row').forEach((b) => {
       b.onclick = () => openBuildConfirm(cityId, idx, b.dataset.k, () => m.close());
     });
+    /* v7.11 — [확인 없이 바로 짓기] 토글 */
+    const skipBox = m.el.querySelector('#br-skip');
+    if (skipBox) skipBox.onchange = () => { buildSkipConfirm = !!skipBox.checked; };
     return true;
   }
   SK.openBuildList = openBuildList;
@@ -7539,7 +7551,46 @@
   }
   SK.openFacilityList = openFacilityList;
 
+  /* v7.11 — 공터를 연달아 채울 때 확인 창을 여덟 번 누르던 피로(키링 QA 제보).
+     [확인 없이 바로 짓기]를 켜 두면 목록에서 건물을 누르는 즉시 짓고 다음 공터 목록을 이어서 연다.
+     토글은 이 탭에서만 유지한다(세이브에 넣지 않는다 — 다음 판의 기본은 '물어보고 짓기'). */
+  let buildSkipConfirm = false;
+  /* 건설 실행 — 확인 창과 [확인 없이 바로 짓기]가 같은 길을 쓴다 */
+  function performBuild(cityId, idx, k, closeList) {
+    const s = SK.state;
+    const cs = s.cities[cityId];
+    const c = CITY[cityId];
+    ensureSlots(cs, c);
+    const sl = cs.slots[idx];
+    if (!sl || sl.key) return false;
+    const def = SLOT_DEFS[k] || { name: k, desc: '' };
+    const cost = ECON.buildNew;
+    if (s.gold < cost) { SK.sfx.play('deny'); SK.toast(`금이 부족합니다. (필요 금 ${fmt(cost)})`); return false; }
+    /* v6.56 — 건설도 같은 손맛(자원 롤업 + 떠오르는 수치)으로 */
+    const before = citySnap(cityId);
+    s.gold -= cost;
+    sl.key = k; sl.lv = 1; sl.uid = null; sl.exp = 0;
+    if (k === 'workshop') sl.craft = 0;
+    noteBuild(cityId, k, 0, 1);
+    SK.save(); SK.refreshHud();
+    if (closeList) closeList();
+    SK.openCity(cityId);
+    SK.sfx.play('buildDone');
+    domJuice(cityId, before, 'build', { silent: true });
+    /* v6.65 — 공터가 남아 있으면 다음 공터 건설 창을 이어서 연다
+       (사용자 지시 2026-12-07 — 건물 하나 짓고 화면을 오가지 않게) */
+    const nextIdx = cs.slots.findIndex((x) => x && !x.key);
+    const leftN = cs.slots.filter((x) => x && !x.key).length;
+    SK.toast(`${josa(def.name, 'eul')} 지었습니다 — 금 -${fmt(cost)}${leftN ? ` · 공터 ${leftN}곳 남음` : ''}`);
+    if (nextIdx >= 0) {
+      setTimeout(() => { if (SK.openBuildList) SK.openBuildList(cityId, nextIdx); }, 260);
+    }
+    return true;
+  }
+
   function openBuildConfirm(cityId, idx, k, closeList) {
+    /* v7.11 — [확인 없이 바로 짓기]가 켜져 있으면 확인 창 없이 그 자리에서 짓는다 */
+    if (buildSkipConfirm) { performBuild(cityId, idx, k, closeList); return null; }
     const s = SK.state;
     const cs = s.cities[cityId];
     const c = CITY[cityId];
@@ -7567,27 +7618,7 @@
       actions: [
         { label: '취소' },
         { label: short ? '금 부족' : `짓기 (금 ${fmt(cost)})`, primary: true, onClick: () => {
-          if (s.gold < cost) { SK.sfx.play('deny'); SK.toast(`금이 부족합니다. (필요 금 ${fmt(cost)})`); return; }
-          /* v6.56 — 건설도 같은 손맛(자원 롤업 + 떠오르는 수치)으로 */
-          const before = citySnap(cityId);
-          s.gold -= cost;
-          sl.key = k; sl.lv = 1; sl.uid = null; sl.exp = 0;
-          if (k === 'workshop') sl.craft = 0;
-          noteBuild(cityId, k, 0, 1);
-          SK.save(); SK.refreshHud();
-          if (closeList) closeList();
-          m.close();
-          SK.openCity(cityId);
-          SK.sfx.play('buildDone');
-          domJuice(cityId, before, 'build', { silent: true });
-          /* v6.65 — 공터가 남아 있으면 다음 공터 건설 창을 이어서 연다
-             (사용자 지시 2026-12-07 — 건물 하나 짓고 화면을 오가지 않게) */
-          const nextIdx = cs.slots.findIndex((x) => x && !x.key);
-          const leftN = cs.slots.filter((x) => x && !x.key).length;
-          SK.toast(`${josa(def.name, 'eul')} 지었습니다 — 금 -${fmt(cost)}${leftN ? ` · 공터 ${leftN}곳 남음` : ''}`);
-          if (nextIdx >= 0) {
-            setTimeout(() => { if (SK.openBuildList) SK.openBuildList(cityId, nextIdx); }, 260);
-          }
+          if (performBuild(cityId, idx, k, closeList)) m.close();
         } },
       ],
     });
@@ -15969,7 +16000,22 @@
         }
         riskEl.className = 'deploy-risk ' + cls;
         riskEl.hidden = false;
-        riskEl.innerHTML = (badge ? `<b class="dr-badge">${badge}</b>` : '') + `<span>${txt}</span>${extra}${gateHint}`;
+        /* v7.11 — 함락 뒤 전란 피해를 출진 전에 미리 알린다 (키링 QA: 이기고도 성이 상한 것을 결과 창에서야 알았다).
+           battle.js 함락 처리와 같은 식(최소값 = 6턴 함락: 성벽 −(6+20×0.18), 인구 −(1%+3%×0.18))으로 계산한다. */
+        let wreckHint = '';
+        if (gateAble) {
+          if (scouted && ts) {
+            const sev6 = 0.18;
+            const lossDef = Math.round(6 + 20 * sev6);
+            const popLoss = Math.round((ts.pop || 0) * (0.01 + 0.03 * sev6));
+            if (popLoss > 0) {
+              wreckHint = `<div class="dr-gate"><b>함락 뒤 전란 피해</b><span>6턴 안에 끝내도 성벽 −${lossDef} · 인구 −${fmt(popLoss)} 정도가 상합니다(오래 끌면 더 커집니다). 행군 길목에서 <b>[요격]</b>해 먼저 꺾으면 이 피해가 없습니다.</span></div>`;
+            }
+          } else {
+            wreckHint = `<div class="dr-gate"><b>함락 뒤 전란 피해</b><span>성을 오래 두드리면 함락해도 성벽·농업·인구가 상합니다 — 정찰하면 예상 피해를 숫자로 보여 드립니다. 행군 길목에서 <b>[요격]</b>해 먼저 꺾으면 이 피해가 없습니다.</span></div>`;
+          }
+        }
+        riskEl.innerHTML = (badge ? `<b class="dr-badge">${badge}</b>` : '') + `<span>${txt}</span>${extra}${gateHint}${wreckHint}`;
       }
       m.el.querySelectorAll('.hero-pick').forEach((el) => {
         const uid = el.dataset.uid;
