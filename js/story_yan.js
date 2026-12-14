@@ -1128,7 +1128,9 @@
       return '<button type="button" class="sy-sd' + (id === 'yanbaihu' ? ' lord' : '') + (isBack ? ' back' : '') + '" data-cast="' + id + '" '
         + 'style="left:' + x.toFixed(2) + '%;bottom:' + bottom + 'px;z-index:' + z + ';width:' + sz + 'px" '
         + 'aria-label="' + esc(h.name || id) + ' 상세">'
-        + '<img src="' + SK.ptSrc(c.unit || (SK.CLASS_UNIT && SK.CLASS_UNIT[c.cls]) || 'assets/units/unified/285.webp') + '" alt="">'
+        /* v7.09 — cast.unit 이 없으면 병과 기본 SD(job_*.webp)를 쓴다.
+           예전엔 병과 키를 ptSrc 에 넣어 assets/portraits/v2/gen_bobyung.webp 404 가 났다. */
+        + '<img src="' + SK.unitSrc(c.unit || c.cls || 'sword') + '" alt="">'
         + '<span class="sy-sd-tag"><b>' + esc(h.name || id) + '</b>' + tagLv + '</span>'
         + '</button>';
     }
