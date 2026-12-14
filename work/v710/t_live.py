@@ -1,0 +1,30 @@
+import sys, json; sys.path.insert(0,'/workspace/work/qa12')
+import h, flow as F
+from playwright.sync_api import sync_playwright
+LIVE='https://hojin8811-dev.github.io/samgukji-jojo1/index.html?admin=1&v=279'
+with sync_playwright() as pw:
+    br,ctx,p = h.new_page(pw)
+    p.pg.goto(LIVE, wait_until='load', timeout=60000)
+    p.pg.wait_for_timeout(3500)
+    print('ver:', p.pg.evaluate("()=>document.getElementById('title-ver')?document.getElementById('title-ver').innerText:null"))
+    for _ in range(2):
+        r=p.find_text('건너뛰기', sel='button')
+        if r: p.tap_xy(r['x'],r['y'],wait=700,label='skip-open')
+    p.shot('live_title')
+    p.tap_sel('#btn-start', wait=2400, label='새로 시작')
+    p.tap_sel('#sc-story-yubi', wait=2600, label='3막')
+    # 핀 오프셋 터치 (수정 전엔 빗나가던 지점)
+    r=p.pg.evaluate("()=>{const e=document.querySelector('.sy-pin[data-ch=\"yubi_03\"]');const b=e.getBoundingClientRect();return {cx:b.left+b.width/2,cy:b.top+b.height/2};}")
+    p.pg.mouse.click(int(r['cx'])-7, int(r['cy'])-7); p.pg.wait_for_timeout(6500)
+    print('cutin hidden?', p.pg.evaluate("()=>{const b=document.getElementById('yb-eracut'); return b? b.hidden : null;}"))
+    print('brief modal:', p.pg.evaluate("()=>document.querySelectorAll('#modal-root .modal').length"))
+    p.shot('live_y3_brief')
+    r=p.find_text('출진', sel='#modal-root button')
+    if r: p.tap_xy(r['x'],r['y'],wait=3000,label='출진')
+    r2=p.find_text('건너뛰기', sel='button')
+    if r2: p.tap_xy(r2['x'],r2['y'],wait=1800,label='skip-intro')
+    p.pg.wait_for_timeout(900)
+    p.shot('live_y3_goal')
+    print('battle', json.dumps(F.bstate(p) or {}, ensure_ascii=False)[:120])
+    p.report('live')
+    br.close()

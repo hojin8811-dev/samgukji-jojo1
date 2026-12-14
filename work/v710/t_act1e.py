@@ -1,0 +1,42 @@
+import sys, json; sys.path.insert(0,'/workspace/work/qa12')
+import h, flow as F
+from playwright.sync_api import sync_playwright
+h.serve()
+def dump(p, tag, n=26):
+    b=p.pg.evaluate(r"""()=>[...document.querySelectorAll('button,.cmd,.fac-card,.grp-row,.row,.pick')].filter(e=>{const r=e.getBoundingClientRect();const s=getComputedStyle(e);
+      return r.width>2&&r.height>2&&s.display!=='none'&&s.visibility!=='hidden'&&r.top<innerHeight&&r.bottom>0;})
+      .map(e=>{const r=e.getBoundingClientRect();return [ (e.id||e.className.toString().slice(0,12)), (e.innerText||e.title||'').trim().replace(/\s+/g,' ').slice(0,24), Math.round(r.left+r.width/2), Math.round(r.top+r.height/2)];})""")
+    print(f'[{tag}]', json.dumps(b[:n], ensure_ascii=False)[:1800], flush=True)
+    return b
+with sync_playwright() as pw:
+    br,ctx,p = h.new_page(pw)
+    p.pg.goto(f'http://127.0.0.1:{h.PORT}/index.html', wait_until='load')
+    p.pg.wait_for_timeout(2400)
+    for _ in range(2):
+        r=p.find_text('건너뛰기', sel='button')
+        if r: p.tap_xy(r['x'],r['y'],wait=600,label='skip-open')
+    p.tap_sel('#btn-start', wait=2000, label='새로 시작')
+    r=p.pg.evaluate("()=>{const b=[...document.querySelectorAll('.scbn')].find(e=>/1막/.test(e.innerText)); const r=b.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2};}")
+    p.tap_xy(r['x'],r['y'],wait=2200,label='1막')
+    p.tap_sel('.fx-card.reco', wait=2400, label='유비군')
+    p.tap_text('이 세력으로 시작', sel='button', wait=2600, label='시작')
+    r=p.find_text('난투 시작', sel='button')
+    if r: p.tap_xy(r['x'],r['y'],wait=2600,label='난투')
+    r=p.find_text('내 본성', sel='button'); p.tap_xy(r['x'],r['y'],wait=2400,label='본성')
+    r=p.find_text('건너뛰기', sel='button')
+    if r: p.tap_xy(r['x'],r['y'],wait=800,label='tut skip')
+    p.tap_sel('.cmd', nth=0, wait=1200, label='시설 관리')
+    p.tap_text('내성 시설 보기', sel='button,.grp-row', wait=1400, label='내성 시설')
+    dump(p,'fac-list'); p.shot('a1_faclist')
+    # 공터 고르기 (건설)
+    r=p.find_text('주점', sel='button,.fac-card')
+    print('주점 card', r and r['txt'][:20])
+    if r: p.tap_xy(r['x'],r['y'],wait=1000,label='주점')
+    dump(p,'after-주점'); p.shot('a1_build_pick')
+    r=p.find_text('짓기', sel='button')
+    print('짓기 btn', r and r['txt'][:10])
+    if r: p.tap_xy(r['x'],r['y'],wait=1600,label='짓기')
+    print('after build toast:', p.pg.evaluate("()=>[...document.querySelectorAll('.toast')].map(e=>e.innerText)"))
+    p.shot('a1_built')
+    p.report('act1build')
+    br.close()

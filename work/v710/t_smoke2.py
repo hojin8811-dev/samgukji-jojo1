@@ -1,0 +1,31 @@
+import sys, json; sys.path.insert(0,'/workspace/work/qa12')
+import h, flow as F
+from playwright.sync_api import sync_playwright
+h.serve()
+with sync_playwright() as pw:
+    br,ctx,p = h.new_page(pw)
+    F.start_admin(p)
+    print('ver:', p.pg.evaluate("()=>document.getElementById('title-ver')?document.getElementById('title-ver').innerText:null"))
+    F.new_game(p)
+    p.tap_sel('#sc-story-dongzhuo', wait=2400, label='4막')
+    F.open_era(p,'제1부')
+    # 탭 스티키 + 장수 탭
+    p.pg.evaluate("()=>{const s=document.querySelector('#dz-scroll'), t=document.querySelector('#dz-tabs'); if(s&&t) s.scrollTop=t.offsetTop-70;}")
+    p.pg.wait_for_timeout(500)
+    p.tap_text('줄거리', wait=800, sel='#dz-tabs button')
+    print('road pane:', (p.pg.evaluate("()=>{const e=document.querySelector('#dz-road');return e?e.innerText.slice(0,60):null;}") or '').replace('\n',' '))
+    p.shot('smoke_tabs2')
+    # 경제 창 (연 평균 줄)
+    p.pg.goto(f'http://127.0.0.1:{h.PORT}/index.html', wait_until='load')
+    p.pg.wait_for_timeout(2200)
+    for _ in range(2):
+        r=p.find_text('건너뛰기', sel='button')
+        if r: p.tap_xy(r['x'],r['y'],wait=600,label='skip')
+    p.tap_sel('#btn-continue', wait=2800, label='이어하기')
+    r=p.find_text('이어하기', sel='#modal-root button')
+    if r: p.tap_xy(r['x'],r['y'],wait=2400,label='이어하기 확인')
+    p.pg.wait_for_timeout(1200)
+    r=p.find_text('내 본성', sel='button')
+    if r: p.tap_xy(r['x'],r['y'],wait=2400,label='본성')
+    p.report('smoke2')
+    br.close()
