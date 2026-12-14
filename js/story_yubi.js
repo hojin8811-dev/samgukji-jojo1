@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    js/story_yubi.js — 열전 《🌾 유비전》 (v6.60 — 제3부 11~15화까지 15화 공개)
-   · 조조전식 시나리오 캠페인. 총 60화 = 12장 × 5화, 5화씩 순차 업데이트.
+   · 조조전식 시나리오 캠페인. 총 50화 = 11장 (제1부 1~15 유비전 · 제2~4부 16~50 유장전, 완결).
      v6.57 첫 묶음 = 제1장 1~5화(도원결의 → 호뢰관).
    · 구조·연출·성장·상점·지도·연표는 엄백호전(js/story_yan.js)과 같은 엔진을
      그대로 복제해 쓰되, 데이터·저장 키·화면(#screen-yubi)·군주(유비)만 바꿨다.
@@ -22,10 +22,10 @@
   /* { yubi_01: { clear, at, turns, best, kills }, roster: { <castId>: { lv, exp, treasures:[id] } } }
      v6.15의 옛 기록(화 키만 있는 객체)도 그대로 읽는다. */
   var SAVE_KEY = 'samgukji-jojo-story-yubi-v1';
-  var SAVE_VER = 702;           // v7.03 — 유장전 16~50화 추가 판 (1~15화 기록은 그대로 이어 쓴다)
+  var SAVE_VER = 702;           // v7.04 — 유장전 16~50화 추가 판 (1~15화 기록은 그대로 이어 쓴다)
   var SAVE_VER_REFORM = 0;
   /* 지금 유저가 출진할 수 있는 마지막 화 번호. 5화씩 묶음을 더할 때 이 한 줄만 올린다. */
-  /* v7.03 — 일반 유저에게는 《유비전 → 유장전》 전체를 잠근다(PUBLIC_PART_END = 0).
+  /* v7.04 — 일반 유저에게는 《유비전 → 유장전》 전체를 잠근다(PUBLIC_PART_END = 0).
      관리자 모드(?admin=1)에서는 1~50화 전편을 그대로 열어 검수한다.
      출시 때 이 한 줄만 50으로 올리면 전 유저에게 열린다. */
   var PUBLIC_PART_END = 0;
@@ -729,7 +729,7 @@
           : (adminOn() ? '열전 · 총 ' + ser.total + '화 대장정' : '열전 · 도원결의에서 천하까지');
         var chSm = document.querySelector('#screen-yubi [data-pane="chapters"] .sy-sec-h small');
         if (chSm) chSm.textContent = adminOn()
-          ? '총 ' + ser.total + '화 · 5화씩 순차 업데이트'
+          ? '총 ' + ser.total + '화 · ' + (ser.released >= ser.total ? '전편 공개(완결)' : '관리자 선행 검수 중')
           : '1화부터 차례로';
         var roadH = document.querySelector('#screen-yubi [data-pane="road"] .sy-sec-h');
         if (roadH) roadH.textContent = adminOn()
