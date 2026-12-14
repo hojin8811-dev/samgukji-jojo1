@@ -752,6 +752,18 @@
         const u = makeStoryEnemy(sp, i);
         if (u) enemies.push(u);
       });
+      /* v7.06 — 열전 무대별 난이도 톱니 보정 (실플레이 QA: 23~37화가 자동 결산으로 5~16턴에 끝났다).
+         data/story_*.json 의 stage[].tune 배율만큼 적 부대의 병력·공·방을 함께 올린다.
+         (보스 포함 전 적 부대. 아군·본편 전투에는 붙지 않는다) */
+      const tuneMul = Number(story.tune) > 0 ? Number(story.tune) : 1;
+      if (tuneMul !== 1) {
+        enemies.forEach((u) => {
+          u.atk = u.atk * tuneMul;
+          u.def = u.def * tuneMul;
+          u.maxHp = Math.max(20, Math.round(u.maxHp * tuneMul));
+          u.hp = Math.max(20, Math.round(u.hp * tuneMul));
+        });
+      }
     }
     for (let i = 0; !surv && !arena && !story && i < enemyCount; i++) {
       if (defGens[i]) {
@@ -940,6 +952,11 @@
       /* v6.86 — 열전 나침반이 왼쪽 위를 쓰므로 [자동 결산]을 그 아래로 내린다 */
       const stg = document.querySelector('.battle-stage');
       if (stg) stg.classList.toggle('has-compass', !!story);
+    } catch (e) { /* ignore */ }
+    /* v7.06 — 열전 무대 날씨: 눈보라 무대는 전장 위에 눈 연출 1겹 (제9막 '하북의 눈보라' 35화) */
+    try {
+      const wx = document.querySelector('.battle-stage');
+      if (wx) wx.classList.toggle('wx-snow', !!(story && story.weather === 'snow'));
     } catch (e) { /* ignore */ }
     /* v5.11 — 공성 진영 장식 (assets/battle). 격자 뒤에 깔려 부대를 가리지 않는다 */
     if (type === 'camp') {

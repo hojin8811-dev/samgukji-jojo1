@@ -16237,3 +16237,45 @@ body.on-city .stt.on .stt-hero {
   .gs-end-face em { font-size: 8px; }
   .gs-end-line { font-size: 12px; }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   v7.06 — 브리핑 적 두목 초상 · 전장 눈보라 연출 (실플레이 QA 3-7 · 3-9)
+   ══════════════════════════════════════════════════════════════════ */
+/* 두목 칩: 점선 빈칸처럼 보이던 자리에 초상을 넣고, 색을 적군(붉은 테)으로 바꾼다 */
+.sy-bp.foe {
+  padding: 4px 6px 5px; border-style: solid; border-color: #b3543f;
+  background: linear-gradient(180deg, #fff7ef, #ffe9dd);
+}
+.sy-bp.foe img {
+  width: 34px; height: 40px; margin: 0 auto 3px; border-radius: 6px;
+  border: 1.5px solid #a84a34; object-position: 50% 12%; background: #2a150f;
+}
+#modal-root .lq-dark .sy-bp.foe {
+  background: rgba(255, 214, 190, 0.06); border-color: rgba(214, 120, 96, 0.62);
+}
+
+/* 눈보라 — 전장 위에 눈 두 겹만 얹는다 (부대·HUD 클릭은 그대로 통과) */
+.battle-stage.wx-snow::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background: radial-gradient(ellipse 70% 60% at 50% 42%, rgba(214, 232, 255, 0) 38%, rgba(196, 220, 255, 0.16) 100%);
+}
+.battle-stage.wx-snow::after {
+  content: ''; position: absolute; inset: -15% -15%; pointer-events: none; z-index: 3;
+  background-image:
+    radial-gradient(2.6px 2.6px at 20% 30%, rgba(255, 255, 255, 0.98) 50%, transparent 56%),
+    radial-gradient(2.1px 2.1px at 68% 72%, rgba(255, 255, 255, 0.92) 50%, transparent 56%),
+    radial-gradient(3.2px 3.2px at 45% 12%, rgba(255, 255, 255, 0.88) 50%, transparent 56%),
+    radial-gradient(1.9px 1.9px at 88% 44%, rgba(238, 247, 255, 0.95) 50%, transparent 56%),
+    radial-gradient(2.3px 2.3px at 8% 80%, rgba(255, 255, 255, 0.9) 50%, transparent 56%),
+    radial-gradient(1.7px 1.7px at 58% 55%, rgba(244, 251, 255, 0.85) 50%, transparent 56%);
+  background-size: 118px 142px, 96px 118px, 164px 196px, 82px 96px, 140px 168px, 70px 84px;
+  animation: wxSnowFall 6s linear infinite;
+  opacity: 0.9;
+}
+@keyframes wxSnowFall {
+  from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 30px 142px, -22px 118px, 18px 196px, -12px 96px, 24px 168px, -8px 84px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-stage.wx-snow::after { animation: none; opacity: 0.32; }
+}

@@ -59,6 +59,7 @@
   var choicePick = {};        // v6.21 — 화별 빨강/파랑 결의 (5화·10화)
   var dlgQ = [];              // v6.21 — 전투 중 대사 팝업 큐 (겹쳐 뜨지 않게 하나씩)
   var dlgBusy = false;
+  var dlgModal = null;        /* v7.06 — 지금 떠 있는 대사 창 핸들 (전투가 끝날 때 확실히 걷어낸다) */
   var CAST_ORDER = ['yanbaihu', 'yanyu', 'wuban', 'zhangxin', 'zhoutai', 'lvfan', 'nengcao',
     'taishici', 'huanggai', 'xusheng',
     /* v6.37 — 제2부 11~17화 합류: 한당·진무·장소·감녕·주연·능통·반장 (총 17인) */
@@ -378,7 +379,21 @@
           : '열전 《엄백호전》 — 스토리 모드')
         : '열전 (개발 중)';
     }
+    /* v7.06 — 시나리오 2막 카드는 데이터가 오기 전에 그려져 폴백으로 '클리어 10/50' 같은
+       어긋난 숫자를 보여 줬다(실플레이 QA 3-1). 데이터가 도착하면 카드를 한 번 다시 칠한다. */
+    if (!scRepainted && data) {
+      scRepainted = true;
+      try {
+        if (document.getElementById('sc-story-yan') && SK.paintScenarioList) SK.paintScenarioList();
+      } catch (e) { /* ignore */ }
+    }
   }
+  /* v7.06 — 시나리오 화면이 그려질 때 열전 데이터를 미리 받아 2막 카드 숫자가 처음부터 맞게 한다 */
+  function preload() {
+    if (data) { reveal(); return Promise.resolve(true); }
+    return load().then(function (ok) { if (ok) reveal(); return ok; });
+  }
+  var scRepainted = false;   /* v7.06 — 데이터가 늦게 도착했을 때 시나리오 2막 카드를 한 번 다시 칠했는지 */
   /* v6.25 — 시나리오 화면 2막 카드가 읽는 진도 (네트워크 없이 저장만 본다) */
   function progress() {
     var s = readSave();
@@ -386,8 +401,9 @@
     var clear = 0;
     for (var i = 0; i < list.length; i++) if (list[i].stage && s[list[i].id] && s[list[i].id].clear) clear += 1;
     if (!list.length) {
-      /* 아직 데이터를 안 불렀어도 저장 키(yan_01~yan_10)로 센다 */
-      for (var n = 1; n <= 10; n++) { var k = 'yan_' + (n < 10 ? '0' + n : n); if (s[k] && s[k].clear) clear += 1; }
+      /* 아직 데이터를 안 불렀어도 저장 키(yan_01~yan_50)로 센다.
+         v7.06 — 50화 완결본이라 1~10화만 세면 카드에 클리어 10/50 처럼 어긋났다 */
+      for (var n = 1; n <= 50; n++) { var k = 'yan_' + (n < 10 ? '0' + n : n); if (s[k] && s[k].clear) clear += 1; }
     }
     var ser = data ? seriesInfo() : null;
     return {
@@ -426,7 +442,7 @@
     return m;
   }
   SK.StoryYan = {
-    open: open, close: close, isOpen: function () { return isOpen; }, progress: progress,
+    open: open, close: close, isOpen: function () { return isOpen; }, progress: progress, preload: preload,
     startChapter: startChapter, unlock: reveal, devMenu: devMenu,
     /* v6.76 — 전투 이탈 복구 (스냅샷 → 그 화 다시 열기 · 이벤트 진행 상태) */
     resumeBattle: resumeBattle, snapState: snapState, applySnapState: applySnapState,
@@ -1611,6 +1627,9 @@
     }).join('');
     var joinHero = (joinCast && !joinAlready) ? heroById(joinCast) : null;
     var foe = (stage.enemies || []).filter(function (e) { return e.boss; })[0];
+    /* v7.06 — 적 두목 칩이 점선 빈칸으로 보이던 문제(실플레이 QA 3-7).
+       무대가 준 초상 → 이름으로 903명 명부(SK.ART) → 병과 공용 얼굴 순으로 찾아 넣는다. */
+    var foePt = foe ? foePortraitOf(foe) : null;
     /* v6.40 — 출진 편성 칩: 군주(필수) + 참전 인원 + 대기 인원. 상한(maxDeploy)이 찰 때까지 고른다. */
     var maxD = maxDeployOf(ch);
     var order = squadOrder(ch);
@@ -1662,7 +1681,9 @@
       + planHtml(ch)
       + '<div class="sy-bp-row">' + allyHtml
       + (joinHero ? '<span class="sy-bp join"><em>+ 합류</em><i>' + esc(joinHero.name) + ' Lv.' + joinHero.lv + '</i></span>' : '')
-      + (foe ? '<span class="sy-bp foe"><em>' + esc(foe.name) + '</em><i>Lv.' + (foe.lv || 3) + ' 두목</i></span>' : '')
+      + (foe ? '<span class="sy-bp foe tf">'
+        + (foePt ? '<img src="' + SK.ptSrc(foePt) + '" alt="' + esc(foe.name) + '">' : '')
+        + '<em>' + esc(foe.name) + '</em><i>Lv.' + (foe.lv || 3) + ' 두목</i></span>' : '')
       + '</div>'
       + choiceHtml(ch)
       + (chips ? benchHtml : '')
@@ -1670,6 +1691,23 @@
       + '<p class="sy-brief-goal">🎯 ' + esc(ch.objective) + '</p>'
       + supTxt + rcTxt
       + '</div>';
+  }
+  /* v7.06 — 브리핑 적 두목 초상 찾기: 무대 지정 → 이름(903명 명부) → 병과 공용 그림 */
+  function foePortraitOf(foe) {
+    if (!foe) return null;
+    if (foe.portrait) return foe.portrait;
+    var nm = String(foe.name || '');
+    var key = nm.split('·')[0].trim();
+    var names = [nm, key];
+    for (var i = 0; i < names.length; i++) {
+      var n = names[i];
+      if (!n) continue;
+      if (SK.artPortrait) { var a = SK.artPortrait(n); if (a) return a; }
+      var art = SK.ART && SK.ART[n];
+      if (art && art.portrait) return art.portrait;
+    }
+    try { if (SK.genPortrait) return SK.genPortrait({ name: nm, cls: foe.cls, tier: 'A' }); } catch (e) { /* ignore */ }
+    return null;
   }
   function showBrief(ch) {
     chapterNow = ch;
@@ -1896,6 +1934,9 @@
         map: stage.map || '__yan01',
         heroes: heroes,
         enemies: stage.enemies || [],
+        /* v7.06 — 무대별 난이도 톱니 보정(23~37화 +8% · 48화 −6%)과 눈보라 연출 */
+        tune: Number(stage.tune) > 0 ? Number(stage.tune) : 1,
+        weather: stage.weather || null,
         intro: introLinesOf(ch),
         stage: stage,
         chapter: ch,
@@ -2243,6 +2284,7 @@
     function step() {
       if (i >= item.lines.length) {
         dlgBusy = false;
+        dlgModal = null;
         dlgQ.shift();
         try { if (item.done) item.done(); } catch (e) { console.warn('열전 대사 뒤 처리 실패', e); }
         setTimeout(pumpLines, 80);
@@ -2251,7 +2293,7 @@
       var L = item.lines[i++];
       var sp = speakerOf(L, item.opt.chapter || chapterNow || {});
       var last = i >= item.lines.length;
-      SK.modal({
+      dlgModal = SK.modal({
         battleOk: true,
         kicker: item.opt.kicker || '열전 · 엄백호전',
         title: '',
@@ -2266,10 +2308,17 @@
     }
     step();
   }
-  /* 전투가 끊기면 남은 대사 큐를 버린다 (끝난 판의 대사가 결과 창 위에 뜨지 않게) */
+  /* 전투가 끊기면 남은 대사 큐를 버린다 (끝난 판의 대사가 결과 창 위에 뜨지 않게)
+     v7.06 — 큐뿐 아니라 **지금 떠 있는 대사 창**까지 닫는다. 예전에는 두목 조우 컷신이
+     뜬 채로 같은 턴에 두목이 쓰러지면 그 창이 스택에 남아, 승리 창·엔딩 창과 겹쳐
+     [다음 ▸]을 눌러도 반응이 없는 것처럼 보였다(실플레이 QA #15238 P1). */
   function clearDialogue() {
     dlgQ = [];
     dlgBusy = false;
+    if (dlgModal) {
+      try { dlgModal.close(); } catch (e) { /* ignore */ }
+      dlgModal = null;
+    }
   }
 
   /* ─────────────────────── 성장 정산 ─────────────────────── */
@@ -2556,20 +2605,29 @@
     var pct = Math.round(cleared / Math.max(1, ser.total) * 100);
     var pickTxt = pick === 'red' ? '천하의 길(중원으로)' : '서주의 길(밥상부터)';
     var list = (ser.parts || []).slice();
-    var nx = Math.min(ser.total, Math.max(ser.released + 1, ser.part2End + 1));
+    /* v7.06 — 50화 완결본에서 '제50~50화 · 총 50관문 중 0개 남음' 이 나오던 계산 오류.
+       다음 부는 정확히 제21화에서 시작하고, 남은 수는 (총 관문 − 지금까지 클리어)로 센다.
+       분모도 구현 화수가 아니라 제2부 끝(20)으로 두어 '제1부·제2부 20/20' 으로 읽히게 한다. */
+    var nx = ser.part2End + 1;
+    var nextEnd = ser.total;
+    var remain = Math.max(0, ser.total - cleared);
+    var partEndNo = ser.part2End || 20;
     SK.modal({
-      kicker: ser.part2 + ' 완료 · 제20화 / 총 ' + ser.total + '관문 · ' + pickTxt,
+      kicker: adminOn()
+        ? ser.part2 + ' 완료 · 제' + partEndNo + '화 / 총 ' + ser.total + '관문 · ' + pickTxt
+        : ser.part2 + ' 완료 · 제' + partEndNo + '화 · ' + pickTxt,
       title: '🏁 엄백호전 제2부 완결 — 서주 너머, 천하의 문',
       wide: true,
       body: '<div class="sy-fin">'
         + '<div class="sy-fin-hero tf"><img src="' + SK.ptSrc(nm.portrait || 'gen_sanjeong') + '" alt="엄백호"></div>'
         + '<p class="sy-fin-end">' + esc(ending) + '</p>'
-        + '<div class="sy-fin-part"><div class="sy-fin-part-top"><b>' + esc(ser.part) + '·' + esc(ser.part2) + ' ' + cleared + '/' + ser.implemented + '</b>'
-        + '<em>총 ' + ser.total + '관문 중 ' + ser.remain + '개 남음</em></div>'
-        + '<span class="sy-fin-bar"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></span></div>'
+        + '<div class="sy-fin-part"><div class="sy-fin-part-top"><b>' + esc(ser.part) + '·' + esc(ser.part2) + ' ' + Math.min(cleared, partEndNo) + '/' + partEndNo + '</b>'
+        + '<em>' + (adminOn() ? ('총 ' + ser.total + '관문 중 ' + remain + '개 남음')
+          : (esc(ser.part2) + ' ' + Math.min(cleared, partEndNo) + '화 완주')) + '</em></div>'
+        + '<span class="sy-fin-bar"><i style="width:' + Math.max(2, Math.min(100, Math.round(Math.min(cleared, partEndNo) / Math.max(1, partEndNo) * 100))) + '%"></i></span></div>'
         + '<div class="sy-fin-row"><span>결의 · ' + esc(pickTxt) + '</span><span>군자금 ' + coinOf() + '</span><span>산채 식구 ' + members().length + '인</span></div>'
-        + '<div class="sy-fin-next"><b>다음 이야기 · 제' + nx + '~' + ser.total + '화</b>'
-        + '<p>' + esc(ser.nextDesc || ser.nextTitle) + '</p>'
+        + '<div class="sy-fin-next"><b>다음 이야기 · 제' + nx + '~' + nextEnd + '화</b>'
+        + '<p>제2부에서 서주를 얻었습니다 — 중원(제21~34화) · 하북(제35~42화) · 관중(제43~50화)이 이어집니다. 지금까지의 레벨·보물·등용은 그대로 넘어갑니다.</p>'
         + partsRows({ parts: list }, 'sy-fin-next-parts')
         + '</div>'
         + '<p class="sy-fin-thanks">여강 물목에서 하비성까지 — 제2부를 끝까지 함께해 주셔서 감사합니다. 제1부의 특전과 마찬가지로, 여기까지의 레벨·보물·등용은 다음 부로 그대로 이어집니다.</p>'

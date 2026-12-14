@@ -3826,15 +3826,18 @@
   function storyCard() {
     const prog = (SK.StoryYan && SK.StoryYan.progress) ? SK.StoryYan.progress() : null;
     const clear = prog ? prog.clear : 0;
-    const partEnd = (prog && prog.partEnd) || 10;
-    /* v6.37 — 일반 유저: 제1부 1~10화 공개 / 관리자: 제2부 11~20화까지 해금 */
+    /* v7.06 — 50화 완결본 기준 표기 (실플레이 QA 3-1: '제1~2부 1~20화 해금 · 클리어 10/20')
+       · 관리자: 4막 동탁전 카드와 같은 톤으로 총 화수·완결을 적는다
+       · 일반 유저: 총 화수·부 이름 같은 전체 계획은 적지 않고 지금 열린 화만 (§5-6) */
     const admin = !!(prog && prog.part2Open);
-    const end = admin ? ((prog && prog.part2End) || 20) : partEnd;
-    const sub = admin ? `스토리 모드 · 제1~2부 1~${end}화 해금` : `스토리 모드 · 제1부 1~${partEnd}화`;
-    /* v6.72 — 일반 유저에게 '제2부' 같은 다음 묶음 이름은 적지 않는다 ("N+1화부터 준비 중"만) */
+    const total = (prog && prog.total) || 50;
+    const rel = (prog && (prog.released || prog.partEnd)) || 10;
+    const sub = admin
+      ? `스토리 모드 · 총 ${total}화 · 엄백호전 1~${total}화 (5부 완결)`
+      : `스토리 모드 · 제1부 1~${rel}화`;
     const meta = admin
-      ? `클리어 ${clear}/${end} · 관리자 선행 (제2부 포함)`
-      : `클리어 ${clear}/${partEnd} · ${partEnd + 1}화부터 준비 중`;
+      ? `클리어 ${clear}/${total} · 50화 완결본`
+      : `클리어 ${clear}/${rel} · ${rel + 1}화부터 준비 중`;
     /* v6.58 — 본판 S급 특전 리본 (사용자: "엄백오전을 깨면 본판 에스급 엄백호, 엄여, 우번까지") */
     let perkOn = false;
     try { perkOn = !!(SK.YanPerk && SK.YanPerk.isCleared && SK.YanPerk.isCleared()); } catch (e) { perkOn = false; }
@@ -3844,7 +3847,7 @@
       ? '🏆 S급 특전 해금'
       : '🏆 1부 완주 → S급 특전'}</span>`;
     return `<button class="scbn story" id="sc-story-yan" data-story="1" type="button" style="--ac:#2b3f6b">
-        <span class="scbn-art"><img src="assets/scenarios/scen_200.webp" alt="" /></span>
+        <span class="scbn-art"><img src="assets/scenarios/scen_200_v706.webp" alt="" /></span>
         <span class="scbn-new" aria-hidden="true">${admin ? 'DEV' : 'NEW'}</span>
         <span class="scbn-body">
           <span class="scbn-year">2막</span>
@@ -3879,7 +3882,7 @@
       ? `클리어 ${clear}/${rel} · 1~${total}화 검수 가능`
       : (rel === 0 ? '준비 중 · 오픈 전 검수' : `클리어 ${clear}/${rel} · ${rel + 1}화부터 준비 중`);
     return `<button class="scbn story" id="sc-story-yubi" data-story="2" type="button" style="--ac:#7a4b1f">
-        <span class="scbn-art"><img src="assets/scenarios/scen_208.webp" alt="" /></span>
+        <span class="scbn-art"><img src="assets/scenarios/scen_208_v706.webp" alt="" /></span>
         <span class="scbn-new" aria-hidden="true">${admin ? 'DEV' : 'NEW'}</span>
         <span class="scbn-body">
           <span class="scbn-year">3막</span>
@@ -3899,7 +3902,7 @@
     /* 일반 유저에게는 잠금 카드 — 4막은 관리자 모드에서만 열린다 (사용자 지시 2026-12-14) */
     if (!admin) {
       return `<button class="scbn soon" data-soon="4막" style="--ac:#4b2f6b" aria-disabled="true">
-        <span class="scbn-art"><img src="assets/scenarios/scen_220.webp" alt="" /></span>
+        <span class="scbn-art"><img src="assets/scenarios/scen_220_v706.webp" alt="" /></span>
         <span class="scbn-soon-tag" aria-hidden="true">🚧 준비 중</span>
         <span class="scbn-body">
           <span class="scbn-year">4막</span>
@@ -3916,9 +3919,9 @@
     const sub = admin
       ? `스토리 모드 · 총 50화 · 동탁전 1~${rel}화 (4부 완결)`
       : `스토리 모드 · 1~${rel}화`;
-    const meta = `클리어 ${clear}/${rel} · ${admin ? '50화 완결본 (검수용)' : `${rel + 1}화부터 준비 중`}`;
+    const meta = `클리어 ${clear}/${rel} · ${admin ? '50화 완결본' : `${rel + 1}화부터 준비 중`}`;
     return `<button class="scbn story" id="sc-story-dongzhuo" data-story="3" type="button" style="--ac:#4b2f6b">
-        <span class="scbn-art"><img src="assets/scenarios/scen_220.webp" alt="" /></span>
+        <span class="scbn-art"><img src="assets/scenarios/scen_220_v706.webp" alt="" /></span>
         <span class="scbn-new" aria-hidden="true">${admin ? 'DEV' : 'NEW'}</span>
         <span class="scbn-body">
           <span class="scbn-year">4막</span>
@@ -3938,7 +3941,7 @@
     /* 일반 유저에게는 잠금 카드 — 5막은 관리자 모드에서만 열린다 (사용자 지시 2026-12-14) */
     if (!admin) {
       return `<button class="scbn soon" data-soon="5막" style="--ac:#2b4b6b" aria-disabled="true">
-        <span class="scbn-art"><img src="assets/story/gongsun/hall.webp" alt="" /></span>
+        <span class="scbn-art"><img src="assets/scenarios/scen_gongsun_v706.webp" alt="" /></span>
         <span class="scbn-soon-tag" aria-hidden="true">🚧 준비중</span>
         <span class="scbn-body">
           <span class="scbn-year">5막</span>
@@ -3954,7 +3957,7 @@
     const total = (prog && prog.total) || 50;
     const done = rel >= total;
     return `<button class="scbn story" id="sc-story-gongsun" data-story="3" type="button" style="--ac:#2b4b6b">
-        <span class="scbn-art"><img src="assets/story/gongsun/hall.webp" alt="" /></span>
+        <span class="scbn-art"><img src="assets/scenarios/scen_gongsun_v706.webp" alt="" /></span>
         <span class="scbn-new" aria-hidden="true">DEV</span>
         <span class="scbn-body">
           <span class="scbn-year">5막</span>
@@ -4119,6 +4122,7 @@
     });
     /* v6.59 — 유비전 데이터를 미리 받아 3막 카드의 '클리어 x/10' 이 처음부터 맞게 (story_yubi.js preload) */
     if (SK.StoryYubi && SK.StoryYubi.preload) { try { SK.StoryYubi.preload(); } catch (e) { /* ignore */ } }
+    if (SK.StoryYan && SK.StoryYan.preload) { try { SK.StoryYan.preload(); } catch (e) { /* ignore */ } }
     if (SK.StoryDongzhuo && SK.StoryDongzhuo.preload) { try { SK.StoryDongzhuo.preload(); } catch (e) { /* ignore */ } }
     if (SK.StoryGongsun && SK.StoryGongsun.preload) { try { SK.StoryGongsun.preload(); } catch (e) { /* ignore */ } }
   }
