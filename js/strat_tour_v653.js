@@ -160,6 +160,11 @@
     if (document.querySelector('#modal-root .modal-layer')) return true;
     var sh = document.querySelector('#city-sheet');
     if (sh && !sh.hidden) { var r = sh.getBoundingClientRect(); if (r.height > 2) return true; }
+    /* v7.12 — 지도에서 목표(성)를 고르는 줄(#map-pick-bar)도 같은 창으로 본다. 예전에는
+       이 줄을 모른 채 카드가 남아, 출진 목표 카드(심도·강릉)의 오른쪽 절반과 목표 안내 문단을
+       덮었다(1막 내정 안내 실측). 고르기를 끝내면 카드가 다시 나타난다. */
+    var pb = document.querySelector('#map-pick-bar');
+    if (pb && !pb.hidden) { var pr = pb.getBoundingClientRect(); if (pr.height > 2) return true; }
     return false;
   }
   /* 열려 있는 게임 창을 모두 닫는다 (안내를 열 때 한 번) */

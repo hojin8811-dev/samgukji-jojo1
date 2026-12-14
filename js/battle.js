@@ -14870,7 +14870,12 @@
     const all = storySkillKeysOf(u);
     if (!all.length) { SK.toast('이 병과는 책략이 없습니다.'); return; }
     const lv = Number(u.lv) || 1;
-    let lockedN = 0, nextNeed = 0;
+    /* v7.12 — 열전은 모듈마다 레벨 상한이 있다(동탁전 15 · 공손강전 24).
+       상한보다 높은 해금 레벨은 그 열전에서 영영 열리지 않는데, 예전에는 "Lv.20 해금 / Lv.30 해금"
+       그대로 적혀 플레이어가 기다리면 열리는 줄 알았다(4막 46화 실측). 상한을 알고 다르게 적는다. */
+    const lvCap = (B && B.story && Number(B.story.lvCap)) || 0;
+    const forever = (need) => need > 0 && lvCap > 0 && need > lvCap;
+    let lockedN = 0, nextNeed = 0, lockedForever = 0;
     const rows = all.map((k) => {
       const sk = SK.SKILLS[k];
       const need = SK.skillLockLv(k, lv);
@@ -14878,9 +14883,11 @@
       /* v5.83 — 쿨타임 중인 책략은 목록에서 흐리게 + 남은 턴을 적는다 */
       const cool = skCdLeft(u, sk);
       const dis = need > 0 || poor || cool > 0;
-      if (need > 0) { lockedN += 1; if (!nextNeed || need < nextNeed) nextNeed = need; }
+      if (need > 0) { lockedN += 1; if (forever(need)) lockedForever += 1; else if (!nextNeed || need < nextNeed) nextNeed = need; }
       const state = need > 0 ? 'lock' : (poor || cool > 0 ? 'off' : '');
-      const badge = need > 0 ? `<em class="sk-lock">🔒 Lv.${need} 해금</em>`
+      const badge = need > 0
+        ? (forever(need) ? `<em class="sk-lock sk-lock-forever">🔒 이 열전에선 열리지 않음</em>`
+          : `<em class="sk-lock">🔒 Lv.${need} 해금</em>`)
         : (cool > 0 ? `<em class="sk-lock">⏳ ${cool}턴 대기</em>` : '');
       /* v6.15 — 열전 전용 책략은 '주변 N칸'처럼 실제 쓰임을 적는다 (자기 중심 버프에 '사거리 1'은 오해를 준다) */
       const rngTxt = !sk.storyOnly ? `사거리 ${skRange(u, sk)}`
@@ -14893,7 +14900,8 @@
       </button>`;
     }).join('');
     const lockNote = lockedN
-      ? `<p class="skill-locknote">🔒 미해금 ${lockedN}종 · 가장 가까운 해금 Lv.${nextNeed} <em>(이 부대 Lv.${lv})</em></p>`
+      ? `<p class="skill-locknote">🔒 미해금 ${lockedN}종${nextNeed ? ` · 가장 가까운 해금 Lv.${nextNeed} <em>(이 부대 Lv.${lv})</em>` : ''}`
+        + `${lockedForever && !nextNeed ? ` <em>(이 열전은 Lv.${lvCap} 상한 — 더 오르지 않습니다)</em>` : ''}${lockedForever && nextNeed ? ` · 이 열전 상한 Lv.${lvCap} 때문에 못 여는 책략 ${lockedForever}종` : ''}</p>`
       : '';
     const m = battleModal({
       kicker: `${u.name}의 책략`,

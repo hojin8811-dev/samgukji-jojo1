@@ -1977,6 +1977,7 @@
       type: 'story',
       story: {
         id: 'yubi', moduleId: 'yubi', chapter: ch.id, name: '🌾 ' + ch.title,
+        lvCap: LV_CAP,   /* v7.12 — 책략 창이 이 열전의 레벨 상한을 알고 '열리지 않는 책략'을 구분한다 */
         objective: ch.objective || '적 두목을 격파하라',
         turns: ch.turns || 15,
         bossWin: true,

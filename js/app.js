@@ -3011,6 +3011,26 @@
     wrap.addEventListener('click', (e) => { if (e.target === wrap && opts.dismissible !== false) close(); });
     root.appendChild(wrap);
     try { syncModalOn(); } catch (e) { /* ignore */ }
+    /* v7.12 — 창이 뜨기 **직전에** 띄운 알림(작위 승진·건설 완료 등)이 떠 있으면,
+       방금 연 창의 본문 위에 그대로 얹혀 결산 표·목록을 가렸다(실측: 66_siege_result · 91_build_skip_result).
+       SK.toast 는 "열린 창이 있을 때만" 창 안쪽 띠로 보내므로, 창을 열기 전에 뜬 알림은 여기서 옮긴다. */
+    try {
+      const fl = document.getElementById('toast');
+      if (fl && !fl.hidden && fl.classList.contains('show') && (fl.textContent || '').trim()) {
+        const bd = wrap.querySelector('.modal-body');
+        if (bd) {
+          const strip = document.createElement('div');
+          strip.className = 'inline-toast';
+          strip.setAttribute('role', 'status');
+          strip.textContent = fl.textContent;
+          bd.insertBefore(strip, bd.firstChild);
+          setTimeout(() => { try { strip.remove(); } catch (e) { /* ignore */ } }, 2600);
+        }
+        fl.classList.remove('show');
+        fl.hidden = true;
+        clearTimeout(toastTimer);
+      }
+    } catch (e) { /* 알림 옮기기가 실패해도 창은 그대로 연다 */ }
     /* v6.41 — 우상단 원형 X (옻칠 창). 본문 머리에 따로 넣지 않아도 닫을 수 있다. */
     if (opts.closeX) {
       const x = document.createElement('button');
@@ -7488,7 +7508,7 @@
       kicker: `${c.name} · 공터 ${idx + 1}번째 · 남은 공터 ${freeN}곳`, title: '무엇을 지을까',
       body: `<p class="br-rec-note">기본 건물 <b>${baseHave.length}/6</b>${baseHave.length < 6 ? ` · 추천: <b>${BASE6.filter((k) => baseHave.indexOf(k) < 0).map((k) => SLOT_DEFS[k].name).join(' · ')}</b>` : ''}${freeN > 1 ? ' — 지은 뒤 <b>다음 공터</b>가 이어서 열립니다' : ''}</p>
         <p class="talent-note">대부분의 건물은 담당자가 없어도 기본 효과의 50%를 냅니다. <b>첩보소는 담당이 있어야만 돌고, 공방은 담당이 있어야 보물을 만듭니다.</b> 담당 장수를 앉히면 정치·통솔·매력에 따라 100~150%까지 오르고, 그 장수는 그달 건물 일을 맡습니다.</p>
-        ${freeN > 0 ? `<label class="br-skip"><input type="checkbox" id="br-skip"${buildSkipConfirm ? ' checked' : ''}><span>확인 없이 바로 짓기</span><em>공터를 한 번에 채울 때</em></label>` : ''}
+        ${freeN > 0 ? `<label class="br-skip"><input type="checkbox" id="br-skip"${buildSkipConfirm ? ' checked' : ''}><span class="br-skip-tx"><b>확인 없이 바로 짓기 (연속 건설)</b><em>공터를 한 번에 채울 때 — 확인 창 없이 짓고 다음 공터로 넘어갑니다</em></span></label>` : ''}
         <div class="build-list">${rows}</div>`, wide: true, actions: [{ label: '닫기' }],
     });
     m.el.querySelectorAll('.build-row').forEach((b) => {
