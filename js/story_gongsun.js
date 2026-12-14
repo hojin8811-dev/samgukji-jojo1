@@ -1739,6 +1739,33 @@
       };
     });
   }
+  /* v7.08 — 관리자 검수 편의: 후반 화를 새 세이브로 바로 열어도 그 화에 맞는 편성이 서도록
+     '이미 합류했어야 할' 동료를 등용 처리하고, 레벨만 그 화 수준까지 올린다(내리는 일은 없다).
+     adminOn() 밖에서는 아무 일도 하지 않으므로 일반 유저의 성장·등용 흐름은 그대로다.
+     (v7.04c 유비전 devSeedFor 와 같은 규칙 — 2·4·5막에도 같은 검수 통로를 둔다) */
+  function devSeedFor(ch) {
+    if (!adminOn() || !ch) return false;
+    var cast = (data && data.cast) || {};
+    var no = Number(ch.no) || 0;
+    var target = Math.max(5, Math.min(LV_CAP, Math.round(4 + (no - 15) * 0.72)));
+    var s = readSave();
+    var changed = false;
+    if (!s.recruited || typeof s.recruited !== 'object') s.recruited = {};
+    if (!s.roster || typeof s.roster !== 'object') s.roster = {};
+    Object.keys(cast).forEach(function (id) {
+      var c = cast[id] || {};
+      var jn = Number(String(c.joinAfter || '').replace(/[^0-9]/g, '')) || 0;
+      if (jn && jn > no) return;                                  /* 아직 합류 전 */
+      var ln = Number(String(c.leavesAfter || '').replace(/[^0-9]/g, '')) || 0;
+      if (ln && no > ln) return;                                  /* 이미 떠난 동료 */
+      if (!s.recruited[id]) { s.recruited[id] = true; changed = true; }
+      var ro = s.roster[id] || (s.roster[id] = {});
+      if ((Number(ro.lv) || Number(c.lv) || 1) < target) { ro.lv = target; ro.exp = 0; changed = true; }
+    });
+    if (changed) { writeSave(s); refreshHeroes(); }
+    return changed;
+  }
+
   function startChapter(chId, opt) {
     opt = opt || {};
     load().then(function (ok) {
@@ -1747,6 +1774,7 @@
       if (!ch || !ch.stage) { if (SK.toast) SK.toast('아직 준비 중인 화입니다.'); return; }
       if (!chapterOpenToUser(ch)) { if (SK.toast) SK.toast('🔒 이 화는 아직 열리지 않았습니다. 곧 업데이트됩니다!'); return; }
       if (!unlockedOf(ch) && !devOpen) { if (SK.toast) SK.toast('앞 화를 먼저 클리어하면 열립니다.'); return; }
+      devSeedFor(ch);
       refreshHeroes();
       chapterNow = ch;
       curEra = ch.era || curEra;
@@ -2499,7 +2527,12 @@
   /* ═══════════════ v7.02 — 50화 대단원 엔딩 연출 ═══════════════
      마지막 화(제50화)를 깨면 묶음 결산 대신 천하통일 축하 화면을 띄운다.
      · 새 그림 없이 저장소의 초상(10인)·금테·CSS 연출만 쓴다.
-     · '드디어 천하 어디서나 겨울에 보일러 틀고 따듯한 이밥 먹는다!' 가 마지막 한 줄. */
+     · '드디어 천하 어디서나 겨울에 보일러 틀고 따듯한 이밥 먹는다!' 가 마지막 한 줄.
+     v7.08 — 오십 화 완주 → 본판 S급 특전(공손강·공손도·전예) 안내를 함께 적는다. */
+  function perkNote(key) {
+    try { if (SK.StoryPerk && SK.StoryPerk.onFinale) return SK.StoryPerk.onFinale(key); } catch (e) { /* ignore */ }
+    return '';
+  }
   function showGrandFinale(ch) {
     var ser = seriesInfo();
     var ids = CAST_ORDER.filter(function (id) { return (data.cast || {})[id]; });
@@ -2526,6 +2559,7 @@
         + '<p class="gs-end-sub">공손도 — “셈이 맞았습니다. 이제 겨울이 두렵지 않습니다.”<br>공손공 — “형님! 이제 밥 열 그릇 먹어도 돼요?”</p>'
         + '</div>'
         + '<div class="gs-end-row"><span>클리어 <b>' + cleared + '/' + ser.total + '</b></span><span>군자금 <b>' + coinOf() + '</b></span><span>요동 식구 <b>' + members().length + '인</b></span></div>'
+        + '<div class="sy-fin-gift"><b>오십 화를 끝낸 증표</b><ul>' + perkNote('gongsun') + '</ul></div>'
         + '<p class="gs-end-thanks">' + esc((ch.finale && ch.finale.thanks) || ser.finaleThanks) + '</p>'
         + tail
         + '</div>',

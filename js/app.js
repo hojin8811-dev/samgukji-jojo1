@@ -3159,9 +3159,9 @@
     if (SK.maybeSurrenderOffer) setTimeout(() => SK.maybeSurrenderOffer(), 1400);
     /* v6.21 — 열전 완주 특전(5화·10화) 미지급분이 있으면 지도에서 지급 */
     setTimeout(() => { try { if (SK.checkStoryGift) SK.checkStoryGift(); } catch (e) { /* ignore */ } }, 820);
-    /* v6.58 — 엄백호전 클리어 특전(본판 S급 엄백호·엄여·우번)을 지도에서 맞춘다.
-       열전 특전 창(820ms) 뒤에 오도록 늦게 부르고, 창이 떠 있으면 js/yan_perk_v658.js 가 미룬다. */
-    setTimeout(() => { try { if (SK.YanPerk && SK.YanPerk.check) SK.YanPerk.check(); } catch (e) { /* ignore */ } }, 1560);
+    /* v7.08 — 열전 50화 완주 특전(2·3·4·5막 공통 · 본판 3인 S급)을 지도에서 맞춘다.
+       열전 특전 창(820ms) 뒤에 오도록 늦게 부르고, 창이 떠 있으면 js/story_perk_v708.js 가 미룬다. */
+    setTimeout(() => { try { if (SK.StoryPerk && SK.StoryPerk.check) SK.StoryPerk.check(); } catch (e) { /* ignore */ } }, 1560);
     /* v7.07 — 이미 성을 다 잃은 세이브를 다시 열었으면(패망 창을 못 본 채 저장된 판) 지도에서
        패망을 한 번 받아내게 한다 — [다음 달]으로 0성 판이 계속 돌지 않게 (QA #15238 · P1). */
     if (SK.state && !SK.state.unified) {
@@ -3855,6 +3855,16 @@
     { act: '3막', art: 'scen_208', color: '#8a2f24' },
     { act: '4막', art: 'scen_220', color: '#4b2f6b' },
   ];
+  /* v7.08 — 시나리오 2·3·4·5막 카드 공통 '🏆 50화 완주 → S급 특전' 리본.
+     · 열린 카드도 잠긴 카드(🚧 준비 중)도 같은 자리·같은 문구로 보여 준다.
+     · 50화를 깬 기록이 있으면 '🏆 S급 특전 해금'(금빛)으로 바뀌고, 툴팁이 세 사람 이름을 적는다.
+     · 툴팁은 카드 전용 정보(어느 열전 · 누구 3인)만 담는다 — 총 화수·다음 열전 같은 내부 계획은 넣지 않는다. */
+  function perkRibbon(arcKey) {
+    try {
+      if (window.SK && SK.StoryPerk && SK.StoryPerk.ribbonHtml) return SK.StoryPerk.ribbonHtml(arcKey);
+    } catch (e) { /* ignore */ }
+    return '';
+  }
   const OPEN_SCENARIO_YEAR = 190;
   function scenarioLine(sc) {
     /* v6.73 — 카드 숫자를 개전 창('총 N명의 군주')과 같은 세는 법으로 맞춘다.
@@ -3886,14 +3896,9 @@
     const meta = admin
       ? `클리어 ${clear}/${total} · 50화 완결본`
       : `클리어 ${clear}/${rel} · ${rel + 1}화부터 준비 중`;
-    /* v6.58 — 본판 S급 특전 리본 (사용자: "엄백오전을 깨면 본판 에스급 엄백호, 엄여, 우번까지") */
-    let perkOn = false;
-    try { perkOn = !!(SK.YanPerk && SK.YanPerk.isCleared && SK.YanPerk.isCleared()); } catch (e) { perkOn = false; }
-    const perkLine = `<span class="scbn-perk${perkOn ? ' on' : ''}" title="${perkOn
-      ? '엄백호전 완주 기록 — 본판에서 엄백호·엄여·우번이 S급으로 시작합니다'
-      : '엄백호전 제1부(1~10화)를 완주하면 본판에서 엄백호·엄여·우번이 S급으로 시작합니다'}">${perkOn
-      ? '🏆 S급 특전 해금'
-      : '🏆 1부 완주 → S급 특전'}</span>`;
+    /* v6.58 — 본판 S급 특전 리본 (사용자: "엄백오전을 깨면 본판 에스급 엄백호, 엄여, 우번까지")
+       v7.08 — 기준을 제1부(10화)에서 **50화 완주**로 올리고 3·4·5막 카드와 같은 리본을 쓴다 */
+    const perkLine = perkRibbon('yan');
     return `<button class="scbn story" id="sc-story-yan" data-story="1" type="button" style="--ac:#2b3f6b">
         <span class="scbn-art"><img src="assets/scenarios/scen_200_v706.webp" alt="" /></span>
         <span class="scbn-new" aria-hidden="true">${admin ? 'DEV' : 'NEW'}</span>
@@ -3938,6 +3943,7 @@
           <span class="scbn-sub">${sub}</span>
           <span class="scbn-meta">${meta}</span>
         </span>
+        ${perkRibbon('yubi')}
         <span class="scbn-go" aria-hidden="true">›</span>
       </button>`;
   }
@@ -3957,6 +3963,7 @@
           <span class="scbn-name">동탁전 · 서량 패왕의 폭풍</span>
           <span class="scbn-sub">곧 열립니다 — 서량 패왕 50화 대서사</span>
         </span>
+        ${perkRibbon('dongzhuo')}
         <span class="scbn-lock" aria-hidden="true">🔒</span>
       </button>`;
     }
@@ -3977,6 +3984,7 @@
           <span class="scbn-sub">${sub}</span>
           <span class="scbn-meta">${meta}</span>
         </span>
+        ${perkRibbon('dongzhuo')}
         <span class="scbn-go" aria-hidden="true">›</span>
       </button>`;
   }
@@ -3996,6 +4004,7 @@
           <span class="scbn-name">🐎 공손강전</span>
           <span class="scbn-sub">곧 열립니다 — 요동 구석에서 하북의 왕까지</span>
         </span>
+        ${perkRibbon('gongsun')}
         <span class="scbn-lock" aria-hidden="true">🔒</span>
       </button>`;
     }
@@ -4013,6 +4022,7 @@
           <span class="scbn-sub">스토리 모드 · 총 ${total}화 · 요동 → 유주 → 하북 → 천하</span>
           <span class="scbn-meta">클리어 ${clear}/${rel} · ${done ? '50화 완결본' : `${rel + 1}화부터 준비 중`}</span>
         </span>
+        ${perkRibbon('gongsun')}
         <span class="scbn-go" aria-hidden="true">›</span>
       </button>`;
   }

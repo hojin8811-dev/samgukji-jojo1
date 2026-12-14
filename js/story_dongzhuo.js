@@ -1742,6 +1742,33 @@
       };
     });
   }
+  /* v7.08 — 관리자 검수 편의: 후반 화를 새 세이브로 바로 열어도 그 화에 맞는 편성이 서도록
+     '이미 합류했어야 할' 동료를 등용 처리하고, 레벨만 그 화 수준까지 올린다(내리는 일은 없다).
+     adminOn() 밖에서는 아무 일도 하지 않으므로 일반 유저의 성장·등용 흐름은 그대로다.
+     (v7.04c 유비전 devSeedFor 와 같은 규칙 — 2·4·5막에도 같은 검수 통로를 둔다) */
+  function devSeedFor(ch) {
+    if (!adminOn() || !ch) return false;
+    var cast = (data && data.cast) || {};
+    var no = Number(ch.no) || 0;
+    var target = Math.max(5, Math.min(LV_CAP, Math.round(4 + (no - 15) * 0.72)));
+    var s = readSave();
+    var changed = false;
+    if (!s.recruited || typeof s.recruited !== 'object') s.recruited = {};
+    if (!s.roster || typeof s.roster !== 'object') s.roster = {};
+    Object.keys(cast).forEach(function (id) {
+      var c = cast[id] || {};
+      var jn = Number(String(c.joinAfter || '').replace(/[^0-9]/g, '')) || 0;
+      if (jn && jn > no) return;                                  /* 아직 합류 전 */
+      var ln = Number(String(c.leavesAfter || '').replace(/[^0-9]/g, '')) || 0;
+      if (ln && no > ln) return;                                  /* 이미 떠난 동료 */
+      if (!s.recruited[id]) { s.recruited[id] = true; changed = true; }
+      var ro = s.roster[id] || (s.roster[id] = {});
+      if ((Number(ro.lv) || Number(c.lv) || 1) < target) { ro.lv = target; ro.exp = 0; changed = true; }
+    });
+    if (changed) { writeSave(s); refreshHeroes(); }
+    return changed;
+  }
+
   function startChapter(chId, opt) {
     opt = opt || {};
     if (!adminOn()) { if (SK.toast) SK.toast('🐗 동탁전은 준비 중입니다 — 곧 열립니다.'); return; }
@@ -1751,6 +1778,7 @@
       if (!ch || !ch.stage) { if (SK.toast) SK.toast('아직 준비 중인 화입니다.'); return; }
       if (!chapterOpenToUser(ch)) { if (SK.toast) SK.toast('🔒 이 화는 아직 공개되지 않았습니다.'); return; }
       if (!unlockedOf(ch) && !devOpen) { if (SK.toast) SK.toast('앞 화를 먼저 클리어하면 열립니다.'); return; }
+      devSeedFor(ch);
       refreshHeroes();
       chapterNow = ch;
       curEra = ch.era || curEra;
@@ -2499,13 +2527,17 @@
 
   /* ═════════════ v6.57 — 묶음(5화) 완결 엔딩 ═════════════
      화 데이터의 finale{label, kicker, title, text, thanks} 가 문구를 정한다.
-     5화씩 묶음이 끝날 때마다 이 화면이 나오고, 다음 묶음(6~10화) 예고를 함께 보여 준다. */
+     5화씩 묶음이 끝날 때마다 이 화면이 나오고, 다음 묶음(6~10화) 예고를 함께 보여 준다.
+     v7.08 — 제50화 대단원에는 본판 S급 특전(동탁·이유·화웅) 안내를 한 줄 더한다. */
+  function perkNote(key) {
+    try { if (SK.StoryPerk && SK.StoryPerk.onFinale) return SK.StoryPerk.onFinale(key); } catch (e) { /* ignore */ }
+    return '';
+  }
   function showFinale(ch) {
     var f = ch.finale || {};
     var ser = seriesInfo();
     var nm = (data.cast || {}).dongzhuo || {};
-    var admin = adminOn();
-    var cleared = clearCount();
+    var admin = adminOn();    var cleared = clearCount();
     /* v6.68 — 일반 유저에게는 전체 화수·다음 열전 이름(내부 계획)을 적지 않는다 */
     var denom = admin ? ser.total : ser.released;
     var pct = Math.round(cleared / Math.max(1, denom) * 100);
@@ -2534,6 +2566,7 @@
         + '</div>'
         + '<div class="sy-fin-part"><div class="sy-fin-part-top"><b>' + esc(partLabel) + ' · ' + cleared + '/' + denom + '</b><em>대단원</em></div>'
         + '<span class="sy-fin-bar"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></span></div>'
+        + '<div class="sy-fin-gift"><b>오십 화를 끝낸 증표</b><ul>' + perkNote('dongzhuo') + '</ul></div>'
         + partsRows({ parts: (ser.parts || []) }, 'sy-fin-next-parts')
         + '<div class="dz-grand-credit">'
         + '<b>제4막 《동탁전 · 서량 패왕의 폭풍》 — 50화 완결</b>'

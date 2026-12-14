@@ -2434,8 +2434,13 @@
   }
 
   /* ─────────────────────── 전투 결산 ─────────────────────── */
-  /* v6.57 — 유비전은 본편 연계 특전을 두지 않는다. 묶음(5화) 완결은 화면 연출로만 알린다. */
+  /* v6.57 — 유비전은 본편 연계 특전을 두지 않는다. 묶음(5화) 완결은 화면 연출로만 알린다.
+     v7.08 — 예외 하나: **제50화 완주**는 본판 S급 특전(유장·장임·엄안)을 연다. */
   function renderGift() { }
+  function perkNote(key) {
+    try { if (SK.StoryPerk && SK.StoryPerk.onFinale) return SK.StoryPerk.onFinale(key); } catch (e) { /* ignore */ }
+    return '';
+  }
 
   function battleEnd(report, storyInfo) {
     var ch = chapterNow || (storyInfo && storyInfo.chapter) || {};
@@ -2575,8 +2580,9 @@
         + (admin ? '<em>총 ' + ser.total + '화 중 ' + ser.remain + '화 남음</em>' : '<em>묶음 완결</em>') + '</div>'
         + '<span class="sy-fin-bar"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></span></div>'
         + '<div class="sy-fin-row"><span>군자금 ' + coinOf() + '</span><span>도원 식구 ' + members().length + '인</span>'
-        + '<span>' + (isFinal ? '천하통일 · 60화 완결'
+        + '<span>' + (isFinal ? '천하통일 · 50화 완결'
           : (admin ? '다음 묶음 제' + (ch.no + 1) + '~' + Math.min(ser.total, ch.no + 5) + '화' : '다음 이야기 준비 중')) + '</span></div>'
+        + (isFinal ? '<div class="sy-fin-gift"><b>오십 화를 끝낸 증표</b><ul>' + perkNote('yubi') + '</ul></div>' : '')
         + '<div class="sy-fin-next"><b>' + (isFinal ? '사분지계 · 천하통일' : '다음 이야기 · 제' + (ch.no + 1) + '화부터') + '</b>'
         + '<p>' + esc(isFinal
           ? '중원의 동탁, 강동의 엄백호, 하북의 공손강 — 세 왕이 쓰러지고 사분지계가 끝났습니다. 누워 있고 싶었던 군주가 천하의 밥상을 차렸습니다.'

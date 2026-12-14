@@ -1767,6 +1767,33 @@
       };
     });
   }
+  /* v7.08 — 관리자 검수 편의: 후반 화를 새 세이브로 바로 열어도 그 화에 맞는 편성이 서도록
+     '이미 합류했어야 할' 동료를 등용 처리하고, 레벨만 그 화 수준까지 올린다(내리는 일은 없다).
+     adminOn() 밖에서는 아무 일도 하지 않으므로 일반 유저의 성장·등용 흐름은 그대로다.
+     (v7.04c 유비전 devSeedFor 와 같은 규칙 — 2·4·5막에도 같은 검수 통로를 둔다) */
+  function devSeedFor(ch) {
+    if (!adminOn() || !ch) return false;
+    var cast = (data && data.cast) || {};
+    var no = Number(ch.no) || 0;
+    var target = Math.max(5, Math.min(LV_CAP, Math.round(4 + (no - 15) * 0.72)));
+    var s = readSave();
+    var changed = false;
+    if (!s.recruited || typeof s.recruited !== 'object') s.recruited = {};
+    if (!s.roster || typeof s.roster !== 'object') s.roster = {};
+    Object.keys(cast).forEach(function (id) {
+      var c = cast[id] || {};
+      var jn = Number(String(c.joinAfter || '').replace(/[^0-9]/g, '')) || 0;
+      if (jn && jn > no) return;                                  /* 아직 합류 전 */
+      var ln = Number(String(c.leavesAfter || '').replace(/[^0-9]/g, '')) || 0;
+      if (ln && no > ln) return;                                  /* 이미 떠난 동료 */
+      if (!s.recruited[id]) { s.recruited[id] = true; changed = true; }
+      var ro = s.roster[id] || (s.roster[id] = {});
+      if ((Number(ro.lv) || Number(c.lv) || 1) < target) { ro.lv = target; ro.exp = 0; changed = true; }
+    });
+    if (changed) { writeSave(s); refreshHeroes(); }
+    return changed;
+  }
+
   function startChapter(chId, opt) {
     opt = opt || {};
     load().then(function (ok) {
@@ -1775,6 +1802,7 @@
       if (!ch || !ch.stage) { if (SK.toast) SK.toast('아직 준비 중인 화입니다.'); return; }
       if (!chapterOpenToUser(ch)) { if (SK.toast) SK.toast(adminOn() ? '🔒 제2부(11~20화)는 다음 업데이트에서 열립니다.' : '🔒 다음 이야기를 준비하고 있습니다.'); return; }
       if (!unlockedOf(ch) && !devOpen) { if (SK.toast) SK.toast('앞 화를 먼저 클리어하면 열립니다.'); return; }
+      devSeedFor(ch);
       refreshHeroes();
       chapterNow = ch;
       curEra = ch.era || curEra;
@@ -2657,7 +2685,14 @@
   /* ═════════════ v7.02 — 대단원 엔딩 (50화) ═════════════
      오십 화 완결 축하 + 3막(유장전)·4막(동탁전)·5막(공손강전) 예고 연결고리.
      · 유저 화면: 지금 열린 이야기 기준의 문구만
-     · 관리자: 총 50관문·남은 분량까지 */
+     · 관리자: 총 50관문·남은 분량까지
+     v7.08 — 오십 화 완주 → 본판 S급 특전(엄백호·엄여·우번) 안내를 함께 적는다. */
+  /* v7.08 — 열전 50화 완주 → 본판 3인 S급 특전 한 줄 (js/story_perk_v708.js)
+     이 화를 깬 순간 특전 깃발을 찍고 장수 명부에도 바로 반영한다. */
+  function perkNote(key) {
+    try { if (SK.StoryPerk && SK.StoryPerk.onFinale) return SK.StoryPerk.onFinale(key); } catch (e) { /* ignore */ }
+    return '';
+  }
   function showFinale50(ch) {
     var ser = seriesInfo();
     var nm = (data.cast || {}).yanbaihu || {};
@@ -2691,6 +2726,7 @@
         + '<li class="on">🎁 「천하 백성의 밥그릇」 — 엄백호 보관함에 지급' + (hasItemAnywhere('sy_cheonha') ? ' ✔' : '') + '</li>'
         + '<li class="on">🐯 도원의 세 사람 — 관우 · 장비 · 조운이 산채 식구로 남았습니다</li>'
         + '<li class="on">🏆 오십 화 완주 — 레벨·보물·등용이 그대로 남습니다</li>'
+        + perkNote('yan')
         + '</ul></div>'
         + '<div class="sy-fin-next"><b>다음 이야기 — 세 갈래의 평행세계</b>'
         + '<p>' + esc(ser.nextDesc || '엄백호전 이후의 세계는 다른 세 사람의 시점에서 이어집니다.') + '</p>'
