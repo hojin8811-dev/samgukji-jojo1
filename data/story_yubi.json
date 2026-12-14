@@ -2,7 +2,7 @@
  "id": "yubi",
  "title": "유비전",
  "subtitle": "짚신 장인의 천하 열전",
- "tagline": "유비전 1~15화 → 길 위의 객사 → 유장전 16~60화. 세 형제의 60화 대장정",
+ "tagline": "유비전 1~15화 → 길 위의 객사 → 유장전 16~50화. 세 형제의 50화 대장정",
  "cast": {
   "liubei": {
    "name": "유비",
@@ -1964,7 +1964,7 @@
    "act": "제1부 · 도원과 황건",
    "title": "밀짚신 부대, 계양으로",
    "where": "계양 들판 · 황건 진지",
-   "turns": 10,
+   "turns": 14,
    "objective": "10턴 안에 황건 소두목 장우를 격파하라 · 제한 턴",
    "teaser": "황건 잔당이 계양의 곡식 수레를 세웠다. 관우가 수염을 묶고, 장비가 밥통을 들고 나선다.",
    "era": "ch1",
@@ -2430,7 +2430,7 @@
    "act": "제1부 · 도원과 황건",
    "title": "안희현의 곤장",
    "where": "안희현 · 관아와 곡식 창고",
-   "turns": 8,
+   "turns": 12,
    "objective": "8턴을 버텨라 — 곡식 창고를 지켜 내라",
    "teaser": "유비가 안희현 현위가 되자 감독관 독우가 곤장부터 들고 왔다. 곡식 창고를 8턴 지켜 내자.",
    "era": "ch1",
@@ -2927,7 +2927,7 @@
    },
    "finale": {
     "label": "제1장 완결 엔딩",
-    "kicker": "제1장 완결 · 5화 / 총 60화",
+    "kicker": "제1장 완결 · 5화 / 총 50화",
     "title": "황건의 마지막 밤이 끝났다 — 제1장 완결",
     "text": "탁군의 매화나무 아래에서 시작해 하곡양의 마지막 횃불까지 — 세 형제는 이제 천하에 이름을 알렸습니다. 관우의 수염은 여전히 흐트러지지 않았고, 장비의 밥그릇은 여전히 비어 있습니다.",
     "thanks": "제1부 1~5화를 끝까지 함께해 주셔서 감사합니다. 바로 이어서 제6화(사수관)부터 제2부 반동탁 연합이 열립니다. 레벨·보물·등용은 그대로 이어집니다.",
@@ -3221,8 +3221,8 @@
    "act": "제2부 · 반동탁 연합",
    "title": "낙양의 재",
    "where": "낙양 · 불탄 거리",
-   "turns": 14,
-   "objective": "불탄 거리에서 백성을 수문 밖으로 내보내라 · 14턴",
+   "turns": 18,
+   "objective": "불탄 거리에서 백성을 수문 밖으로 내보내라 · 18턴",
    "teaser": "동탁이 낙양을 태우고 떠났다. 재 위에서 유비는 처음으로 황실의 냄새를 맡는다.",
    "era": "ch2",
    "gimmick": "화재 지형 · 골목 매복 · 수문 탈출",
@@ -4465,11 +4465,11 @@
    },
    "finale": {
     "label": "제2장 완결 엔딩",
-    "kicker": "제2장 완결 · 10화 / 총 60화",
+    "kicker": "제2장 완결 · 10화 / 총 50화",
     "title": "호로관의 창과 평원의 밥 — 제2장 완결",
     "text": "사수관의 북에서 시작해 낙양의 재, 형양의 다리, 호로관의 창, 그리고 평원성의 겨울까지 — 세 형제는 천하의 첫 성을 지켰습니다. 관우의 수염은 여전히 흐트러지지 않았고, 장비의 밥그릇은 오늘도 비어 있습니다.",
     "thanks": "제2부(6~10화)를 끝까지 함께해 주셔서 감사합니다. 그런데 평원 들판에서 조운이 합류했습니다! 다음 묶음 제3부(11~15화 · 군웅할거)는 북해 구원과 서주 갈림길에서 이어집니다. 레벨·보물·등용은 그대로 이어집니다.",
-    "partLabel": "제2장 1~10화"
+    "partLabel": "제2장 6~10화"
    },
    "stage": "yubi_10",
    "maxDeploy": 6,
@@ -5963,11 +5963,11 @@
    },
    "finale": {
     "label": "제3장 완결 엔딩",
-    "kicker": "제3장 완결 · 15화 / 총 60화",
+    "kicker": "제3장 완결 · 15화 / 총 50화",
     "title": "길 위의 편지 — 제3장 완결",
     "text": "북해의 소금으로 성 하나를 구하고, 서주 들판에서 겨울을 되찾고, 서주성 문 앞에서 인수를 사양하고, 회남의 황제 깃발을 꺾고, 계주 산길에서 남쪽 편지를 받았습니다. 세 형제의 천하는 아직 성 하나보다 작았지만, 편지 한 장이 그 천하를 익주까지 넓혔습니다. 관우의 수염은 여전히 흐트러지지 않았고, 장비의 밥그릇은 오늘도 비어 있습니다.",
     "thanks": "제3부(11~15화)를 끝까지 함께해 주셔서 감사합니다. 유비의 기침은 산길에서 멈추지 않았습니다 — 다음 묶음 제4부(16~20화 · 길 위의 유언)에서 유비는 형주 북로의 여관에서 동생들의 손을 잡고, 열전은 《유장전》으로 바뀝니다. 레벨·보물·등용은 그대로 이어집니다.",
-    "partLabel": "제3장 1~15화"
+    "partLabel": "제3장 11~15화"
    },
    "stage": "yubi_15",
    "maxDeploy": 6,
@@ -7124,8 +7124,8 @@
    "act": "제2부 · 유장전",
    "title": "삼인 체제",
    "where": "성도 · 관아와 골목",
-   "turns": 14,
-   "objective": "관아를 지켜라 — 장로의 자객대를 격파하라 · 14턴",
+   "turns": 22,
+   "objective": "관아를 지켜라 — 장로의 자객대를 격파하라 · 22턴",
    "teaser": "성도에 제갈량이 도착했다. 유장은 아침부터 밤까지 명군 수업을 받고, 밤에는 장로의 자객이 온다.",
    "era": "ch4",
    "gimmick": "야습 · 관아 사수 · 자객대",
@@ -14726,7 +14726,7 @@
    "title": "업성의 겨울",
    "where": "업성 · 성문과 눈밭",
    "turns": 18,
-   "objective": "업성 문을 열고 원소를 꺾어라 · 18턴",
+   "objective": "업성 문을 열고 양조를 꺾어라 · 18턴",
    "teaser": "중원이 정리되자 북방의 공손강이 움직였다. 업성의 겨울에 하북의 기병이 모인다.",
    "era": "ch10",
    "gimmick": "설전 · 성문 공성 · 하북 기병",
@@ -14761,7 +14761,7 @@
     {
      "cast": "zhaoyun",
      "side": "ally",
-     "text": "성문 앞에 원소가 있습니다. 공손강의 앞잡이입니다."
+     "text": "성문 앞에 양조가 있습니다. 공손강의 하북 창입니다 — 원소가 죽은 뒤 거둬진 자입니다."
     },
     {
      "cast": "yuzhang",
@@ -14833,7 +14833,7 @@
    "bossEvent": {
     "lines": [
      {
-      "who": "공손강군 대장 원소",
+      "who": "공손강군 대장 양조",
       "side": "enemy",
       "text": "하북은 공손강 님의 것입니다. 남방의 익주목이 왜 여기까지 왔나."
      },
@@ -14843,7 +14843,7 @@
       "text": "…곡식을 돌려주러 왔다. 하북 사람에게."
      },
      {
-      "who": "공손강군 대장 원소",
+      "who": "공손강군 대장 양조",
       "side": "enemy",
       "text": "곡식은 이미 하북의 성이 되었다."
      },
@@ -14951,7 +14951,7 @@
    ],
    "duels": [
     {
-     "foe": "공손강군 대장 원소",
+     "foe": "공손강군 대장 양조",
      "cast": "guanyu",
      "dist": 2,
      "kind": "duel",
@@ -14959,10 +14959,10 @@
      "foeHp": 0.17,
      "morale": 10,
      "foeMorale": -12,
-     "kicker": "업성 · 관우 × 원소 — 하북의 겨울",
+     "kicker": "업성 · 관우 × 양조 — 하북의 겨울",
      "lines": [
       {
-       "who": "공손강군 대장 원소",
+       "who": "공손강군 대장 양조",
        "side": "enemy",
        "text": "남방의 수염이 하북의 눈을 아나."
       },
@@ -14972,7 +14972,7 @@
        "text": "모릅니다. 다만 눈이 녹으면 길이 된다는 것은 압니다."
       },
       {
-       "who": "공손강군 대장 원소",
+       "who": "공손강군 대장 양조",
        "side": "enemy",
        "text": "하북은 녹지 않는다."
       },
@@ -15004,7 +15004,7 @@
    "title": "관도의 북",
    "where": "관도 · 들판과 큰 북",
    "turns": 18,
-   "objective": "관도에서 안량과 문추를 꺾어라 · 18턴",
+   "objective": "관도에서 하북의 두 창, 안량과 문추를 꺾어라 · 18턴",
    "teaser": "공손강의 기병이 관도에 모였다. 안량과 문추가 큰 북을 세우고 기다린다.",
    "era": "ch10",
    "gimmick": "평야 전투 · 하북 기병 · 큰 북",
@@ -15016,6 +15016,11 @@
     "⚙ 이번 전장: 평야 전투 · 하북 기병 · 큰 북 — 작전을 하나 고르세요."
    ],
    "intro": [
+    {
+     "cast": "pangtong",
+     "side": "ally",
+     "text": "원소가 죽은 뒤 안량과 문추는 공손강에게 거둬졌습니다. 주인을 잃은 창은 더 무섭습니다."
+    },
     {
      "cast": "pangtong",
      "side": "ally",
@@ -15111,7 +15116,7 @@
    "bossEvent": {
     "lines": [
      {
-      "who": "공손강군 대장 안량",
+      "who": "하북의 창 안량",
       "side": "enemy",
       "text": "하북의 두 창이다. 어느 쪽부터 설 것인가."
      },
@@ -15121,7 +15126,7 @@
       "text": "둘 다 필요 없다. 북을 끊으면 둘 다 서지 못한다."
      },
      {
-      "who": "공손강군 대장 안량",
+      "who": "하북의 창 안량",
       "side": "enemy",
       "text": "북은 우리가 든다."
      },
@@ -15240,7 +15245,7 @@
    ],
    "duels": [
     {
-     "foe": "공손강군 대장 안량",
+     "foe": "하북의 창 안량",
      "cast": "guanyu",
      "dist": 2,
      "kind": "duel",
@@ -15248,10 +15253,10 @@
      "foeHp": 0.16,
      "morale": 10,
      "foeMorale": -12,
-     "kicker": "관도 · 관우 × 안량 — 하북의 두 창",
+     "kicker": "관도 · 관우 × 하북의 창 안량 — 하북의 두 창",
      "lines": [
       {
-       "who": "공손강군 대장 안량",
+       "who": "하북의 창 안량",
        "side": "enemy",
        "text": "하북의 창은 길다. 남방의 수염은 짧고."
       },
@@ -15261,7 +15266,7 @@
        "text": "수염은 짧아도 창은 길다."
       },
       {
-       "who": "공손강군 대장 안량",
+       "who": "하북의 창 안량",
        "side": "enemy",
        "text": "북이 끊기면 기병이 흩어진다. 그것이 두렵지 않나."
       },
@@ -16667,7 +16672,7 @@
     "탁군의 짚신 장인 유비는 신발을 꼬매다 말고 창을 들었다. 돗자리는 팔았고, 마음은 남았다.",
     "매화나무 아래, 관우와 장비가 그 옆에 섰다. 오늘부터 셋은 형제다."
    ],
-   "more": "184년 정월, 태평도 장각이 「창천이사 황천당립」을 외치며 황건적의 난을 일으켰다. 유비는 탁군 탁현에서 관우·장비와 의형제를 맺고 의병을 모아 황건 토벌에 나섰다. 정사에서는 도원결의라는 장면이 없지만, 이 열전에서는 매화나무 아래의 맹세가 60화 대장정의 출발점이다."
+   "more": "184년 정월, 태평도 장각이 「창천이사 황천당립」을 외치며 황건적의 난을 일으켰다. 유비는 탁군 탁현에서 관우·장비와 의형제를 맺고 의병을 모아 황건 토벌에 나섰다. 정사에서는 도원결의라는 장면이 없지만, 이 열전에서는 매화나무 아래의 맹세가 50화 대장정의 출발점이다."
   },
   {
    "id": "ch2",
@@ -18368,7 +18373,8 @@
       "y": 10
      }
     ]
-   }
+   },
+   "turns": 14
   },
   "yubi_03": {
    "map": "__yubi03",
@@ -18713,7 +18719,8 @@
       "y": 8
      }
     ]
-   }
+   },
+   "turns": 12
   },
   "yubi_05": {
    "map": "__yubi05",
@@ -19194,7 +19201,8 @@
       "y": 7
      }
     ]
-   }
+   },
+   "turns": 18
   },
   "yubi_08": {
    "map": "__yubi08",
@@ -19407,8 +19415,8 @@
     {
      "name": "여포",
      "cls": "gibi",
-     "lv": 12,
-     "troops": 440,
+     "lv": 11,
+     "troops": 380,
      "boss": true,
      "train": 88,
      "portrait": "assets/portraits/v579/51.webp"
@@ -19417,7 +19425,7 @@
      "name": "장료",
      "cls": "gibi",
      "lv": 9,
-     "troops": 260,
+     "troops": 220,
      "rival": true,
      "train": 80,
      "portrait": "assets/portraits/v579/6.webp"
@@ -21392,7 +21400,8 @@
      "side": "ally",
      "text": "인장을 안고 계십시오. 그것이 오늘의 명령입니다."
     }
-   ]
+   ],
+   "turns": 22
   },
   "yubi_21": {
    "map": "__yubi21",
@@ -24332,7 +24341,7 @@
      "name": "동탁군 선봉 화웅",
      "cls": "gibi",
      "lv": 25,
-     "troops": 780,
+     "troops": 1000,
      "boss": true,
      "portrait": "assets/portraits/v579/61_r.webp",
      "skills": [
@@ -24346,37 +24355,37 @@
      "name": "동탁군 철기 · 시가",
      "cls": "gibi",
      "lv": 19,
-     "troops": 300
+     "troops": 330
     },
     {
      "name": "동탁군 성벽 궁수 · 서",
      "cls": "gungsu",
      "lv": 18,
-     "troops": 190
+     "troops": 209
     },
     {
      "name": "동탁군 성벽 궁수 · 동",
      "cls": "gungsu",
      "lv": 18,
-     "troops": 190
+     "troops": 209
     },
     {
      "name": "동탁군 방패 · 문",
      "cls": "geombyung",
      "lv": 19,
-     "troops": 300
+     "troops": 330
     },
     {
      "name": "동탁군 창병 · 시가",
      "cls": "changbyung",
      "lv": 18,
-     "troops": 260
+     "troops": 286
     },
     {
      "name": "동탁군 술사 · 성루",
      "cls": "dosa",
      "lv": 18,
-     "troops": 180
+     "troops": 198
     }
    ]
   },
@@ -24477,7 +24486,7 @@
      "name": "여포",
      "cls": "gibi",
      "lv": 26,
-     "troops": 840,
+     "troops": 1000,
      "boss": true,
      "portrait": "assets/portraits/v579/51_r.webp",
      "skills": [
@@ -24491,37 +24500,37 @@
      "name": "병주 철기 · 친위",
      "cls": "gibi",
      "lv": 19,
-     "troops": 300
+     "troops": 330
     },
     {
      "name": "병주 철기 · 후방",
      "cls": "gibi",
      "lv": 19,
-     "troops": 290
+     "troops": 319
     },
     {
      "name": "동탁군 창병 · 시가",
      "cls": "changbyung",
      "lv": 18,
-     "troops": 260
+     "troops": 286
     },
     {
      "name": "동탁군 방패 · 광장",
      "cls": "geombyung",
      "lv": 19,
-     "troops": 300
+     "troops": 330
     },
     {
      "name": "동탁군 궁수 · 지붕",
      "cls": "gungsu",
      "lv": 18,
-     "troops": 190
+     "troops": 209
     },
     {
      "name": "동탁군 술사 · 북",
      "cls": "dosa",
      "lv": 18,
-     "troops": 180
+     "troops": 198
     }
    ]
   },
@@ -24616,7 +24625,7 @@
      "name": "동탁군 장수 이각",
      "cls": "gibi",
      "lv": 26,
-     "troops": 820,
+     "troops": 1000,
      "boss": true,
      "portrait": "assets/portraits/v589a/388_r.webp",
      "skills": [
@@ -24630,37 +24639,37 @@
      "name": "동탁군 방화대 · 횃불",
      "cls": "gungsu",
      "lv": 19,
-     "troops": 200
+     "troops": 220
     },
     {
      "name": "동탁군 철기 · 궁",
      "cls": "gibi",
      "lv": 20,
-     "troops": 310
+     "troops": 341
     },
     {
      "name": "동탁군 창병 · 마당",
      "cls": "changbyung",
      "lv": 19,
-     "troops": 270
+     "troops": 297
     },
     {
      "name": "동탁군 방패 · 궁문",
      "cls": "geombyung",
      "lv": 20,
-     "troops": 320
+     "troops": 352
     },
     {
      "name": "동탁군 도끼 · 골목",
      "cls": "sanjeok",
      "lv": 19,
-     "troops": 250
+     "troops": 275
     },
     {
      "name": "동탁군 술사 · 연기",
      "cls": "dosa",
      "lv": 18,
-     "troops": 180
+     "troops": 198
     }
    ]
   },
@@ -24784,7 +24793,7 @@
      "name": "동탁군 장수 곽사",
      "cls": "gibi",
      "lv": 27,
-     "troops": 860,
+     "troops": 1015,
      "boss": true,
      "portrait": "assets/portraits/v589a/389_r.webp",
      "skills": [
@@ -24798,37 +24807,37 @@
      "name": "곽사 친위 · 철기",
      "cls": "gibi",
      "lv": 20,
-     "troops": 310
+     "troops": 341
     },
     {
      "name": "동탁군 성벽 궁수 · 서",
      "cls": "gungsu",
      "lv": 19,
-     "troops": 200
+     "troops": 220
     },
     {
      "name": "동탁군 성벽 궁수 · 동",
      "cls": "gungsu",
      "lv": 19,
-     "troops": 200
+     "troops": 220
     },
     {
      "name": "동탁군 방패 · 성문",
      "cls": "geombyung",
      "lv": 20,
-     "troops": 320
+     "troops": 352
     },
     {
      "name": "동탁군 창병 · 마당",
      "cls": "changbyung",
      "lv": 19,
-     "troops": 270
+     "troops": 297
     },
     {
      "name": "동탁군 술사 · 궁",
      "cls": "dosa",
      "lv": 19,
-     "troops": 180
+     "troops": 198
     }
    ]
   },
@@ -24923,7 +24932,7 @@
      "name": "중원의 왕 동탁",
      "cls": "gunwoong",
      "lv": 28,
-     "troops": 900,
+     "troops": 1062,
      "boss": true,
      "portrait": "assets/portraits/v64b/30_dongzhuo_r.webp",
      "skills": [
@@ -24938,37 +24947,37 @@
      "name": "동탁 친위 · 철기",
      "cls": "gibi",
      "lv": 21,
-     "troops": 320
+     "troops": 352
     },
     {
      "name": "동탁 친위 · 방패",
      "cls": "geombyung",
      "lv": 21,
-     "troops": 330
+     "troops": 363
     },
     {
      "name": "동탁 친위 · 창",
      "cls": "changbyung",
      "lv": 20,
-     "troops": 280
+     "troops": 308
     },
     {
      "name": "동탁 친위 · 궁수",
      "cls": "gungsu",
      "lv": 20,
-     "troops": 200
+     "troops": 220
     },
     {
      "name": "동탁 술사 · 대전",
      "cls": "dosa",
      "lv": 20,
-     "troops": 190
+     "troops": 209
     },
     {
      "name": "동탁 친위 · 도끼",
      "cls": "sanjeok",
      "lv": 20,
-     "troops": 260
+     "troops": 286
     }
    ]
   },
@@ -25089,53 +25098,52 @@
    },
    "enemies": [
     {
-     "name": "공손강군 대장 원소",
-     "cls": "gibi",
+     "name": "공손강군 대장 양조",
+     "cls": "changbyung",
      "lv": 28,
-     "troops": 880,
+     "troops": 1038,
      "boss": true,
-     "skills": [
-      "yb_cheolgi",
-      "yb_baekma"
-     ],
      "atkMul": 1.2,
-     "hpMul": 1.15
+     "hpMul": 1.15,
+     "skills": [
+      "yb_cheolgi"
+     ]
     },
     {
      "name": "하북 기병 · 선봉",
      "cls": "gibi",
      "lv": 21,
-     "troops": 320
+     "troops": 352
     },
     {
      "name": "하북 기병 · 측면",
      "cls": "gibi",
      "lv": 21,
-     "troops": 310
+     "troops": 341
     },
     {
      "name": "하북 창병 · 성문",
      "cls": "changbyung",
      "lv": 20,
-     "troops": 280
+     "troops": 308
     },
     {
      "name": "하북 방패 · 마당",
      "cls": "geombyung",
      "lv": 21,
-     "troops": 320
+     "troops": 352
     },
     {
      "name": "하북 궁수 · 성벽",
      "cls": "gungsu",
      "lv": 20,
-     "troops": 200
+     "troops": 220
     },
     {
      "name": "하북 술사 · 북",
      "cls": "dosa",
      "lv": 20,
-     "troops": 190
+     "troops": 209
     }
    ]
   },
@@ -25227,10 +25235,10 @@
    },
    "enemies": [
     {
-     "name": "공손강군 대장 안량",
+     "name": "하북의 창 안량",
      "cls": "gibi",
      "lv": 29,
-     "troops": 920,
+     "troops": 1086,
      "boss": true,
      "skills": [
       "yb_cheolgi",
@@ -25240,10 +25248,10 @@
      "hpMul": 1.18
     },
     {
-     "name": "공손강군 대장 문추",
+     "name": "하북의 북 문추",
      "cls": "gibi",
      "lv": 28,
-     "troops": 860,
+     "troops": 946,
      "rival": true,
      "skills": [
       "yb_cheolgi"
@@ -25255,31 +25263,31 @@
      "name": "하북 기병 · 선봉",
      "cls": "gibi",
      "lv": 22,
-     "troops": 320
+     "troops": 352
     },
     {
      "name": "하북 기병 · 측면",
      "cls": "gibi",
      "lv": 22,
-     "troops": 310
+     "troops": 341
     },
     {
      "name": "하북 창병 · 들판",
      "cls": "changbyung",
      "lv": 21,
-     "troops": 280
+     "troops": 308
     },
     {
      "name": "하북 궁수 · 언덕",
      "cls": "gungsu",
      "lv": 21,
-     "troops": 210
+     "troops": 231
     },
     {
      "name": "하북 술사 · 북",
      "cls": "dosa",
      "lv": 21,
-     "troops": 200
+     "troops": 220
     }
    ]
   },
@@ -25374,7 +25382,7 @@
      "name": "하북의 왕 공손강",
      "cls": "gibi",
      "lv": 30,
-     "troops": 980,
+     "troops": 1364,
      "boss": true,
      "portrait": "assets/portraits/v64b/19_gongsunkang_r.webp",
      "skills": [
@@ -25382,43 +25390,44 @@
       "yb_cheolgi"
      ],
      "atkMul": 1.25,
-     "hpMul": 1.2
+     "hpMul": 1.2,
+     "defMul": 1.06
     },
     {
      "name": "하북 백마 · 선봉",
      "cls": "gibi",
      "lv": 23,
-     "troops": 330
+     "troops": 363
     },
     {
      "name": "하북 백마 · 측면",
      "cls": "gibi",
      "lv": 23,
-     "troops": 320
+     "troops": 352
     },
     {
      "name": "하북 창병 · 협곡",
      "cls": "changbyung",
      "lv": 22,
-     "troops": 290
+     "troops": 319
     },
     {
      "name": "하북 방패 · 길목",
      "cls": "geombyung",
      "lv": 22,
-     "troops": 330
+     "troops": 363
     },
     {
      "name": "하북 궁수 · 절벽",
      "cls": "gungsu",
      "lv": 22,
-     "troops": 210
+     "troops": 231
     },
     {
      "name": "하북 술사 · 북",
      "cls": "dosa",
      "lv": 21,
-     "troops": 200
+     "troops": 220
     }
    ]
   },
@@ -25542,50 +25551,51 @@
      "name": "엄백호군 대장 진횡",
      "cls": "sujeok",
      "lv": 30,
-     "troops": 960,
+     "troops": 1337,
      "boss": true,
      "skills": [
       "yb_cheolgi",
       "yb_horang"
      ],
      "atkMul": 1.22,
-     "hpMul": 1.18
+     "hpMul": 1.18,
+     "defMul": 1.06
     },
     {
      "name": "강동 성벽 궁수 · 서",
      "cls": "gungsu",
      "lv": 22,
-     "troops": 210
+     "troops": 231
     },
     {
      "name": "강동 성벽 궁수 · 동",
      "cls": "gungsu",
      "lv": 22,
-     "troops": 210
+     "troops": 231
     },
     {
      "name": "강동 방패 · 문",
      "cls": "geombyung",
      "lv": 23,
-     "troops": 330
+     "troops": 363
     },
     {
      "name": "강동 수군 · 수문",
      "cls": "sujeok",
      "lv": 22,
-     "troops": 300
+     "troops": 330
     },
     {
      "name": "강동 창병 · 마당",
      "cls": "changbyung",
      "lv": 22,
-     "troops": 290
+     "troops": 319
     },
     {
      "name": "강동 술사 · 북",
      "cls": "dosa",
      "lv": 21,
-     "troops": 200
+     "troops": 220
     }
    ]
   },
@@ -25680,7 +25690,7 @@
      "name": "동오의 덕왕 엄백호",
      "cls": "gunwoong",
      "lv": 30,
-     "troops": 1000,
+     "troops": 1392,
      "boss": true,
      "portrait": "assets/portraits/v64c/58_yanbaihu_r.webp",
      "skills": [
@@ -25688,44 +25698,44 @@
       "yb_paewang"
      ],
      "atkMul": 1.22,
-     "defMul": 1.12,
+     "defMul": 1.19,
      "hpMul": 1.2
     },
     {
      "name": "강동 수군 · 친위",
      "cls": "sujeok",
      "lv": 23,
-     "troops": 330
+     "troops": 363
     },
     {
      "name": "강동 수군 · 창",
      "cls": "changbyung",
      "lv": 23,
-     "troops": 310
+     "troops": 341
     },
     {
      "name": "강동 수군 · 방패",
      "cls": "geombyung",
      "lv": 23,
-     "troops": 340
+     "troops": 374
     },
     {
      "name": "강동 수군 · 활",
      "cls": "gungsu",
      "lv": 22,
-     "troops": 220
+     "troops": 242
     },
     {
      "name": "강동 수군 · 도끼",
      "cls": "sanjeok",
      "lv": 22,
-     "troops": 290
+     "troops": 319
     },
     {
      "name": "강동 술사 · 북",
      "cls": "dosa",
      "lv": 22,
-     "troops": 210
+     "troops": 231
     }
    ]
   },
@@ -25820,7 +25830,7 @@
      "name": "여포",
      "cls": "gibi",
      "lv": 30,
-     "troops": 1100,
+     "troops": 1500,
      "boss": true,
      "portrait": "assets/portraits/v579/51_r.webp",
      "skills": [
@@ -25829,44 +25839,44 @@
       "yb_mudang"
      ],
      "atkMul": 1.3,
-     "defMul": 1.15,
+     "defMul": 1.22,
      "hpMul": 1.25
     },
     {
      "name": "병주 철기 · 친위",
      "cls": "gibi",
      "lv": 24,
-     "troops": 340
+     "troops": 374
     },
     {
      "name": "병주 철기 · 후방",
      "cls": "gibi",
      "lv": 24,
-     "troops": 330
+     "troops": 363
     },
     {
      "name": "병주 창병 · 광장",
      "cls": "changbyung",
      "lv": 23,
-     "troops": 300
+     "troops": 330
     },
     {
      "name": "병주 방패 · 밥상",
      "cls": "geombyung",
      "lv": 24,
-     "troops": 350
+     "troops": 385
     },
     {
      "name": "병주 궁수 · 궁",
      "cls": "gungsu",
      "lv": 23,
-     "troops": 220
+     "troops": 242
     },
     {
      "name": "병주 술사 · 북",
      "cls": "dosa",
      "lv": 23,
-     "troops": 210
+     "troops": 231
     }
    ]
   }

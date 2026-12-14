@@ -6584,7 +6584,9 @@
         const storyMine = !!(B.story && mine);
         const mainBattle = !B.story && !B.arena;
         const pen = storyMine ? 25 : (mainBattle ? 18 : 15);
-        if (mainBattle) B._quietMorale = 1;      // 부대마다 뜨는 사기 풍선이 겹치지 않게
+        /* v7.09 — 열전에서도 군량고를 빼앗으면 적 6부대가 한꺼번에 '사기↓15' 풍선을 띄워
+           화면 가운데에 6줄이 겹쳤다. 본편처럼 풍선은 끄고 배너·로그로만 알린다. */
+        if (mainBattle || B.story) B._quietMorale = 1;
         B.units.forEach((v) => {
           if (!v.alive) return;
           if (v.side === u.side) {
@@ -6601,7 +6603,7 @@
             }
           }
         });
-        if (mainBattle) B._quietMorale = 0;
+        if (mainBattle || B.story) B._quietMorale = 0;
         const who = mine ? '아군' : '적군';
         const foe = mine ? '적' : '아군';
         feed(`${u.name} — 군량고 점령! ${who} 병력 회복 · ${foe} 사기 −${pen}${(B.story && mine) ? ' · 적 공·방 −10% (3턴)' : ''}`, mine ? 'good' : 'bad');
@@ -14672,7 +14674,9 @@
   }
 
   function finishCheck() {
-    if (B.over) return;
+    /* v7.09 — 전투가 끝난 뒤 늦게 도착한 콜백(연출·예약 턴)이 B=null 상태로 부르면
+       `Cannot read properties of null` 콘솔 에러가 났다. 널 체크를 먼저 한다. */
+    if (!B || B.over) return;
     sitePhase(false);          // v5.17 — 밟고 선 마을 점령 반영
     objPhase();                // v6.0 — 밟고 선 군량고·무기고 점령 반영
     tactPhase();               // v6.20 — 함정 발동 · 봉화대 점령 반영

@@ -111,6 +111,12 @@
     return !!(D.findHero && D.findHero(HERO_ID));
   }
 
+  /* v7.09 — 손오공을 **유료로 산** 계정이 무료 코드를 넣으면 중복 대신 대체 보상 */
+  var COMP_KEY = 'dlcDupComp_wukong';
+  function paidHero() { var D = dlc(); return !!(D && D.isPaid && D.isPaid(HERO_PID)); }
+  function compGiven() { try { return localStorage.getItem(COMP_KEY) === '1'; } catch (e) { return false; } }
+  function markComp() { try { localStorage.setItem(COMP_KEY, '1'); } catch (e) { /* ignore */ } }
+
   /* 결과: {ok:true, code, kind, joined, city} / {ok:false, reason} */
   function redeem(raw) {
     var p = parse(raw);
@@ -119,7 +125,17 @@
     if (!D || !hero()) return { ok: false, reason: 'notready' };
     var used = readUsed();
     if (used.indexOf(p.code) >= 0) return { ok: false, reason: 'used', code: p.code };
-    if (haveHero()) return { ok: false, reason: 'owned', code: p.code };
+    if (haveHero()) {
+      /* 유료 구매자 — 군자금 +10,000 · S급 보물 1개로 대체 (계정당 1회) */
+      if (paidHero()) {
+        if (compGiven()) return { ok: false, reason: 'comp', code: p.code };
+        var comp = SK.grantDlcDupComp ? SK.grantDlcDupComp() : null;
+        writeUsed(used.concat([p.code]));
+        markComp();
+        return { ok: true, kind: 'comp', code: p.code, comp: comp, hero: hero() };
+      }
+      return { ok: false, reason: 'owned', code: p.code };
+    }
     /* 여기서부터 지급 — 해금 기록 + (세이브가 열려 있으면) 본성 합류 */
     writeUsed(used.concat([p.code]));
     try { D.unlock(HERO_PID, { silent: true }); } catch (e) { /* unlock 내부 저장 실패는 무시 */ }
@@ -166,6 +182,7 @@
         '<li>이벤트 코드는 <b>기기당 1회</b> 쓸 수 있습니다.</li>' +
         '<li>댓글 이벤트 코드는 <b>WUKONG-XXXX-XX</b> 형식이고, 대소문자·하이픈은 넣지 않아도 됩니다.</li>' +
         '<li>이미 손오공을 보유하고 있으면 다시 넣어도 중복 지급되지 않습니다.</li>' +
+        '<li>손오공을 <b>유료로 산 계정</b>은 같은 영웅 대신 군자금 +10,000 · S급 보물 1개를 받습니다(1회).</li>' +
       '</ul>' +
       /* v6.33 — 응원 댓글을 남기면 코드가 바로 열리는 댓글판으로 넘어간다 */
       '<button type="button" class="cp-alt" id="cp-alt">💬 응원 댓글판 — 댓글 쓰고 손오공 코드 받기</button>' + admin +
@@ -173,6 +190,21 @@
   }
 
   function successHTML(r) {
+    if (r.kind === 'comp') {
+      var c = r.comp || {};
+      return '<div class="cp-win">' +
+        '<p class="cp-win-kick">🎁 대체 보상 지급</p>' +
+        '<div class="cp-win-main"><div class="cp-win-tx"><b>손오공은 이미 유료로 보유 중</b>' +
+          '<em>무료 코드 중복 지급 대신 다른 보물을 드립니다</em>' +
+          '<p>유료 구매자에게는 같은 영웅을 두 번 주지 않고, 그 대신 <b>군자금 +10,000</b>과 <b>S급 보물 1개</b>를 드립니다.</p></div></div>' +
+        '<ul class="cp-win-list">' +
+          '<li><b>군자금</b> +' + Number(c.gold || 0).toLocaleString('ko-KR') + (c.city ? ' (' + esc(c.city) + ')' : '') + '</li>' +
+          '<li><b>S급 보물</b> ' + (c.treasure ? '「' + esc(c.treasure.name) + '」 — ' + esc(c.treasure.effect || '') : '—') + '</li>' +
+          '<li><b>사용한 코드</b> <code>' + esc(r.code) + '</code></li>' +
+        '</ul>' +
+        (SK.state ? '<button type="button" class="cp-roster" data-act="roster">장수 명부 열기</button>' : '') +
+      '</div>';
+    }
     var h = r.hero || {};
     var src = h.portrait ? (SK.ptSrc ? SK.ptSrc(h.portrait) : h.portrait) : '';
     var where = r.joined
@@ -202,6 +234,7 @@
     unknown: '쿠폰 코드가 올바르지 않습니다. 받은 코드를 다시 확인해 주세요.',
     used: '이미 사용한 쿠폰입니다. 다른 코드를 넣어 주세요.',
     owned: '이미 손오공을 보유하고 있습니다 — 중복 지급되지 않습니다.',
+    comp: '이미 대체 보상을 받았습니다. 같은 계정에서 두 번 받을 수 없습니다.',
     notready: '특전 영웅 데이터를 아직 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
   };
 

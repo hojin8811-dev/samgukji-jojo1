@@ -431,7 +431,7 @@
     var m = SK.modal({
       kicker: 'DEV · 관리자 모드',
       title: '어디로 들어갈까',
-      body: '<p class="modal-p">열전 《동탁전 · 서량 패왕의 폭풍》은 시나리오 화면의 <b>4막 카드</b>에서 들어갑니다(1~40화 · 3부 완결, 이 브랜치에서는 전 화 검수용 개방). 원정 시나리오는 개발 중 콘텐츠입니다.</p>',
+      body: '<p class="modal-p">열전 《동탁전 · 서량 패왕의 폭풍》은 시나리오 화면의 <b>4막 카드</b>에서 들어갑니다(1~50화 · 4부 완결, 이 브랜치에서는 전 화 검수용 개방). 원정 시나리오는 개발 중 콘텐츠입니다.</p>',
       actions: [
         { label: '🐗 동탁전', primary: true, onClick: function () { open(); } },
         { label: '⚔️ 원정 시나리오', onClick: function () { if (window.Expedition) window.Expedition.open(); } },
@@ -595,6 +595,8 @@
       part2End: Number(s.part2End) || all,
       part3: s.part3 || '제3부',
       part3End: Number(s.part3End) || all,
+      part4: s.part4 || '제4부',
+      part4End: Number(s.part4End) || total,
       implemented: all,
       released: n,
       nextNo: nextNo,
@@ -714,7 +716,7 @@
           : (adminOn() ? '열전 · 총 ' + ser.total + '화 대장정' : '열전 · 낙양결의에서 천하까지');
         var chSm = document.querySelector('#screen-dongzhuo [data-pane="chapters"] .sy-sec-h small');
         if (chSm) chSm.textContent = adminOn()
-          ? '총 ' + ser.total + '화 · 5화씩 순차 업데이트'
+          ? '총 ' + ser.total + '화 · 전편 완결'
           : '1화부터 차례로';
         var roadH = document.querySelector('#screen-dongzhuo [data-pane="road"] .sy-sec-h');
         if (roadH) roadH.textContent = adminOn()
@@ -727,8 +729,10 @@
       /* v6.24 — '10화로 끝'이 아니라 '1부 5 / 10' 으로 보이게 */
       /* v6.60 — 3부까지 구현되면 '제1~3부' (series.part3End) */
       /* v6.67 — 실제 공개 범위(ser.released)로 판단 — 관리자 선행분 때문에 배지가 앞서 나가지 않게 */
-      var partTxt = (ser.part3End && ser.released >= ser.part3End) ? '제1~3부'
-        : (ser.released > ser.partEnd ? '제1~2부' : ser.part);
+      /* v7.09 — 4부까지 구현되면 '제1~4부' (series.part4End) */
+      var partTxt = (ser.part4End && ser.released >= ser.part4End) ? '제1~4부'
+        : (ser.part3End && ser.released >= ser.part3End) ? '제1~3부'
+          : (ser.released > ser.partEnd ? '제1~2부' : ser.part);
       /* v6.68 — 총 화수는 관리자 모드에서만 붙인다 */
       badge.textContent = partTxt + ' ' + clearCount() + '/' + ser.released
         + (adminOn() ? ' · 총 ' + ser.total + '화' : '');
@@ -887,7 +891,8 @@
         + '<div class="sy-ch-top"><span class="sy-ch-label soon">제' + ser.nextNo + '~' + ser.total + '화</span>'
         + '<b class="sy-ch-title">' + esc(ser.nextTitle) + '</b>'
         + '<em class="sy-ch-lock">🔒 ' + esc(ser.nextWhen) + '</em></div>'
-        + '<p class="sy-ch-act">총 ' + ser.total + '화 중 ' + ser.implemented + '화 구현 · 남은 ' + ser.remain + '화 · 5화씩 순차 업데이트</p>'
+        + '<p class="sy-ch-act">총 ' + ser.total + '화 중 ' + ser.implemented + '화 구현'
+        + (ser.remain ? ' · 남은 ' + ser.remain + '화' : ' · 전편 완결') + '</p>'
         + (ser.nextDesc ? '<p class="sy-ch-teaser">' + esc(ser.nextDesc) + '</p>' : '')
         + partsRows(ser, 'sy-ch-nextlist')
         + '<p class="sy-ch-note">제' + ser.nextNo + '화부터 다음 업데이트에서 이어집니다. 여기까지의 기록·레벨·보물은 그대로 이어집니다.</p>'
@@ -1160,7 +1165,9 @@
     });
     var more = document.getElementById('dz-more-cast');
     if (more) more.onclick = function () { setTab('cast'); };
-    var mb = document.getElementById('dz-merchant');
+    /* v7.09 — 단추는 id="sy-merchant" 로 그리는데 여기서는 dz-merchant 를 찾아, 줄거리 탭에서
+       상인을 눌러도 아무 일이 없었다(죽은 단추). 그린 그대로의 id 로 연결하고 클래스로도 한 번 더 잡는다. */
+    var mb = document.getElementById('sy-merchant') || stage.querySelector('.sy-mch');
     if (mb) mb.onclick = function () { openShop(); };
   }
 
@@ -2533,6 +2540,28 @@
     try { if (SK.StoryPerk && SK.StoryPerk.onFinale) return SK.StoryPerk.onFinale(key); } catch (e) { /* ignore */ }
     return '';
   }
+  /* v7.09 — 대단원 성적표의 '보물'이 본편 세이브(SK.state.treasures)를 세어 언제나 0이었다.
+     열전 세이브(roster·bag)에서 이 열전 보물만 세도록 바꿔다. */
+  function ownedTreasureCount() {
+    var seen = {};
+    var r = readSave().roster || {};
+    Object.keys(r).forEach(function (id) {
+      ((r[id] && r[id].treasures) || []).forEach(function (tid) { if (treasureOf(tid)) seen[tid] = 1; });
+    });
+    Object.keys(bagAll()).forEach(function (tid) { if (Number(bagAll()[tid]) > 0 && treasureOf(tid)) seen[tid] = 1; });
+    return Object.keys(seen).length;
+  }
+  /* v7.09 — 완결 창의 '다음 묶음 제51~50화'는 전체 화가 다 구현되면 nextUnbuiltNo()가 51이 되어
+     생긴 계산식 오류였다. 이 화 다음 화(없으면 null=최종화)로 계산한다. */
+  function nextNoOf(ch, ser) {
+    var n = Number(ch.no) + 1;
+    return n <= ser.total ? n : null;
+  }
+  function nextPackLabel(ch, ser) {
+    var n = nextNoOf(ch, ser);
+    if (!n) return '최종화 · 다음 이야기 없음';
+    return '다음 묶음 제' + n + '~' + Math.min(ser.total, n + 4) + '화';
+  }
   function showFinale(ch) {
     var f = ch.finale || {};
     var ser = seriesInfo();
@@ -2552,7 +2581,7 @@
     /* 제4막 대단원 — 50화 완결 연출 (f.grand).
        일반 묶음 완결 창과 같은 뼈대에, 4부 성적표 · 완결 인장 · 제작진 한 줄 · 색종이를 얹는다. */
     if (f.grand) {
-      var treN = (SK.state && Array.isArray(SK.state.treasures)) ? SK.state.treasures.length : 0;
+      var treN = ownedTreasureCount();   /* v7.09 — 본편 세이브가 아니라 동탁전에서 모은 보물 */
       var sList = SK.STRATEGISTS || [];
       var box = '<div class="sy-fin sy-fin-grand">'
         + '<div class="sy-fin-hero tf"><img src="' + SK.ptSrc(nm.portrait || 'gen_bobyung') + '" alt="동탁"></div>'
@@ -2601,11 +2630,11 @@
         + '<div class="sy-fin-hero tf"><img src="' + SK.ptSrc(nm.portrait || 'gen_bobyung') + '" alt="동탁"></div>'
         + '<p class="sy-fin-end">' + esc(f.text || '') + '</p>'
         + '<div class="sy-fin-part"><div class="sy-fin-part-top"><b>' + esc(partLabel) + ' · ' + cleared + '/' + denom + '</b>'
-        + (admin ? '<em>총 ' + ser.total + '화 중 ' + ser.remain + '화 남음</em>' : '<em>묶음 완결</em>') + '</div>'
+        + (admin ? (ser.remain > 0 ? '<em>총 ' + ser.total + '화 중 ' + ser.remain + '화 남음</em>' : '<em>총 ' + ser.total + '화 · 전편 완결</em>') : '<em>묶음 완결</em>') + '</div>'
         + '<span class="sy-fin-bar"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></span></div>'
         + '<div class="sy-fin-row"><span>군자금 ' + coinOf() + '</span><span>서량 식구 ' + members().length + '인</span>'
-        + '<span>' + (admin ? '다음 묶음 제' + ser.nextNo + '~' + Math.min(ser.total, ser.nextNo + 4) + '화' : '다음 이야기 준비 중') + '</span></div>'
-        + '<div class="sy-fin-next"><b>다음 이야기 · 제' + ser.nextNo + '화부터</b>'
+        + '<span>' + (admin ? nextPackLabel(ch, ser) : '다음 이야기 준비 중') + '</span></div>'
+        + '<div class="sy-fin-next"><b>' + (nextNoOf(ch, ser) ? '다음 이야기 · 제' + nextNoOf(ch, ser) + '화부터' : '다음 이야기 · 최종화') + '</b>'
         + '<p>' + esc(admin ? (ser.nextDesc || ser.nextTitle) : '다음 이야기를 준비하고 있습니다. 지금까지의 기록·레벨·보물은 그대로 이어집니다.') + '</p>'
         + (admin ? partsRows({ parts: (ser.parts || []).slice(0, 3) }, 'sy-fin-next-parts') : '')
         + '</div>'

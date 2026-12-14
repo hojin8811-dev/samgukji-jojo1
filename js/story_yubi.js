@@ -677,6 +677,13 @@
   }
   var openedFrom = null;      // v6.25 — 어느 화면에서 열었는지 (닫으면 그 화면으로 돌아간다)
   function open() {
+    /* v7.09 — 4·5막과 같은 입구 차단: 일반 유저는 대기실 목록에 들어가지 못한다(관리자 모드만).
+       (카드가 '곧 열립니다'를 띄우는데도 대기실이 열려 잠긴 목록이 보이던 것을 막는다) */
+    var end0 = (PUBLIC_PART_END == null) ? 5 : Number(PUBLIC_PART_END);
+    if (!adminOn() && !(end0 > 0)) {
+      if (SK.toast) SK.toast('🌾 3막은 준비 중입니다 — 곧 열립니다.');
+      return;
+    }
     load().then(function (ok) {
       if (!ok) {
         if (SK.toast) SK.toast('열전 데이터를 불러오지 못했습니다. 잠시 뒤 다시 여세요.');
@@ -904,7 +911,8 @@
         + '<div class="sy-ch-top"><span class="sy-ch-label soon">제' + ser.nextNo + '~' + ser.total + '화</span>'
         + '<b class="sy-ch-title">' + esc(ser.nextTitle) + '</b>'
         + '<em class="sy-ch-lock">🔒 ' + esc(ser.nextWhen) + '</em></div>'
-        + '<p class="sy-ch-act">총 ' + ser.total + '화 중 ' + ser.implemented + '화 구현 · 남은 ' + ser.remain + '화 · 5화씩 순차 업데이트</p>'
+        + '<p class="sy-ch-act">총 ' + ser.total + '화 중 ' + ser.implemented + '화 구현'
+        + (ser.remain ? ' · 남은 ' + ser.remain + '화' : ' · 전편 완결') + '</p>'
         + (ser.nextDesc ? '<p class="sy-ch-teaser">' + esc(ser.nextDesc) + '</p>' : '')
         + partsRows(ser, 'sy-ch-nextlist')
         + '<p class="sy-ch-note">제' + ser.nextNo + '화부터 다음 업데이트에서 이어집니다. 여기까지의 기록·레벨·보물은 그대로 이어집니다.</p>'
@@ -2562,7 +2570,7 @@
     var denom = admin ? ser.total : ser.released;
     var pct = Math.round(cleared / Math.max(1, denom) * 100);
     /* v6.59 — 묶음 표기(제1장/제2장 …)를 화 데이터가 정한다 (제2부 10화 완결에서 '제1장'이 남던 것) */
-    var partLabel = f.partLabel || ('제1장 1~' + ser.released + '화');
+    var partLabel = f.partLabel || ('제1장 1~' + Math.min(ser.total, Number(ch.no) || 5) + '화');
     var kicker = admin ? (f.kicker || ser.finaleKicker) : (f.label || ('묶음 완결 · 제' + ch.no + '화'));
     var thanksTxt = f.thanks || ser.finaleThanks
       || '오늘의 묶음을 끝까지 함께해 주셔서 감사합니다. 레벨·보물·등용은 다음 묶음으로 그대로 이어집니다.';
@@ -2575,9 +2583,9 @@
       wide: true,
       body: '<div class="sy-fin">'
         + '<div class="sy-fin-hero tf"><img src="' + SK.ptSrc(nm.portrait || 'gen_bobyung') + '" alt="유비"></div>'
-        + '<p class="sy-fin-end">' + esc(f.text || '') + '</p>'
+        + (f.text ? '<p class="sy-fin-end">' + esc(f.text) + '</p>' : '')
         + '<div class="sy-fin-part"><div class="sy-fin-part-top"><b>' + esc(partLabel) + ' · ' + cleared + '/' + denom + '</b>'
-        + (admin ? '<em>총 ' + ser.total + '화 중 ' + ser.remain + '화 남음</em>' : '<em>묶음 완결</em>') + '</div>'
+        + (admin ? (ser.remain > 0 ? '<em>총 ' + ser.total + '화 중 ' + ser.remain + '화 남음</em>' : '<em>총 ' + ser.total + '화 · 전편 완결</em>') : '<em>묶음 완결</em>') + '</div>'
         + '<span class="sy-fin-bar"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></span></div>'
         + '<div class="sy-fin-row"><span>군자금 ' + coinOf() + '</span><span>도원 식구 ' + members().length + '인</span>'
         + '<span>' + (isFinal ? '천하통일 · 50화 완결'

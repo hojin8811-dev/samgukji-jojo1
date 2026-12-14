@@ -430,7 +430,7 @@
     var m = SK.modal({
       kicker: 'DEV · 관리자 모드',
       title: '어디로 들어갈까',
-      body: '<p class="modal-p">열전 《공손강전》은 시나리오 화면의 <b>5막 카드</b>에서 들어갑니다(제1장 1~5화 공개 · 5화씩 순차 업데이트). 원정 시나리오는 개발 중 콘텐츠입니다.</p>',
+      body: '<p class="modal-p">열전 《공손강전》은 시나리오 화면의 <b>5막 카드</b>에서 들어갑니다(1~50화 · 5부 완결, 관리자 모드에서는 전 화 검수 개방). 원정 시나리오는 개발 중 콘텐츠입니다.</p>',
       actions: [
         { label: '🐎 공손강전', primary: true, onClick: function () { open(); } },
         { label: '⚔️ 원정 시나리오', onClick: function () { if (window.Expedition) window.Expedition.open(); } },
@@ -823,6 +823,7 @@
        카드로 보여 주고, 그 뒤는 아래 '다음 이야기' 예고 카드가 맡는다(5화씩 순차 업데이트).
        v6.68 — 다음 묶음 미리보기 카드는 관리자 모드에만. 일반 유저는 공개된 화까지만 보고
        다음 이야기는 예고 카드 하나로만 만난다(16화 '공손강전이 공손강전이 되는 밤' 스포 방지). */
+    var ser = seriesInfo();
     var aheadEnd = nextUnbuiltNo() + 4;
     var shown = (data.chapters || []).filter(function (c) {
       return !!c.stage || (adminOn() && (Number(c.no) || 0) <= aheadEnd);
@@ -836,13 +837,17 @@
       var open = playable && !soon && (unlockedOf(c) || devOpen);
       var cls = 'sy-ch' + (playable ? '' : ' locked') + (cleared ? ' cleared' : '')
         + (playable && !open ? ' seq-lock' : '');
-      var tag = cleared ? '<em class="sy-ch-clear">✔ 클리어' + (rec && rec.best ? ' · 최고 ' + rec.best + '턴' : '') + '</em>'
+      /* v7.09 — 제50화(최종화)는 '클리어' 대신 '최종화 완결'로 보여 준다 */
+      var isFinal = playable && Number(c.no) >= Number(ser.total);
+      var tag = (cleared && isFinal) ? '<em class="sy-ch-clear">🏆 최종화 · 완결' + (rec && rec.best ? ' · 최고 ' + rec.best + '턴' : '') + '</em>'
+        : cleared ? '<em class="sy-ch-clear">✔ 클리어' + (rec && rec.best ? ' · 최고 ' + rec.best + '턴' : '') + '</em>'
         : (soon ? '<em class="sy-ch-lock">🔒 업데이트 예정</em>'
           : (!playable ? '<em class="sy-ch-lock">준비 중</em>'
             : (open ? '<em class="sy-ch-ready">출진 가능</em>' : '<em class="sy-ch-lock">🔒 앞 화 클리어</em>')));
       var btn = '';
       if (playable && open) {
-        btn = '<button type="button" class="sy-ch-go" data-ch="' + c.id + '">' + (cleared ? '🔁 다시 출진' : '⚔️ ' + c.label + ' 출진') + '</button>';
+        btn = '<button type="button" class="sy-ch-go" data-ch="' + c.id + '">'
+          + (cleared ? (isFinal ? '🏆 최종화 다시 보기' : '🔁 다시 출진') : '⚔️ ' + c.label + ' 출진') + '</button>';
       } else if (soon) {
         btn = '<p class="sy-ch-note">다음 업데이트에서 열립니다. 지금까지의 기록·레벨·보물은 그대로 이어집니다.</p>';
       } else if (playable && !open && adminOn()) {
@@ -852,7 +857,7 @@
       } else {
         /* v6.68 — '다음 묶음은 제16~20화' 같은 운영 문구는 관리자 모드에서만 */
         btn = adminOn()
-          ? '<p class="sy-ch-note">5화씩 순차 업데이트 — 다음 묶음은 제' + (nextUnbuiltNo()) + '~' + aheadEnd + '화입니다.</p>'
+          ? '<p class="sy-ch-note">' + (ser.remain ? '다음 묶음은 제' + (nextUnbuiltNo()) + '~' + aheadEnd + '화입니다.' : '전편이 구현되어 있습니다.') + '</p>'
           : '<p class="sy-ch-note">다음 이야기를 준비하고 있습니다. 기록·레벨·보물은 그대로 이어집니다.</p>';
       }
       var rw = c.reward || {};
@@ -877,14 +882,14 @@
         + btn
         + '</article>';
     }).join('');
-    /* 다음 묶음 예고 카드 — 관리자는 60화 전체 계획, 일반 유저는 다음 이야기 안내만 (v6.68) */
-    var ser = seriesInfo();
+    /* 다음 묶음 예고 카드 — 관리자는 전체 계획, 일반 유저는 다음 이야기 안내만 (v6.68) */
     var nextHtml = !ser.remain ? '' : (adminOn()
       ? '<article class="sy-ch next-part" data-part="next" aria-label="다음 부 예고">'
         + '<div class="sy-ch-top"><span class="sy-ch-label soon">제' + ser.nextNo + '~' + ser.total + '화</span>'
         + '<b class="sy-ch-title">' + esc(ser.nextTitle) + '</b>'
         + '<em class="sy-ch-lock">🔒 ' + esc(ser.nextWhen) + '</em></div>'
-        + '<p class="sy-ch-act">총 ' + ser.total + '화 중 ' + ser.implemented + '화 구현 · 남은 ' + ser.remain + '화 · 5화씩 순차 업데이트</p>'
+        + '<p class="sy-ch-act">총 ' + ser.total + '화 중 ' + ser.implemented + '화 구현'
+        + (ser.remain ? ' · 남은 ' + ser.remain + '화' : ' · 전편 완결') + '</p>'
         + (ser.nextDesc ? '<p class="sy-ch-teaser">' + esc(ser.nextDesc) + '</p>' : '')
         + partsRows(ser, 'sy-ch-nextlist')
         + '<p class="sy-ch-note">제' + ser.nextNo + '화부터 다음 업데이트에서 이어집니다. 여기까지의 기록·레벨·보물은 그대로 이어집니다.</p>'
@@ -2572,6 +2577,25 @@
     if (SK.sfx) { try { SK.sfx.play('victory'); } catch (e) { /* ignore */ } }
   }
 
+  /* v7.09 — 완결 창 숫자: 다음 화 번호(51이 아니라 이 화+1, 없으면 최종화)와 부 라벨 */
+  function nextNoOf(ch, ser) {
+    var n = Number(ch.no) + 1;
+    return n <= ser.total ? n : null;
+  }
+  function nextPackLabel(ch, ser) {
+    var n = nextNoOf(ch, ser);
+    if (!n) return '최종화 · 다음 이야기 없음';
+    return '다음 묶음 제' + n + '~' + Math.min(ser.total, n + 4) + '화';
+  }
+  function partLabelOf(ch, ser) {
+    var no = Number(ch.no) || 1;
+    var ends = [10, 20, 32, 42, 50];
+    var starts = [1, 11, 21, 33, 43];
+    for (var i = 0; i < ends.length; i++) {
+      if (no <= ends[i]) return '제' + (i + 1) + '부 ' + starts[i] + '~' + ends[i] + '화';
+    }
+    return '전 ' + ser.total + '화';
+  }
   function showFinale(ch) {
     var f = ch.finale || {};
     var ser = seriesInfo();
@@ -2583,7 +2607,7 @@
     var denom = admin ? ser.total : ser.released;
     var pct = Math.round(cleared / Math.max(1, denom) * 100);
     /* v6.59 — 묶음 표기(제1장/제2장 …)를 화 데이터가 정한다 (제2부 10화 완결에서 '제1장'이 남던 것) */
-    var partLabel = f.partLabel || ('제1부 1~' + ser.released + '화');
+    var partLabel = f.partLabel || partLabelOf(ch, ser);
     var kicker = admin ? (f.kicker || ser.finaleKicker) : (f.label || ('묶음 완결 · 제' + ch.no + '화'));
     var thanksTxt = f.thanks || ser.finaleThanks
       || '오늘의 묶음을 끝까지 함께해 주셔서 감사합니다. 레벨·보물·등용은 다음 묶음으로 그대로 이어집니다.';
@@ -2596,21 +2620,21 @@
       wide: true,
       body: '<div class="sy-fin">'
         + '<div class="sy-fin-hero tf"><img src="' + SK.ptSrc(nm.portrait || 'gen_bobyung') + '" alt="공손강"></div>'
-        + '<p class="sy-fin-end">' + esc(f.text || '') + '</p>'
+        + (f.text ? '<p class="sy-fin-end">' + esc(f.text) + '</p>' : '')
         + '<div class="sy-fin-part"><div class="sy-fin-part-top"><b>' + esc(partLabel) + ' · ' + cleared + '/' + denom + '</b>'
-        + (admin ? '<em>총 ' + ser.total + '화 중 ' + ser.remain + '화 남음</em>' : '<em>묶음 완결</em>') + '</div>'
+        + (admin ? (ser.remain > 0 ? '<em>총 ' + ser.total + '화 중 ' + ser.remain + '화 남음</em>' : '<em>총 ' + ser.total + '화 · 전편 완결</em>') : '<em>묶음 완결</em>') + '</div>'
         + '<span class="sy-fin-bar"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></span></div>'
         + '<div class="sy-fin-row"><span>군자금 ' + coinOf() + '</span><span>요동 식구 ' + members().length + '인</span>'
-        + '<span>' + (admin ? '다음 묶음 제' + ser.nextNo + '~' + Math.min(ser.total, ser.nextNo + 4) + '화' : '다음 이야기 준비 중') + '</span></div>'
-        + '<div class="sy-fin-next"><b>다음 이야기 · 제' + ser.nextNo + '화부터</b>'
-        + '<p>' + esc(admin ? (ser.nextDesc || ser.nextTitle) : '다음 이야기를 준비하고 있습니다. 지금까지의 기록·레벨·보물은 그대로 이어집니다.') + '</p>'
+        + '<span>' + (admin ? nextPackLabel(ch, ser) : '다음 이야기 준비 중') + '</span></div>'
+        + '<div class="sy-fin-next"><b>' + (nextNoOf(ch, ser) ? '다음 이야기 · 제' + nextNoOf(ch, ser) + '화부터' : '다음 이야기 · 최종화') + '</b>'
+        + '<p>' + esc(admin ? (f.nextText || f.nextTitle || '이 열전의 마지막 화까지 모두 열려 있습니다.') : '다음 이야기를 준비하고 있습니다. 지금까지의 기록·레벨·보물은 그대로 이어집니다.') + '</p>'
         + (admin ? partsRows({ parts: (ser.parts || []).slice(0, 3) }, 'sy-fin-next-parts') : '')
         + '</div>'
         + '<p class="sy-fin-thanks">' + esc(thanksTxt) + '</p>'
         + '</div>',
       actions: [
         { label: '열전으로', primary: true, onClick: function () { open(); } },
-        { label: '🌾 표지로', ghost: true, onClick: function () { close(); } },
+        { label: '🐎 표지로', ghost: true, onClick: function () { close(); } },
       ],
       dismissible: false,
     });

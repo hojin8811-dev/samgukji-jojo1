@@ -1,6 +1,6 @@
 # 《꼬마영웅 대난투》 v5.0 진행표 — 완료 / 남은 일
 
-기준: 2026-12-10 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=238`
+기준: 2026-12-14 v7.09 · 배포 `https://hojin8811-dev.github.io/samgukji-jojo1/?v=278`
 
 ## ✅ v7.08 — 🏆 열전 4개 막 '50화 완주 → 본판 3인 S급 특전' 통일 (2026-12-14 · `?v=277`)
 

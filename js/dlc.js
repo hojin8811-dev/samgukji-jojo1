@@ -14,6 +14,14 @@
   var DATA_URL = 'data/dlc_heroes.json';
   var UNLOCK_KEY = 'unlockedDlc';       // ["dlc_hero_01", ...] — 개별 해금
   var TEST_KEY = 'dlcTestMode';         // '1' — 상점 안 '테스트 해금' 스위치가 쓰는 기기 표식
+  var PAID_KEY = 'dlcPaidGoods';
+  /* v7.09 — 군주 패스(30일) 만료 시각. localStorage 에 계정 단위로 남긴다. */
+  var LORD_KEY = 'lordPassUntil';
+  var LORD_PID = 'pass_lord_30d';
+  var LORD_DAYS = 30;
+  var LORD_MS = LORD_DAYS * 24 * 60 * 60 * 1000;
+  /* 이 상품들이 열려 있는 동안 대신 열리는 영구 단품들 */
+  var LORD_COVER = { 'pass_auto_city': 1, 'pass_ad_remove': 1, 'save_slot_2': 1 };        // v7.09 — **실제 결제**로 산 상품 ID (쿠폰·응원 무료 지급과 구분)
   var DLC_PUBLIC = false;               // 출시 후 true 로 바꾸면 전체 공개
   /* v6.55 — **테스트 기간 노출 제어** (사용자 확정 2026-12-05).
      상점은 DLC_PUBLIC 이 true 이거나 **관리자 모드(SK.adminMode — 표지 버전 5연타 또는 ?admin=1)**
@@ -74,6 +82,37 @@
       foot: '계정에 영구 적용 · 다시 광고가 뜨지 않습니다',
       after: '이제 전투 결과 뒤에 전면 광고가 뜨지 않습니다.',
     },
+    /* v7.09 — 『첫 구매 입문 스타터 팩』 1,200원 · 계정당 1회 (사용자 확정).
+       처음 결제하는 사람에게 S급 보물 하나만 준다 — 금·군량은 넣지 않는다(초반 경제 밸런스 보호). */
+    {
+      productId: 'pack_starter_first', kind: 'starter', ic: '🎁',
+      name: '첫 구매 입문 팩', price: 1200, tag: '첫 구매 · 계정당 1회',
+      one: '처음 시작하는 군주에게 S급 보물 1개',
+      bullets: [
+        'S급(전설) 보물 하나를 골라 받습니다 — 아직 없는 것 중에서',
+        '군자금·군량은 지급하지 않습니다 (초반 경제 밸런스를 건드리지 않습니다)',
+        '계정당 1회 한정 · 이미 받은 계정은 다시 살 수 없습니다',
+      ],
+      foot: '계정당 1회 한정 · 보물은 장수 상세의 [보물 장착]에서 끼웁니다',
+      after: 'S급 보물을 받았습니다 — 장수 상세에서 장착하세요.',
+    },
+    /* v7.09 — 『군주 패스 (30일)』 4,900원 (사용자 확정: 영구 단품은 두고 기간제를 병행).
+       구매 시점부터 30일 동안 ① 자동 내정·고속 패스 ② 광고 제거 ③ 세이브 슬롯 2번을 함께 연다.
+       영구 단품(pass_auto_city·pass_ad_remove·save_slot_2~5)은 그대로 팔고, 이 패스는 그 위에 얹는 선택지다.
+       만료되어도 슬롯 2번에 저장된 데이터는 지우지 않는다(불러오기 유지 · 새 저장만 잠금). */
+    {
+      productId: 'pass_lord_30d', kind: 'lord_pass', ic: '🗡',
+      name: '군주 패스 (30일)', price: 4900, tag: '기간제 · 30일',
+      one: '30일 동안 자동 내정·광고 제거·세이브 슬롯 2번을 함께',
+      bullets: [
+        '⚡ 자동 내정 + 전투 배속 ×3·×4 (30일)',
+        '🚫 전투 3판마다 뜨던 5초 전면 광고 제거 (30일)',
+        '💾 세이브 슬롯 2번 한 칸 사용 (30일 · 만료 뒤에도 저장된 데이터는 그대로 열립니다)',
+        '30일이 지나면 자동으로 끝나고, 영구 단품은 따로 살 수 있습니다',
+      ],
+      foot: '구매 시점부터 30일 · 만료 3일 전에 남은 일수를 알려 드립니다',
+      after: '30일 혜택이 시작되었습니다.',
+    },
     {
       productId: 'pack_supporter_once', kind: 'supporter', ic: '👑',
       name: '개발자 응원 팩', price: 1900, tag: '후원 · 계정당 1회',
@@ -116,8 +155,44 @@
       foot: '계정에 영구 적용 · 이 슬롯 하나만 열립니다',
     },
   ];
+  /* v7.09 — 『이세계 특전 영웅 1탄 묶음』과 『여군사 패스』.
+     편의·후원 탭에 섞지 않고 각자의 탭(특전 영웅·여군사) 맨 위에 큰 카드로 세운다.
+     productId 는 Google Play 상품 ID 와 1:1 이다. */
+  var PACKS = [
+    {
+      productId: 'pack_dlc_ep1_bundle', kind: 'hero_pack', ic: '✨',
+      name: '이세계 특전 영웅 1탄 묶음', price: 19900, tag: '특전 영웅 10인 · 31% 할인',
+      one: '1탄 10명(손오공~레오니다스)을 한 번에',
+      bullets: [
+        'dlc_01~10 열 명 전원 해금 — 개별 구매 29,000원 → 19,900원',
+        '손오공·알렉산더·잔다르크·아서왕·무사시·칭기즈칸·클레오파트라·레오니다스 외 2인',
+        '고유 직업·고유 필살기·고유 외형 그대로 · 본편 밸런스와 분리',
+        '이미 산 영웅은 그대로 두고 나머지만 채웁니다(중복 결제 없음)',
+      ],
+      foot: '계정에 영구 적용 · 구매하면 본성 로스터에 10명이 합류합니다',
+      heroes: ['dlc_01', 'dlc_02', 'dlc_03', 'dlc_04', 'dlc_05', 'dlc_06', 'dlc_07', 'dlc_08', 'dlc_09', 'dlc_10'],
+    },
+    {
+      productId: 'pass_strategist_pack', kind: 'strategist_pass', ic: '🌸',
+      name: '여군사 패스', price: 1900, tag: '특별 여군사 10인 · 영구',
+      one: '특별 여군사 10명을 한 번에 해금',
+      bullets: [
+        '채린·소은·연화·채원·은서·설화·아란·주아·단비·청란 전원 해금',
+        '성 화면 [🌸 여군사]에서 한 명만 임명해 내정·계략을 돕습니다',
+        '기본 2인(하연·서령)은 패스 없이도 그대로 무료',
+        '계정에 영구 적용 · 1인 단품(1,900원)과 별개 상품',
+      ],
+      foot: '계정에 영구 적용 · 여군사 탭에서 바로 임명할 수 있습니다',
+    },
+  ];
+  function packsOf(pid) {
+    for (var i = 0; i < PACKS.length; i++) if (PACKS[i].productId === String(pid)) return PACKS[i];
+    return null;
+  }
   function goodsOf(pid) {
     for (var i = 0; i < GOODS.length; i++) if (GOODS[i].productId === String(pid)) return GOODS[i];
+    var pk = packsOf(pid);
+    if (pk) return pk;
     var st = stratGoods();
     for (var j = 0; j < st.length; j++) if (st[j].productId === String(pid)) return st[j];
     return null;
@@ -142,7 +217,7 @@
     });
   }
   /* 상점·결제가 보는 전체 상품 목록 (편의·후원 + 여군사 단품) */
-  function allGoods() { return GOODS.concat(stratGoods()); }
+  function allGoods() { return GOODS.concat(PACKS, stratGoods()); }
 
   var data = null;
   var loading = null;
@@ -190,11 +265,48 @@
     try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(clean)); } catch (e) { /* ignore */ }
     return clean;
   }
+  function readPaid() {
+    try { var l = JSON.parse(localStorage.getItem(PAID_KEY) || '[]'); return Array.isArray(l) ? l.map(String) : []; }
+    catch (e) { return []; }
+  }
+  function markPaid(pid) {
+    if (!pid) return;
+    var l = readPaid();
+    if (l.indexOf(String(pid)) < 0) { l.push(String(pid)); try { localStorage.setItem(PAID_KEY, JSON.stringify(l)); } catch (e) { /* ignore */ } }
+  }
+  /* v7.09 — 유료 결제로 보유한 상품인가 (쿠폰·응원 무료 지급은 false) */
+  function isPaid(pid) {
+    if (!pid) return false;
+    return readPaid().indexOf(String(pid)) >= 0;
+  }
+  function lordUntil() {
+    try { var n = Number(localStorage.getItem(LORD_KEY)); return isFinite(n) && n > 0 ? n : 0; }
+    catch (e) { return 0; }
+  }
+  function lordActive() { return lordUntil() > Date.now(); }
+  function lordDaysLeft() {
+    var left = lordUntil() - Date.now();
+    return left > 0 ? Math.ceil(left / 86400000) : 0;
+  }
+  function lordGrant() {
+    var base = Math.max(Date.now(), lordUntil());
+    try { localStorage.setItem(LORD_KEY, String(base + LORD_MS)); } catch (e) { /* ignore */ }
+    return lordUntil();
+  }
+  function lordClear() {
+    try { localStorage.removeItem(LORD_KEY); } catch (e) { /* ignore */ }
+  }
   function isUnlocked(productId) {
     var pid = String(productId);
+    /* 30일 군주 패스가 살아 있으면 그 3가지 혜택을 보유로 본다 */
+    if (LORD_COVER[pid] && lordActive()) return true;
+    if (pid === LORD_PID && lordActive()) return true;
     /* v6.15 — 관리자 모드는 모든 유료 상품(특전 영웅 30 · 한국 패키지 · 자동 내정 패스 ·
        응원 팩 · 세이브 슬롯 2~5)을 보유로 본다. 상품 ID를 모르는 값은 건드리지 않는다. */
-    if (adminOn() && (byProduct[pid] || goodsOf(pid))) return true;
+    /* v7.09 — 새로 넣은 4개 상품(첫 구매 팩·1탄 묶음·여군사 패스·30일 패스)은 관리자 검수에서도
+       '테스트 해금' 스위치로 잠금→해금 경로를 그대로 확인한다(전체 보유에 묻히지 않게). */
+    var NEWP = { pack_starter_first: 1, pack_dlc_ep1_bundle: 1, pass_strategist_pack: 1, pass_lord_30d: 1 };
+    if (adminOn() && !NEWP[pid] && (byProduct[pid] || goodsOf(pid))) return true;
     return readUnlocked().indexOf(pid) >= 0;
   }
 
@@ -571,6 +683,19 @@
      결제·해금 기록은 특전 영웅과 같은 localStorage 배열(unlockedDlc)에 상품 ID로 쌓는다.
      · 패스: 해금 즉시 지도·성 화면 버튼이 나타난다.
      · 응원 팩: 해금 즉시 뱃지 + 초기 지원(세력당 1회, s.supGrant 가드). */
+  /* v7.09 — 만료 3일 전이면 로비(표지·지도)에서 하루 1회 알린다 */
+  function syncLordBanner() {
+    var d = lordDaysLeft();
+    if (!d || d > 3) return false;
+    var today = new Date(); var key = 'lordWarnDay';
+    var tag = today.getFullYear() + '-' + (today.getMonth() + 1) + '-' + today.getDate();
+    var seen = '';
+    try { seen = localStorage.getItem(key) || ''; } catch (e) { /* ignore */ }
+    if (seen === tag) return false;
+    try { localStorage.setItem(key, tag); } catch (e) { /* ignore */ }
+    if (SK.toast) SK.toast('⏳ 군주 패스가 ' + d + '일 뒤에 끝납니다 — 상점에서 30일 연장을 확인하세요.');
+    return true;
+  }
   function goodsOwned(g) { return isUnlocked(g.productId); }
   function grantGoods(pid, opts) {
     var g = goodsOf(pid);
@@ -591,6 +716,34 @@
       /* v6.55 — 여군사 단품: 이 한 명만 열린다 (기본 2인은 원래 무료) */
       if (SK.stratPaintEntry) { try { SK.stratPaintEntry(); } catch (e) { /* ignore */ } }
       if (SK.toast && !(opts && opts.silent)) SK.toast('『' + g.name + '』 해금 — 성 화면 [🌸 여군사]에서 참모로 앉히세요.');
+    } else if (g.kind === 'lord_pass') {
+      lordGrant();
+      if (SK.syncAutoPill) { try { SK.syncAutoPill(); } catch (e) { /* ignore */ } }
+      syncLordBanner();
+      if (SK.toast && !(opts && opts.silent)) {
+        SK.toast('『' + g.name + '』 시작 — 30일 동안 자동 내정·광고 제거·슬롯 2번이 열립니다 (남은 ' + lordDaysLeft() + '일).');
+      }
+    } else if (g.kind === 'hero_pack') {
+      /* 특전 영웅 묶음 — 각 영웅 상품을 하나씩 해금한다(이미 산 영웅은 그대로) */
+      var got = 0;
+      (g.heroes || []).forEach(function (hid) {
+        var h = heroOf(hid);
+        if (h && !isUnlocked(h.productId)) { unlock(h.productId, { silent: true }); got += 1; }
+      });
+      if (SK.paintScenarioList) { try { SK.paintScenarioList(); } catch (e) { /* ignore */ } }
+      if (SK.toast && !(opts && opts.silent)) {
+        SK.toast('『' + g.name + '』 해금 — 특전 영웅 ' + got + '명이 본성에 합류했습니다.');
+      }
+    } else if (g.kind === 'strategist_pass') {
+      /* 여군사 패스 — 특별 10인 전원 해금 (strategists_v653.js 가 이 상품 ID를 함께 본다) */
+      if (SK.stratPaintEntry) { try { SK.stratPaintEntry(); } catch (e) { /* ignore */ } }
+      if (SK.toast && !(opts && opts.silent)) SK.toast('『' + g.name + '』 해금 — 특별 여군사 10명을 임명할 수 있습니다.');
+    } else if (g.kind === 'starter') {
+      /* 첫 구매 입문 팩 — S급 보물 1개만 */
+      var sr = SK.grantStarterTreasure ? SK.grantStarterTreasure() : null;
+      if (SK.toast && !(opts && opts.silent)) {
+        SK.toast(sr ? ('『' + g.name + '』 — S급 보물 「' + sr.name + '」 지급!') : '『' + g.name + '』 — 보물은 지도로 돌아오면 지급됩니다.');
+      }
     } else if (g.kind === 'save_slot') {
       /* v6.12 — 세이브 슬롯 상품: 슬롯만 열고 다른 보상은 없다 */
       if (SK.toast && !(opts && opts.silent)) SK.toast('『' + g.name + '』 해금 — 세이브·불러오기 창에서 바로 쓸 수 있습니다.');
@@ -609,6 +762,13 @@
     var g = goodsOf(pid);
     if (!g) return false;
     writeUnlocked(readUnlocked().filter(function (p) { return p !== String(g.productId); }));
+    if (g.kind === 'lord_pass') {
+      lordClear();
+      if (SK.syncAutoPill) { try { SK.syncAutoPill(); } catch (e) { /* ignore */ } }
+      syncLordBanner();
+      if (SK.toast && !(opts && opts.silent)) SK.toast('테스트 해금을 껐습니다 — 30일 패스 혜택이 끝났습니다(슬롯 2번 저장은 그대로).');
+      return true;
+    }
     if (g.kind === 'pass') {
       syncAutoPill();
       if (SK.toast && !(opts && opts.silent)) SK.toast('테스트 해금을 껐습니다 — 전체 자동 내정 버튼이 숨겨집니다.');
@@ -736,13 +896,15 @@
       return p.toLocaleString('ko-KR') + '원';
     },
     isPurchased: function (productId) { return isUnlocked(productId); },
+    isPaid: isPaid,
+    paidList: readPaid,
     /* 결제 요청 — 네이티브 브리지 → TWA(PaymentRequest) → 'unavailable' 순으로 시도한다.
        성공·실패는 onPurchaseSuccess/Fail 로 돌아온다(네이티브가 부른다). */
     purchase: function (productId) {
       var h = byProduct[productId];
       var g = goodsOf(productId);
       if (!h && !g) return 'unknown';
-      if (isUnlocked(productId)) {
+      if (isUnlocked(productId) && !(g && g.kind === 'lord_pass')) {
         if (h) unlock(productId);
         return 'already';
       }
@@ -832,6 +994,7 @@
       return n;
     },
     onPurchaseSuccess: function (productId) {
+      markPaid(productId);   /* v7.09 — 실제 결제 기록 (무료 쿠폰 지급과 구분) */
       var h = byProduct[productId];
       if (h) {
         unlock(productId, { silent: true });
@@ -841,6 +1004,7 @@
       }
       var g = goodsOf(productId);
       if (g) {
+        if (g.kind === 'hero_pack') (g.heroes || []).forEach(function (hid) { var hh = heroOf(hid); if (hh) markPaid(hh.productId); });
         var ok = grantGoods(productId, { silent: true });
         if (SK.toast) SK.toast(ok ? ('『' + g.name + '』 구매 완료' + (g.after ? ' — ' + g.after : ' — 감사합니다!')) : '『' + g.name + '』은(는) 계정당 1회만 살 수 있습니다.');
         if (ok && SK.sfx) { try { SK.sfx.play('victory'); } catch (e) { /* ignore */ } }
@@ -900,7 +1064,10 @@
     return '<div class="dlc-head"><b>✨ 이세계 특전 영웅 · ' + esc(eps) + '</b>' +
       '<span>묶음 없이 1인 단품 판매 — 각 ' + ((d.priceKRW || 2900).toLocaleString('ko-KR')) + '원 · 총 ' + heroList().length + '명</span>' +
       '<em>본편 주점·도감과 분리된 유료 특전 영웅입니다. 능력치는 본편 S급 최상위권과 동급이고, 고유 직업·고유 필살기·고유 외형으로만 차별화합니다.</em></div>' +
-      (ownedHeroes().length ? '<button class="dlc-buy" data-act="joinpick">이번 판 참전 고르기 <small>(' + ownedHeroes().length + '명 보유)</small></button>' : '') +
+      (ownedHeroes().length ? '<button class="dlc-buy" data-act="joinpick">이번 판 참전 고르기' +
+        ' <small>(' + ownedHeroes().length + '명 보유)</small></button>' : '') +
+      /* v7.09 — 1탄 묶음 상품 (10명 19,900원 · 개별 29,000원) */
+      (packsOf('pack_dlc_ep1_bundle') ? goodsCardHTML(packsOf('pack_dlc_ep1_bundle')) : '') +
       filterHTML() + heroCardsHTML() +
       '<p class="dlc-foot">특전 영웅 30명 완결 — 1탄(1~10) · 2탄(11~20) · 3탄(21~30). 해금한 영웅은 본성 로스터에 합류해 출진·전투·고유 필살기를 그대로 쓸 수 있습니다.</p>';
   }
@@ -909,13 +1076,19 @@
   /* ── 2번째 탭 『편의·후원』 + 3번째 탭 『여군사』 (v6.55) ──
      카드 한 장이 상품 하나. 여군사는 초상 대신 [🌸] 칸을 쓰고, 잠긴 카드에는 가격이 그대로 붙는다. */
   function goodsCardHTML(g) {
-    var owned = isUnlocked(g.productId);
+    /* v7.09 — 30일 패스는 '지금 살아 있는가'로 보여 준다(관리자 모드의 전체 보유와 별개).
+       그래야 관리자 검수에서 남은 일수·연장·만료 상태를 그대로 확인할 수 있다. */
+    var owned = (g.kind === 'lord_pass') ? lordActive() : isUnlocked(g.productId);
     var price = (g.price || 0).toLocaleString('ko-KR');
     var btn;
     if (owned) {
       if (g.kind === 'supporter') btn = '<button class="dlc-buy done" type="button" disabled>감사합니다!</button>';
       else if (g.kind === 'pack') btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · 한반도 대난투</button>';
       else if (g.kind === 'strategist') btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · 임명 가능</button>';
+      else if (g.kind === 'hero_pack') btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · 특전 영웅 10인</button>';
+      else if (g.kind === 'strategist_pass') btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · 여군사 10인</button>';
+      else if (g.kind === 'starter') btn = '<button class="dlc-buy done" type="button" disabled>받았습니다!</button>';
+      else if (g.kind === 'lord_pass') btn = '<button class="dlc-buy" type="button" data-act="buy" data-prod="' + g.productId + '">30일 연장 · ' + price + '원</button>';
       else if (g.productId === 'pass_ad_remove') btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · 광고 없음</button>';
       else btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · ⚡ 사용 가능</button>';
     } else {
@@ -924,22 +1097,41 @@
     var ic = g.kind === 'strategist' && g.portrait
       ? '<div class="goods-ic strat"><img src="' + esc(g.portrait) + '" alt="" loading="lazy"></div>'
       : '<div class="goods-ic" aria-hidden="true">' + g.ic + '</div>';
+    var lordDays = (g.kind === 'lord_pass' ? lordDaysLeft() : 0);
+    var lordAdmin = (g.kind === 'lord_pass' && adminOn())
+      ? '<button class="dlc-lord-test" type="button" data-act="lordsoon">TEST · 만료 2일 전</button>' : '';
+    var lordWarn = (g.kind === 'lord_pass' && lordDays > 0 && lordDays <= 3)
+      ? '<p class="goods-lord-warn">⏳ 30일 패스가 ' + lordDays + '일 뒤에 끝납니다 — 지금 연장하면 오늘부터 다시 30일입니다.</p>' : '';
     return '<div class="dlc-card goods ' + g.kind + (owned ? ' owned' : '') + '" data-prod="' + g.productId + '">' +
       ic +
       '<div class="dlc-body">' +
         '<div class="dlc-top"><b class="dlc-name">' + esc(g.name) + '</b>' +
           '<em class="dlc-job">' + esc(g.tag) + '</em>' +
-          (owned ? '<em class="dlc-own">' + (g.kind === 'supporter' ? '후원 완료' : '보유') + '</em>' : '') + '</div>' +
+          (owned ? '<em class="dlc-own">' + (g.kind === 'supporter' ? '후원 완료'
+              : (g.kind === 'lord_pass' ? '남은 ' + lordDays + '일' : '보유')) + '</em>' : '') + '</div>' +
         '<p class="dlc-one">' + esc(g.one) + '</p>' +
         '<ul class="goods-list">' + g.bullets.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' +
+        lordWarn + lordAdmin +
         '<div class="dlc-acts">' + btn +
           '<label class="dlc-sw" title="관리자 테스트용 — 이 기기에서만 해금"><input type="checkbox" data-act="test" data-prod="' + g.productId + '"' + (owned ? ' checked' : '') + '><i></i><span>테스트 해금</span></label>' +
         '</div>' +
         '<p class="goods-foot">' + esc(g.foot) + ' · Billing ID <code>' + esc(g.productId) + '</code></p>' +
       '</div></div>';
   }
+  function lordBannerHTML() {
+    var d = lordDaysLeft();
+    if (!d) return '';
+    if (d > 3) {
+      return '<div class="dlc-lord-bar">🗡 군주 패스 사용 중 — <b>남은 ' + d + '일</b>'
+        + ' <button type="button" class="dlc-lord-ext" data-act="buy" data-prod="' + LORD_PID + '">30일 연장</button></div>';
+    }
+    return '<div class="dlc-lord-bar warn">⏳ 군주 패스가 <b>' + d + '일</b> 뒤에 끝납니다'
+      + ' — 지금 연장하면 오늘부터 다시 30일입니다.'
+      + ' <button type="button" class="dlc-lord-ext" data-act="buy" data-prod="' + LORD_PID + '">30일 연장</button></div>';
+  }
   function goodsInner() {
-    return '<div class="dlc-head dlc-head-goods"><b>🎁 편의·후원</b>' +
+    return lordBannerHTML() +
+      '<div class="dlc-head dlc-head-goods"><b>🎁 편의·후원</b>' +
       '<span>한 번 결제 · 계정에 바로 적용</span>' +
       '<em>게임을 편하게 만드는 편의 상품과 개발자를 응원하는 후원 상품입니다. 특전 영웅과 같이 Google Play Billing 상품 ID로 연결되어 있으며, 본편 밸런스(능력치·전투)는 건드리지 않습니다.</em></div>' +
       GOODS.map(goodsCardHTML).join('') +
@@ -953,6 +1145,7 @@
       '<span>특별 여군사 ' + list.length + '인 · 1인 단품 판매 · 기본 ' + free.length + '인 무료</span>' +
       '<em>참모는 전장에 나가지 않고 성에서 내정·계략만 돕습니다. 한 번에 한 명만 임명할 수 있고, 기본 여군사 ' +
         esc(free.map(function (s) { return s.name; }).join('·')) + '는 처음부터 무료입니다.</em></div>' +
+      (packsOf('pass_strategist_pack') ? goodsCardHTML(packsOf('pass_strategist_pack')) : '') +
       list.map(goodsCardHTML).join('') +
       '<p class="dlc-foot">산 여군사는 성 화면 [🌸 여군사]에서 바로 참모로 앉힙니다. 민심·상업·정찰·수전·탐색·사기·행군·부상병·내정·화계까지 서로 다른 보너스를 줍니다.</p>';
   }
@@ -1118,6 +1311,14 @@
           var h = byId[card && card.getAttribute('data-id')];
           if (!h) h = heroOf(el.getAttribute('data-id'));
           if (h) { unlock(h.productId); SK.toast(h.name + ' — 본성 로스터에 있습니다.'); }
+        };
+      } else if (act === 'lordsoon') {
+        /* 관리자 검수 — 30일 패스 만료 2일 전 상태로 만든다(남은 일수 안내·연장 창 확인) */
+        el.onclick = function () {
+          try { localStorage.setItem(LORD_KEY, String(Date.now() + 2 * 86400000)); } catch (e) { /* ignore */ }
+          try { localStorage.removeItem('lordWarnDay'); } catch (e) { /* ignore */ }
+          if (SK.toast) SK.toast('TEST — 군주 패스가 2일 뒤 만료 상태가 되었습니다.');
+          refreshShop(modal);
         };
       } else if (act === 'joinpick') {   /* v6.56 — 이번 판 참전 장수 고르기 */
         el.onclick = function () {
@@ -1328,6 +1529,9 @@
     productIds: function () { return heroList().map(function (h) { return h.productId; }); },
     unlocked: readUnlocked,
     isUnlocked: isUnlocked,
+    /* v7.09 — 실제 결제 기록 (쿠폰·응원 무료 지급과 구분) */
+    isPaid: isPaid,
+    paidList: readPaid,
     unlock: unlock,
     lock: lock,
     join: join,
@@ -1341,6 +1545,8 @@
     /* v6.9a — 편의·후원 */
     GOODS: GOODS,
     goods: function () { return GOODS.slice(); },
+    lordUntil: lordUntil, lordActive: lordActive, lordDaysLeft: lordDaysLeft,
+    lordGrant: lordGrant, lordClear: lordClear, syncLordBanner: syncLordBanner,
     /* v6.55 — 상점이 보는 전체 목록(편의·후원 + 여군사 단품) */
     allGoods: function () { return allGoods(); },
     stratGoods: function () { return stratGoods(); },
@@ -1440,7 +1646,7 @@
     bindMenu();
     bindPassButtons();
     /* 표지에서 미리 받아 두어 게임 시작이 기다리지 않게 한다 */
-    load().then(function () { syncPill(); ensureSupporter({ silent: true }); });
+    load().then(function () { syncPill(); ensureSupporter({ silent: true }); syncLordBanner(); });
   }
 
   if (document.readyState === 'loading') {

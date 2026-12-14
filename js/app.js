@@ -4159,6 +4159,9 @@
     /* v6.57 — 3막 카드 = 열전 《유비전》 입구 */
     const ybBtn = list.querySelector('#sc-story-yubi');
     if (ybBtn) ybBtn.onclick = () => {
+      /* v7.09 — 4·5막과 같은 입구 차단. 일반 유저는 대기실 목록에 들어가지 못하고 곧 열립니다 안내만
+         (관리자 모드는 ?admin=1 로 전 화 검수). */
+      if (!(SK.isAdmin && SK.isAdmin())) { SK.toast('3막은 새 컨텐츠 준비중입니다. 곧 업데이트됩니다!'); return; }
       if (SK.StoryYubi && SK.StoryYubi.open) SK.StoryYubi.open();
       else SK.toast('유비전을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
     };
@@ -14901,6 +14904,89 @@
   }
   SK.grantSupporterSupport = grantSupporterSupport;
   SK.SUPPORT_PACK = { gold: SUPPORT_GOLD, food: SUPPORT_FOOD };
+
+  /* ══════════════════════════════════════════════════════════════
+     v7.09 — 『첫 구매 입문 팩』(pack_starter_first) — S급 보물 1개만
+     · 사용자 확정: "첫구매는 보물만". 금·군량은 지급하지 않는다(초반 경제 보호).
+     · 아직 없는 전설(S) 보물 중 하나를 고른다. 전설을 다 모았으면 영웅(A) → 일반 순으로 내려간다.
+     · 계정당 1회: 세이브 표식(s.starterGrant) + 계정 대장(starter)으로 사본 재지급을 막는다.
+     ══════════════════════════════════════════════════════════════ */
+  function grantStarterTreasure() {
+    const s = SK.state;
+    if (!s) return null;
+    if (s.starterGrant) return null;
+    const sig = saveSigOf(s);
+    if (grantLedgerHas('starter', sig)) {
+      s.starterGrant = true;
+      if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
+      return null;
+    }
+    const all = SK.TREASURES || [];
+    if (!all.length) return null;
+    const owned = new Set(s.treasures || []);
+    const open = (t) => (typeof treasureOpen === 'function' ? treasureOpen(t) : true);
+    let pool = all.filter((t) => !owned.has(t.id) && t.grade === '전설' && open(t));
+    if (!pool.length) pool = all.filter((t) => !owned.has(t.id) && t.grade === '영웅' && open(t));
+    if (!pool.length) pool = all.filter((t) => !owned.has(t.id) && open(t));
+    if (!pool.length) pool = all.slice();
+    const t = pool[Math.floor(Math.random() * pool.length)];
+    s.treasures = s.treasures || [];
+    if (owned.has(t.id)) {
+      /* 보물을 전부 가진 계정 — 같은 보물을 한 번 더(중복 보유) 준다 */
+      s.treasures.push(t.id);
+    } else {
+      s.treasures.push(t.id);
+    }
+    if (SK.codexTreasure) { try { SK.codexTreasure(t.id); } catch (e) { /* ignore */ } }
+    s.starterGrant = true;
+    grantLedgerMark('starter', sig);
+    if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
+    if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
+    return t;
+  }
+  SK.grantStarterTreasure = grantStarterTreasure;
+
+  /* ══════════════════════════════════════════════════════════════
+     v7.09 — 손오공 무료 쿠폰/응원 보상이 **유료 구매자**에게 겹칠 때의 대체 보상
+     · 유료로 손오공(dlc_hero_01)을 산 계정이 무료 코드를 넣으면 중복 지급 대신
+       군자금 +10,000 과 S급 보물 1개를 준다(계정당 1회).
+     · 무료로 이미 받은 계정은 예전처럼 '이미 보유' 안내만 한다(두 번 받지 않는다).
+     ══════════════════════════════════════════════════════════════ */
+  const DUP_COMP_GOLD = 10000;
+  function grantDlcDupComp() {
+    const s = SK.state;
+    if (!s) return null;
+    const capId = (s.playerCapital && s.cities[s.playerCapital] && s.cities[s.playerCapital].owner === PF()) ? s.playerCapital
+      : (SK.CITY_LIST.find((c) => s.cities[c.id] && s.cities[c.id].owner === PF()) || {}).id;
+    let gold = 0, cityName = '';
+    if (capId) {
+      const prevPurse = s.purseCity;
+      SK.setPurse(capId);
+      const cs = s.cities[capId];
+      cs.gold = Math.round(cs.gold || 0) + DUP_COMP_GOLD;
+      if (prevPurse && s.cities[prevPurse] && s.cities[prevPurse].owner === PF()) s.purseCity = prevPurse;
+      gold = DUP_COMP_GOLD;
+      cityName = CITY[capId].name;
+    }
+    let treasure = null;
+    const all = SK.TREASURES || [];
+    if (all.length) {
+      const owned = new Set(s.treasures || []);
+      const open = (t) => (typeof treasureOpen === 'function' ? treasureOpen(t) : true);
+      let pool = all.filter((t) => !owned.has(t.id) && t.grade === '전설' && open(t));
+      if (!pool.length) pool = all.filter((t) => !owned.has(t.id) && open(t));
+      if (pool.length) {
+        treasure = pool[Math.floor(Math.random() * pool.length)];
+        s.treasures = s.treasures || [];
+        s.treasures.push(treasure.id);
+        if (SK.codexTreasure) { try { SK.codexTreasure(treasure.id); } catch (e) { /* ignore */ } }
+      }
+    }
+    if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
+    if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
+    return { gold: gold, city: cityName, treasure: treasure };
+  }
+  SK.grantDlcDupComp = grantDlcDupComp;
 
   /* ══════════════════════════════════════════════════════════════
      v6.21 — 열전 《엄백호전》 본편 연계 특전
