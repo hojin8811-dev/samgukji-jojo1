@@ -1762,6 +1762,32 @@
       };
     });
   }
+  /* v7.04 — 관리자 검수 편의: 후반 화를 새 세이브로 바로 열어도 그 화에 맞는 편성이 서도록
+     '이미 합류했어야 할' 동료를 등용 처리하고, 레벨만 그 화 수준까지 올린다(내리는 일은 없다).
+     adminOn() 밖에서는 아무 일도 하지 않으므로 일반 유저의 성장·등용 흐름은 그대로다. */
+  function devSeedFor(ch) {
+    if (!adminOn() || !ch) return false;
+    var cast = (data && data.cast) || {};
+    var no = Number(ch.no) || 0;
+    var target = Math.max(5, Math.min(LV_CAP, Math.round(4 + (no - 15) * 0.72)));
+    var s = readSave();
+    var changed = false;
+    if (!s.recruited || typeof s.recruited !== 'object') s.recruited = {};
+    if (!s.roster || typeof s.roster !== 'object') s.roster = {};
+    Object.keys(cast).forEach(function (id) {
+      var c = cast[id] || {};
+      var jn = Number(String(c.joinAfter || '').replace(/[^0-9]/g, '')) || 0;
+      if (jn && jn > no) return;                                  /* 아직 합류 전 */
+      var ln = Number(String(c.leavesAfter || '').replace(/[^0-9]/g, '')) || 0;
+      if (ln && no > ln) return;                                  /* 이미 떠난 동료 */
+      if (!s.recruited[id]) { s.recruited[id] = true; changed = true; }
+      var ro = s.roster[id] || (s.roster[id] = {});
+      if ((Number(ro.lv) || Number(c.lv) || 1) < target) { ro.lv = target; ro.exp = 0; changed = true; }
+    });
+    if (changed) { writeSave(s); refreshHeroes(); }
+    return changed;
+  }
+
   function startChapter(chId, opt) {
     opt = opt || {};
     load().then(function (ok) {
@@ -1770,6 +1796,7 @@
       if (!ch || !ch.stage) { if (SK.toast) SK.toast('아직 준비 중인 화입니다.'); return; }
       if (!chapterOpenToUser(ch)) { if (SK.toast) SK.toast('🔒 제4부(16~20화)는 다음 업데이트에서 열립니다.'); return; }
       if (!unlockedOf(ch) && !devOpen) { if (SK.toast) SK.toast('앞 화를 먼저 클리어하면 열립니다.'); return; }
+      devSeedFor(ch);
       refreshHeroes();
       chapterNow = ch;
       curEra = ch.era || curEra;
