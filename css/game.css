@@ -16110,3 +16110,55 @@ body.on-city .stt.on .stt-hero {
 
 /* v7.01 — 자동으로 한 줄 띠가 된 안내 카드: 화면 맨 위가 아니라 하단 명령줄 위에 앉힌다 */
 #strat-tour.mini .stt-card.mini-bottom { top: auto !important; }
+
+/* ══════════ 제4막 《🐗 동탁전》 — 대단원(50화 완결) 연출 ══════════
+   옻칠 목판·금테 톤. 폰 390×844 세로에서 인장·성적표·제작진이 한 화면에 들어오게 잡는다. */
+.sy-fin-grand { position: relative; }
+.sy-fin-grand .sy-fin-hero img { filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); }
+.dz-grand-seal {
+  position: absolute; right: 10px; top: 6px;
+  width: 74px; height: 74px; border-radius: 12px;
+  display: grid; place-items: center;
+  font: 700 44px/1 "Noto Serif KR", "Nanum Myeongjo", serif;
+  color: #ffe9b0;
+  background: linear-gradient(160deg, #9c2b22, #6d1a14);
+  border: 2px solid #e3bf72;
+  box-shadow: 0 0 0 3px rgba(0,0,0,.35), 0 6px 16px rgba(0,0,0,.45), inset 0 0 18px rgba(255,214,140,.35);
+  transform: rotate(-6deg);
+  letter-spacing: 0;
+  animation: dzSeal .7s cubic-bezier(.2,1.4,.4,1) both;
+}
+@keyframes dzSeal { from { transform: rotate(-6deg) scale(.4); opacity: 0 } to { transform: rotate(-6deg) scale(1); opacity: 1 } }
+.dz-grand-score {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  margin: 10px 0 4px;
+}
+.dz-grand-score span {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 4px; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(64,38,22,.92), rgba(38,22,14,.92));
+  border: 1px solid #a5854a;
+}
+.dz-grand-score b { font: 700 17px/1.2 inherit; color: #ffe6b3; }
+.dz-grand-score small { font-size: 10px; color: #d8c39a; letter-spacing: .04em; }
+.dz-grand-credit {
+  margin: 12px 0 6px; padding: 12px 10px; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(30,20,14,.9), rgba(20,13,9,.9));
+  border: 1px solid #8e6f3c; text-align: center;
+}
+.dz-grand-credit b { display: block; color: #ffd98a; font-size: 13px; margin-bottom: 6px; }
+.dz-grand-credit p { margin: 3px 0; color: #e8dcc4; font-size: 11px; line-height: 1.55; }
+.dz-grand-credit em { display: block; margin-top: 7px; color: #cbb488; font-size: 11px; font-style: normal; }
+@media (max-width: 420px) {
+  .dz-grand-seal { width: 60px; height: 60px; font-size: 34px; right: 4px; top: 2px; }
+  .dz-grand-score b { font-size: 15px; }
+  .dz-grand-score small { font-size: 9px; }
+}
+
+/* ══════════ 제4막 《🐗 동탁전》 — 시대 칩 4개(1~4부)를 2×2로 ══════════
+   유비전(3막)의 3칩 규칙을 그대로 쓰면 4부가 한 줄에 눌려 글자가 잘린다. */
+#screen-dongzhuo .sy-era-chip { flex: 1 1 calc(50% - 5px); min-width: 140px; }
+#screen-dongzhuo .sy-era-chip span { font-size: 9px; }
+@media (max-width: 430px) {
+  #screen-dongzhuo .sy-era-chip { flex: 1 1 calc(50% - 5px); min-width: 0; }
+}

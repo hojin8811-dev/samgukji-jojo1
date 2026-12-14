@@ -176,6 +176,11 @@
       if (!press('#sy-back')) SK.show('screen-title');
       return 'sub';
     }
+    /* 제4막 — 열전 《동탁전》 대기실: 뒤로가기는 4막(시나리오)로 */
+    if (scr === 'screen-dongzhuo') {
+      if (!press('#dz-back')) SK.show('screen-scenario');
+      return 'sub';
+    }
     return 'exit';
   }
 

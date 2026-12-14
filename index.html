@@ -430,7 +430,7 @@
         <b>🐯 엄백호전</b>
       </div>
       <span class="sy-coin" id="sy-coin" title="열전 군자금">💰 <b>0</b></span>
-      <span class="sy-badge" id="sy-clear-badge" title="열전 클리어 기록 — 제1부 0 / 10화">제1부 0/10</span>
+      <span class="sy-badge" id="sy-clear-badge" title="열전 클리어 기록 — 제1부 0 / 10화">제1부 0/12</span>
     </header>
     <div class="sy-scroll" id="sy-scroll">
 
@@ -560,6 +560,70 @@
     <footer class="sy-foot">
       <button id="yb-start" class="sy-start" type="button">
         <span aria-hidden="true">⚔️</span><b>제1화 출진</b><small>도원의 매화, 세 형제가 된다</small>
+      </button>
+    </footer>
+  </section>
+
+<!-- ═══════════ 제4막 · 열전 《🐗 동탁전》 대기실 ═══════════
+       엄백호전(#screen-story)·유비전(#screen-yubi)과 같은 엔진·클래스를 쓰되 화면 id와 dz- 접두사만 다르다.
+       세 열전은 저장·진행·데이터를 공유하지 않는다(저장 키 samgukji-jojo-story-dongzhuo-v1). -->
+  <section id="screen-dongzhuo" class="screen">
+    <header class="sy-top">
+      <button id="dz-back" class="sy-back" type="button" aria-label="시나리오 화면으로 돌아가기">← 4막</button>
+      <div class="sy-heading">
+        <small>열전 · 고기와 말발굽의 천하</small>
+        <b>🐗 동탁전</b>
+      </div>
+      <span class="sy-coin" id="dz-coin" title="열전 군자금">💰 <b>0</b></span>
+      <span class="sy-badge" id="dz-clear-badge" title="열전 클리어 기록">제1부 0/12</span>
+    </header>
+    <div class="sy-scroll" id="dz-scroll">
+
+      <section class="sy-era" id="dz-era" aria-label="시대 연표"></section>
+
+      <section class="sy-gift" id="dz-gift" aria-label="다음 묶음 안내" hidden></section>
+
+      <section class="sy-mapwrap" aria-label="중원 지도">
+        <div class="sy-map" id="dz-map">
+          <img class="sy-map-art" id="dz-map-art" src="assets/story/yubi/china_map.webp" alt="중원·서량·서촉·강동 지도" />
+          <svg class="sy-map-route" id="dz-map-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="sy-pins" id="dz-pins"></div>
+          <div class="sy-map-frame" aria-hidden="true"></div>
+          <div class="sy-map-cap"><b id="dz-map-label">중원 · 서량 · 서촉 · 강동</b><small id="dz-map-note"></small></div>
+        </div>
+      </section>
+
+      <section class="sy-den" id="dz-den" aria-label="낙양 출진 준비">
+        <div class="sy-den-bg"><img id="dz-den-art" src="assets/story/yubi/den_hall.webp" alt="낙양 상국부 저택" /></div>
+        <div class="sy-den-veil" aria-hidden="true"></div>
+        <div class="sy-den-tag"><em id="dz-den-tag-label">상국부</em><b id="dz-den-label">낙양 · 상국 저택</b><span id="dz-den-n">3인</span></div>
+        <div class="sy-den-stage" id="dz-den-stage"></div>
+        <div class="sy-den-foot"><span id="dz-den-note">장수를 눌러 능력치·특기·보물을 보고, 서량 상인을 눌러 고기와 말을 사고파세요</span></div>
+      </section>
+
+      <nav class="sy-tabs" id="dz-tabs" aria-label="동탁전 메뉴">
+        <button type="button" data-tab="chapters" class="on">화 목록</button>
+        <button type="button" data-tab="cast">장수 <b id="dz-cast-n">3</b></button>
+        <button type="button" data-tab="road">줄거리</button>
+      </nav>
+      <div class="sy-pane" data-pane="chapters">
+        <h3 class="sy-sec-h">출진할 화 <small>1화부터 차례로</small>
+          <button id="dz-dev" class="sy-dev" type="button" hidden>🔓 DEV 전체 열기</button>
+        </h3>
+        <div class="sy-chapters" id="dz-chapters"></div>
+      </div>
+      <div class="sy-pane" data-pane="cast" hidden>
+        <h3 class="sy-sec-h">서량 식구 <small>합류한 장수 · 특기 · 보물</small></h3>
+        <div class="sy-cast" id="dz-cast"></div>
+      </div>
+      <div class="sy-pane" data-pane="road" hidden>
+        <h3 class="sy-sec-h">줄거리 · 서량 패왕의 폭풍</h3>
+        <ol class="sy-road" id="dz-road"></ol>
+      </div>
+    </div>
+    <footer class="sy-foot">
+      <button id="dz-start" class="sy-start" type="button">
+        <span aria-hidden="true">⚔️</span><b>제1화 출진</b><small>서량의 고기 왕, 국경에 서다</small>
       </button>
     </footer>
   </section>
@@ -941,6 +1005,20 @@
       <span class="sy-eracut-hint" id="yb-eracut-hint">눌러서 계속 ▸</span>
     </div>
   </div>
+  <!-- 제4막 — 동탁전 연대기 컷인 -->
+  <div class="sy-eracut" id="dz-eracut" hidden aria-hidden="true">
+    <div class="sy-eracut-inner">
+      <div class="sy-eracut-art" id="dz-eracut-art"></div>
+      <div class="sy-eracut-box">
+        <span class="sy-eracut-seal" id="dz-eracut-seal">凉</span>
+        <em class="sy-eracut-kicker" id="dz-eracut-kicker">제1부 · 시대 연표</em>
+        <b class="sy-eracut-year" id="dz-eracut-year">서기 188년</b>
+        <strong class="sy-eracut-title" id="dz-eracut-title">서량 패왕의 탄생</strong>
+        <p class="sy-eracut-line" id="dz-eracut-line"></p>
+      </div>
+      <span class="sy-eracut-hint" id="dz-eracut-hint">눌러서 계속 ▸</span>
+    </div>
+  </div>
   <div id="toast" class="toast" hidden></div>
   <!-- v5.13 — 일반 브라우저에서 가로로 돌렸을 때: 세로 화면 전용 안내 -->
   <div id="rotate-guard" role="status" aria-live="polite">
@@ -1004,6 +1082,8 @@
 <!-- v6.57 — 열전 《유비전》 (3막) 무대 지도 + 엔진: 엄백호전과 저장·화면이 분리되어 있다 -->
 <script src="js/story_yubi_maps.js?v=269"></script>
 <script src="js/story_yubi.js?v=269"></script>
+<script src="js/story_dongzhuo_maps.js?v=269"></script>
+<script src="js/story_dongzhuo.js?v=269"></script>
 <script src="js/arena.js?v=269"></script>
 <script src="js/backguard.js?v=269"></script>
 <script src="js/admin.js?v=269"></script>

@@ -3008,7 +3008,7 @@
   /* ───────────── 화면 전환 ───────────── */
   /* v6.15 — 열전 《엄백호전》 대기실(screen-story)도 같은 화면 전환 목록에 둔다 */
   /* v6.57 — 열전 화면이 둘(2막 엄백호전 · 3막 유비전)이라 #screen-yubi 를 화면 목록에 넣는다 */
-  const SCREENS = ['screen-title', 'screen-scenario', 'screen-faction', 'screen-expedition', 'screen-story', 'screen-yubi', 'screen-map', 'screen-city', 'screen-battle'];
+  const SCREENS = ['screen-title', 'screen-scenario', 'screen-faction', 'screen-expedition', 'screen-story', 'screen-yubi', 'screen-dongzhuo', 'screen-map', 'screen-city', 'screen-battle'];
   let lastTheme = null;
   function bgm(theme) {
     if (!window.JojoBGM) return;
@@ -3890,6 +3890,32 @@
       </button>`;
   }
 
+  /* 제4막 자리 = 열전 《🐗 동탁전 · 서량 패왕의 폭풍》 카드 (별도 브랜치 feat/act4-dongzhuo).
+     · 2막 엄백호전·3막 유비전 카드와 같은 모양(같은 클래스)이고, 입구만 #screen-dongzhuo 로 간다.
+     · 진도는 동탁전 전용 저장(samgukji-jojo-story-dongzhuo-v1)에서 읽는다. */
+  function storyDongzhuoCard() {
+    const prog = (SK.StoryDongzhuo && SK.StoryDongzhuo.progress) ? SK.StoryDongzhuo.progress() : null;
+    const clear = prog ? prog.clear : 0;
+    const rel = (prog && prog.playable) || 50;
+    const admin = !!(SK.isAdmin && SK.isAdmin());
+    const parts = Math.max(1, Math.ceil(rel / 5));
+    const sub = admin
+      ? `스토리 모드 · 총 50화 · 동탁전 1~${rel}화 (4부 완결)`
+      : `스토리 모드 · 1~${rel}화`;
+    const meta = `클리어 ${clear}/${rel} · ${admin ? '50화 완결본 (검수용)' : `${rel + 1}화부터 준비 중`}`;
+    return `<button class="scbn story" id="sc-story-dongzhuo" data-story="3" type="button" style="--ac:#4b2f6b">
+        <span class="scbn-art"><img src="assets/scenarios/scen_220.webp" alt="" /></span>
+        <span class="scbn-new" aria-hidden="true">${admin ? 'DEV' : 'NEW'}</span>
+        <span class="scbn-body">
+          <span class="scbn-year">4막</span>
+          <span class="scbn-name">🐗 동탁전</span>
+          <span class="scbn-sub">${sub}</span>
+          <span class="scbn-meta">${meta}</span>
+        </span>
+        <span class="scbn-go" aria-hidden="true">›</span>
+      </button>`;
+  }
+
   function soonCard(s) {
     return `<button class="scbn soon" data-soon="${s.act}" style="--ac:${s.color}" aria-disabled="true">
         <span class="scbn-art"><img src="assets/scenarios/${s.art}.webp" alt="" /></span>
@@ -4008,7 +4034,7 @@
       <span class="scbn-go" aria-hidden="true">›</span>
     </button>` : '';
     /* v6.57 — 3막은 《유비전》 카드, 4막만 '새 컨텐츠 준비중'으로 남긴다 */
-    list.innerHTML = act1 + koreaPackCardHtml() + storyCard() + storyYubiCard() + soonCard(SOON_ACTS[1]);
+    list.innerHTML = act1 + koreaPackCardHtml() + storyCard() + storyYubiCard() + storyDongzhuoCard();
     const btn = list.querySelector('.scbn[data-sc]');
     if (btn) btn.onclick = () => openFactionPicker(open);
     const pkBtn = list.querySelector('#sc-pack-korea');
@@ -4025,11 +4051,18 @@
       if (SK.StoryYubi && SK.StoryYubi.open) SK.StoryYubi.open();
       else SK.toast('유비전을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
     };
+    /* 제4막 카드 = 열전 《동탁전》 입구 */
+    const dzBtn = list.querySelector('#sc-story-dongzhuo');
+    if (dzBtn) dzBtn.onclick = () => {
+      if (SK.StoryDongzhuo && SK.StoryDongzhuo.open) SK.StoryDongzhuo.open();
+      else SK.toast('동탁전을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
+    };
     list.querySelectorAll('.scbn[data-soon]').forEach((b) => {
       b.onclick = () => SK.toast(`${b.dataset.soon}은 새 컨텐츠 준비중입니다. 곧 업데이트됩니다!`);
     });
     /* v6.59 — 유비전 데이터를 미리 받아 3막 카드의 '클리어 x/10' 이 처음부터 맞게 (story_yubi.js preload) */
     if (SK.StoryYubi && SK.StoryYubi.preload) { try { SK.StoryYubi.preload(); } catch (e) { /* ignore */ } }
+    if (SK.StoryDongzhuo && SK.StoryDongzhuo.preload) { try { SK.StoryDongzhuo.preload(); } catch (e) { /* ignore */ } }
   }
   SK.paintScenarioList = paintScenarioList;
 

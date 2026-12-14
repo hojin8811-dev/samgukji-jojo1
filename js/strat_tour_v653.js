@@ -184,7 +184,7 @@
     if (s.tutorial || s.story) return true;
     if (SK.isTutorial && SK.isTutorial()) return true;
     if (SK.devObs && SK.devObs.on) return true;
-    if (screenActive('screen-expedition') || screenActive('screen-story') || screenActive('screen-yubi')) return true;
+    if (screenActive('screen-expedition') || screenActive('screen-story') || screenActive('screen-yubi') || screenActive('screen-dongzhuo')) return true;
     return false;
   }
 
