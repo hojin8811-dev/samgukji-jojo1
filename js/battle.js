@@ -20301,12 +20301,16 @@
     const kills = mine.reduce((a, u) => a + ((u.stat && u.stat.kills) || 0), 0);
     const report = {
       win: !!win, reason: B.winReason || (win ? '적 두목 격파' : '아군 전멸'),
-      turns: Math.max(1, Number(B.turn) || 1),
+      /* v7.01 — 턴 제한으로 끝난 판은 제한 턴을 넘겨 세지 않는다.
+         (15턴 제한인데 결과창에 `16턴`으로 적히던 오기 — 턴 제한 판정이 턴을 하나 더 올린 뒤에 났다) */
+      turns: Math.max(1, Math.min(Number(B.turn) || 1, battleTurnLimit() || Number(B.turn) || 1)),
       allyTotal: mine.length, allyAlive: mineAlive.length,
       enemyTotal: theirs.length, enemyAlive: thAlive.length,
       /* v6.84 — 기름통·함정으로 쓰러진 적도 격파로 센다 (B.envKills · #13520)
          v6.93 — 책략·필살기·연소로 쓰러진 적까지 빠짐없이 세도록 전장 카운터(B.downEnemies)를 쓴다 */
       kills: Math.max(kills + (Number(B.envKills) || 0), Number(B.downEnemies) || 0), bossDown: !theirs.some((u) => u.storyBoss && u.alive),
+      /* v7.01 — 결산 창에서 '환경·함정·화공으로 쓰러진 적'을 따로 보여 줄 수 있게 넘긴다 */
+      envKills: Math.max(0, Number(B.envKills) || 0),
       /* v6.20 — 전술 성과(기름통·함정·봉화대·군량고)를 결산 창에 넘긴다 */
       tact: { planId: B.planId || null, boomN: B.boomN || 0, trapN: B.trapN || 0, trapCleared: B.trapCleared || 0,
         beaconTaken: B.beaconTaken || null, beaconSignal: B.beaconSignal || 0, fedCut: B.fedCut || 0 },
@@ -21149,6 +21153,16 @@
     if (scrI) scrI.classList.remove('intro-on');
     if (!B) return;
     B.introDone = true;
+    /* v7.01 — 개전 연출이 걷힌 뒤 전장 구도를 한 번 더 맞춘다.
+       (제보: 개전 첫 화면이 성벽에 붙어 아군 부대가 화면 아래로 잘렸다 —
+        전장을 여는 순간의 레이아웃(인트로 모드)으로 잡힌 구도가 그대로 남았다)
+       아군 발끝까지 상자 안에 넣는 frameStartView 를 여기서 다시 부른다. */
+    try {
+      if (!B.over) {
+        B.startFrame = frameStartView();
+        camClamp();
+      }
+    } catch (e) { /* 구도 재조정 실패가 전장을 막지 않는다 */ }
     /* v6.6 — [화면을 끌어 이동] 안내는 전장을 열 때만 필요한 말이다.
        7초 뒤 스스로 사라져 아군 뒤발치를 계속 가리지 않는다. */
     const tip = $('#battle-tip');

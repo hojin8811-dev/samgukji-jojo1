@@ -1214,8 +1214,8 @@
       "title": "오군 산채의 불청객",
       "stage": "yan_01",
       "where": "오군 어귀 · 여울과 부교",
-      "turns": 15,
-      "objective": "황건 잔당 두목을 격파하라 (또는 적 전멸) · 15턴 제한",
+      "turns": 20,
+      "objective": "황건 잔당 두목을 격파하라 (또는 적 전멸) · 20턴 제한",
       "teaser": "황건 잔당이 아랫마을을 털었다. 엄백호가 동생 엄여를 데리고 산채 문을 박차고 나선다.",
       "brief": [
         "황건 잔당의 약탈대가 오군 어귀 마을을 덮쳤습니다. 산채의 두목 엄백호는 이번에도 '내 식구'를 두고 볼 수 없습니다.",
@@ -6127,47 +6127,48 @@
       ],
       "join": {
         "cast": "wuban",
-        "afterTurn": 2,
+        "afterTurn": 1,
         "trigger": "village"
       },
       "enemies": [
         {
           "name": "황건 잔당 두목",
           "cls": "sanjeok",
-          "lv": 3,
-          "troops": 180,
+          "lv": 2,
+          "troops": 60,
           "boss": true,
-          "train": 68
+          "train": 50,
+          "holdRange": 40
         },
         {
           "name": "황건 약탈병 · 도끼",
           "cls": "sanjeok",
           "lv": 2,
-          "troops": 90
+          "troops": 45
         },
         {
           "name": "황건 약탈병 · 창",
           "cls": "changbyung",
           "lv": 2,
-          "troops": 90
+          "troops": 45
         },
         {
           "name": "황건 약탈병 · 활",
           "cls": "gungsu",
           "lv": 2,
-          "troops": 85
+          "troops": 40
         },
         {
           "name": "황건 약탈병 · 방패",
           "cls": "geombyung",
           "lv": 2,
-          "troops": 100
+          "troops": 50
         },
         {
           "name": "황건 약탈병 · 산길",
           "cls": "sanjeok",
           "lv": 2,
-          "troops": 85
+          "troops": 40
         }
       ],
       "ambush": {
@@ -6255,16 +6256,16 @@
           {
             "name": "갈대밭 복병 · 창",
             "cls": "changbyung",
-            "lv": 3,
-            "troops": 95,
+            "lv": 2,
+            "troops": 45,
             "x": 11,
             "y": 6
           },
           {
             "name": "갈대밭 복병 · 활",
             "cls": "gungsu",
-            "lv": 3,
-            "troops": 85,
+            "lv": 2,
+            "troops": 40,
             "x": 10,
             "y": 5
           }

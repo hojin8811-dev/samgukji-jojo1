@@ -7,7 +7,7 @@
  *    ↔ 허창(재야 수비병 1,200 · 1중 성벽) 두 거점만 쓰는 작은 판.
  *  · 8단계 미션 (사용자 지시 2026-12-07의 6단계를, v6.91에 위로·징병·훈련을 하나씩 떼어 8단계로):
  *      1) 빈터에 기본 6종 건물 — 시장·농원·병영·주점·연병장·순찰소 (진행 x/6 표시)
- *      2) 6곳에 전체 인원 배치 ([＋ 자동 배속] 또는 개별 배속)
+ *      2) 6곳에 전체 인원 배치 ([＋ 빈 자리 자동 배치] 또는 개별 배속)
  *      3) 남은 인원으로 백성 위로 · 군사 징병 · 군사 훈련 (각 1회)
  *      4) 남는 인원으로 [인사·탐색] → 탐색
  *      5) [다음 달]로 턴 종료 → 주점 배속으로 인한 등용 성공/실패 결과 확인
@@ -58,7 +58,7 @@
 
   var STEPS = {
     1: { tag: '1/8 · 기본 건물', text: '진류의 <b>공터(＋)</b>를 눌러 <b>기본 건물 6종</b>을 지으세요 — 시장 · 농원 · 병영 · 주점 · 연병장 · 순찰소' },
-    2: { tag: '2/8 · 인원 배치', text: '지은 건물 <b>6곳</b>에 장수를 앉히세요 — <b>[＋ 자동 배속]</b>을 누르면 알맞은 장수가 한 번에 앉습니다' },
+    2: { tag: '2/8 · 인원 배치', text: '지은 건물 <b>6곳</b>에 장수를 앉히세요 — <b>[＋ 빈 자리 자동 배치]</b>을 누르면 알맞은 장수가 한 번에 앉습니다' },
     3: { tag: '3/8 · 백성 위로', text: '남은 장수로 <b>[시설 관리] → [백성 위로]</b>를 <b>한 번</b> 하세요 — 한 번이면 바로 다음 단계(징병)로 넘어갑니다' },
     4: { tag: '4/8 · 징병', text: '<b>[군사] → [징병]</b>으로 병력을 늘리세요 — <b>한 번</b>이면 바로 다음 단계(훈련)로 넘어갑니다' },
     5: { tag: '5/8 · 훈련', text: '<b>[군사] → [훈련]</b>으로 병사 훈련도를 올리세요 — <b>한 번</b>이면 바로 다음 단계(탐색)로 넘어갑니다' },
@@ -408,7 +408,7 @@
     }
     if (T.step === 2) {
       var d = dutyCount();
-      return '담당 <b>' + d + '/6</b>' + (d >= 6 ? ' ✓' : ' — [＋ 자동 배속]');
+      return '담당 <b>' + d + '/6</b>' + (d >= 6 ? ' ✓' : ' — [＋ 빈 자리 자동 배치]');
     }
     if (T.step === 3 || T.step === 4 || T.step === 5) {
       /* 접힌 한 줄: 지금 할 명령을 굵게, 마친 명령은 ✓ */
@@ -505,6 +505,8 @@
     T.step = n; T.sub = '';
     T.waitTicks = 0;
     if (SK.state) SK.state.tutorialStep = n;
+    /* v7.01 — 단계가 바뀔 때마다 입문 저장을 확정한다 (새로고침해도 이 단계부터 이어서) */
+    try { SK.save(); } catch (e) { /* ignore */ }
     /* 달을 먼저 넘겨 버린 경우(3~6단계에서 [다음 달])에도 7단계가 막히지 않게 — */
     if (n === 7 && SK.state && (SK.state.turn || 1) >= 2) T.monthSeen = true;
     if (n === 7 && SK.state && (SK.state.turn || 1) < 2) {
@@ -638,12 +640,50 @@
   }
 
   /* ───────────── 시작 / 나가기 ───────────── */
+  /* v7.01 — 새로고침해도 입문 진행을 잃지 않는다.
+     예전에는 start()가 늘 새 판(buildState)을 만들어, 건물 6채를 짓고 2/8이던 판도
+     새로고침 뒤 [3분 입문]을 다시 누르면 1/8 · 시설 0으로 돌아갔다.
+     이제 입문 전용 저장(sk_tutorial_v598)이 있으면 그 판을 그대로 이어받는다. */
+  function loadSaved() {
+    var raw = null;
+    try { raw = localStorage.getItem(TKEY); } catch (e) { return null; }
+    if (!raw) return null;
+    var j = null;
+    try { j = JSON.parse(raw); } catch (e) { return null; }
+    if (!j || !j.tutorial || !j.cities || !j.cities[HOME] || !Array.isArray(j.heroes)) return null;
+    return j;
+  }
+  function resume(saved) {
+    /* 진류 성 규모를 다시 소도시 6칸으로 (나갈 때 되돌린다) */
+    var c0 = SK.CITY[HOME];
+    T.prevType = T.prevType || (c0 ? c0.type : null);
+    if (c0) c0.type = 'town';
+    SK.state = saved;
+    if (SK.installPurse) { try { SK.installPurse(saved); } catch (e) { /* ignore */ } }
+    T.active = true; T.sub = ''; T.won = false; T.inBattle = false;
+    T.done = { comfort: false, recruit: false, train: false, explore: false };
+    T.step = Math.max(1, Math.min(TOTAL_STEPS, Number(saved.tutorialStep) || 1));
+    T.tavern = null; T.monthSeen = (Number(saved.turn) || 1) >= 2; T.monthDone = false;
+    T.before5 = null;
+    document.body.classList.add('tut-on');
+    document.body.classList.remove('tut-battle');
+    try { syncDone(); } catch (e) { /* ignore */ }
+    if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
+    if (!T.timer) T.timer = setInterval(tick, 420);
+    goCity(T.step >= 2 ? 'facility' : 'domestic');
+    render();
+    if (SK.toast) SK.toast('입문 진행을 이어서 합니다 — ' + T.step + '/8단계');
+    setTimeout(function () { if (T.active) goCity(T.step >= 2 ? 'facility' : 'domestic'); }, 460);
+  }
   function start() {
     if (T.active) return;
     var go = function () {
       T.prevState = SK.state || null;
       T.prevSnap = null;
       try { T.prevSnap = localStorage.getItem(SNAP_KEY); } catch (e) { /* ignore */ }
+      /* v7.01 — 저장된 입문 판이 있으면 이어서 한다 */
+      var saved = loadSaved();
+      if (saved) { resume(saved); return; }
       buildState();
       T.active = true; T.step = 0; T.sub = ''; T.won = false; T.inBattle = false;
       document.body.classList.add('tut-on');

@@ -263,7 +263,7 @@
     /* v6.55 — 이제 전장 목표 칩(#battle-objective)이 이 막의 실제 목표를 그대로 보여 준다
        (battle.js 가 story 전장의 목표를 '적 전멸'로 덮지 않는다). 입장 직후 중앙 배너로 막 이름·목표만 한 번 각인. */
     setTimeout(function () {
-      if (SK.battleLive && SK.battleLive() && SK.eventBanner) SK.eventBanner(act.no + ' · ' + act.title, '🎯 ' + act.objective);
+      if (SK.battleLive && SK.battleLive() && SK.eventBanner) SK.eventBanner(act.no + ' · ' + act.title, act.objective);
     }, 1200);
     return true;
   }
@@ -300,7 +300,7 @@
       s.treasures = Array.isArray(s.treasures) ? s.treasures : [];
       if (s.treasures.indexOf(rw.treasure) < 0) s.treasures.push(rw.treasure);
       if (SK.codexTreasure) { try { SK.codexTreasure(rw.treasure); } catch (e) { /* ignore */ } }
-      got.push('🎁 ' + ((t && t.name) || rw.treasureName || '보물'));
+      got.push(((t && t.name) || rw.treasureName || '보물'));
     }
     if ((rw.gold || rw.food) && SK.purseHudPoke) { try { SK.purseHudPoke(); } catch (e) { /* ignore */ } }
     if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
@@ -310,7 +310,7 @@
     var out = [];
     if (rw.gold) out.push('금 ' + fmt(rw.gold));
     if (rw.food) out.push('군량 ' + fmt(rw.food));
-    if (rw.treasure != null) out.push('🎁 ' + (rw.treasureName || '보물'));
+    if (rw.treasure != null) out.push((rw.treasureName || '보물'));
     return out.join(' · ');
   }
   /* 세이브가 없을 때 받아 둔 보상 — 세이브가 생기면 도감·업적 창을 열 때 지급 */
@@ -423,12 +423,12 @@
     var gainHtml = '';
     if (gain && gain.length) gainHtml += '<div class="p3c-gainrow"><b>첫 클리어 보상</b>' + gain.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>';
     else if (queued) gainHtml += '<div class="p3c-gainrow"><b>첫 클리어 보상</b><span>세이브를 열면 지급됩니다 (보관됨)</span></div>';
-    if (allBonus && allBonus.length) gainHtml += '<div class="p3c-gainrow gold"><b>🏆 3막 올스타 완성 보너스</b>' + allBonus.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>';
-    else if (queuedAllstar) gainHtml += '<div class="p3c-gainrow gold"><b>🏆 3막 올스타 완성 보너스</b><span>세이브를 열면 지급됩니다 (보관됨)</span></div>';
+    if (allBonus && allBonus.length) gainHtml += '<div class="p3c-gainrow gold"><b>3막 올스타 완성 보너스</b>' + allBonus.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>';
+    else if (queuedAllstar) gainHtml += '<div class="p3c-gainrow gold"><b>3막 올스타 완성 보너스</b><span>세이브를 열면 지급됩니다 (보관됨)</span></div>';
     var acts = [];
     if (next) acts.push({ label: next.no + ' 보기 ▶', primary: true, onClick: function () { setTimeout(function () { openCampaign(next.id); }, 160); } });
-    acts.push({ label: '🔁 다시 도전', ghost: true, onClick: function () { setTimeout(function () { launch(act.id); }, 160); } });
-    acts.push({ label: '⚔️ 캠페인으로', onClick: function () { setTimeout(function () { openCampaign(); }, 160); } });
+    acts.push({ label: '다시 도전', ghost: true, onClick: function () { setTimeout(function () { launch(act.id); }, 160); } });
+    acts.push({ label: '캠페인', onClick: function () { setTimeout(function () { openCampaign(); }, 160); } });
 
     sfx(win ? 'victory' : 'defeat');
     holdTour();
@@ -478,7 +478,7 @@
         + '<b class="p3c-title">' + esc(a.title) + '</b>'
         + '<p class="p3c-kick">' + esc(a.kick) + '</p>'
         + '<p class="p3c-desc">' + esc(a.desc) + '</p>'
-        + '<div class="p3c-goal"><span>🎯 ' + esc(a.objective) + '</span></div>'
+        + '<div class="p3c-goal"><span>' + esc(a.objective) + '</span></div>'
         + '<div class="p3c-foot">'
         + '<span class="p3c-rw">' + (r.first ? '보상 완료' : '첫 클리어 — ' + esc(rw)) + '</span>'
         + (r.clears ? '<span class="p3c-best">최고 ' + r.bestTurns + '턴 · ' + r.clears + '승</span>' : '')
@@ -487,7 +487,7 @@
     }).join('');
     var st = totalStars();
     m = SK.modal({
-      kicker: '단편 시나리오 · 5분 컷', title: '⚔️ 명장 3막 캠페인', wide: true, cls: 'p3c-modal',
+      kicker: '단편 시나리오 · 5분 컷', title: '명장 3막 캠페인', wide: true, cls: 'p3c-modal',
       body: '<div class="p3c">'
         + '<div class="p3c-head"><b>총 ' + st + ' / 9 ★</b><span>본편 87성 지도와 상관없이 언제든 — 세이브에는 아무것도 남지 않습니다</span></div>'
         + '<div class="p3c-list">' + acts + '</div>'
@@ -713,7 +713,7 @@
       var pct = Math.round(x.cur / x.a.goal * 100);
       var btn;
       if (x.claimed) btn = '<button type="button" class="p3a-btn done" disabled>✓ 수령</button>';
-      else if (x.done && haveState) btn = '<button type="button" class="p3a-btn" data-ach="' + x.a.id + '">🎁 받기</button>';
+      else if (x.done && haveState) btn = '<button type="button" class="p3a-btn" data-ach="' + x.a.id + '">받기</button>';
       else if (x.done) btn = '<button type="button" class="p3a-btn wait" disabled>세이브 필요</button>';
       else btn = '<span class="p3a-btn gray">진행 중</span>';
       return '<div class="p3a-row' + (x.done ? ' done' : '') + (x.claimed ? ' claimed' : '') + '">'

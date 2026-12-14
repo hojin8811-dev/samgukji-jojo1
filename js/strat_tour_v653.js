@@ -13,7 +13,7 @@
  *             연병장·순찰소) 중 아직 없는 건물을 짓는다.
  *             · 성마다 시작 건물/공터가 달라 `공터가 0개`이거나 `6종을 다 지었으면`
  *               자동 완료로 처리한다(영안처럼 공터 0인 성에서 막히지 않는다).
- *     2단계 · 전체 인원 배치 — 시설에 장수를 배속([＋ 자동 배속] 또는 개별 배속).
+ *     2단계 · 전체 인원 배치 — 시설에 장수를 배속([＋ 빈 자리 자동 배치] 또는 개별 배속).
  *             `빈 시설이 모두 차거나 대기 장수가 모두 배치`되면 완료.
  *     3단계 · 백성 위로 · 군사 징병 · 군사 훈련 — 남은 인원으로 각 1회(✓ 표시).
  *     4단계 · 탐색 — [인사·탐색] → 탐색 1회.
@@ -79,7 +79,7 @@
     {
       k: '2 / 7 · 인원 배치',
       t: '장수를 건물마다 앉혀요',
-      b: '성 화면 <b>[시설]</b> 탭의 <b>[＋ 자동 배속]</b>을 누르면 알맞은 장수가 한 번에 앉습니다. 직접 앉히려면 건물 카드를 눌러 담당을 고르세요. <b>빈 건물이 모두 차면</b> 완료!',
+      b: '성 화면 <b>[시설]</b> 탭의 <b>[＋ 빈 자리 자동 배치]</b>을 누르면 알맞은 장수가 한 번에 앉습니다. 직접 앉히려면 건물 카드를 눌러 담당을 고르세요. <b>빈 건물이 모두 차면</b> 완료!',
       doneT: '인원 배치 — 2단계 완료!',
       mapHint: '지도에서 <b>내 성</b>을 눌러 <b>[시설]</b> 탭으로 들어가세요.',
       city: ['#btn-auto-duty', '#city-tabs .ct-tab[data-tab="facility"]']
@@ -155,7 +155,12 @@
   /* 게임 창(SK.modal 한 겹 이상)이 떠 있는가 — #modal-root 는 #app 안, #strat-tour 는 body 라
      창이 뜬 채로 두면 안내가 창 위에 겹친다. 겹치면 안내를 접는다. */
   function windowOpen() {
-    return !!document.querySelector('#modal-root .modal-layer');
+    /* v7.01 — 지도 성 시트(적성 정보·[출진]/[정찰]/[닫기])도 '열린 창'으로 본다.
+       안내 카드가 시트 단추줄을 덮어 출진을 누를 수 없던 문제를 막는다. */
+    if (document.querySelector('#modal-root .modal-layer')) return true;
+    var sh = document.querySelector('#city-sheet');
+    if (sh && !sh.hidden) { var r = sh.getBoundingClientRect(); if (r.height > 2) return true; }
+    return false;
   }
   /* 열려 있는 게임 창을 모두 닫는다 (안내를 열 때 한 번) */
   function closeWindows() {
@@ -454,7 +459,7 @@
     root.querySelector('.stt-card').addEventListener('click', function (e) {
       e.stopPropagation();
       /* v6.80 — 접힌 미니 카드를 누르면 다시 펼친다 (QA D-3) */
-      if (root.classList.contains('mini')) { root.classList.remove('mini'); lastSig = ''; paint(); }
+      if (root.classList.contains('mini')) { root.classList.remove('mini', 'mini-bottom'); root.dataset.miniManual = '1'; delete root.dataset.miniAuto; lastSig = ''; paint(); }
     });
     /* v6.80 — 접기: 카드를 한 줄 띠로 줄여 지도 시야를 살린다 */
     var minBtn = root.querySelector('.stt-min');
@@ -563,39 +568,119 @@
     var H = window.innerHeight;
     var head = document.querySelector('#screen-city.active .city-top');
     var headBottom = head ? head.getBoundingClientRect().bottom : 0;
+    /* v7.01 — 하단 명령줄 바로 위에 앉힌다 (예전엔 bottom:10px 이라 명령줄을 덮었다) */
+    var bar = document.querySelector('#screen-city.active .city-commands')
+      || document.querySelector('#screen-map.active .map-bottom');
+    var barH = bar ? Math.round(bar.getBoundingClientRect().height) : 0;
+    function clearShrink() { card.style.maxHeight = ''; root.classList.remove('mini-lite'); }
     function putTop() {
+      clearShrink();
+      card.classList.remove('mini', 'mini-bottom');
       card.classList.add('top'); card.classList.remove('bottom');
       root.classList.add('card-top');
       card.style.top = (headBottom > 0 ? Math.max(66, Math.round(headBottom) + 8) : 66) + 'px';
       card.style.bottom = '';
     }
     function putBottom() {
+      clearShrink();
+      card.classList.remove('mini', 'mini-bottom');
       card.classList.remove('top'); card.classList.add('bottom');
       root.classList.remove('card-top');
-      card.style.top = ''; card.style.bottom = '';
+      card.style.top = '';
+      /* v7.01 — 지도에서는 아래 배지(연무장·총도독·세력일람) 위로 (예전 map-safe 148px 유지) */
+      var isMap = !!document.querySelector('#screen-map.active');
+      card.style.bottom = (isMap ? Math.max(148, barH + 6) : Math.max(10, barH + 6)) + 'px';
     }
     /* v6.99 — 성 화면 세 번째 자리: 탭 줄 바로 아래(내정 목록 위). 장면 위 표지 핀을 덮지 않는 자리다. */
     function putUnderTabs() {
       var tabs = document.querySelector('#screen-city.active #city-tabs');
       if (!tabs) return false;
       var tb = tabs.getBoundingClientRect().bottom;
+      clearShrink();
+      card.classList.remove('mini', 'mini-bottom');
       card.classList.add('top'); card.classList.remove('bottom');
       root.classList.add('card-top');
       card.style.top = Math.round(tb + 8) + 'px';
       card.style.bottom = '';
       return true;
     }
+    /* v7.01 — 네 번째 자리: 장면(탭 위)까지만 차지하게 높이를 줄이고 안쪽 스크롤로 읽는다 */
+    function putShrink() {
+      var tabs = document.querySelector('#screen-city.active #city-tabs');
+      if (!tabs) return false;
+      var top = headBottom > 0 ? Math.max(66, Math.round(headBottom) + 8) : 66;
+      var limit = Math.round(tabs.getBoundingClientRect().top) - 8;
+      if (limit - top < 130) return false;
+      clearShrink();
+      card.classList.add('top'); card.classList.remove('bottom');
+      root.classList.add('card-top');
+      card.style.top = top + 'px';
+      card.style.bottom = '';
+      card.style.maxHeight = (limit - top) + 'px';
+      return true;
+    }
+    /* v7.01 — 진입 줄 바로 아래부터 명령줄 위까지만 차지하고 안쪽 스크롤로 읽는다
+       (긴 안내문 때문에 카드가 자라 진입 줄을 덮던 자리를 바로잡는다) */
+    function putBottomFit() {
+      var gs = [].slice.call(document.querySelectorAll('#btn-dom-advice, #btn-strat, #btn-auto-city-city')).filter(function (e) {
+        var r0 = e.getBoundingClientRect(); return r0.width > 2 && r0.height > 2 && !e.hidden;
+      });
+      var bottom = Math.max(10, barH + 6);
+      var limit = H - bottom;
+      var topLimit = 0;
+      gs.forEach(function (e) { var r0 = e.getBoundingClientRect(); if (r0.bottom < limit) topLimit = Math.max(topLimit, r0.bottom); });
+      var avail = limit - topLimit - 6;
+      if (avail < 150) return false;
+      putBottom();
+      card.style.maxHeight = Math.round(avail) + 'px';
+      return true;
+    }
+    /* v7.01 — 마지막 자리: 카드를 한 줄 띠(미니)로 접어 명령줄 위에 앉힌다.
+       어느 자리도 주요 단추를 가리지 못할 때만 쓴다(유저가 누르면 다시 펴진다) */
+    function putMini() {
+      if (root.dataset.miniManual === '1') return false;   /* 유저가 펼친 카드는 다시 접지 않는다 */
+      root.classList.add('mini');
+      root.dataset.miniAuto = '1';
+      card.classList.remove('top');
+      card.classList.add('bottom'); card.classList.add('mini-bottom');
+      root.classList.remove('card-top');
+      card.style.top = '';
+      card.style.maxHeight = '';
+      card.style.bottom = Math.max(10, barH + 6) + 'px';
+      return true;
+    }
+    /* v7.01 — 미니 띠의 한 줄 문구만 다시 채운다 (paint 를 부르면 placeCard 로 되돌아 무한 반복) */
+    function fillMiniText() {
+      try {
+        var st = status(SK.state);
+        if (!st) return;
+        var c2 = root.querySelector('.stt-card');
+        var k = c2.querySelector('.stt-kick');
+        if (k) k.textContent = STEPS[stepIdx].k;
+        var ti = c2.querySelector('.stt-title');
+        if (ti) ti.textContent = String(STEPS[stepIdx].k).split('·').pop().trim();
+        var ms = c2.querySelector('.stt-mstat');
+        if (ms) ms.innerHTML = miniStat(stepIdx, st, !!st.done[stepIdx + 1]);
+      } catch (e) { /* 문구 실패는 배치를 막지 않는다 */ }
+    }
     var nearBottom = rect ? (rect.top + rect.height / 2) > H * 0.5 : false;
     if (nearBottom) putTop(); else putBottom();
     root.classList.toggle('no-target', !rect);
+    /* 앞 판에서 자동으로 접힌 띠라면 이번 계산 뒤에도 띠 문구를 맞춘다 */
 
     /* v6.99 — 안내 카드가 장면 위 표지 핀([관아]·[주점]·[공터]…)을 덮어, 핀 가운데를 눌러도 열리지 않던 문제.
-       자리 후보를 [헤더 아래 → 탭 아래 → 맨 아래] 순서로 놓아 보고, 목표물·핀·하단 명령줄을
-       가리지 않는 첫 자리를 쓴다. (성 화면 밖 지도·다른 화면은 예전 규칙 그대로) */
+       v7.01 — 성 화면에서는 [군사 조언·내정 실행]·[여군사] 진입 줄과 탭·명령줄까지 지켜야 한다
+       (제보: 카드가 내정 탭 첫 두 줄을 덮어 눌리지 않았다).
+       자리 후보를 [헤더 아래 → 탭 아래 → 명령줄 위 → 장면만큼 축소 → 한 줄 띠] 순서로 눈여 보고
+       목표물·핀·하단 명령줄·주요 진입 단추를 가리지 않는 첫 자리를 쓴다. */
     try {
       var cityOn = !!document.querySelector('#screen-city.active');
       if (cityOn) {
         var pins = [].slice.call(document.querySelectorAll('#scene-hotspots .hs-pin, #scene-hotspots .hotspot'));
+        var guards = [].slice.call(document.querySelectorAll('#btn-dom-advice, #btn-strat, #btn-auto-city-city')).filter(function (e) {
+          var r0 = e.getBoundingClientRect(); return r0.width > 2 && r0.height > 2 && !e.hidden;
+        });
+        var tabsEl = document.querySelector('#screen-city.active #city-tabs');
         var cmds = document.querySelector('#screen-city.active .city-commands');
         var overlap = function (a, b) {
           if (!a || !b) return 0;
@@ -606,6 +691,10 @@
           var cr = card.getBoundingClientRect();
           if (rect && overlap(cr, rect) > 0) return true;
           if (cmds && overlap(cr, cmds.getBoundingClientRect()) > 0) return true;
+          if (tabsEl && overlap(cr, tabsEl.getBoundingClientRect()) > 0) return true;
+          for (var g = 0; g < guards.length; g++) {
+            if (overlap(cr, guards[g].getBoundingClientRect()) > 0) return true;
+          }
           for (var i = 0; i < pins.length; i++) {
             var pr = pins[i].getBoundingClientRect();
             if (pr.width < 2 || pr.height < 2) continue;
@@ -614,20 +703,22 @@
           return cr.bottom > H - 4;
         };
         if (bad()) {
-          var saved = { top: card.style.top, bottom: card.style.bottom,
-            cls: card.className, rcls: root.className };
-          var tries = [putUnderTabs, putBottom, putTop];
+          var saved = { top: card.style.top, bottom: card.style.bottom, maxH: card.style.maxHeight,
+            cls: card.className, rcls: root.className, mini: root.dataset.miniAuto || '' };
+          var tries = [putUnderTabs, putBottom, putBottomFit, putTop, putShrink, putMini];
           var placed = false;
           for (var t = 0; t < tries.length; t++) {
             if (tries[t]() === false) continue;
             if (!bad()) { placed = true; break; }
             /* 실패하면 다음 후보를 위해 원래대로 되돌린다 */
             card.className = saved.cls; root.className = saved.rcls;
-            card.style.top = saved.top; card.style.bottom = saved.bottom;
+            card.style.top = saved.top; card.style.bottom = saved.bottom; card.style.maxHeight = saved.maxH;
+            if (saved.mini) root.dataset.miniAuto = saved.mini; else delete root.dataset.miniAuto;
           }
           if (!placed) {
             card.className = saved.cls; root.className = saved.rcls;
-            card.style.top = saved.top; card.style.bottom = saved.bottom;
+            card.style.top = saved.top; card.style.bottom = saved.bottom; card.style.maxHeight = saved.maxH;
+            if (saved.mini) root.dataset.miniAuto = saved.mini; else delete root.dataset.miniAuto;
           }
         }
       }
@@ -646,6 +737,7 @@
       var onMap = !!document.querySelector('#screen-map.active');
       card.classList.toggle('map-safe', onMap);
     } catch (e) { /* ignore */ }
+    if (root.classList.contains('mini')) fillMiniText();
   }
   function placeLine(rect) {
     var svg = root.querySelector('.stt-line');
@@ -748,7 +840,7 @@
     var ok = lines.some(function (l) { return l.kind === 'recruit'; });
     var fail = lines.some(function (l) { return l.kind === 'refuse'; });
     var lead;
-    if (!st.taverner) lead = '<b>' + esc(cname) + '</b> 주점에 담당을 앉히지 않아 자동 등용이 돌지 않았습니다. 다음 판에는 <b>[＋ 자동 배속]</b>으로 주점을 채워 보세요.';
+    if (!st.taverner) lead = '<b>' + esc(cname) + '</b> 주점에 담당을 앉히지 않아 자동 등용이 돌지 않았습니다. 다음 판에는 <b>[＋ 빈 자리 자동 배치]</b>으로 주점을 채워 보세요.';
     else if (ok) lead = '<b>' + esc(st.taverner) + '</b>' + (josaHasBatchim(st.taverner) ? '이' : '가') + ' 주점 담당으로 앉아 <b>등용에 성공</b>했습니다!';
     else if (fail) lead = '<b>' + esc(st.taverner) + '</b>' + (josaHasBatchim(st.taverner) ? '이' : '가') + ' 협상에 나섰지만 이번 달은 <b>등용에 실패</b>했습니다 — 다음 달에 다시 시도합니다.';
     else lead = '<b>' + esc(st.taverner) + '</b>의 주점 배속이 이번 달 재야 인재를 만나지 못해 <b>소문 탐색</b>으로 돌았습니다.';

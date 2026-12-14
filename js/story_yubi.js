@@ -2421,7 +2421,7 @@
           + '<p class="sy-lose-tip">' + esc(ch.loseTip || '고지대와 숲을 먼저 잡고, 전용 책략은 기력이 찰 때 아껴 쓰세요. 아군이 부족하면 합류 이벤트를 기다려 보십시오.') + '</p>'
           + '</div>',
         actions: [
-          { label: '🔁 다시 도전', primary: true, onClick: function () { startChapter(ch.id || 'yubi_01'); } },
+          { label: '다시 도전', primary: true, onClick: function () { startChapter(ch.id || 'yubi_01'); } },
           { label: '열전으로', ghost: true, onClick: function () { open(); } },
         ],
         dismissible: false,
@@ -2459,15 +2459,15 @@
       gainLine = '<div class="sy-gain">'
         + '<div class="sy-gain-top"><span class="sy-gain-exp">EXP +' + gain.exp + '</span><span class="sy-gain-party">참전 ' + gain.party.length + '명</span></div>'
         + upTxt
-        + (gain.treasure ? '<div class="sy-gain-tre">🎁 <b>' + esc(gain.treasure.name) + '</b> → ' + esc(gain.treasure.toName) + '<i>' + esc(gain.treasure.effect || '') + '</i></div>' : '')
-        + (gain.coin ? '<div class="sy-gain-coin">💰 군자금 +' + gain.coin + ' <span>보유 ' + coinOf() + '</span></div>' : '')
-        + (gain.recruit ? '<div class="sy-gain-rec">🤝 <b>' + esc(gain.recruit.name) + '</b> 등용 — 도원 식구가 되었습니다</div>' : '')
+        + (gain.treasure ? '<div class="sy-gain-tre"><b>' + esc(gain.treasure.name) + '</b> → ' + esc(gain.treasure.toName) + '<i>' + esc(gain.treasure.effect || '') + '</i></div>' : '')
+        + (gain.coin ? '<div class="sy-gain-coin">군자금 +' + gain.coin + ' <span>보유 ' + coinOf() + '</span></div>' : '')
+        + (gain.recruit ? '<div class="sy-gain-rec"><b>' + esc(gain.recruit.name) + '</b> 등용 — 도원 식구가 되었습니다</div>' : '')
         + '</div>';
     }
     var goalTxt = (ch.goalDoneText || '');
     SK.modal({
       kicker: ch.act + ' · ' + ch.label + ' 클리어' + ((ch.reward && ch.reward.title) ? ' · ' + ch.reward.title : ''),
-      title: '🌾 ' + ch.title + ' — 승리!',
+      title: ch.title + ' — 승리!',
       wide: true,
       body: '<div class="sy-win">'
         + '<p class="sy-win-line">' + (goalTxt ? esc(goalTxt) + ' ' : '')
@@ -2480,12 +2480,12 @@
         + '</div>',
       actions: ch.finale
         ? [
-          { label: '🏁 ' + (ch.finale.label || '완결'), primary: true, onClick: function () { showFinale(ch); } },
-          { label: '📖 열전으로', ghost: true, onClick: function () { open(); } },
+          { label: (ch.finale.label || '완결'), primary: true, onClick: function () { showFinale(ch); } },
+          { label: '열전으로', ghost: true, onClick: function () { open(); } },
         ]
         : [
-          { label: '📖 열전으로', primary: true, onClick: function () { open(); } },
-          { label: '🔁 다시 출진', ghost: true, onClick: function () { startChapter(ch.id || 'yubi_01'); } },
+          { label: '열전으로', primary: true, onClick: function () { open(); } },
+          { label: '다시 출진', ghost: true, onClick: function () { startChapter(ch.id || 'yubi_01'); } },
         ],
       dismissible: false,
     });
@@ -2530,7 +2530,7 @@
         + '<p class="sy-fin-thanks">' + esc(thanksTxt) + '</p>'
         + '</div>',
       actions: [
-        { label: '📖 열전으로', primary: true, onClick: function () { open(); } },
+        { label: '열전으로', primary: true, onClick: function () { open(); } },
         { label: '🌾 표지로', ghost: true, onClick: function () { close(); } },
       ],
       dismissible: false,

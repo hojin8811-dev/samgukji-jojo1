@@ -600,6 +600,25 @@
     return s.heroes.reduce((a, h) => a + heroSalary(h), 0);
   }
   SK.payrollOf = payrollOf;
+  /* v7.01 — 거병 초기 봉급 감면: 1년차 1~6월은 장수 봉급을 50%만 낸다.
+     (초반 금 가뭄으로 병력·충성이 무너지는 판을 줄인다 — 월정산 시트에 감면 안내를 적는다) */
+  const EARLY_PAY_CUT_MONTHS = 6, EARLY_PAY_CUT_RATE = 0.5;
+  function payrollCutOf(s) {
+    s = s || SK.state;
+    if (!s) return 0;
+    const y = Number(s.year) || 1;
+    const m = Number(s.month) || 0;          // 0 = 1월
+    if (y > 1 || m >= EARLY_PAY_CUT_MONTHS) return 0;
+    return EARLY_PAY_CUT_RATE;
+  }
+  SK.payrollCutOf = payrollCutOf;
+  /* 실제로 내는 봉급 (감면 적용) */
+  function payrollNet(s) {
+    const gross = payrollOf(s);
+    const cut = payrollCutOf(s);
+    return Math.max(0, Math.round(gross * (1 - cut)));
+  }
+  SK.payrollNet = payrollNet;
 
   /* 다음 가을 대수확까지 남은 개월 (이번 달 이미 거둔 10월이면 12) */
   function monthsUntilHarvest(s) {
@@ -673,11 +692,14 @@
       upkeep += cityUpkeepSettled(c, st, yields);
     });
     const rank = SK.rankFor(s.fame);
-    const payroll = payrollOf(s);
+    const payroll = payrollNet(s);
+    const payrollGross = payrollOf(s);
+    const payCut = payrollCutOf(s);
     /* 행군 중인 병력은 성 밖에 있지만 군량은 먹는다 (성별로 나눌 수 없어 세력 합계에만 더한다) */
     upkeep += Math.ceil(marchTroopsOf(s) / 1000 * ECON.upkeepPer1000);
     return {
       tax, market, rank: rank.salaryGold || 0, payroll, heroes: (s.heroes || []).length,
+      payrollGross, payCut,
       goldNet: tax + market + (rank.salaryGold || 0) - payroll,
       farm, upkeep, foodNet: farm - upkeep, marchUpkeep: Math.ceil(marchTroopsOf(s) / 1000 * ECON.upkeepPer1000),
       months: monthsUntilHarvest(s), harvest: s.month === ECON.harvestMonth ? 0 : harvestOf(s).total,
@@ -793,6 +815,8 @@
     });
     const isCap = cityId === s.playerCapital;
     const rankGold = isCap ? (SK.rankFor(s.fame).salaryGold || 0) : 0;
+    /* v7.01 — 거병 초기(1년차 1~6월) 봉급 50% 감면을 성 요약에도 같이 적는다 */
+    payroll = Math.max(0, Math.round(payroll * (1 - payrollCutOf(s))));
     const cap = fillCap(cs);                 // v6.67 — 충원 목표 상한(인구 17%의 88%)
     const troops = cs.troops || 0;
     const full = troops >= cap;
@@ -2274,6 +2298,8 @@
       /* v5.27 — 전투 중에 앱을 닫거나 새로고침했으면 그 전투는 저장되지 않는다.
          출진해 둔 병력이 그대로 사라지지 않게 출발 성으로 돌려보내고 알린다. */
       s.battleRecover = null;
+      /* v7.01 — 이번 로드에서 '이어하기/병력 회수'를 고르게 될 전투가 있는지 (아래에서 채운다) */
+      pendingBattleSnap = null;
       if (s.battleInProgress) {
         const bi = s.battleInProgress;
         /* v5.40 — 요격전 도중 앱을 닫으면 그 요격전이 사라졌다.
@@ -2374,7 +2400,14 @@
             }
           }
         }
-        s.battleInProgress = null;
+        /* v7.01 — **복구 창을 고르기 전에는 전투 표식을 지우지 않는다** (P0).
+           예전에는 여기서 곧바로 battleInProgress = null 로 만들어, 복구 창이 뜬 채
+           단추를 고르지 않고 새로고침(또는 8초 자동 저장)하면 전투 표식이 세이브에서 사라졌다.
+           그러면 다음 로드에서 복구 창도 병력 반환도 없이 출진 병력이 허공으로 증발한다.
+           이제 스냅샷으로 되살릴 전투가 있으면(pendingBattleSnap) 표식을 그대로 남기고,
+           [이어하기]·[자동 결산]이 전장을 열 때, 또는 [병력만 회수]가 병력을 돌려줄 때
+           showBattleResume 이 확정해 지운다. */
+        if (!pendingBattleSnap) s.battleInProgress = null;
       }
       SK.state = s;
       /* v6.24d — 한국 캠페인 봉인 배치 이관: 요동은 길목(재야), 진양은 중원 보스 땅.
@@ -2871,6 +2904,13 @@
         /* 터치 스크롤 한 번에 힌트가 즉시 걷히게 */
         b0.addEventListener('wheel', sync, { passive: true });
         b0.addEventListener('touchmove', sync, { passive: true });
+      }
+      /* v7.01 — 창(.modal) 자신이나 안쪽 다른 목록이 굴러도 힌트를 다시 잡는다.
+         (스크롤 끝까지 내려도 힌트가 남아 마지막 줄을 계속 덮던 문제) */
+      const mBox0 = wrap.querySelector('.modal');
+      if (mBox0) {
+        mBox0.addEventListener('scroll', sync, { passive: true, capture: true });
+        mBox0.addEventListener('touchmove', sync, { passive: true, capture: true });
       }
       requestAnimationFrame(sync);
       setTimeout(sync, 280);
@@ -3524,10 +3564,16 @@
         if (s.pendingMarch && s.pendingMarch.marchId === info.marchId) s.pendingMarch = null;
         if (Array.isArray(s.marchQueue)) s.marchQueue = s.marchQueue.filter((q) => !q || q.marchId !== info.marchId);
       }
+      /* v7.01 — 포기를 확정한다: 전투 표식과 임시 스냅샷을 함께 지워
+         같은 판을 다시 물지 않게 한다(병력을 두 번 돌려받는 일도 없다). */
+      try { s.battleInProgress = null; } catch (e) { /* ignore */ }
+      try { if (SK.clearBattleSnap) SK.clearBattleSnap(); } catch (e) { /* ignore */ }
       if (home && home.owner === PF() && info.troops > 0) {
         home.troops = Math.min(cityCap(home), Math.round((home.troops || 0) + info.troops));
         SK.save(); SK.refreshHud();
         SK.toast(`출진했던 병력 ${fmt(info.troops)}명을 ${CITY[info.homeId] ? SK.josa(CITY[info.homeId].name, 'euro') : '성으로'} 돌려보냈습니다.`);
+      } else {
+        SK.save();   // v7.01 — 병력이 돌아가지 않는 판도 '포기'를 세이브에 남긴다
       }
     };
     const go = (skip) => {
@@ -3678,6 +3724,30 @@
       /* v5.27 — 전투 중에 나갔다 돌아왔으면 출진 병력이 성으로 돌아왔다는 것을 알린다
          v5.40 — 요격전이 중단됐으면 병력을 돌려보내지 않고 요격전부터 다시 연다 */
       const rec = SK.state && SK.state.battleRecover;
+      /* v7.01 — **안전장치**: v7.00 이전 버그로 battleInProgress 가 지워진 세이브라도,
+         전투 임시 스냅샷이 남아 있으면 '그 전투'를 되살릴지 다시 묻는다.
+         (증발한 출진 병력을 되찾을 수 있는 유일한 단서다)
+         이미 결산된 전장은 closeBattle 이 스냅샷을 지우므로, 남아 있다는 것은
+         복구 창을 고르지 않고 나갔다는 뜻이다. */
+      if (!pendingBattleSnap && !rec && SK.state && !SK.state.battleInProgress
+          && SK.battleSnap && !(SK.battleLive && SK.battleLive())) {
+        let sn = null;
+        try { sn = SK.battleSnap(); } catch (e) { sn = null; }
+        const o = sn && sn.opts;
+        const mine = SK.state.cities || {};
+        if (o && !o.story && !o.arena && o.origin && o.targetId
+            && mine[o.origin] && mine[o.origin].owner === SK.state.playerFaction
+            && !(mine[o.targetId] && mine[o.targetId].owner === SK.state.playerFaction)) {
+          const tr = (o.units || []).reduce((a, u) => a + (Number(u.troops) || 0), 0);
+          pendingBattleSnap = { snap: sn, homeId: o.origin, troops: Math.round(tr), from: o.origin,
+            marchId: o.marchId || (o.intercept && o.intercept.marchId) || null };
+          const mid = pendingBattleSnap.marchId;
+          if (mid) {
+            if (SK.state.pendingMarch && biMatchMarch(SK.state.pendingMarch.marchId, mid, null)) SK.state.pendingMarch = null;
+            if (Array.isArray(SK.state.marchQueue)) SK.state.marchQueue = SK.state.marchQueue.filter((q) => !q || !biMatchMarch(q.marchId, mid, null));
+          }
+        }
+      }
       if (pendingBattleSnap) {
         const info = pendingBattleSnap;
         pendingBattleSnap = null;
@@ -4509,6 +4579,7 @@
         <div class="ec-line"><span>시장 · 공방</span><b class="plus">+${fmt(eco.market)}</b></div>
         <div class="ec-line"><span>군주 녹봉 · ${SK.rankFor(s.fame).title}</span><b class="plus">+${fmt(eco.rank)}</b></div>
         <div class="ec-line"><span>장수 봉급 ${eco.heroes}명</span><b class="minus">−${fmt(eco.payroll)}</b></div>
+        ${eco.payCut ? `<div class="ec-line ec-paycut"><span>거병 초기 봉급 50% 감면 <em>1년차 1~6월</em></span><b class="plus">+${fmt(Math.round(eco.payrollGross) - Math.round(eco.payroll))}</b></div>` : ''}
         <div class="ec-line sum"><span>이번 달 세수 − 봉급</span><b class="${eco.goldNet >= 0 ? 'plus' : 'minus'}">${sign(eco.goldNet)}</b></div>
         <p class="ec-note" style="margin:-2px 0 2px">축제·상단·구제 같은 그 달의 지출은 빠지지 않은 예상치입니다. 실제 금고 증감은 달이 바뀔 때 월정산에 표시됩니다.</p>
         <div class="ec-head"><span>군량</span><em>창고 <b>${fmt(totalF)}</b> · 약 ${monthsOfFood}개월치</em></div>
@@ -4754,6 +4825,17 @@
 
   function scoutCost() { return 45; }
   SK.scoutCost = scoutCost;
+  /* v7.01 — 첫 정찰 1회 무료: 유저가 정찰을 배우고 만만한 성을 먼저 보게 한다.
+     판마다 1회(세이브 플래그 scoutFreeUsed) · 비용 계산과 안내 문구가 같은 함수를 본다. */
+  function scoutFreeLeft(s) {
+    s = s || SK.state;
+    return (s && !s.scoutFreeUsed) ? 1 : 0;
+  }
+  SK.scoutFreeLeft = scoutFreeLeft;
+  function scoutPrice() { return scoutFreeLeft() ? 0 : scoutCost(); }
+  SK.scoutPrice = scoutPrice;
+  function scoutPriceLabel() { return scoutFreeLeft() ? '무료' : `금 ${fmt(scoutCost())}`; }
+  SK.scoutPriceLabel = scoutPriceLabel;
   /* v5.41 — 계략·정찰의 실제 값과 기간을 한 곳에 모은다 (도움말·정보 시트 문구가 여기서 만들어진다) */
   const ESTRANGE_COST = 120;
   SK.ESTRANGE_COST = ESTRANGE_COST;
@@ -4775,7 +4857,8 @@
     const s = SK.state;
     const st = s.cities[id];
     if (!st || st.owner === PF()) return false;
-    if (s.gold < scoutCost()) { SK.sfx.play('deny'); SK.toast(`금이 부족합니다. (정찰 금 ${scoutCost()})`); return false; }
+    const price = scoutPrice();
+    if (s.gold < price) { SK.sfx.play('deny'); SK.toast(`금이 부족합니다. (정찰 금 ${fmt(scoutCost())})`); return false; }
     const from = fromId || SK.allNeighbors(id).find((n) => s.cities[n] && s.cities[n].owner === PF());
     if (!from) { SK.toast('정찰을 보낼 아군 성이 맞닿아 있지 않습니다.'); return false; }
     let spy = actor || null;
@@ -4783,7 +4866,9 @@
       spy = scoutActors(from)[0] || null;
       if (!spy) { SK.sfx.play('deny'); SK.toast('첩자로 보낼 대기 장수가 없습니다. (모두 이번 달 일을 마쳤습니다)'); return false; }
     }
-    s.gold -= scoutCost();
+    if (price > 0) s.gold -= price;
+    /* v7.01 — 무료 정찰은 이 한 번으로 끝난다 */
+    if (price === 0) s.scoutFreeUsed = Math.max(1, Number(s.turn) || 1);
     consumeDispatch(from, spy);
     SK.gainExp(spy, 10);
     const eye = ((spy.ji || 60) * 0.6 + (spy.cha || 60) * 0.4) - 60;
@@ -4794,7 +4879,7 @@
     SK.save();
     SK.refreshHud();
     SK.sfx.play('ui');
-    SK.toast(`${josa(spy.name, 'eul')} 첩자로 보냈습니다 — ${CITY[id].name} ${months}개월간 훔쳐봅니다. (금 −${scoutCost()})`);
+    SK.toast(`${josa(spy.name, 'eul')} 첩자로 보냈습니다 — ${CITY[id].name} ${months}개월간 훔쳐봅니다. (${price === 0 ? '첫 정찰 무료' : '금 −' + fmt(price)})`);
     if (document.querySelector('#screen-map.active')) SK.openCitySheet(id);
     else if (document.querySelector('#screen-city.active')) SK.openCity(from);
     return true;
@@ -4868,11 +4953,11 @@
           <div><span>${g.name}</span><em class="mg-job j-${cls}">${cdef.name}</em>
             <em>통${g.tong || g.leadership} 무${g.wu || g.war} 지${g.ji || g.intel} 정${g.pol || g.politics || 60} 매${g.cha || g.charm || 60}</em></div></div>`;
       }).join('')}</div>` : ''}
-      ${!mine && !scouted ? `<p class="fog-note">첩자가 닿지 않아 성안을 알 수 없습니다. [정찰 보내기]로 ${SK.SCOUT_SPAN} 동안 병력·성벽·장수를 살필 수 있습니다.</p>` : ''}
+      ${!mine && !scouted ? `<p class="fog-note">첩자가 닿지 않아 성안을 알 수 없습니다. [정찰하기]로 ${SK.SCOUT_SPAN} 동안 병력·성벽·장수를 살필 수 있습니다.</p>` : ''}
       <div class="sheet-actions">
         ${mine ? `<button class="btn btn-primary" data-a="enter">입성 · 내정</button>` : ''}
         ${!mine && canAttack ? `<button class="btn btn-primary danger" data-a="attack">출진 · 공격</button>` : ''}
-        ${!mine && !scouted ? `<button class="btn btn-paper" data-a="scout">정찰 보내기 <em>금 ${scoutCost()}</em></button>` : ''}
+        ${!mine && !scouted ? `<button class="btn btn-paper" data-a="scout">정찰하기 <em class="scout-cost">${scoutPriceLabel()}</em></button>` : ''}
         ${!mine && !canAttack ? `<button class="btn btn-paper" data-a="far">원정 불가</button>` : ''}
         <button class="btn btn-paper" data-a="close">닫기</button>
       </div>`;
@@ -4889,7 +4974,7 @@
               body: `<p class="modal-p">아직 첩자가 닿지 않아 ${c.name}의 병력·성벽·장수를 모릅니다. 먼저 정찰하면 출진할 때 적의 전력을 알고 편성할 수 있습니다.</p>`,
               actions: [
                 { label: '닫기' },
-                { label: `정찰 먼저 (금 ${scoutCost()})`, onClick: () => SK.openScoutSheet(id) },
+                { label: `정찰 먼저 (${scoutPriceLabel()})`, onClick: () => SK.openScoutSheet(id) },
                 { label: '그래도 출진', onClick: () => { sheet.hidden = true; SK.openSortiePrep(id, null); } },
               ],
             });
@@ -9214,7 +9299,7 @@
     diplomacy: {
       name: '외교·계략', sub: '이간·항복·동맹',
       items: [
-        { key: 'scout', label: '정찰 — 적성 첩보(어느 지역이든)', desc: `금 ${scoutCost()} · 대기 장수 1명 — 3~5개월 동안 적성 내부를 봅니다` },
+        { key: 'scout', label: '정찰 — 적성 첩보(어느 지역이든)', desc: `${scoutPriceLabel()} · 대기 장수 1명 — 3~5개월 동안 적성 내부를 봅니다` },
         { key: 'recruitScout', label: '정찰된 적성 등용 — 적장 회유', desc: '금 100 · 대기 장수 1명 · 정찰 완료 + 거리 3칸 이내 적성의 장수를 충성도·성공률 보고 데려옵니다' },
         { key: 'estrange', label: '이간계 — 적 장수 지목', desc: `금 ${ESTRANGE_COST} · 대기 장수 1명 · 거리 3칸 이내 적성의 장수 충성을 깎고, 50 이하면 바로 회유합니다` },
         { key: 'surrender', label: '항복 권고 — 싸움 없이 성 받기', desc: '금 300 · 대기 장수 1명 · 규모 차가 큰 약소 세력에 사자를 보내 성을 넘겨받습니다' },
@@ -9354,7 +9439,7 @@
     const ok = pickCityOnMap({
       kicker: `${CITY[cityId].name} 첩보`,
       title: '어느 성을 살필까',
-      hint: `금빛 적성을 누르세요 — 어느 지역이든 적성에 보낼 수 있습니다(가까운 성부터 보입니다). 정찰하면 3~5개월 동안 병력·성벽·민심·장수를 봅니다. 금 ${scoutCost()} + 첩자 한 명의 이번 달 행동.`,
+      hint: `금빛 적성을 누르세요 — 어느 지역이든 적성에 보낼 수 있습니다(가까운 성부터 보입니다). 정찰하면 3~5개월 동안 병력·성벽·민심·장수를 봅니다. 비용 ${scoutPriceLabel()} + 첩자 한 명의 이번 달 행동.`,
       origin: cityId, ids: targets, chips,
       block: '적성에만 첩자를 보낼 수 있습니다.',
       onPick: (id) => openScoutEnvoy(cityId, id),
@@ -9387,7 +9472,7 @@
     const m = SK.modal({
       kicker: `${CITY[fromId].name} → ${CITY[targetId].name}`,
       title: '누구를 첩자로 보낼까',
-      body: `<p class="talent-note">금 ${scoutCost()} + 보낸 장수의 이번 달 행동을 씁니다. 지력·매력이 높으면 더 오래 성안을 살핍니다.</p>
+      body: `<p class="talent-note">${scoutPriceLabel()} + 보낸 장수의 이번 달 행동을 씁니다. 지력·매력이 높으면 더 오래 성안을 살핍니다.</p>
         <div class="target-list">${rows}</div>`,
       wide: true, actions: [{ label: '취소' }],
     });
@@ -9430,7 +9515,7 @@
     }
     const m = SK.modal({
       kicker: `${CITY[targetId].name} 첩보`, title: '누구를 첩자로 보낼까',
-      body: `<p class="talent-note">금 ${scoutCost()} + 보낸 장수의 이번 달 행동을 씁니다.</p>
+      body: `<p class="talent-note">${scoutPriceLabel()} + 보낸 장수의 이번 달 행동을 씁니다.</p>
         <div class="target-list">${rows.join('')}</div>`,
       wide: true, actions: [{ label: '취소' }],
     });
@@ -15433,7 +15518,9 @@
             SK.modal({
               kicker: '전력 열세', title: '이대로 출진할까요?',
               body: `<div class="risk-confirm">
-                <p class="modal-p"><b>${tc.name}</b>의 적은 <b>${scouted ? fmt(riskWhole) : '미정찰(?)'}</b>, 우리 출진 병력은 <b>${fmt(totalCost())}</b> — <b>${riskNow.toFixed(1)}배</b> 차이입니다.</p>
+                <p class="modal-p">${scouted
+                  ? `<b>${tc.name}</b>의 적은 <b>${fmt(riskWhole)}</b>, 우리 출진 병력은 <b>${fmt(totalCost())}</b> — <b>${riskNow.toFixed(1)}배</b> 차이입니다.`
+                  : `<b>${tc.name}</b>${SK.josa(tc.name, 'eul')} 아직 정찰하지 않아 적 수비병을 알 수 없습니다. 우리 출진 병력은 <b>${fmt(totalCost())}</b> — 정찰하면 적과 비교해 드립니다.`}</p>
                 <ul class="tut-sl">
                   <li><span class="tlx">이대로 가면 <b>전멸</b>하거나 큰 손실을 보고 물러날 수 있습니다.</span></li>
                   <li><span class="tlx">성 밖으로 나온 적을 <b>요격</b>하거나 계략·이웃 성 전출로 수비병을 먼저 줄이세요.</span></li>
@@ -23843,7 +23930,7 @@
     const farmGain = slotLog.reduce((a, x) => a + (x.food || 0), 0);
     /* ── v5.11 성별 금 결산: 세수·시장은 이미 각 성 금고에 들어갔다.
        장수 봉급은 그 장수가 있는 성에서, 군주 녹봉은 수도에서 낸다. ── */
-    const payroll = payrollOf(s);
+    const payroll = payrollNet(s);
     const goldNet = tax + marketGold + rankGold - payroll;
     /* v6.67 — 월정산 상단 요약과 실제 금고 증감 일치: 주점 배속 등용비·탐색·건설·외교 같은
        '월중 지출·거래'를 따로 세어(항목 합계 = 실제 증감) 요약도 실제 증감으로 보여 준다. */
@@ -23855,6 +23942,7 @@
        그 차액(goldOther)은 아래 '정산 중 지출·거래' 줄로 항목에 명시한다(주점 배속 등용·탐색·사건). */
 
     const payByCity = {};
+    const payCutRate = payrollCutOf(s);
     s.heroes.forEach((h) => {
       const cid = (h.city && s.cities[h.city] && s.cities[h.city].owner === PF()) ? h.city : s.playerCapital;
       if (!cid || !s.cities[cid]) return;
@@ -23864,7 +23952,8 @@
     Object.keys(payByCity).forEach((cid) => {
       const cs = s.cities[cid];
       if (!cs) return;
-      const need = payByCity[cid];
+      /* v7.01 — 거병 초기 봉급 50% 감면을 실제 지출에도 그대로 적용 */
+      const need = Math.max(0, Math.round(payByCity[cid] * (1 - payCutRate)));
       if ((cs.gold || 0) >= need) cs.gold -= need;
       else { goldShort += need - (cs.gold || 0); cs.gold = 0; }
     });
@@ -24023,6 +24112,11 @@
        나누어 '이 달 실제 병력(변동분 → 최종)'을 본문 맨 아래에 명시한다. */
     const troopKnown = Math.round(pop || 0) + Math.round(woundHeal || 0) - Math.round((famine && famine.lost) || 0);
     const troopOther = Math.round(troopDelta - troopKnown);
+    /* v7.01 — 거병 초기 봉급 50% 감면 안내 (1년차 1~6월). 정산 시트 '장수 봉급' 줄 아래에 붙는다 */
+    const payCutRateNow = payrollCutOf(s);
+    const payCutNote = payCutRateNow > 0
+      ? `<div class="mr-row mr-paycut"><span>거병 초기 봉급 50% 감면 <em>1년차 1~6월 · 원래 금 ${fmt(payrollOf(s))}</em></span><b class="plus">금 +${fmt(Math.max(0, Math.round(payrollOf(s)) - Math.round(payroll)))}</b></div>`
+      : '';
     const showReport = () => {
       /* v6.75 — 민심 경고: 40 이하(소란·매달 −1)와 25 이하(폭동 직전) 성을 월정산 맨 위에 모아 적는다 */
       const loyalWarn = [];
@@ -24070,6 +24164,7 @@
         ${marketGold ? `<div class="mr-row"><span>시장 · 공방</span><b class="plus">금 +${fmt(marketGold)}</b></div>` : ''}
         <div class="mr-row"><span>군주 녹봉 <em>관작 ${rank.title} · 명성이 오를수록 늘어남</em></span><b class="plus">금 +${fmt(rankGold)}</b></div>
         <div class="mr-row"><span>장수 봉급 <em>${(s.heroes || []).length}명 · 등급·레벨</em></span><b class="minus">금 −${fmt(payroll)}</b></div>
+        ${payCutNote}
         ${goldOther ? `<div class="mr-row"><span>정산 중 지출·거래 <em>주점 배속 등용·탐색·사건</em></span><b class="${goldOther >= 0 ? 'plus' : 'minus'}">${goldOther >= 0 ? '+' : '−'}${fmt(Math.abs(goldOther))}</b></div>` : ''}
         <div class="mr-row total"><span>이 달 실제 금고 <em>${fmt(goldStart)} → ${fmt(SK.totalGold(s))}</em></span><b class="${goldActual >= 0 ? 'plus' : 'minus'}">${goldActual >= 0 ? '+' : '−'}${fmt(Math.abs(goldActual))}<em>전체 금고 ${fmt(SK.totalGold(s))}</em></b></div>
         ${goldShort ? `<div class="mr-row famine"><span>금고가 비었습니다</span><b class="minus">봉급 ${fmt(goldShort)} 미지급</b></div>` : ''}
@@ -24385,7 +24480,7 @@
         <div class="help-item"><b>출진 편성 — 부대 수 제한 없음</b><p>성에 있는 출진 가능 장수 수만큼 부대를 세울 수 있습니다(10부대 상한 없앰). 대신 <b>부대 하나(장수 1명)는 최소 2,000명</b>을 태웁니다 — 수백 명씩 쪼개 장수만 늘리는 편성은 막힙니다. 성 병력이 2,000명 미만이면 그 병력으로 한 부대만 내보낼 수 있습니다. 병종 부대도 한 부대 2,000명입니다.</p></div>
         <div class="help-item"><b>장수는 한 달에 한 번</b><p>장수는 <b>건물 담당</b>, 아니면 직접 명령(탐색·등용·수송·계략·출진) 중 하나를 합니다. 담당을 맡은 장수는 매달 자동으로 건물 효과를 내므로, 급히 출진에 쓰고 싶으면 그 건물에서 담당을 해제하세요. 행동력 숫자는 없앴고 장수 카드에 <b>건물 담당 / 대기 / 이번 달 완료</b>로만 표시됩니다.</p></div>
         <div class="help-item"><b>인사·탐색</b><p>주점에서 재야 인재를 등용하고, [탐색]은 <b>금이 들지 않고</b> 장수의 그달 행동만 씁니다. 탐색에서는 보물·은거 인재·금·군량·의용병 합류·산적 퇴치·맹수 사냥·일기토가 고루 나옵니다. 태수·군사는 관아에서 언제든 바꿉니다.</p></div>
-        <div class="help-item"><b>외교·계략</b><p>정찰(금 ${scoutCost()})로 ${SK.SCOUT_SPAN} 적성 내부를 보고, 이간계(금 ${ESTRANGE_COST})·유언비어(금 80)·계략(금 100)으로 적의 병력·성벽·민심을 깎고, 화친(금 200)으로 6개월 휴전을 청합니다.</p></div>
+        <div class="help-item"><b>외교·계략</b><p>정찰(${scoutPriceLabel()})로 ${SK.SCOUT_SPAN} 적성 내부를 보고, 이간계(금 ${ESTRANGE_COST})·유언비어(금 80)·계략(금 100)으로 적의 병력·성벽·민심을 깎고, 화친(금 200)으로 6개월 휴전을 청합니다.</p></div>
         <div class="help-item"><b>적도 먼저 사자를 보냅니다</b><p>국경을 맞댔거나 전력이 비슷한 적 세력은 AI끼리와 같은 확률·전력비로 <b>동맹·휴전 사자</b>를 보내옵니다. 월정산 뒤에 뜨는 창에서 <b>[수락]</b>하면 그 기간 동안 상대가 우리 성을 먼저 치지 않고, <b>[거절]</b>해도 당장 보복은 없지만 상대는 한동안 다시 사자를 보내지 않습니다. 사자 값(금)은 들지 않습니다.</p></div>
         <div class="help-item"><b>기술 연구</b><p>군사·치안·경제·개발·정무·계략 6계열 24종입니다. 앞 단계를 먼저 연구하면 다음이 열리고, 공격·방어·세수·군량·징병·성벽 효과가 실제 전투와 내정에 반영됩니다. 연구는 <b>성 안 시설과 상관없이</b> 상단 [기술 연구]에서 금으로 언제든 할 수 있습니다(첩보소는 연구 시설이 아닙니다).</p></div>
         <div class="help-item"><b>명성과 관작</b><p>지도 위 관작 표식(현령·태수·자사…)을 누르면 승진 진행도가 열립니다. 명성은 달이 바뀔 때, 성을 함락할 때, 인물을 등용할 때 오르고, 관작이 오르면 매달 받는 군주 녹봉과 거느릴 수 있는 병력이 늘어납니다.</p></div>

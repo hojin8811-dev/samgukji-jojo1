@@ -2371,7 +2371,7 @@
           + '<p class="sy-lose-tip">' + esc(ch.loseTip || '고지대와 숲을 먼저 잡고, 전용 책략은 기력이 찰 때 아껴 쓰세요. 아군이 부족하면 합류 이벤트를 기다려 보십시오.') + '</p>'
           + '</div>',
         actions: [
-          { label: '🔁 다시 도전', primary: true, onClick: function () { startChapter(ch.id || 'yan_01'); } },
+          { label: '다시 도전', primary: true, onClick: function () { startChapter(ch.id || 'yan_01'); } },
           { label: '열전으로', ghost: true, onClick: function () { open(); } },
         ],
         dismissible: false,
@@ -2383,18 +2383,18 @@
     var next = ch.next || {};
     var tact = (report && report.tact) || {};
     var tactChips = [];
-    if (tact.boomN) tactChips.push('🔥 기름통 폭발 ×' + tact.boomN);
-    if (tact.fedCut) tactChips.push('🌾 군량고 차단 ×' + tact.fedCut);
-    if (tact.beaconTaken) tactChips.push('🏮 봉화대 점령');
-    if (tact.trapCleared) tactChips.push('🧭 함정 해제 ×' + tact.trapCleared);
-    if (tact.trapN) tactChips.push('💥 함정 피해 ×' + tact.trapN);
+    if (tact.boomN) tactChips.push('기름통 폭발 ×' + tact.boomN);
+    if (tact.fedCut) tactChips.push('군량고 차단 ×' + tact.fedCut);
+    if (tact.beaconTaken) tactChips.push('봉화대 점령');
+    if (tact.trapCleared) tactChips.push('함정 해제 ×' + tact.trapCleared);
+    if (tact.trapN) tactChips.push('함정 피해 ×' + tact.trapN);
     var amb = (stageState && stageState.amb) || [];
     var ambRevealed = amb.filter(function (a) { return a.revealed; }).length;
     var ambSprung = amb.filter(function (a) { return a.done && !a.revealed; }).length;
-    if (ambRevealed) tactChips.push('👁 복병 간파 ×' + ambRevealed);
-    if (ambSprung) tactChips.push('⚠ 복병 기습 ×' + ambSprung);
+    if (ambRevealed) tactChips.push('복병 간파 ×' + ambRevealed);
+    if (ambSprung) tactChips.push('복병 기습 ×' + ambSprung);
     var duelsDone = ((stageState && stageState.duels) || []).filter(function (d) { return d && d.done && !d.missing; }).length;
-    if (duelsDone) tactChips.push('💬 인접 설전·일기토 ×' + duelsDone);
+    if (duelsDone) tactChips.push('인접 설전·일기토 ×' + duelsDone);
     var tactHtml = tactChips.length ? '<div class="sy-win-tact">' + tactChips.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '';
     var hpLine = (report.allies || []).map(function (a) {
       var pct = a.alive ? Math.round(a.maxHp ? a.hp / a.maxHp * 100 : 0) + '%' : '이탈';
@@ -2410,14 +2410,14 @@
       gainLine = '<div class="sy-gain">'
         + '<div class="sy-gain-top"><span class="sy-gain-exp">EXP +' + gain.exp + '</span><span class="sy-gain-party">참전 ' + gain.party.length + '명</span></div>'
         + upTxt
-        + (gain.treasure ? '<div class="sy-gain-tre">🎁 <b>' + esc(gain.treasure.name) + '</b> → ' + esc(gain.treasure.toName) + '<i>' + esc(gain.treasure.effect || '') + '</i></div>' : '')
-        + (gain.coin ? '<div class="sy-gain-coin">💰 군자금 +' + gain.coin + ' <span>보유 ' + coinOf() + '</span></div>' : '')
-        + (gain.recruit ? '<div class="sy-gain-rec">🤝 <b>' + esc(gain.recruit.name) + '</b> 등용 — 산적 소굴에 합류했습니다</div>' : '')
+        + (gain.treasure ? '<div class="sy-gain-tre"><b>' + esc(gain.treasure.name) + '</b> → ' + esc(gain.treasure.toName) + '<i>' + esc(gain.treasure.effect || '') + '</i></div>' : '')
+        + (gain.coin ? '<div class="sy-gain-coin">군자금 +' + gain.coin + ' <span>보유 ' + coinOf() + '</span></div>' : '')
+        + (gain.recruit ? '<div class="sy-gain-rec"><b>' + esc(gain.recruit.name) + '</b> 등용 — 산적 소굴에 합류했습니다</div>' : '')
         + '</div>';
     }
     SK.modal({
       kicker: ch.act + ' · ' + ch.label + ' 클리어' + ((ch.reward && ch.reward.title) ? ' · ' + ch.reward.title : ''),
-      title: '🏯 ' + ch.title + ' — 승리!',
+      title: ch.title + ' — 승리!',
       wide: true,
       body: '<div class="sy-win">'
         + '<p class="sy-win-line">' + (report.bossDown ? '적 두목이 쓰러졌습니다 — 남은 잔당은 스스로 물러납니다. ' : '')
@@ -2425,6 +2425,7 @@
           : (ch.id === 'yan_20' ? '제2부의 마지막 성문이 열렸습니다. 레벨과 보물은 다음 부로 이어집니다.'
             : '다음 화에서도 레벨과 보물이 그대로 이어집니다.')) + '</p>'
         + '<div class="sy-win-row"><span>' + report.turns + '턴</span><span>격파 ' + (report.kills || 0) + '부대</span><span>최고 기록 ' + (rec && rec.best ? rec.best + '턴' : report.turns + '턴') + '</span></div>'
+        + ((report.envKills || 0) > 0 ? '<p class="sy-win-env">환경·함정·화공으로 쓰러진 적 <b>' + report.envKills + '부대</b>도 격파에 포함</p>' : '')
         + tactHtml
         + '<div class="sy-win-hp">' + hpLine + '</div>'
         + gainLine
@@ -2432,17 +2433,17 @@
         + '</div>',
       actions: (ch.id === 'yan_10')
         ? [
-          { label: '🏁 1부 완결 엔딩', primary: true, onClick: function () { showFinale(ch); } },
-          { label: '📖 열전으로', ghost: true, onClick: function () { open(); } },
+          { label: '1부 완결 엔딩', primary: true, onClick: function () { showFinale(ch); } },
+          { label: '열전으로', ghost: true, onClick: function () { open(); } },
         ]
         : (ch.id === 'yan_20')
           ? [
-            { label: '🏁 제2부 완결 엔딩', primary: true, onClick: function () { showFinale2(ch); } },
-            { label: '📖 열전으로', ghost: true, onClick: function () { open(); } },
+            { label: '제2부 완결 엔딩', primary: true, onClick: function () { showFinale2(ch); } },
+            { label: '열전으로', ghost: true, onClick: function () { open(); } },
           ]
           : [
-          { label: '📖 열전으로', primary: true, onClick: function () { open(); } },
-          { label: '🔁 다시 출진', ghost: true, onClick: function () { startChapter(ch.id || 'yan_01'); } },
+          { label: '열전으로', primary: true, onClick: function () { open(); } },
+          { label: '다시 출진', ghost: true, onClick: function () { startChapter(ch.id || 'yan_01'); } },
         ],
       dismissible: false,
     });
@@ -2507,7 +2508,7 @@
           : '1화의 산채에서 10화의 강동까지 — 1부를 끝까지 함께해 주셔서 감사합니다.') + '</p>'
         + '</div>',
       actions: [
-        { label: '📖 열전으로', primary: true, onClick: function () { open(); } },
+        { label: '열전으로', primary: true, onClick: function () { open(); } },
         { label: '🐯 표지로', ghost: true, onClick: function () { close(); } },
       ],
       dismissible: false,
@@ -2545,7 +2546,7 @@
         + '<p class="sy-fin-thanks">여강 물목에서 하비성까지 — 제2부를 끝까지 함께해 주셔서 감사합니다. 제1부의 특전과 마찬가지로, 여기까지의 레벨·보물·등용은 다음 부로 그대로 이어집니다.</p>'
         + '</div>',
       actions: [
-        { label: '📖 열전으로', primary: true, onClick: function () { open(); } },
+        { label: '열전으로', primary: true, onClick: function () { open(); } },
         { label: '🐯 표지로', ghost: true, onClick: function () { close(); } },
       ],
       dismissible: false,
