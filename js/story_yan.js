@@ -27,13 +27,16 @@
   /* { yan_01: { clear, at, turns, best, kills }, roster: { <castId>: { lv, exp, treasures:[id] } } }
      v6.15의 옛 기록(화 키만 있는 객체)도 그대로 읽는다. */
   var SAVE_KEY = 'samgukji-jojo-story-v1';
-  var SAVE_VER = 637;           // v6.37 — 제2부 11~20화 추가 판 (1부 기록은 그대로 이어 쓴다)
+  var SAVE_VER = 702;           // v7.02 — 제3~5부 21~50화 추가 판 (1~20화 기록은 그대로 이어 쓴다)
   var SAVE_VER_REFORM = 624;    // v6.24 — 6~10화 강동 패권전 재편 판 (이보다 옛 기록이면 새 캠페인을 권한다)
   /* v6.37 — 제2부(11~20화)는 출시 전 관리자 선행. 일반 유저에게는 1~10화만 공개한다.
      출시 후 이 한 줄을 20으로 바꾸면 전 유저에게 11~20화가 열린다. */
   var PUBLIC_PART_END = 10;
   var BTN_ID = 'btn-story-yan';
-  var LV_CAP = 12;
+  /* v7.02 — 21~50화 확장으로 성장 상한을 30까지 연다(본편 장수 상한과 같다).
+     1~20화 밸런스는 그대로다 — 경험치·필요량·적 편성이 바뀌지 않고, 상한에 걸려
+     버려지던 경험치가 12레벨 이후에도 이어진다. */
+  var LV_CAP = 30;
   /* v6.40 — 출진 상한. 열전은 아무리 동료가 많아도 한 전장에 10팀까지만 나간다.
      화(무대)마다 data 의 maxDeploy(6·8·10)가 그 화의 상한이고, 없으면 이 값이 상한이다.
      군주 엄백호는 어떤 화에서도 반드시 출진한다(빈 편성으로 나가는 일이 없다). */
@@ -59,7 +62,9 @@
   var CAST_ORDER = ['yanbaihu', 'yanyu', 'wuban', 'zhangxin', 'zhoutai', 'lvfan', 'nengcao',
     'taishici', 'huanggai', 'xusheng',
     /* v6.37 — 제2부 11~17화 합류: 한당·진무·장소·감녕·주연·능통·반장 (총 17인) */
-    'handang', 'zhenwu', 'zhangzhao', 'ganning', 'zhuran', 'lingtong', 'panzhang'];
+    'handang', 'zhenwu', 'zhangzhao', 'ganning', 'zhuran', 'lingtong', 'panzhang',
+    /* v7.02 — 제5부 47화 도원의 합류: 관우·장비·조운 (총 20인) */
+    'guanyu', 'zhangfei', 'zhaoyun'];
   var MAX_TREASURE = 4;       // 장수 한 명이 낄 수 있는 보물·장비 수
 
   /* ───────────────────────────── 데이터 ───────────────────────────── */
@@ -567,6 +572,9 @@
       partEnd: Number(s.partEnd) || n,
       part2: s.part2 || '제2부',
       part2End: Number(s.part2End) || all,
+      part3End: Number(s.part3End) || all,
+      part4End: Number(s.part4End) || all,
+      part5End: Number(s.part5End) || total,
       implemented: all,
       released: n,
       nextNo: nextNo,
@@ -692,7 +700,10 @@
       /* v6.67 — 배지 문구를 실제 공개 범위에 맞춘다. 예전엔 '구현'(관리자 선행 포함)으로 판단해
          일반 유저 화면에도 '제1~2부 0/10'처럼 2부가 열린 것처럼 보였다(카드 '1부 1~10화'와 불일치).
          이제 '공개된 화(ser.released)'가 1부 끝을 넘을 때만 '제1~2부'로 적는다. */
-      var partTxt = ser.released > ser.partEnd ? '제1~2부' : ser.part;
+      var partTxt = ser.released > (Number(ser.part4End) || 42) ? '제1~5부'
+        : ser.released > (Number(ser.part3End) || 34) ? '제1~4부'
+        : ser.released > ser.part2End ? '제1~3부'
+        : ser.released > ser.partEnd ? '제1~2부' : ser.part;
       /* v6.72 — 총 화수·남은 관문은 관리자 모드에서만 */
       badge.textContent = partTxt + ' ' + clearCount() + '/' + ser.released
         + (adminOn() ? ' · 총 ' + ser.total + '화' : '');
@@ -972,7 +983,10 @@
     /* v6.37 — 20개 핀을 한 지도에 다 얹으면 겹치므로 지금 시대(막)의 핀만 그린다.
        시대 칩을 누르면 그 막의 거점·행군 경로로 바뀐다. */
     var pins = allPins.filter(function (p) { var ch = chapterOf(p.ch); return ch && ch.era === curEra; });
-    if (!pins.length) pins = allPins;
+    /* v7.02 — 제3~5부(중원·하북·관중)는 강동 지도 밖이라 핀이 없다. 예전에는 핀이 없으면
+       강동 핀 전체를 대신 그려 '낙양'이 강동 위에 찍히는 것처럼 보였다.
+       이제 핀이 없는 시대는 핀·행군로를 지우고 '지도 밖 원정로' 안내만 남긴다. */
+    var offMap = pins.length === 0;
     var lastClearedIdx = -1;
     pins.forEach(function (p, i) { if (clearedOf(p.ch)) lastClearedIdx = Math.max(lastClearedIdx, i); });
     /* 지도 위 행군 경로 — 지나온 구간은 금빛, 남은 구간은 흐린 점선 */
@@ -982,7 +996,11 @@
       svg.innerHTML = '<polyline class="sy-rt-base" points="' + pts + '" vector-effect="non-scaling-stroke"></polyline>'
         + '<polyline class="sy-rt-done" points="' + donePts + '" vector-effect="non-scaling-stroke"></polyline>';
     }
-    box.innerHTML = pins.map(function (p, i) {
+    if (offMap) {
+      box.innerHTML = '<div class="sy-pins-off"><b>강동 지도 밖</b>'
+        + '<span>' + esc((eraOf(curEra) || {}).year || '') + ' · ' + esc((eraOf(curEra) || {}).label || '')
+        + ' — 중원·하북·관중 원정은 아래 화 목록에서 고르세요</span></div>';
+    } else box.innerHTML = pins.map(function (p, i) {
       var ch = chapterOf(p.ch);
       var cleared = clearedOf(p.ch);
       var isNow = !!(next && next.id === p.ch) && !cleared;
@@ -999,8 +1017,12 @@
     });
     var lab = document.getElementById('sy-map-label');
     var note = document.getElementById('sy-map-note');
-    if (lab) lab.textContent = data.map.label || '강동 · 오군 일대';
-    if (note) note.textContent = data.map.note || '';
+    if (lab) lab.textContent = offMap
+      ? ((eraOf(curEra) || {}).label || '지도 밖') + ' · 원정로'
+      : (data.map.label || '강동 · 오군 일대');
+    if (note) note.textContent = offMap
+      ? '강동 지도 밖 — 중원·하북·관중 원정은 아래 화 목록에서 고르세요'
+      : (data.map.note || '');
     var art = document.getElementById('sy-map-art');
     if (art && data.map.art) art.src = data.map.art;
   }
@@ -2423,13 +2445,14 @@
         + '<p class="sy-win-line">' + (report.bossDown ? '적 두목이 쓰러졌습니다 — 남은 잔당은 스스로 물러납니다. ' : '')
         + (ch.id === 'yan_10' ? '레벨과 보물은 다음 이야기로 그대로 이어집니다.'
           : (ch.id === 'yan_20' ? '제2부의 마지막 성문이 열렸습니다. 레벨과 보물은 다음 부로 이어집니다.'
-            : '다음 화에서도 레벨과 보물이 그대로 이어집니다.')) + '</p>'
+            : (ch.id === 'yan_50' ? '오십 화의 마지막 문이 열렸습니다. 엄백호전이 여기서 완결됩니다.'
+              : '다음 화에서도 레벨과 보물이 그대로 이어집니다.'))) + '</p>'
         + '<div class="sy-win-row"><span>' + report.turns + '턴</span><span>격파 ' + (report.kills || 0) + '부대</span><span>최고 기록 ' + (rec && rec.best ? rec.best + '턴' : report.turns + '턴') + '</span></div>'
         + ((report.envKills || 0) > 0 ? '<p class="sy-win-env">환경·함정·화공으로 쓰러진 적 <b>' + report.envKills + '부대</b>도 격파에 포함</p>' : '')
         + tactHtml
         + '<div class="sy-win-hp">' + hpLine + '</div>'
         + gainLine
-        + (next.title ? '<div class="sy-next"><em>' + (ch.id === 'yan_10' ? (adminOn() ? '1부 완결 · 제2부 예고' : '1부 완결 · 다음 이야기 예고') : (ch.id === 'yan_20' ? '2부 완결 · 다음 부 예고' : '다음 화 예고')) + '</em><b>' + esc(next.title) + '</b><p>' + esc(next.text || '') + '</p></div>' : '')
+        + (next.title ? '<div class="sy-next"><em>' + esc(partEndLabelOf(ch, next)) + '</em><b>' + esc(next.title) + '</b><p>' + esc(next.text || '') + '</p></div>' : '')
         + '</div>',
       actions: (ch.id === 'yan_10')
         ? [
@@ -2439,6 +2462,11 @@
         : (ch.id === 'yan_20')
           ? [
             { label: '제2부 완결 엔딩', primary: true, onClick: function () { showFinale2(ch); } },
+            { label: '열전으로', ghost: true, onClick: function () { open(); } },
+          ]
+          : (ch.id === 'yan_50')
+          ? [
+            { label: '🐯 대단원 엔딩', primary: true, onClick: function () { showFinale50(ch); } },
             { label: '열전으로', ghost: true, onClick: function () { open(); } },
           ]
           : [
@@ -2528,6 +2556,7 @@
     var pct = Math.round(cleared / Math.max(1, ser.total) * 100);
     var pickTxt = pick === 'red' ? '천하의 길(중원으로)' : '서주의 길(밥상부터)';
     var list = (ser.parts || []).slice();
+    var nx = Math.min(ser.total, Math.max(ser.released + 1, ser.part2End + 1));
     SK.modal({
       kicker: ser.part2 + ' 완료 · 제20화 / 총 ' + ser.total + '관문 · ' + pickTxt,
       title: '🏁 엄백호전 제2부 완결 — 서주 너머, 천하의 문',
@@ -2539,11 +2568,79 @@
         + '<em>총 ' + ser.total + '관문 중 ' + ser.remain + '개 남음</em></div>'
         + '<span class="sy-fin-bar"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></span></div>'
         + '<div class="sy-fin-row"><span>결의 · ' + esc(pickTxt) + '</span><span>군자금 ' + coinOf() + '</span><span>산채 식구 ' + members().length + '인</span></div>'
-        + '<div class="sy-fin-next"><b>다음 이야기 · 제' + ser.nextNo + '~' + ser.total + '화</b>'
+        + '<div class="sy-fin-next"><b>다음 이야기 · 제' + nx + '~' + ser.total + '화</b>'
         + '<p>' + esc(ser.nextDesc || ser.nextTitle) + '</p>'
         + partsRows({ parts: list }, 'sy-fin-next-parts')
         + '</div>'
         + '<p class="sy-fin-thanks">여강 물목에서 하비성까지 — 제2부를 끝까지 함께해 주셔서 감사합니다. 제1부의 특전과 마찬가지로, 여기까지의 레벨·보물·등용은 다음 부로 그대로 이어집니다.</p>'
+        + '</div>',
+      actions: [
+        { label: '열전으로', primary: true, onClick: function () { open(); } },
+        { label: '🐯 표지로', ghost: true, onClick: function () { close(); } },
+      ],
+      dismissible: false,
+    });
+  }
+
+  /* ═════════════ v7.02 — 승리 창의 다음 화 예고 제목 ═════════════
+     부(部)·막이 끝나는 화에서는 '다음 화 예고'가 아니라 그 부의 완결로 적는다. */
+  function partEndLabelOf(ch, next) {
+    var id = (ch && ch.id) || '';
+    if (id === 'yan_10') return adminOn() ? '1부 완결 · 제2부 예고' : '1부 완결 · 다음 이야기 예고';
+    if (id === 'yan_20') return '2부 완결 · 다음 부 예고';
+    if (id === 'yan_34') return '제3부(제8막) 완결 · 제4부 예고';
+    if (id === 'yan_42') return '제4부(제9막) 완결 · 제5부 예고';
+    if (id === 'yan_47') return '도원의 합류 · 다음 화 예고';
+    if (id === 'yan_49') return '마왕 격파 · 대단원 예고';
+    if (id === 'yan_50') return '대단원 · 엄백호전 완결';
+    return '다음 화 예고';
+  }
+
+  /* ═════════════ v7.02 — 대단원 엔딩 (50화) ═════════════
+     오십 화 완결 축하 + 3막(유장전)·4막(동탁전)·5막(공손강전) 예고 연결고리.
+     · 유저 화면: 지금 열린 이야기 기준의 문구만
+     · 관리자: 총 50관문·남은 분량까지 */
+  function showFinale50(ch) {
+    var ser = seriesInfo();
+    var nm = (data.cast || {}).yanbaihu || {};
+    var cleared = clearCount();
+    var pct = Math.round(cleared / Math.max(1, ser.total) * 100);
+    var people = 0;
+    try { people = members().length; } catch (e) { people = 0; }
+    /* 3막·4막·5막 예고 — 이 세계의 평행세계 구도 */
+    var nextActs = [
+      { range: '제3막', title: '유장전 · 익주의 눈물', cast: '유장 · 엄안 · 황권 · 제갈량',
+        note: '촉의 주인이 바뀐 뒤, 성도의 창고를 다시 세는 이야기 — 도원의 세 사람이 그 중심에 선다.' },
+      { range: '제4막', title: '동탁전 · 마왕의 이십 년', cast: '동탁 · 여포 · 가후 · 이각 · 곽사',
+        note: '낙양을 태우고 장안으로 간 마왕의 시점. 그가 세운 것과 버린 것을 이십 년으로 센다.' },
+      { range: '제5막', title: '공손강전 · 하북의 눈보라', cast: '공손강 · 전예 · 장연 · 관정',
+        note: '원소와 공손찬을 밀어낸 하북의 패자가 겨울을 나는 법 — 불가침의 곡식 조항이 여기서 시작된다.' },
+    ];
+    SK.modal({
+      kicker: adminOn()
+        ? esc(ser.finaleKicker || '엄백호전 완결 · 제50화')
+        : '엄백호전 완결 · 제50화',
+      title: '🏁 엄백호전 대단원 — 천하 백성의 식구',
+      wide: true,
+      body: '<div class="sy-fin sy-fin50">'
+        + '<div class="sy-fin-hero tf"><img src="' + SK.ptSrc(nm.portrait || 'gen_sanjeong') + '" alt="엄백호"></div>'
+        + '<p class="sy-fin-end">오군 산채의 산적 왕은 천하 백성의 식구가 되었다. 성문을 부수는 대신 열었고, 창고를 닫는 대신 세었다. 오십 화의 셈이 여기서 끝난다 — 밥은 여전히 짓고 있다.</p>'
+        + '<div class="sy-fin-part"><div class="sy-fin-part-top"><b>' + (adminOn() ? '전 50화' : '오십 화') + ' ' + cleared + '/' + ser.total + '</b>'
+        + '<em>' + (adminOn() ? ('총 ' + ser.total + '관문 중 ' + ser.remain + '개 남음') : '완결') + '</em></div>'
+        + '<span class="sy-fin-bar"><i style="width:' + Math.max(2, Math.min(100, pct)) + '%"></i></span></div>'
+        + '<div class="sy-fin-row"><span>군자금 ' + coinOf() + '</span><span>산채 식구 ' + people + '인</span><span>완결 · 제50화</span></div>'
+        + '<div class="sy-fin-gift"><b>오십 화를 끝낸 증표</b><ul>'
+        + '<li class="on">🎁 「천하 백성의 밥그릇」 — 엄백호 보관함에 지급' + (hasItemAnywhere('sy_cheonha') ? ' ✔' : '') + '</li>'
+        + '<li class="on">🐯 도원의 세 사람 — 관우 · 장비 · 조운이 산채 식구로 남았습니다</li>'
+        + '<li class="on">🏆 오십 화 완주 — 레벨·보물·등용이 그대로 남습니다</li>'
+        + '</ul></div>'
+        + '<div class="sy-fin-next"><b>다음 이야기 — 세 갈래의 평행세계</b>'
+        + '<p>' + esc(ser.nextDesc || '엄백호전 이후의 세계는 다른 세 사람의 시점에서 이어집니다.') + '</p>'
+        + partsRows({ parts: nextActs }, 'sy-fin-next-parts')
+        + '</div>'
+        + '<p class="sy-fin-thanks">' + esc(adminOn() && ser.finaleThanks
+          ? ser.finaleThanks
+          : '오군 산채의 산적 왕이 천하 백성의 식구가 되기까지 — 오십 화를 끝까지 함께해 주셔서 감사합니다.') + '</p>'
         + '</div>',
       actions: [
         { label: '열전으로', primary: true, onClick: function () { open(); } },

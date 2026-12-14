@@ -4020,6 +4020,142 @@ function yan20Map() {
   return finishMap('__yan20', g, { ally: [8, 16], enemy: [8, 2], villages: [[4, 8], [13, 8], [9, 14]] });
 }
 
+/* ══ v7.02 — 열전 제3~5부(21~50화) 무대 18×18 ══════════════════════════════
+   남쪽 아군 본진(8,16) → 북쪽 적 본진(8,2). 종류별 골격(평야·숲·강·산·성·
+   도성·눈·미로)을 화 번호(v)로 조금씩 비틀어 서른 판이 서로 다르게 보이되
+   남북 큰길(x=8)은 어떤 무대에서도 끊기지 않는다(작전 '샛길 우회'의 시작 자리도
+   모두 걸을 수 있는 칸에 둔다). */
+function yanP3Map(key, kind, v) {
+  const n = 18;
+  const g = mkGrid(n, n, 'P');
+  const W = 2 + (v % 3);          /* 서쪽 숲·산 자리 */
+  const E = 15 - (v % 2);         /* 동쪽 숲·산 자리 */
+  /* ① 남북 큰길과 동서 길 */
+  vline(g, 8, 2, 16, 'R');
+  hline(g, 10, 3, 14, 'R');
+  hline(g, 13, 4, 13, 'R');
+  /* ② 성·도성 밖(또는 평야)의 숲·산지·고지대 */
+  if (kind === 'fort' || kind === 'city' || kind === 'city3') {
+    blob(g, W, 7, 1, 'F', 2100 + v);
+    blob(g, E, 7, 1, 'F', 2200 + v);
+    blob(g, W, 12, 1, 'M', 2300 + v);
+    blob(g, E, 12, 1, 'M', 2400 + v);
+    blob(g, 5, 8, 1, 'U', 2500 + v);
+    blob(g, 12, 8, 1, 'U', 2600 + v);
+  } else if (kind === 'river' || kind === 'snow') {
+    blob(g, W, 5, 1, 'F', 2100 + v);
+    blob(g, E, 5, 1, 'F', 2200 + v);
+    blob(g, W, 13, 1, 'M', 2300 + v);
+    blob(g, E, 13, 1, 'M', 2400 + v);
+    blob(g, 5, 4, 1, 'U', 2500 + v);
+    blob(g, 12, 4, 1, 'U', 2600 + v);
+  } else {
+    blob(g, W, 6, 1, 'F', 2100 + v);
+    blob(g, E, 6, 1, 'F', 2200 + v);
+    blob(g, W, 12, 1, 'M', 2300 + v);
+    blob(g, E, 12, 1, 'M', 2400 + v);
+    blob(g, 6, 4, 1, 'U', 2500 + v);
+    blob(g, 12, 4, 1, 'U', 2600 + v);
+  }
+  /* ③ 종류별 골격 */
+  if (kind === 'fort') {
+    /* 성벽 한 겹 + 성문(8·9열). 성 안은 판석 마당(y 0~3) */
+    fillRect(g, 0, 3, 0, 17, 'D');
+    hline(g, 4, 0, 17, 'C');
+    setT(g, 4, 8, 'G'); setT(g, 4, 9, 'G');
+    setT(g, 1, 3, 'H'); setT(g, 1, 14, 'H');
+    setT(g, 2, 5, 'Y'); setT(g, 2, 12, 'Q'); setT(g, 3, 11, 'Z');
+    setT(g, 5, 5, 'R'); setT(g, 5, 12, 'R');
+  } else if (kind === 'city') {
+    /* 이중 성문 — 바깥 문(8·9열, y=5), 안쪽 문(8열, y=9) */
+    fillRect(g, 0, 4, 0, 17, 'D');
+    hline(g, 5, 0, 17, 'C');
+    setT(g, 5, 8, 'G'); setT(g, 5, 9, 'G');
+    fillRect(g, 6, 8, 0, 17, 'D');
+    hline(g, 9, 0, 17, 'C');
+    setT(g, 9, 8, 'G');
+    setT(g, 1, 3, 'H'); setT(g, 1, 14, 'H');
+    setT(g, 2, 5, 'Y'); setT(g, 2, 12, 'Q'); setT(g, 3, 11, 'Z');
+    setT(g, 7, 5, 'R'); setT(g, 7, 12, 'R');
+  } else if (kind === 'city3') {
+    /* 삼중 성문 — 바깥(8·9열, y=4), 둘째(8열, y=7), 셋째(8열, y=10) */
+    fillRect(g, 0, 3, 0, 17, 'D');
+    hline(g, 4, 0, 17, 'C');
+    setT(g, 4, 8, 'G'); setT(g, 4, 9, 'G');
+    fillRect(g, 5, 6, 0, 17, 'D');
+    hline(g, 7, 0, 17, 'C');
+    setT(g, 7, 8, 'G');
+    fillRect(g, 8, 9, 0, 17, 'D');
+    hline(g, 10, 0, 17, 'C');
+    setT(g, 10, 8, 'G');
+    setT(g, 1, 3, 'H'); setT(g, 1, 14, 'H'); setT(g, 6, 3, 'T');
+    setT(g, 2, 5, 'Y'); setT(g, 2, 12, 'Q'); setT(g, 3, 11, 'Z');
+  } else if (kind === 'river') {
+    /* 강을 가로지른다 — 여울(7~9열)과 부교(13열) 두 곳으로만 건넌다 */
+    fillRect(g, 8, 10, 0, 17, 'W');
+    fillRect(g, 8, 10, 7, 9, 'S');
+    fillRect(g, 8, 10, 13, 13, 'L');
+    fillRect(g, 7, 7, 0, 5, 'J');
+    fillRect(g, 11, 11, 12, 17, 'J');
+    setT(g, 3, 14, 'Q'); setT(g, 3, 4, 'Y'); setT(g, 6, 11, 'I'); setT(g, 12, 6, 'X');
+  } else if (kind === 'snow') {
+    /* 진양 고개 — 얼어붙은 강과 눈더미, 바위 능선 */
+    fillRect(g, 9, 10, 0, 17, 'W');
+    fillRect(g, 9, 10, 7, 9, 'S');
+    fillRect(g, 9, 10, 12, 13, 'L');
+    blob(g, 4, 5, 2, 'M', 3100 + v);
+    blob(g, 13, 5, 2, 'M', 3200 + v);
+    blob(g, 5, 13, 2, 'F', 3300 + v);
+    blob(g, 13, 13, 1, 'M', 3400 + v);
+    setT(g, 3, 4, 'Q'); setT(g, 3, 13, 'Y'); setT(g, 6, 6, 'I'); setT(g, 12, 12, 'X');
+  } else if (kind === 'mountain') {
+    /* 산줄기와 고개 — 능선 사이 길만 뚫려 있다 */
+    blob(g, 4, 6, 2, 'M', 3100 + v);
+    blob(g, 13, 6, 2, 'M', 3200 + v);
+    blob(g, 3, 11, 2, 'M', 3300 + v);
+    blob(g, 14, 12, 2, 'M', 3400 + v);
+    blob(g, 6, 8, 1, 'U', 3500 + v);
+    blob(g, 12, 8, 1, 'U', 3600 + v);
+    setT(g, 6, 5, 'M'); setT(g, 10, 5, 'M');
+    setT(g, 3, 4, 'Y'); setT(g, 3, 13, 'Q'); setT(g, 9, 6, 'I'); setT(g, 7, 12, 'X');
+  } else if (kind === 'forest') {
+    /* 밤 숲 — 사방이 나무, 가운데 길과 빈터만 열려 있다 */
+    fillRect(g, 3, 5, 3, 14, 'F');
+    fillRect(g, 11, 14, 2, 15, 'F');
+    fillRect(g, 6, 7, 3, 6, 'P');
+    fillRect(g, 6, 8, 11, 14, 'P');
+    fillRect(g, 5, 9, 7, 9, 'P');
+    blob(g, 6, 4, 1, 'U', 3500 + v);
+    blob(g, 12, 4, 1, 'U', 3600 + v);
+    setT(g, 3, 4, 'Y'); setT(g, 3, 13, 'Q'); setT(g, 8, 6, 'I'); setT(g, 9, 11, 'I');
+    setT(g, 7, 8, 'X'); setT(g, 9, 9, 'X');
+  } else if (kind === 'maze') {
+    /* 팔진도 — 돌벽이 길을 지우고, 8열 세로길과 세 개의 틈만 남는다 */
+    hline(g, 5, 1, 16, 'C'); setT(g, 5, 8, 'R');
+    hline(g, 8, 1, 16, 'C'); setT(g, 8, 8, 'R'); setT(g, 8, 9, 'R');
+    hline(g, 12, 1, 16, 'C'); setT(g, 12, 8, 'R');
+    vline(g, 4, 5, 8, 'C'); vline(g, 12, 5, 8, 'C');
+    vline(g, 5, 8, 12, 'C'); vline(g, 13, 8, 12, 'C');
+    setT(g, 6, 6, 'M'); setT(g, 10, 6, 'M'); setT(g, 6, 9, 'M'); setT(g, 10, 10, 'M');
+    setT(g, 3, 4, 'Y'); setT(g, 3, 13, 'Q'); setT(g, 9, 4, 'I'); setT(g, 7, 13, 'X');
+  } else {
+    /* 평야 — 길과 마을, 기름통과 함정 */
+    setT(g, 3, 4, 'Y'); setT(g, 3, 13, 'Q');
+    setT(g, 6, 6, 'I'); setT(g, 11, 11, 'I');
+    setT(g, 7, 8, 'X'); setT(g, 9, 10, 'X');
+  }
+  /* ④ 마을 두 곳 — 길가에 둔다(판마다 자리를 조금씩 옮긴다) */
+  const vil = v % 2 ? [[6, 11], [12, 13]] : [[10, 11], [5, 13]];
+  /* ⑤ 샛길 우회용 숨은 길 — 동쪽 숲 가장자리(16열)를 따라 북쪽으로 */
+  paint(g, [[16, 4], [16, 5], [16, 6], [16, 7], [16, 8], [16, 9], [16, 10], [16, 11], [16, 12],
+    [16, 13], [15, 14], [14, 15]], 'p');
+  if (kind === 'fort' || kind === 'city' || kind === 'city3') {
+    /* 성 안쪽으로는 담을 넘는 숨은 틈 하나 */
+    paint(g, [[15, 3], [14, 3], [13, 3]], 'p');
+  }
+  return finishMap(key, g, { ally: [8, 16], enemy: [8, 2], villages: vil });
+}
+
 SK.MAPS = {};
 plainMap(); fordMap(); mountainMap(); forestMap(); gorgeMap(); campMap(); navalMap(); fortressMap();
 /* v6.13 — 천하 연무장 18×18 */
@@ -4033,6 +4169,15 @@ yan06Map(); yan07Map(); yan08Map(); yan09Map(); yan10Map();
 /* v6.37 — 열전 11~20화 18×18 (여강 물목 · 회남 들판 · 수춘성 · 강하 늪 · 양양 수문 · 양양성 · 하비 외곽 · 진궁의 밤 · 끊긴 다리 · 하비성) */
 yan11Map(); yan12Map(); yan13Map(); yan14Map(); yan15Map();
 yan16Map(); yan17Map(); yan18Map(); yan19Map(); yan20Map();
+/* v7.02 — 열전 제3~5부 21~50화 18×18 (팽성·여남·허창·영천·호로관·완성·한수·낙양·함곡관·황하·백마·업성·진양·평원·진창·촉 관문·팔진도·성도·장안) */
+[['__yan21', 'fort', 21], ['__yan22', 'plain', 22], ['__yan23', 'plain', 23], ['__yan24', 'city', 24],
+  ['__yan25', 'river', 25], ['__yan26', 'mountain', 26], ['__yan27', 'fort', 27], ['__yan28', 'mountain', 28],
+  ['__yan29', 'river', 29], ['__yan30', 'plain', 30], ['__yan31', 'plain', 31], ['__yan32', 'fort', 32],
+  ['__yan33', 'city', 33], ['__yan34', 'city', 34], ['__yan35', 'river', 35], ['__yan36', 'fort', 36],
+  ['__yan37', 'fort', 37], ['__yan38', 'snow', 38], ['__yan39', 'forest', 39], ['__yan40', 'plain', 40],
+  ['__yan41', 'plain', 41], ['__yan42', 'mountain', 42], ['__yan43', 'plain', 43], ['__yan44', 'mountain', 44],
+  ['__yan45', 'maze', 45], ['__yan46', 'city', 46], ['__yan47', 'plain', 47], ['__yan48', 'city3', 48],
+  ['__yan49', 'city', 49], ['__yan50', 'fort', 50]].forEach(function (m) { yanP3Map(m[0], m[1], m[2]); });
 siegeMap(1); siegeMap(2); siegeMap(3);
 /* v6.0 — 신규 전장 6종 (수상 공성·산성 공략·보급대 습격·나루터 부교·북방 초원) */
 siegeNavalMap(1); siegeNavalMap(2); siegeNavalMap(3);
