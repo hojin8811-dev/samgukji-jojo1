@@ -13602,7 +13602,10 @@
         } else {
           rec.loyal = clamp((rec.loyal || 70) + 2, 0, 100);
           rec.fresh = false;   // v6.76 — 설득해 봤으면 '미처리 포로' 안내는 끝난다
-          SK.sfx.play('deny'); SK.toast(`${g.name} — “아직은 아닙니다.” 설득 실패.`);
+          SK.sfx.play('deny');
+          const exq = ((window.SK_COMEDY2 && window.SK_COMEDY2.recruitExcuse) || []);
+          const ex = exq.length ? exq[Math.floor(Math.random() * exq.length)] : '아직은 아닙니다.';
+          SK.toast(`${g.name} — “${ex}” 설득 실패.`);
         }
         SK.save(); refresh();
       };

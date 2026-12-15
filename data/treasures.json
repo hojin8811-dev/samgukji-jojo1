@@ -4962,5 +4962,87 @@
   },
   "effect": "성 내정 수입 +10%, 외교·등용 성공률 +10%",
   "dropHint": "건업 왕궁 특별 탐색"
+ },
+ {
+  "id": 351,
+  "name": "제갈량의 짝퉁 부채",
+  "type": "문물",
+  "grade": "희귀",
+  "origin": "threeKingdoms",
+  "originName": "삼국지",
+  "statBonus": {
+   "intel": 3,
+   "charm": 1
+  },
+  "effect": "책략 위력 +8%, 책략 소비 기력 -6%",
+  "dropHint": "익주·형주 탐색 또는 대상인"
+ },
+ {
+  "id": 352,
+  "name": "조조의 두통약",
+  "type": "비보",
+  "grade": "희귀",
+  "origin": "threeKingdoms",
+  "originName": "삼국지",
+  "statBonus": {
+   "intel": 2,
+   "leadership": 1
+  },
+  "effect": "받는 책략 피해 -8%, 사기 저하 저항 +10%",
+  "dropHint": "중원·낙양 특별 탐색"
+ },
+ {
+  "id": 353,
+  "name": "유비의 눈물 1방울",
+  "type": "비보",
+  "grade": "희귀",
+  "origin": "threeKingdoms",
+  "originName": "삼국지",
+  "statBonus": {
+   "charm": 4
+  },
+  "effect": "성 민심·충성 +6%, 아군 사기 +4",
+  "dropHint": "서주·예주 탐색"
+ },
+ {
+  "id": 354,
+  "name": "여포의 당근",
+  "type": "문물",
+  "grade": "희귀",
+  "origin": "threeKingdoms",
+  "originName": "삼국지",
+  "statBonus": {
+   "war": 2,
+   "move": 1
+  },
+  "effect": "돌격 추가 피해 +10%, 기병 돌격 치명타율 +6%",
+  "dropHint": "하비·소패 격파 또는 대상인"
+ },
+ {
+  "id": 355,
+  "name": "엄백호의 호랑이 탈",
+  "type": "방어구",
+  "grade": "희귀",
+  "origin": "threeKingdoms",
+  "originName": "삼국지",
+  "statBonus": {
+   "leadership": 2,
+   "war": 1
+  },
+  "effect": "받는 피해 -6%, 아군 사기 +4",
+  "dropHint": "강동·건업 탐색"
+ },
+ {
+  "id": 356,
+  "name": "장비의 술병",
+  "type": "무기",
+  "grade": "희귀",
+  "origin": "threeKingdoms",
+  "originName": "삼국지",
+  "statBonus": {
+   "war": 3
+  },
+  "effect": "공격력 +7%, 회피 +5%",
+  "dropHint": "서주·하비 격파"
  }
 ]

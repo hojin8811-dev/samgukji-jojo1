@@ -9004,7 +9004,69 @@
         ctx.arc(TILE * 0.30 + wav * 0.6, (t0y + t1y) / 2 + TILE * 0.03, TILE * 0.075, 0, PI2);
         ctx.fill();
         ctx.restore();
-      } else if (f.kind === 'puff') {      } else if (f.kind === 'puff') {
+      } else if (f.kind === 'surrender') {
+        /* v7.19 — 찌질 퇴장: 작은 백기 + 반창고 스티커 + 땀방울 (0.9초, 판정과 무관)
+           부대 머리 위 왼쪽에 띄운다 — 발밑의 격파 깃발·폭발과 겹치지 않게. */
+        if (window.SK && SK.battleHitFeel) SK.battleHitFeel.drawSurrender = (SK.battleHitFeel.drawSurrender || 0) + 1;
+        const pop = Math.min(1, p / 0.18);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (1 - p) * 1.7) * 0.97;
+        ctx.translate(f.x - TILE * 0.26, f.y - TILE * 0.10 - p * TILE * 0.26);
+        ctx.scale(0.9 + 0.14 * pop, 0.9 + 0.14 * pop);
+        ctx.rotate(-0.08 + Math.sin(p * 9) * 0.05);
+        /* 깃대 */
+        ctx.strokeStyle = 'rgba(24,16,8,0.92)';
+        ctx.lineWidth = TILE * 0.085;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, TILE * 0.30); ctx.lineTo(0, -TILE * 0.54); ctx.stroke();
+        ctx.strokeStyle = '#c9a978';
+        ctx.lineWidth = TILE * 0.045;
+        ctx.beginPath(); ctx.moveTo(0, TILE * 0.28); ctx.lineTo(0, -TILE * 0.52); ctx.stroke();
+        ctx.lineCap = 'butt';
+        /* 흰 천 — 왼쪽으로 팔랑 */
+        const wav = Math.sin(p * 14 + 1.2) * TILE * 0.04;
+        const t0y = -TILE * 0.54, t1y = -TILE * 0.22;
+        ctx.fillStyle = 'rgba(250,248,240,0.98)';
+        ctx.strokeStyle = 'rgba(28,20,10,0.92)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-TILE * 0.02, t0y);
+        ctx.lineTo(-TILE * 0.50 + wav, t0y + TILE * 0.07);
+        ctx.lineTo(-TILE * 0.44 + wav, t1y + TILE * 0.01);
+        ctx.lineTo(-TILE * 0.02, t1y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        /* 반창고 스티커 — 백기 천 위로 살짝 떠오르며 기운다 */
+        ctx.save();
+        ctx.translate(-TILE * 0.24, -TILE * 0.82 - p * TILE * 0.14);
+        ctx.rotate(-0.55);
+        const bw2 = TILE * 0.34, bh2 = TILE * 0.15;
+        ctx.fillStyle = 'rgba(252,240,216,0.99)';
+        ctx.strokeStyle = 'rgba(110,78,44,0.95)';
+        ctx.lineWidth = 1.6;
+        if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(-bw2 / 2, -bh2 / 2, bw2, bh2, 3.5); ctx.fill(); ctx.stroke(); }
+        else { ctx.fillRect(-bw2 / 2, -bh2 / 2, bw2, bh2); ctx.strokeRect(-bw2 / 2, -bh2 / 2, bw2, bh2); }
+        ctx.fillStyle = 'rgba(150,110,66,0.55)';
+        for (let di = 0; di < 2; di++) { ctx.beginPath(); ctx.arc(-bw2 * 0.18 + di * bw2 * 0.36, 0, 1.2, 0, PI2); ctx.fill(); }
+        ctx.restore();
+        /* 땀방울 두 개 — 깃대 왼쪽에서 튀어 내린다 */
+        for (let si = 0; si < 2; si++) {
+          const sx2 = -TILE * (0.40 + si * 0.16) + Math.sin(p * 9 + si) * TILE * 0.03;
+          const sy2 = -TILE * 0.24 - p * TILE * (0.30 + si * 0.08);
+          ctx.globalAlpha = Math.min(1, (1 - p) * 1.9) * 0.92;
+          ctx.fillStyle = si ? 'rgba(150,214,240,0.96)' : 'rgba(196,232,248,0.96)';
+          ctx.strokeStyle = 'rgba(60,104,124,0.75)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(sx2, sy2 - TILE * 0.08);
+          ctx.quadraticCurveTo(sx2 + TILE * 0.06, sy2 + TILE * 0.05, sx2, sy2 + TILE * 0.08);
+          ctx.quadraticCurveTo(sx2 - TILE * 0.06, sy2 + TILE * 0.05, sx2, sy2 - TILE * 0.08);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (f.kind === 'puff') {
         /* v6.55 — 걸음마다 발밑에서 뒤로 사라지는 작은 흙먼지 (dust 보다 가볍고 짧다) */
         const q = Math.min(1, p * 1.2);
         const dx = (f.dx || 0) * q, dy = (f.dy || 0) * q;
@@ -9668,7 +9730,9 @@
   }
 
   function drawFloats() {
-    floats.forEach((f) => {
+    /* v7.19 — 말풍선(say)은 숫자·사기 문구보다 위에 그린다 (치명타 숫자에 가리지 않게) */
+    const list = floats.slice().sort((a, b) => ((a.say ? 1 : 0) - (b.say ? 1 : 0)));
+    list.forEach((f) => {
       if (f.back) return;
       const p = f.t / f.life;
       /* v5.97 — 난전에서 숫자가 서로 겹치지 않게 부대마다 높이를 조금씩 어긋나게 띄우고
@@ -11460,6 +11524,34 @@
     const r = img.getBoundingClientRect(), s = stage.getBoundingClientRect();
     return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height * 0.46, w: r.width, h: r.height };
   }
+  /* v7.19 — 일기토 패배 '찌질 퇴장' 스티커: 작은 백기 + 반창고 + 땀방울이 0.9초.
+     CSS 파일을 건드리지 않고 인라인(SVG·style)으로만 그린다. 판정·턴 진행과 무관. */
+  function duelSloppySticker(side) {
+    if (!duelEls || !duelEls.stage) return;
+    let spot = null;
+    try { spot = duelSpotOf(side); } catch (e) { spot = null; }
+    if (!spot) return;
+    const n = document.createElement('div');
+    n.className = 'duel-sloppy';
+    n.innerHTML = '<svg viewBox="0 0 40 48" width="40" height="48" aria-hidden="true">'
+      + '<path d="M18 46 L13 8" stroke="#2a1f12" stroke-width="3.2" stroke-linecap="round" fill="none"/>'
+      + '<path d="M13 9 C6 12 4 18 8 22 C11 19 14 18 18 18 Z" fill="#f6f4ec" stroke="#2a1f12" stroke-width="2"/>'
+      + '<g transform="rotate(-28 30 12)"><rect x="22" y="8" width="17" height="8" rx="3" fill="#faeed6" stroke="#7a5630" stroke-width="2"/>'
+      + '<circle cx="27" cy="12" r="1.3" fill="#96704a"/><circle cx="31" cy="12" r="1.3" fill="#96704a"/><circle cx="35" cy="12" r="1.3" fill="#96704a"/></g>'
+      + '<path d="M32 33 q3.4 5 0 7.2 q-3.4 -2.2 0 -7.2" fill="#a9d8f0" stroke="#5d8fa8" stroke-width="1"/>'
+      + '<path d="M34 22 q2.6 4 0 5.8 q-2.6 -1.8 0 -5.8" fill="#cae8f6" stroke="#5d8fa8" stroke-width="0.9"/>'
+      + '</svg>';
+    n.style.cssText = 'position:absolute;pointer-events:none;z-index:6;opacity:0;transform:translateY(7px) scale(.88);'
+      + 'transition:opacity .16s ease,transform .34s cubic-bezier(.2,1.4,.4,1);'
+      + 'left:' + Math.round(spot.x + spot.w * 0.06) + 'px;top:' + Math.round(spot.y - spot.h * 0.62) + 'px;';
+    duelEls.stage.appendChild(n);
+    requestAnimationFrame(() => { n.style.opacity = '1'; n.style.transform = 'translateY(0) scale(1)'; });
+    setTimeout(() => {
+      n.style.opacity = '0';
+      n.style.transform = 'translateY(-9px) scale(.95)';
+      setTimeout(() => { if (n.parentNode) n.parentNode.removeChild(n); }, 280);
+    }, 900);
+  }
   function duelFxNode(cls, x, y) {
     if (!duelEls || !duelEls.fx) return null;
     const n = document.createElement('div');
@@ -11972,6 +12064,8 @@
     if (winner === 'a' || winner === 'd') {
       duelMotion(winner, 'mo-win', Math.round(820 * dsp()));
       duelMotion(winner === 'a' ? 'd' : 'a', 'mo-fall', 0);
+      /* v7.19 — 진 쪽 초상 위에 백기·반창고 스티커를 0.9초 (건너뛰기·자동 결산에서는 그림도 만들지 않는다) */
+      if (!headlessMode && !skipMode) duelSloppySticker(winner === 'a' ? 'd' : 'a');
     } else {
       duelMotion('a', 'mo-wind', Math.round(320 * dsp()));
       duelMotion('d', 'mo-wind', Math.round(320 * dsp()));
@@ -13451,6 +13545,98 @@
     }, 200);
   }
 
+  /* ══════════════════════════════════════════════════════════════
+     v7.19 — 전투 머리 위 웹툰 말풍선 (2~5글자 컷)
+     · 치명타 피격 · 딸피(25% 이하) 생존 · 약체 장수의 헛스윙/회피 순간에만 1초 팝업.
+     · [자동 결산]·총도독(headless)·스킵(skipMode·SK.__sfxQuiet)에서는 만들지 않는다 — 수동 플레이 전용.
+     · 퇴각 개그(deathGag)와 같은 floats 'say' 말풍선을 쓰고, 한 화면에 두 장까지만 둔다.
+     ══════════════════════════════════════════════════════════════ */
+  const BUBBLE_TXT = (typeof window !== 'undefined' && window.SK_COMEDY2 && window.SK_COMEDY2.bubble) || {};
+  let bubLastAt = 0;
+  let bubForce = null;          // 검수용: null=확률, 값이 있으면 그 확률로 강제
+  let bubN = 0;                 // 이번 전투에서 띄운 말풍선 수 (검수·집계용)
+  let bubRecent = [];           // 최근 문구 — 같은 말이 잇달아 뜨지 않게
+  function bubQuiet() {
+    if (!B || B.over) return true;
+    if (headlessMode || skipMode) return true;
+    try { if (SK.__sfxQuiet) return true; if (SK.battleSkipping && SK.battleSkipping()) return true; } catch (e) { /* ignore */ }
+    return false;
+  }
+  /* 약체 장수 — 이름 없는 잡병이거나 무력이 낮은 장수 (2~5막 엄백호·동탁·유장·공손강 군의 잡장이 대부분 여기 든다) */
+  function bubWeak(u) {
+    if (!u) return false;
+    if (u.plain) return true;
+    return (Number(u.wu) || 60) <= 64;
+  }
+  function bubLine(kind) {
+    const pool = (BUBBLE_TXT[kind] || []).slice();
+    if (!pool.length) return '';
+    const fresh = pool.filter((l) => bubRecent.indexOf(l) < 0);
+    const arr = fresh.length ? fresh : pool;
+    const line = arr[Math.floor(Math.random() * arr.length)];
+    bubRecent.push(line);
+    while (bubRecent.length > 8) bubRecent.shift();
+    return line;
+  }
+  function sayBubble(u, kind) {
+    if (!u || !u.side || bubQuiet()) return '';
+    const sp = Math.max(1, autoSpeed || 1);
+    /* 배속이 높을수록 확률·빈도를 줄인다 (숫자를 읽을 틈이 없어진다) */
+    const chance = bubForce != null ? bubForce : (sp >= 3 ? 0.22 : (sp >= 2 ? 0.40 : 0.62));
+    if (Math.random() > chance) return '';
+    const gap = bubForce != null ? 0 : (sp >= 3 ? 1500 : (sp >= 2 ? 1100 : 780));
+    const now = performance.now();
+    if (now - bubLastAt < gap) return '';
+    const line = bubLine(kind);
+    if (!line) return '';
+    bubLastAt = now;
+    /* 퇴각 개그와 같은 슬롯 — 두 장을 넘기면 가장 오래된 것을 걷어 낸다 */
+    const live = floats.filter((f) => f.gag);
+    while (live.length >= 2) {
+      const old = live.shift();
+      const oi = floats.indexOf(old);
+      if (oi >= 0) floats.splice(oi, 1);
+    }
+    floats.push({
+      x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) - 0.56) * TILE,
+      text: line, color: kind === 'crit' ? '#ffd9b0' : (u.side === 'ally' ? '#ffeec2' : '#ffd9c6'),
+      life: 1050, t: 0, say: true, gag: true, hold: true,
+    });
+    bubN += 1;
+    return line;
+  }
+  /* v7.19 — S급 포로 '갑을 역전' 굴욕 대사.
+     약소 세력(엄백호·동탁·유장·공손강 또는 우리 성이 3곳 이하)이 S·A급 명장을 잡았을 때만.
+     그 밖의 세력·등급은 예전처럼 V584 포로 한마디를 그대로 쓴다. */
+  const WEAK_LORDS = { '엄백호': '강동', '동탁': '서량', '유장': '익주', '공손강': '유주' };
+  function gagPrisonSay(g, lord) {
+    if (!g) return '';
+    const D = (typeof window !== 'undefined' && window.SK_COMEDY2) || {};
+    const tpl = (D.prisonHumility || []).slice();
+    if (!tpl.length) return '';
+    const top = String(g.tier) === 'S' || String(g.tier) === 'A';
+    if (!top) return '';
+    let small = false;
+    try {
+      const s = SK.state;
+      if (s && SK.CITY_LIST) {
+        let n = 0;
+        SK.CITY_LIST.forEach((c) => { const cs = s.cities[c.id]; if (cs && cs.owner === s.playerFaction) n += 1; });
+        small = n > 0 && n <= 3;
+      }
+    } catch (e) { /* 세이브가 없으면 약소 세력으로 보지 않는다 */ }
+    const hint = WEAK_LORDS[lord] || '';
+    if (!hint && !small) return '';
+    const t = tpl[Math.floor(Math.random() * tpl.length)];
+    return t.replace(/\{lord\}/g, hint || (lord || '우리')).replace(/\{name\}/g, g.name);
+  }
+  /* 등용·설득 실패 1줄 변명 (포로가 남기는 말) */
+  function gagExcuse() {
+    const pool = ((typeof window !== 'undefined' && window.SK_COMEDY2 && window.SK_COMEDY2.recruitExcuse) || []).slice();
+    if (!pool.length) return '지금은 마음이 동하지 않소.';
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
   /* v5.17 — 전투 불능은 더 이상 "전사"가 아니다. 15% 생포 / 85% 퇴각.
      v6.14a — 일반병사(이름 없는 잡병·수비대·부대)는 생포하지 않는다. 늘 퇴각이고
      표시도 "퇴각했습니다"로 쓴다(포로·생포 목록에 들어가지 않는다). */
@@ -13467,6 +13653,11 @@
        v6.49 — 털썩 주저앉는 그림 + 퇴각 개그 말풍선 */
     pushFall(u);
     addFx({ kind: 'dust', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.92) * TILE, life: 460 });
+    /* v7.19 — 찌질 퇴장: 작은 백기 + 반창고·땀방울이 0.9초 떠오른다.
+       그림만 얹는 비동기 연출이라 타격·사망 판정과 턴 진행은 그대로다. */
+    if (!headlessMode && !skipMode) {
+      addFx({ kind: 'surrender', x: (rxOf(u) + 0.08) * TILE, y: (ryOf(u) - 0.42) * TILE, life: 900, side: u.side });
+    }
     deathGag(u);
     /* v6.84 — 부대 격파: 그 편 깃발이 휘청 기울며 내려앉고(0.76초),
        적 부대를 격파했을 때는 0.07초 멈칫 + 짧은 흔들림 + 묵직한 진동으로 '터뜨렸다'를 알린다 */
@@ -13512,6 +13703,11 @@
       }
     }
     d.hp = Math.max(0, d.hp - dmg);
+    /* v7.19 — 머리 위 웹툰 말풍선: 치명타를 맞고 살아 있을 때 / 병력 25% 이하로 버틸 때 */
+    if (d.alive && dmg > 0) {
+      if (crit) sayBubble(d, 'crit');
+      else if (wasAlive && d.maxHp && d.hp > 0 && d.hp <= d.maxHp * 0.25) sayBubble(d, 'low');
+    }
     /* v5.82 — 불굴: 전투당 1회, 치명상에서도 병력 1로 버틴다 (그 뒤 공격 +15%) */
     if (wasAlive && d.hp <= 0 && vpid(d) === 'unyielding' && !d.vpBroken) {
       d.vpBroken = true;
@@ -13677,6 +13873,9 @@
         /* v6.60 — 빗나가도 허공을 치지 않게: 피하는 쪽은 방어 자세로 받아넘기고,
            격돌 무대에는 '회피' 장면을 찍는다 */
         if (d && d.alive) setPose(d, 'guard', 300, Math.sign(rxOf(d) - rxOf(a)) || (d.face || 1));
+        /* v7.19 — 약체 장수가 헛스윙했거나(공격자) 흘려냈을 때(수비자) 한 줄 */
+        if (bubWeak(d)) sayBubble(d, 'evade');
+        else if (bubWeak(a)) sayBubble(a, 'miss');
         clashImpact(d, false, true);
         /* v5.86 — 검증용: 회피도 lastHits에 남긴다 (누가 누구를 몇 % 명중으로 빗나갔는지) */
         if (B) {
@@ -20493,6 +20692,8 @@
       const P = (typeof window !== 'undefined') ? window.V584 : null;
       capSay = (P && P.captureLine) ? (P.captureLine(v584WhoOf(g.name)) || '') : '';
     } catch (e) { capSay = ''; }
+    /* v7.19 — S급 포로 '갑을 역전' 굴욕 대사 (엄백호·동탁·유장·공손강 · 3성 이하 약소 세력) */
+    try { const hum = gagPrisonSay(g, lordName); if (hum) capSay = hum; } catch (e) { /* ignore */ }
     const m = battleModal({
       kicker: `포로 ${i + 1} / ${all.length}`, title: `${SK.josa(g.name, 'eul')} 어떻게 할까`, wide: true,
       body: `${capSay ? `<div class="v584-bub cap"><span class="vb-tag">🗣️ ${v584Esc(g.name)}</span><p>“${v584Esc(capSay)}”</p></div>` : ''}<div class="prison-card">
@@ -20566,7 +20767,7 @@
             if (rec) rec.fresh = false;   // v6.76 — 처리 선택을 받았으니 더 묻지 않는다
             const cityName = (cityId && SK.CITY[cityId]) ? SK.CITY[cityId].name : '성';
             if (rec) {
-              line = `<b>${g.name}</b> — “지금은 마음이 동하지 않소.” 등용 실패. ${cityName} 순찰소에 가뒀습니다(3개월 탈출 불가 · 매달 설득 가능).`;
+              line = `<b>${g.name}</b> — “${gagExcuse()}” 등용 실패. ${cityName} 순찰소에 가뒀습니다(3개월 탈출 불가 · 매달 설득 가능).`;
               SK.sfx.play('drum');
             } else {
               line = `<b>${g.name}</b> — 등용 실패. 억류하지 못해 풀어 주었습니다.`;
@@ -22618,6 +22819,24 @@
         return clashPref ? 'always' : 'off';
       },
       setGagForce(v) { gagForce = (v == null ? null : Number(v)); return gagForce; },
+      /* v7.19 — 머리 위 말풍선 검수 훅 (확률 강제 · 지금까지 띄운 수 · 살아 있는 말풍선) */
+      setBubbleForce(v) { bubForce = (v == null ? null : Number(v)); return bubForce; },
+      /* v7.19 — 포로 굴욕 대사 함수를 이름·등급만으로 불러 보는 검수 훅 (세이브 없이도 문구 확인) */
+      prisonSay(name, tier, lord) { return gagPrisonSay({ name: name || '여포', tier: tier || 'S' }, lord || ''); },
+      /* v7.19 — 말풍선을 한 번 직접 띄워 보는 검수 훅 (문구·위치·수명 확인용) */
+      sayBubbleFor(name, kind) {
+        const u = B && B.units.find((o) => o.name === name && o.alive);
+        if (!u) return null;
+        const keep = bubForce; bubForce = 1; bubLastAt = 0;
+        const t = sayBubble(u, kind || 'crit');
+        bubForce = keep;
+        return t;
+      },
+      bubbleStats() {
+        return { n: bubN, force: bubForce,
+          live: floats.filter((f) => f.gag).map((f) => ({ text: f.text, x: Math.round(f.x / TILE * 10) / 10, y: Math.round(f.y / TILE * 10) / 10 })),
+          say: floats.filter((f) => f.say).length };
+      },
       killSide(side, n) {
         const list = (B ? B.units : []).filter((u) => u.alive && u.side === (side || 'enemy')).slice(0, n || 3);
         list.forEach((u) => downUnit(u));
