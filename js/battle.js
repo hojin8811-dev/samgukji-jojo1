@@ -14777,7 +14777,7 @@
       done();
     };
     if (plan.x !== e.x || plan.y !== e.y) {
-      animatePath(e, findPath(e, plan.x, plan.y), { step: 88, onDone: () => wait(go, 150) });
+      animatePath(e, findPath(e, plan.x, plan.y), { step: 88, onDone: () => wait(go, 110) });
     } else go();
   }
 
@@ -14988,11 +14988,11 @@
             feed(`${a.name} — 한 턴 2회 공격 (3턴 쿨타임)`, 'good');
             return;
           }
-          wait(() => { if (B && !B.over) nextUnitOrWait(); }, 300);
+          wait(() => { if (B && !B.over) nextUnitOrWait(); }, 160);
         };
         if (extra && d.alive) extraStrike(a, d, extra, after);
         else after();
-      }, 320);
+      }, 190);
     });
     SKBattle.refreshUI();
   }
@@ -17169,7 +17169,8 @@
     const tipEl = $('#battle-tip');
     if (tipEl && /턴 종료|넘어갑니다/.test(tipEl.textContent || '')) tipEl.textContent = '적군 페이즈 — 적군이 움직입니다';
     banner('적군 페이즈', 'enemy');
-    wait(enemyPhase, 650);
+    /* v7.21 — 턴 전환 대기도 짧게(650→380). 배너 연출 자체는 화면 시계로 돌아 그대로다 */
+    wait(enemyPhase, 380);
   }
 
   /* ───────────── v5.2 — 아군 턴 [자동] 진행 ───────────── */
@@ -17633,11 +17634,18 @@
   function defenseAllowed(u, role, home) {
     if (!home) return null;
     const line = defenseBoundary(home);      // v5.88 — 뚫린 문 수만큼 안으로 물러난 선
+    /* v7.21 — 뚫린 문 주변(문째·안쪽·바로 밖)은 '수비선'이다. 예전엔 뚫린 문으로 들어오는
+       적 앞을 막으려도 y <= line 밖이라 그 칸에 아예 설 수 없었다. */
+    const breachBand = {};
+    ((B.gates && B.gates.length ? B.gates : (B.gate ? [B.gate] : []))).forEach((g) => {
+      if (!g || g.hp > 0 || g.row == null) return;
+      breachBand[g.row] = 1; breachBand[g.row + 1] = 1; breachBand[g.row - 1] = 1;
+    });
     const inside = (x, y) => {
       const row = B.tiles[y];
       if (!row || row[x] == null) return false;
       if (row[x] === 'C' || row[x] === 'H') return false;
-      return y <= line || row[x] === 'G';
+      return y <= line || row[x] === 'G' || breachBand[y] === 1;
     };
     const sortie = defenseSortieNeeded(home);
     if (role === 'keep') {
@@ -17813,6 +17821,35 @@
     if (!role) return null;
     return defenseAllowed(u, role, defenseHome());
   }
+
+  /* ══════════ v7.21 — 수성전 재배치 (돌파된 문 · 성 안으로 들어온 적) ══════════
+     브리핑 2번: "북쪽 성문 부대가 남쪽이 깨져도 끝까지 북쪽에 남고" — 성벽 부대는
+     제자리 보너스(+4~5)만 받아, 남쪽이 뚫려도 북쪽을 지켰다. 이제 뚫린 문과 성 안의
+     적 무리 중 가장 급한 곳을 '재배치 지점'으로 잡아 그쪽으로 붙는다. */
+  function defenseHotspot(home, foes) {
+    if (!B || !home || home.gateRow < 0) return null;
+    const gateRow = home.gateRow;
+    const gates = (B.gates && B.gates.length ? B.gates : (B.gate ? [B.gate] : []));
+    const pts = [];
+    /* ① 뚫린 문 안쪽 — 적이 그리로 밀려 들어오는 자리 */
+    gates.filter((g) => g && g.hp <= 0).forEach((g) => {
+      (g.tiles || []).forEach((t) => pts.push({ x: t.x, y: Math.min(ROWS - 1, t.y + 1), w: 3 }));
+    });
+    /* ② 성 안(성벽 안쪽)으로 들어온 적 */
+    (foes || []).forEach((f) => { if (f.y <= gateRow) pts.push({ x: f.x, y: f.y, w: 2 + (f.boss ? 1 : 0) }); });
+    /* ③ 본진에 붙은 적 */
+    const hq = home.hq;
+    if (hq && hq.x != null) (foes || []).forEach((f) => { if (manh(f.x, f.y, hq.x, hq.y) <= 3) pts.push({ x: f.x, y: f.y, w: 2 }); });
+    if (!pts.length) return null;
+    let best = null;
+    pts.forEach((p) => {
+      const near = (B.units || []).filter((u) => u.alive && u.side !== 'ally' && manh(u.x, u.y, p.x, p.y) <= 3).length;
+      const sc = p.w * 10 + near * 3 - p.y * 0.2;      // 같은 값이면 조금 더 안쪽
+      if (!best || sc > best.sc) best = { x: p.x, y: p.y, sc: sc };
+    });
+    return best;
+  }
+  SK.defenseHotspot = defenseHotspot;
 
   /* 한 부대가 할 최선의 행동을 고른다 — 책략 > 사거리 안 적 공격 > (문을 부수는 진영만) 성문 타격 > 접근 */
   /* ══════════ v6.0 — AI 지형 판단 ══════════
@@ -18242,8 +18279,13 @@
       if (!best || sc > best.sc) best = { x: t.x, y: t.y, sc: sc };
     });
     if (best) return { x: best.x, y: best.y, kind: 'move', why: 'retreat-heal', recover: true };
-    /* ② 거점이 없으면 적과 거리 벌리기 (지금 위협받을 때) */
+    /* ② 거점이 없으면 적과 거리 벌리기 (지금 위협받을 때)
+       v7.21 — 원거리·공성 병기(minRng 2~3 · 사거리 3 이상)는 '완전히 도망'이 아니라
+       **사거리 끝으로 물러나 계속 쏜다**. 예전엔 딸피가 되면 무조건 뒤로 빠져
+       아군 화력이 통째로 사라졌다(브리핑 2번 — 딸피 후퇴·보존 판단). */
     if (curTh.n > 0) {
+      const rngNow = effRng(u);
+      const keepShooting = (u.minRng || 1) > 1 || rngNow >= 3;
       let far = null;
       list.forEach((t) => {
         const th = threatAt(u, t.x, t.y, foes);
@@ -18251,6 +18293,11 @@
         let sc = -th.dmg * 1.2 - th.n * 16 - (th.melee ? 55 : 0) + Math.min(10, nd) * 2.2;
         /* v7.13 — 거리를 벌릴 때도 함정 칸으로 물러나지 않는다 */
         sc -= trapAvoidScore(u, t.x, t.y);
+        /* v7.21 — 사거리가 남는 자리면 쏘면서 버틴다 (근접 위협이 없으면 더 좋다) */
+        if (keepShooting && canStrikeFrom(u, t.x, t.y, foes, rngNow, u.minRng || 1)) {
+          sc += 26 + Math.min(6, nd) * 1.5;
+          if (th.melee === 0) sc += 10;
+        }
         if (t.x === u.x && t.y === u.y) sc += 0.5;   // 제자리보다는 한 칸이라도 벗어난다
         if (!far || sc > far.sc) far = { x: t.x, y: t.y, sc: sc };
       });
@@ -18288,6 +18335,9 @@
     const defRole = defenseRoleOf(u);
     const home = defRole ? defenseHome() : null;
     const allow = defRole ? defenseAllowFor(u) : null;
+    /* v7.21 — 수성전 재배치는 한 번만 계산한다 (뚫린 문 · 성 안으로 들어온 적) */
+    const dHot = (defRole && home && B.defense)
+      ? defenseHotspot(home, B.units.filter((o) => o.alive && o.side !== 'ally')) : null;
     const tiles = [{ x: u.x, y: u.y }];
     /* v6.26 — 다른 부대의 낡은 이동범위 캐시를 쓰지 않는다 (uid가 이 부대일 때만) */
     const reachNow = (B.reachCache && B.reachCache.set && B.reachCache.uid === u.id) ? B.reachCache.set : reachSet(u);
@@ -18310,8 +18360,10 @@
     }
     /* v6.26 — 딸피(40% 이하)면 공격보다 생존: 회복 거점 → 거리 벌리기 → 군량 */
     const woundPlan = woundedPlan(u, tiles);
-    /* v6.95 — 마무리 국면에서는 22% 아래로 떨어지기 전에는 회복하러 빠지지 않는다 */
-    if (woundPlan && !(endgame && u.hp / Math.max(1, u.maxHp) > 0.22)) return aiNote(u, woundPlan);
+    /* v6.95 — 마무리 국면에서는 22% 아래로 떨어지기 전에는 회복하러 빠지지 않는다
+       v7.21 — 그 예외도 30%까지로 좁혔다. 27~29% 부대가 마무리 국면이라는 이유로
+       근접 돌진해 자멸하던 판(브리핑 2번 — HP 28% 부대도 계속 공격)을 막는다. */
+    if (woundPlan && !(endgame && u.hp / Math.max(1, u.maxHp) > 0.30)) return aiNote(u, woundPlan);
     /* v5.36 — 마지막 적 우선 (사용자 제보: 허창 공성전 11턴·적 368 포차를 남겨 두고 허저가 안쪽 성문을 침)       생존 적이 2부대 이하로 줄면, 이번 턴에 적을 때릴 수 있거나 적이 성문 안쪽이 아닌 쪽에 있으면
        성문 후보를 아예 포기하고 적 부대 섬멸을 먼저 한다. */
     const fewFoes = stormGate && gateIntact() && foes.length > 0 && foes.length <= 2;
@@ -18457,6 +18509,9 @@
         strikeGates.forEach((gate) => {
           gate.tiles.forEach((g) => {
             if (manh(t.x, t.y, g.x, g.y) > rng) return;
+            /* v7.21 — 포차(minRng 2)·발석차(3)는 문 바로 앞 1~2칸에서 문을 못 쏜다.
+               최소 사거리 안쪽 칸은 후보에서 뺀다(계획대로 쐈다가 실패해 턴을 버리던 자리). */
+            if (manh(t.x, t.y, g.x, g.y) < minR) return;
             let sc = (kind === 'rock' ? 130 : kind === 'melee' ? 105 : 55) + (here ? 4 : 0);
             /* v6.80 — 문이 몇 턴째 그대로면(정체) 문 공략을 적 처치보다 앞세운다 */
             if (gatePushPanic) sc += 60;
@@ -18523,6 +18578,32 @@
       else if (foeW < WALK_INF) score = -foeW;
       else if (gateW < WALK_INF) score = -gateW * 1.6;
       else score = -Math.min(d, gy);          // 둘 다 걸어서 못 닿는 자리 — 예전 직선거리(후퇴·엄폐 판단)
+      /* v7.21 — 최소 사거리(minRng 2~3) 부대의 '사거리 구멍(dead zone)' 처리.
+         예전 이동 점수는 '적에게 가장 가까운 칸'이라, 포차·발석차·궁수·연노병이
+         적·성문 바로 코앞까지 걸어가 minRng 안쪽에서 아무것도 못 쏘고 턴을 태웠다
+         (브리핑 2번 — 포차(사거리 5)가 성문을 전혀 안 쏘고 놀았던 원인).
+         이제 최소 사거리 안쪽은 크게 깎고, '지금 쏠 수 있는 자리'를 우대한다. */
+      if (minR > 1) {
+        const deadF = foes.filter((f) => manh(t.x, t.y, f.x, f.y) < minR).length;
+        if (deadF) score -= 16 * deadF;
+        let gateFire = false;
+        if (stormGate && gateIntact() && !skipGateNow && strikeGates.length) {
+          gateFire = strikeGates.some((gg) => (gg.tiles || []).some((g) => {
+            const gd = manh(t.x, t.y, g.x, g.y);
+            return gd >= minR && gd <= rng && canHitGateAt(u, gg, g, t);
+          }));
+        }
+        const fireNow = canStrikeFrom(u, t.x, t.y, foes, rng, minR);
+        if (gateFire) score += 22;                       // 지금 문을 포격할 수 있는 자리
+        else if (fireNow) score += 14;                   // 지금 적을 쏠 수 있는 자리
+        else {
+          const nearestF = foes.length ? Math.min.apply(null, foes.map((f) => manh(t.x, t.y, f.x, f.y))) : 99;
+          const gtiles = (stormGate && gateIntact() && !skipGateNow && strikeGates.length) ? gateTilesOf(strikeGates) : [];
+          const nearGoal = gtiles.length
+            ? Math.min(nearestF, Math.min.apply(null, gtiles.map((g) => manh(t.x, t.y, g.x, g.y)))) : nearestF;
+          if (nearGoal >= minR && nearGoal <= rng + 2) score += 8;   // 사거리 끝자락에서 줄을 맞춘다
+        }
+      }
       /* 목표 거리(걸어서). 둘 다 못 닿으면 직선거리를 보조 잣대로 쓴다 */
       const objW = pushGate ? gateW : ((foeW < WALK_INF) ? foeW : gateW);
       const altW = Math.min(d, gy);
@@ -18616,6 +18697,14 @@
         if (gateNear <= 2 && ch !== 'G') score += 5;
         if (ch === 'G') score += 1;                                    // 문통도 문을 지키는 자리 (뚫리면 안쪽으로 물러난다)
         if (t.y > lineNow && ch !== 'G') score -= 20;
+        /* v7.21 — 남쪽이 뚫렸는데 북쪽에 남아 있지 않게: 재배치 지점(뚫린 문·들어온 적)으로
+           성벽을 따라 붙는다. 사거리 안이면 한 번 더. */
+        if (dHot) {
+          const hd = manh(t.x, t.y, dHot.x, dHot.y);
+          score -= Math.min(34, Math.max(0, hd - 1) * 2.8);
+          if (hd <= rng) score += 9;
+          else if (hd <= rng + 2) score += 3;
+        }
       } else if (defRole === 'keep' && home) {
         /* v5.27 — 보조는 본진 곁에 붙어 있는 대신, 아군에게 지원이 닿는 자리로 전진한다.
            (앞서는 본진과의 거리만 봐서 성문 앞 아군이 늘 사거리 밖이었다)
@@ -18644,6 +18733,12 @@
         else if (t.y >= lineM - 1) score += 4;
         if (gNear <= 2) score += 6;
         if (t.y > lineM && B.tiles[t.y][t.x] !== 'G') score -= 25;
+        /* v7.21 — 뚫린 문으로 밀려 들어온 적 앞을 몸으로 막는다 (재배치) */
+        if (dHot) {
+          const hd = manh(t.x, t.y, dHot.x, dHot.y);
+          score -= Math.min(44, Math.max(0, hd - 1) * 3.4);
+          if (hd <= 1) score += 12;
+        }
       }
       /* v5.49 — 걸어갈 수 있는 마을은 밟고 지나간다. 그 칸에서 아직 적을 칠 수 있으면 더 크게. */
       score += vv(t, canStrikeFrom(u, t.x, t.y, foes, rng, minR));
@@ -18728,13 +18823,18 @@
     return aiNote(u, pick);
   }
 
+  /* ══════════ v7.21 — 자동·AI 턴 템포 ══════════
+     브리핑 7번: "1턴→3턴에 체감 1분 이상". 원인은 연출 길이가 아니라 **행동 사이 대기**였다
+     (v6.12가 기본 배속을 '대기 ×2'로 늦춘 뒤, 부대 하나에 이동 260+420·공격 320+300 이
+      두 배로 늘어 ×1에서 한 부대 ≈2.6초). 연출(VFX·말풍선·백기)은 화면 시계(autoSpeed)로
+     돌아 여기 값과 무관하므로, **대기만** 줄여 연출은 그대로 두고 경쾌하게 만든다. */
   function autoStep() {
     if (!autoOn) return;
     if (!B || B.over) { autoStop(); return; }
     /* v7.20 — 컷신·이벤트 창이 떠 있으면 다음 수를 밟지 않고 기다린다 */
-    if (sceneHold()) { autoTimer = wait(autoStep, 240); return; }
-    if (busy || !B.introDone) { autoTimer = wait(autoStep, 220); return; }
-    if (B.phase !== 'ally') { autoTimer = wait(autoStep, 300); return; }
+    if (sceneHold()) { autoTimer = wait(autoStep, 150); return; }
+    if (busy || !B.introDone) { autoTimer = wait(autoStep, 120); return; }
+    if (B.phase !== 'ally') { autoTimer = wait(autoStep, 160); return; }
     if (autoPending) {
       const p = autoPending;
       autoPending = null;
@@ -18751,16 +18851,16 @@
         else if (p.target && p.target.alive && canHit(u, p.target)) doAttack(u, p.target);
         else { u.acted = true; SKBattle.refreshUI(); }
       }
-      autoTimer = wait(autoStep, 420);
+      autoTimer = wait(autoStep, 210);
       return;
     }
     /* v7.16 — [자동]도 역할 순서로: 버프 → 탱커 → 원거리 → 힐러 */
     const u = B.units.filter((v) => v.side === 'ally' && v.alive && !v.acted)
       .sort((a, b) => aiActRank(a) - aiActRank(b) || a.y - b.y || a.x - b.x)[0];
     if (!u) {
-      if (busy) { autoTimer = wait(autoStep, 300); return; }
+      if (busy) { autoTimer = wait(autoStep, 180); return; }
       endTurn({ fromAuto: true });
-      autoTimer = wait(autoStep, 600);   // 적군 페이즈가 끝나면 다시 아군 턴을 잡는다
+      autoTimer = wait(autoStep, 320);   // 적군 페이즈가 끝나면 다시 아군 턴을 잡는다
       return;
     }
     selectUnit(u);
@@ -18772,11 +18872,11 @@
         if (uplan.x !== u.x || uplan.y !== u.y) {
           autoPending = { uid: u.uid, ult: true, tx: uplan.tx, ty: uplan.ty };
           moveUnit(u, uplan.x, uplan.y);
-          autoTimer = wait(autoStep, 260);
+          autoTimer = wait(autoStep, 150);
           return;
         }
         castUlt(u, uspec, uplan.target);
-        autoTimer = wait(autoStep, 520);
+        autoTimer = wait(autoStep, 260);
         return;
       }
     }
@@ -18784,19 +18884,19 @@
     /* v6.26 — 딸피 생존 행동: 군량 사용 */
     if (plan && plan.kind === 'item') {
       if (!aiItem(u)) { u.acted = true; SKBattle.refreshUI(); }
-      autoTimer = wait(autoStep, 420);
+      autoTimer = wait(autoStep, 210);
       return;
     }
     if (plan && plan.kind === 'skill') {
       if (plan.x !== u.x || plan.y !== u.y) {
         autoPending = { uid: u.uid, skill: plan.key, x: plan.x, y: plan.y, sx: plan.tx, sy: plan.ty };
         moveUnit(u, plan.x, plan.y);
-        autoTimer = wait(autoStep, 260);
+        autoTimer = wait(autoStep, 150);
         return;
       }
       const sk = SK.SKILLS[plan.key];
       if (!aiCast(u, sk, plan.tx == null ? plan.x : plan.tx, plan.ty == null ? plan.y : plan.ty)) { u.acted = true; SKBattle.refreshUI(); }
-      autoTimer = wait(autoStep, 420);
+      autoTimer = wait(autoStep, 210);
       return;
     }
     if (plan && (plan.x !== u.x || plan.y !== u.y)) {
@@ -18814,7 +18914,7 @@
           autoPending = { uid: u.uid, target: p2.kind === 'hit' ? p2.target : null, gate: p2.kind === 'gate' ? p2.gate : null,
             tower: p2.kind === 'tower' ? p2.tower : null };
           moveUnit(u, p2.x, p2.y);
-          autoTimer = wait(autoStep, 260);
+          autoTimer = wait(autoStep, 150);
           return;
         }
         u.acted = true;
@@ -18824,14 +18924,14 @@
       autoPending = { uid: u.uid, target: plan.kind === 'hit' ? plan.target : null, gate: plan.kind === 'gate' ? plan.gate : null,
         tower: plan.kind === 'tower' ? plan.tower : null };
       moveUnit(u, plan.x, plan.y);
-      autoTimer = wait(autoStep, 260);
+      autoTimer = wait(autoStep, 150);
       return;
     }
     if (plan && plan.kind === 'hit' && plan.target) doAttack(u, plan.target);
     else if (plan && plan.kind === 'gate' && plan.gate) doGateAttack(u, plan.gate);
     else if (plan && plan.kind === 'tower' && plan.tower) doTowerAttack(u, plan.tower);
     else { u.acted = true; SKBattle.refreshUI(); }
-    autoTimer = wait(autoStep, 420);
+    autoTimer = wait(autoStep, 210);
   }
 
   function enemyPhase() {
@@ -18875,7 +18975,7 @@
       /* v6.37 — 관전 건너뛰기로 전투가 닫히면(B=null) 적군 루프의 남은 콜백이 터지지 않게 */
       if (!B || B.over) return;
       /* v7.20 — 적군 한 명 한 명 사이에도 연출 잠금을 본다 */
-      if (sceneHold()) { wait(step, 240); return; }
+      if (sceneHold()) { wait(step, 150); return; }
       if (i >= enemies.length) {
         // back to player's turn
         B.turn += 1;
@@ -18972,17 +19072,32 @@
       }
       const e = enemies[i++];
       if (!e.alive) { step(); return; }
-      enemyAct(e, () => wait(step, 220));
+      enemyAct(e, () => wait(step, 110));
     };
     step();
   }
 
   /* v5.88 — 공성전에서 성을 지키는 쪽(적군)이 문 밖으로 쏟아져 나오지 않게
      '가장 바깥에 남은 문 안쪽 병목'을 목표로 삼는다. 문이 다 뚫리면 본진으로 물러난다. */
-  function enemySiegeDefense() {
+  function enemySiegeDefense(e) {
     if (!B || B.defense) return null;
     if (!SK.isSiegeType(B.type) && B.type !== 'fortress') return null;
-    const gates = (B.gates && B.gates.length ? B.gates : (B.gate ? [B.gate] : [])).filter((g) => g && g.hp > 0);
+    const allGates = (B.gates && B.gates.length ? B.gates : (B.gate ? [B.gate] : [])).filter((g) => !!g);
+    const gates = allGates.filter((g) => g.hp > 0);
+    /* v7.21 — 한 문이라도 뚫렸으면 **그 문이 새 수비선**이다.
+       (브리핑 2번: 남쪽 성문이 깨져도 북쪽 부대가 끝까지 북쪽에 남아 놀았다.
+        예전엔 살아 있는 '가장 바깥 문'만 목표로 삼아 뚫린 문을 아무도 막지 않았다.) */
+    const broken = allGates.filter((g) => g.hp <= 0 && g.tiles && g.tiles.length);
+    if (broken.length) {
+      const pick = broken.slice().sort((p, q) => {
+        const dp = p.tiles.reduce((m, t) => Math.min(m, e ? manh(e.x, e.y, t.x, t.y) : 0), 99);
+        const dq = q.tiles.reduce((m, t) => Math.min(m, e ? manh(e.x, e.y, t.x, t.y) : 0), 99);
+        return dp - dq;
+      })[0];
+      const gx = pick.tiles.reduce((a, t) => a + t.x, 0) / pick.tiles.length;
+      const inside = Math.max(0, (pick.row || 0) - 1);
+      return { gate: pick, row: inside, x: gx, breach: true };
+    }
     if (!gates.length) return null;
     const out = gates.slice().sort((a, b) => (b.row || 0) - (a.row || 0))[0];
     if (!out || !out.tiles || !out.tiles.length) return null;
@@ -19024,14 +19139,43 @@
     return fast || mov >= 4;
   }
 
+  /* v7.21 — 공성 수비 부대의 '지금 가장 급한 곳': 성 안에 들어온 아군 무리 > 뚫린 문/본진 > 문 앞 병목.
+     부대마다 자기 위치에서 가까운 지점을 골라, 남쪽이 뚫리면 북쪽 부대도 남쪽으로 붙는다. */
+  function siegeDefenseGoal(e, defSiege) {
+    const base = { x: defSiege.x, y: defSiege.row, breach: !!defSiege.breach };
+    if (!B || !e) return base;
+    const gateRow = (defSiege.gate && defSiege.gate.row != null) ? defSiege.gate.row : defSiege.row;
+    const cands = [];
+    if (defSiege.breach) (defSiege.gate.tiles || []).forEach((t) => cands.push({ x: t.x, y: Math.max(0, t.y - 1), w: 3 }));
+    /* 성 안(성벽 안쪽)으로 들어온 아군 */
+    B.units.filter((u) => u.alive && u.side !== 'enemy' && u.y <= gateRow)
+      .forEach((u) => cands.push({ x: u.x, y: u.y, w: 2.4 }));
+    /* 본진에 붙은 아군 */
+    const hq = (B.sites || []).find((s) => s.type === 'enemyHQ');
+    if (hq && hq.x != null) {
+      B.units.filter((u) => u.alive && u.side !== 'enemy' && manh(u.x, u.y, hq.x, hq.y) <= 3)
+        .forEach((u) => cands.push({ x: u.x, y: u.y, w: 3.2 }));
+    }
+    cands.push({ x: defSiege.x, y: defSiege.row, w: 1 });
+    let best = null;
+    cands.forEach((c) => {
+      const sc = c.w * 10 - manh(e.x, e.y, c.x, c.y) * 1.6;
+      if (!best || sc > best.sc) best = { x: c.x, y: c.y, sc: sc, breach: !!defSiege.breach };
+    });
+    return best || base;
+  }
+
   function aiGoalOf(e) {
     if (!B || !B.sites) return null;
-    const defSiege = enemySiegeDefense();
+    const defSiege = enemySiegeDefense(e);
     if (defSiege) {
-      /* v5.88 — 공성전 수비측은 문 앞 병목 → 문이 뚫리면 그다음 안쪽 문 → 다 뚫리면 본진 */
+      /* v5.88 — 공성전 수비측은 문 앞 병목 → 문이 뚫리면 그 문 → 다 뚫리면 본진
+         v7.21 — 부대마다 '지금 가장 급한 지점'을 따로 잡는다.
+         (예전엔 전원이 같은 문 하나로 걸어가, 뚫린 문·성 안에 들어온 적을 비웠다) */
       if (e.role !== 'guard') e.role = 'guard';
-      aiNoteGoal(e, '성문 수비', { x: defSiege.x, y: defSiege.row });
-      return { x: defSiege.x, y: defSiege.row };
+      const hot = siegeDefenseGoal(e, defSiege);
+      aiNoteGoal(e, hot.breach ? '뚫린 문 수비' : '성문 수비', hot);
+      return { x: hot.x, y: hot.y };
     }
     const enemyHQ = B.sites.find((s) => s.type === 'enemyHQ');
     const allyHQ = B.sites.find((s) => s.type === 'allyHQ');
@@ -19285,7 +19429,7 @@
         B.aiOilLog.push({ turn: B.turn, name: e.name, x: oo.x, y: oo.y });
         detonateOil(oo, 'enemy', 0);
         feed(`${e.name} — 기름통을 노려 쐈다! 폭발에 아군이 휩쓸렸다 (아군 혼란)`, 'bad');
-        wait(() => { if (!B || B.over) { done(); return; } finishCheck(); done(); }, 420);
+        wait(() => { if (!B || B.over) { done(); return; } finishCheck(); done(); }, 260);
       };
       if (oilp.from && (oilp.from.x !== e.x || oilp.from.y !== e.y)) {
         animatePath(e, findPath(e, oilp.from.x, oilp.from.y), { step: 88, onDone: () => wait(boom, 160) });
@@ -19302,10 +19446,10 @@
         const ok = aiCast(e, sk, sup.tx == null ? sup.x : sup.tx, sup.ty == null ? sup.y : sup.ty);
         if (!ok) { e.acted = true; finishCheck(); done(); return; }
         e.acted = true;
-        wait(() => { if (!B || B.over) { done(); return; } finishCheck(); done(); }, 760);
+        wait(() => { if (!B || B.over) { done(); return; } finishCheck(); done(); }, 380);
       };
       if (sup.x !== e.x || sup.y !== e.y) {
-        animatePath(e, findPath(e, sup.x, sup.y), { step: 88, onDone: () => wait(go, 150) });
+        animatePath(e, findPath(e, sup.x, sup.y), { step: 88, onDone: () => wait(go, 110) });
       } else go();
       return;
     }
@@ -19476,7 +19620,7 @@
                   if (!B || B.over) { done(); return; }
                   if (!target.alive || !e.alive) { e.acted = true; finishCheck(); done(); return; }
                   attackUnit(target, e, {}, () => { e.acted = true; finishCheck(); done(); });
-                }, 220);
+                }, 160);
                 return;
               }
               e.acted = true;
@@ -19491,7 +19635,7 @@
           e.acted = true;
           finishCheck();
           done();
-        }, 170);
+        }, 130);
       } });
     };
     finishMove();
