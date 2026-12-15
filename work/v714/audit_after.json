@@ -1,0 +1,5451 @@
+{
+ "summary": [
+  {
+   "mod": "story_yan",
+   "ch": "yan_01",
+   "no": 1,
+   "title": "오군 산채의 불청객",
+   "map": "__yan01",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     14
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 2,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_02",
+   "no": 2,
+   "title": "태호 물가의 수적",
+   "map": "__yan02",
+   "traps": [
+    [
+     4,
+     11
+    ],
+    [
+     13,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 3,
+   "n_enemy": 4
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_03",
+   "no": 3,
+   "title": "어지러운 오군의 마지막 밤",
+   "map": "__yan03",
+   "traps": [
+    [
+     8,
+     9
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     12,
+     8
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 3,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_04",
+   "no": 4,
+   "title": "빈집을 노려라!",
+   "map": "__yan04",
+   "traps": [
+    [
+     3,
+     13
+    ],
+    [
+     4,
+     9
+    ],
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ],
+    [
+     12,
+     9
+    ],
+    [
+     14,
+     13
+    ]
+   ],
+   "n_trap": 6,
+   "n_ally": 4,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_05",
+   "no": 5,
+   "title": "강동의 불꽃, 오성 점령",
+   "map": "__yan05",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 4,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_06",
+   "no": 6,
+   "title": "단양의 여울 — 신의의 강궁",
+   "map": "__yan06",
+   "traps": [
+    [
+     4,
+     5
+    ],
+    [
+     13,
+     10
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 4,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_07",
+   "no": 7,
+   "title": "회계의 늙은 호랑이, 왕랑",
+   "map": "__yan07",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 5,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_08",
+   "no": 8,
+   "title": "곡아의 깃발 — 양주 자사 유요",
+   "map": "__yan08",
+   "traps": [
+    [
+     3,
+     4
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     14,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 5,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_09",
+   "no": 9,
+   "title": "오군 탈환전 — 쌍벽의 화공",
+   "map": "__yan09",
+   "traps": [
+    [
+     5,
+     11
+    ],
+    [
+     7,
+     6
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 4,
+   "n_ally": 6,
+   "n_enemy": 9
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_10",
+   "no": 10,
+   "title": "강동 패권 — 손권과 주유",
+   "map": "__yan10",
+   "traps": [
+    [
+     5,
+     13
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 7,
+   "n_enemy": 11
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_11",
+   "no": 11,
+   "title": "여강의 물목 — 유훈의 마지막 배",
+   "map": "__yan11",
+   "traps": [
+    [
+     3,
+     5
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 6,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_12",
+   "no": 12,
+   "title": "회남의 창, 기령",
+   "map": "__yan12",
+   "traps": [
+    [
+     8,
+     11
+    ],
+    [
+     9,
+     7
+    ],
+    [
+     12,
+     13
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 8,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_13",
+   "no": 13,
+   "title": "수춘성, 황제의 빈 옥좌",
+   "map": "__yan13",
+   "traps": [
+    [
+     4,
+     6
+    ],
+    [
+     5,
+     11
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 4,
+   "n_ally": 10,
+   "n_enemy": 9
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_14",
+   "no": 14,
+   "title": "강하의 늪, 황조의 수군",
+   "map": "__yan14",
+   "traps": [
+    [
+     3,
+     12
+    ],
+    [
+     6,
+     9
+    ],
+    [
+     11,
+     4
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 6,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_15",
+   "no": 15,
+   "title": "양양 수문, 채모의 물길",
+   "map": "__yan15",
+   "traps": [
+    [
+     5,
+     8
+    ],
+    [
+     9,
+     12
+    ],
+    [
+     13,
+     8
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 8,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_16",
+   "no": 16,
+   "title": "형주목 유표, 팔준마의 뜰",
+   "map": "__yan16",
+   "traps": [
+    [
+     6,
+     12
+    ],
+    [
+     8,
+     4
+    ],
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 4,
+   "n_ally": 10,
+   "n_enemy": 9
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_17",
+   "no": 17,
+   "title": "하비성 밖, 고순의 등갑",
+   "map": "__yan17",
+   "traps": [
+    [
+     5,
+     13
+    ],
+    [
+     8,
+     7
+    ],
+    [
+     9,
+     4
+    ],
+    [
+     9,
+     11
+    ]
+   ],
+   "n_trap": 4,
+   "n_ally": 8,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_18",
+   "no": 18,
+   "title": "진궁의 밤, 불 지르는 책사",
+   "map": "__yan18",
+   "traps": [
+    [
+     4,
+     4
+    ],
+    [
+     5,
+     7
+    ],
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 4,
+   "n_ally": 6,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_19",
+   "no": 19,
+   "title": "여포의 날개, 장료",
+   "map": "__yan19",
+   "traps": [
+    [
+     4,
+     12
+    ],
+    [
+     8,
+     5
+    ],
+    [
+     9,
+     11
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 8,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_20",
+   "no": 20,
+   "title": "하비성, 천하의 무인 여포",
+   "map": "__yan20",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     8,
+     11
+    ],
+    [
+     9,
+     5
+    ],
+    [
+     9,
+     8
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 5,
+   "n_ally": 10,
+   "n_enemy": 11
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_21",
+   "no": 21,
+   "title": "팽성의 곡식 징발대",
+   "map": "__yan21",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 6,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_22",
+   "no": 22,
+   "title": "여남의 빈 창고",
+   "map": "__yan22",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 8,
+   "n_enemy": 9
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_23",
+   "no": 23,
+   "title": "허창 외곽의 봉화",
+   "map": "__yan23",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 11
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_24",
+   "no": 24,
+   "title": "허창성의 문지기",
+   "map": "__yan24",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 6,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_25",
+   "no": 25,
+   "title": "영천의 재",
+   "map": "__yan25",
+   "traps": [
+    [
+     6,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 8,
+   "n_enemy": 9
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_26",
+   "no": 26,
+   "title": "호로관의 철문",
+   "map": "__yan26",
+   "traps": [
+    [
+     12,
+     7
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 11
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_27",
+   "no": 27,
+   "title": "완성의 첫 조우",
+   "map": "__yan27",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 8,
+   "n_enemy": 9
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_28",
+   "no": 28,
+   "title": "장비의 포효",
+   "map": "__yan28",
+   "traps": [
+    [
+     12,
+     7
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 6,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_29",
+   "no": 29,
+   "title": "한수의 관우",
+   "map": "__yan29",
+   "traps": [
+    [
+     6,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 8,
+   "n_enemy": 9
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_30",
+   "no": 30,
+   "title": "낙양 외곽의 위세",
+   "map": "__yan30",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 11
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_31",
+   "no": 31,
+   "title": "백호와 여포, 두 번째 창",
+   "map": "__yan31",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 6,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_32",
+   "no": 32,
+   "title": "함곡관의 가후",
+   "map": "__yan32",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 8,
+   "n_enemy": 9
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_33",
+   "no": 33,
+   "title": "낙양성 총력전",
+   "map": "__yan33",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 10,
+   "n_enemy": 11
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_34",
+   "no": 34,
+   "title": "낙양 해방",
+   "map": "__yan34",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 10,
+   "n_enemy": 11
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_35",
+   "no": 35,
+   "title": "황하 도하",
+   "map": "__yan35",
+   "traps": [
+    [
+     6,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 8,
+   "n_enemy": 9
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_36",
+   "no": 36,
+   "title": "백마 나루터",
+   "map": "__yan36",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 6,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_37",
+   "no": 37,
+   "title": "업성 공방전",
+   "map": "__yan37",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 8,
+   "n_enemy": 9
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_38",
+   "no": 38,
+   "title": "진양 고개",
+   "map": "__yan38",
+   "traps": [
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 6,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_39",
+   "no": 39,
+   "title": "제갈량의 밀사",
+   "map": "__yan39",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     9,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 8,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_40",
+   "no": 40,
+   "title": "평원 총력전",
+   "map": "__yan40",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 11
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_41",
+   "no": 41,
+   "title": "북방 철기의 끝",
+   "map": "__yan41",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 8,
+   "n_enemy": 9
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_42",
+   "no": 42,
+   "title": "결전의 서막",
+   "map": "__yan42",
+   "traps": [
+    [
+     12,
+     9
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 6,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_43",
+   "no": 43,
+   "title": "진창의 삼각전",
+   "map": "__yan43",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 8,
+   "n_enemy": 9
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_44",
+   "no": 44,
+   "title": "촉의 관문",
+   "map": "__yan44",
+   "traps": [
+    [
+     12,
+     7
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 6,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_45",
+   "no": 45,
+   "title": "제갈량의 팔진도",
+   "map": "__yan45",
+   "traps": [
+    [
+     13,
+     8
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 8,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_46",
+   "no": 46,
+   "title": "성도 함락",
+   "map": "__yan46",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 10,
+   "n_enemy": 11
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_47",
+   "no": 47,
+   "title": "도원의 합류",
+   "map": "__yan47",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 11
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_48",
+   "no": 48,
+   "title": "장안성 총공격",
+   "map": "__yan48",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 10,
+   "n_enemy": 11
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_49",
+   "no": 49,
+   "title": "마왕 동탁",
+   "map": "__yan49",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 10,
+   "n_enemy": 11
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_50",
+   "no": 50,
+   "title": "천하 백성의 식구",
+   "map": "__yan50",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 10,
+   "n_enemy": 11
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_01",
+   "no": 1,
+   "title": "도원의 매화, 세 형제가 된다",
+   "map": "__yubi01",
+   "traps": [
+    [
+     10,
+     8
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 6,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_02",
+   "no": 2,
+   "title": "밀짚신 부대, 계양으로",
+   "map": "__yubi02",
+   "traps": [
+    [
+     7,
+     6
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 6,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_03",
+   "no": 3,
+   "title": "광종성의 불똥",
+   "map": "__yubi03",
+   "traps": [
+    [
+     6,
+     9
+    ],
+    [
+     12,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 6,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_04",
+   "no": 4,
+   "title": "안희현의 곤장",
+   "map": "__yubi04",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     9,
+     6
+    ],
+    [
+     12,
+     8
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 6,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_05",
+   "no": 5,
+   "title": "하곡양의 마지막 밤",
+   "map": "__yubi05",
+   "traps": [
+    [
+     7,
+     10
+    ],
+    [
+     9,
+     7
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 6,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_06",
+   "no": 6,
+   "title": "사수관의 북소리",
+   "map": "__yubi06",
+   "traps": [
+    [
+     4,
+     6
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     9,
+     13
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 6,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_07",
+   "no": 7,
+   "title": "낙양의 재",
+   "map": "__yubi07",
+   "traps": [
+    [
+     6,
+     10
+    ],
+    [
+     11,
+     5
+    ],
+    [
+     15,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 6,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_08",
+   "no": 8,
+   "title": "형양의 다리",
+   "map": "__yubi08",
+   "traps": [
+    [
+     8,
+     14
+    ],
+    [
+     9,
+     12
+    ],
+    [
+     13,
+     11
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 6,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_09",
+   "no": 9,
+   "title": "호로관 삼영전",
+   "map": "__yubi09",
+   "traps": [
+    [
+     6,
+     13
+    ],
+    [
+     8,
+     10
+    ],
+    [
+     9,
+     13
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 6,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_10",
+   "no": 10,
+   "title": "평원의 깃발",
+   "map": "__yubi10",
+   "traps": [
+    [
+     6,
+     9
+    ],
+    [
+     10,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 6,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_11",
+   "no": 11,
+   "title": "북해의 구원",
+   "map": "__yubi11",
+   "traps": [
+    [
+     4,
+     11
+    ],
+    [
+     8,
+     10
+    ],
+    [
+     14,
+     12
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 6,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_12",
+   "no": 12,
+   "title": "서주로 가는 길",
+   "map": "__yubi12",
+   "traps": [
+    [
+     5,
+     10
+    ],
+    [
+     8,
+     9
+    ],
+    [
+     12,
+     8
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 6,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_13",
+   "no": 13,
+   "title": "서주의 갈림길",
+   "map": "__yubi13",
+   "traps": [
+    [
+     5,
+     11
+    ],
+    [
+     8,
+     13
+    ],
+    [
+     11,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 6,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_14",
+   "no": 14,
+   "title": "회남의 황제",
+   "map": "__yubi14",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     13,
+     6
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 6,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_15",
+   "no": 15,
+   "title": "남쪽에서 온 편지",
+   "map": "__yubi15",
+   "traps": [
+    [
+     6,
+     13
+    ],
+    [
+     8,
+     11
+    ],
+    [
+     10,
+     8
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 6,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_16",
+   "no": 16,
+   "title": "길 위의 마지막 밤",
+   "map": "__yubi16",
+   "traps": [
+    [
+     10,
+     11
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 6,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_17",
+   "no": 17,
+   "title": "성도의 문",
+   "map": "__yubi17",
+   "traps": [
+    [
+     10,
+     7
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 6,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_18",
+   "no": 18,
+   "title": "유장의 첫 명령",
+   "map": "__yubi18",
+   "traps": [
+    [
+     6,
+     9
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 7,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_19",
+   "no": 19,
+   "title": "가맹관의 배신",
+   "map": "__yubi19",
+   "traps": [
+    [
+     9,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 7,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_20",
+   "no": 20,
+   "title": "삼인 체제",
+   "map": "__yubi20",
+   "traps": [
+    [
+     4,
+     9
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 8,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_21",
+   "no": 21,
+   "title": "면죽성의 문",
+   "map": "__yubi21",
+   "traps": [
+    [
+     7,
+     10
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 7,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_22",
+   "no": 22,
+   "title": "낙성의 비",
+   "map": "__yubi22",
+   "traps": [
+    [
+     7,
+     11
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 7,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_23",
+   "no": 23,
+   "title": "치성의 함정",
+   "map": "__yubi23",
+   "traps": [
+    [
+     12,
+     7
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 7,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_24",
+   "no": 24,
+   "title": "성도 공성",
+   "map": "__yubi24",
+   "traps": [
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 8,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_25",
+   "no": 25,
+   "title": "익주의 새 체제",
+   "map": "__yubi25",
+   "traps": [
+    [
+     6,
+     10
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 8,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_26",
+   "no": 26,
+   "title": "양평관",
+   "map": "__yubi26",
+   "traps": [
+    [
+     9,
+     13
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 9,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_27",
+   "no": 27,
+   "title": "한중성",
+   "map": "__yubi27",
+   "traps": [
+    [
+     10,
+     10
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 9,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_28",
+   "no": 28,
+   "title": "정군산의 북",
+   "map": "__yubi28",
+   "traps": [
+    [
+     10,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 9,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_29",
+   "no": 29,
+   "title": "양평관의 밤",
+   "map": "__yubi29",
+   "traps": [
+    [
+     7,
+     13
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 9,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_30",
+   "no": 30,
+   "title": "번성의 불",
+   "map": "__yubi30",
+   "traps": [
+    [
+     11,
+     10
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 9,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_31",
+   "no": 31,
+   "title": "신야 들판",
+   "map": "__yubi31",
+   "traps": [
+    [
+     9,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 9,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_32",
+   "no": 32,
+   "title": "박망파",
+   "map": "__yubi32",
+   "traps": [
+    [
+     10,
+     11
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 9,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_33",
+   "no": 33,
+   "title": "양양성",
+   "map": "__yubi33",
+   "traps": [
+    [
+     4,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 9,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_34",
+   "no": 34,
+   "title": "형주 국경",
+   "map": "__yubi34",
+   "traps": [
+    [
+     7,
+     10
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_35",
+   "no": 35,
+   "title": "하구의 수군",
+   "map": "__yubi35",
+   "traps": [
+    [
+     12,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_36",
+   "no": 36,
+   "title": "강하성",
+   "map": "__yubi36",
+   "traps": [
+    [
+     7,
+     11
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_37",
+   "no": 37,
+   "title": "형주 북부 장악",
+   "map": "__yubi37",
+   "traps": [
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_38",
+   "no": 38,
+   "title": "장강의 뗏목",
+   "map": "__yubi38",
+   "traps": [
+    [
+     5,
+     8
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_39",
+   "no": 39,
+   "title": "호로관의 그림자",
+   "map": "__yubi39",
+   "traps": [
+    [
+     10,
+     11
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_40",
+   "no": 40,
+   "title": "낙양의 성문",
+   "map": "__yubi40",
+   "traps": [
+    [
+     11,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_41",
+   "no": 41,
+   "title": "적토마의 주인",
+   "map": "__yubi41",
+   "traps": [
+    [
+     7,
+     10
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_42",
+   "no": 42,
+   "title": "낙양성의 불",
+   "map": "__yubi42",
+   "traps": [
+    [
+     11,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_43",
+   "no": 43,
+   "title": "허창의 옥새",
+   "map": "__yubi43",
+   "traps": [
+    [
+     6,
+     11
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_44",
+   "no": 44,
+   "title": "동탁의 마지막 밤",
+   "map": "__yubi44",
+   "traps": [
+    [
+     10,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_45",
+   "no": 45,
+   "title": "업성의 겨울",
+   "map": "__yubi45",
+   "traps": [
+    [
+     10,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_46",
+   "no": 46,
+   "title": "관도의 북",
+   "map": "__yubi46",
+   "traps": [
+    [
+     11,
+     10
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_47",
+   "no": 47,
+   "title": "하북 평정",
+   "map": "__yubi47",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_48",
+   "no": 48,
+   "title": "합비의 성문",
+   "map": "__yubi48",
+   "traps": [
+    [
+     4,
+     7
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_49",
+   "no": 49,
+   "title": "강동의 호랑이",
+   "map": "__yubi49",
+   "traps": [
+    [
+     10,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_50",
+   "no": 50,
+   "title": "천하의 밥상",
+   "map": "__yubi50",
+   "traps": [
+    [
+     7,
+     10
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_01",
+   "no": 1,
+   "title": "서량의 고기 왕, 국경에 서다",
+   "map": "__dz01",
+   "traps": [
+    [
+     10,
+     10
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 6,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_02",
+   "no": 2,
+   "title": "금성 관문의 빚",
+   "map": "__dz02",
+   "traps": [
+    [
+     10,
+     13
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 7,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_03",
+   "no": 3,
+   "title": "천수성 아래에서",
+   "map": "__dz03",
+   "traps": [
+    [
+     7,
+     3
+    ],
+    [
+     12,
+     8
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 7,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_04",
+   "no": 4,
+   "title": "낙양에 고기 냄새가 난다",
+   "map": "__dz04",
+   "traps": [
+    [
+     5,
+     13
+    ],
+    [
+     10,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 7,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_05",
+   "no": 5,
+   "title": "궁궐의 불, 누가 지졌나",
+   "map": "__dz05",
+   "traps": [
+    [
+     7,
+     11
+    ],
+    [
+     10,
+     5
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 8,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_06",
+   "no": 6,
+   "title": "조조와 원소, 문밖으로",
+   "map": "__dz06",
+   "traps": [
+    [
+     8,
+     14
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 8,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_07",
+   "no": 7,
+   "title": "적토마와 통돼지 바비큐",
+   "map": "__dz07",
+   "traps": [
+    [
+     9,
+     13
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 8,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_08",
+   "no": 8,
+   "title": "서량 목장의 불",
+   "map": "__dz07",
+   "traps": [
+    [
+     9,
+     13
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 8,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_09",
+   "no": 9,
+   "title": "여포, 첫 출진",
+   "map": "__dz02",
+   "traps": [
+    [
+     10,
+     13
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 9,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_10",
+   "no": 10,
+   "title": "낙양은 내 고기다",
+   "map": "__dz04",
+   "traps": [
+    [
+     5,
+     13
+    ],
+    [
+     10,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 9,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_11",
+   "no": 11,
+   "title": "서량 패왕, 낙양에 앉다",
+   "map": "__dz05",
+   "traps": [
+    [
+     7,
+     11
+    ],
+    [
+     10,
+     5
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 9,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_12",
+   "no": 12,
+   "title": "낙양의 첫 겨울",
+   "map": "__dz06",
+   "traps": [
+    [
+     8,
+     14
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 8,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_13",
+   "no": 13,
+   "title": "사수관의 북소리",
+   "map": "__dz08",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 9,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_14",
+   "no": 14,
+   "title": "화웅의 몽둥이",
+   "map": "__dz09",
+   "traps": [
+    [
+     9,
+     6
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 9,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_15",
+   "no": 15,
+   "title": "호로관의 여포",
+   "map": "__dz09",
+   "traps": [
+    [
+     9,
+     6
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 9,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_16",
+   "no": 16,
+   "title": "이유의 불놀이",
+   "map": "__dz08",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 9,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_17",
+   "no": 17,
+   "title": "원소의 큰 깃발",
+   "map": "__dz09",
+   "traps": [
+    [
+     9,
+     6
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_18",
+   "no": 18,
+   "title": "허창의 곡식",
+   "map": "__dz11",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     10,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_19",
+   "no": 19,
+   "title": "왕윤의 연환계",
+   "map": "__dz12",
+   "traps": [
+    [
+     11,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_20",
+   "no": 20,
+   "title": "초선이 납치됐다?",
+   "map": "__dz13",
+   "traps": [
+    [
+     9,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_21",
+   "no": 21,
+   "title": "야, 초선이랑 그냥 결혼해라!",
+   "map": "__dz13",
+   "traps": [
+    [
+     9,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_22",
+   "no": 22,
+   "title": "연합군 마지막 회의",
+   "map": "__dz10",
+   "traps": [
+    [
+     5,
+     6
+    ],
+    [
+     9,
+     8
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_23",
+   "no": 23,
+   "title": "가후의 침묵",
+   "map": "__dz12",
+   "traps": [
+    [
+     11,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_24",
+   "no": 24,
+   "title": "관우의 수염, 장비의 고기",
+   "map": "__dz09",
+   "traps": [
+    [
+     9,
+     6
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_25",
+   "no": 25,
+   "title": "손견의 배를 태워라",
+   "map": "__dz09",
+   "traps": [
+    [
+     9,
+     6
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_26",
+   "no": 26,
+   "title": "허창 다음 날",
+   "map": "__dz11",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     10,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_27",
+   "no": 27,
+   "title": "제2부 완결 — 천하의 절반은 내 고기",
+   "map": "__dz13",
+   "traps": [
+    [
+     9,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_28",
+   "no": 28,
+   "title": "남쪽에서 온 손님",
+   "map": "__dz14",
+   "traps": [
+    [
+     9,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_29",
+   "no": 29,
+   "title": "수군 대 고기",
+   "map": "__dz14",
+   "traps": [
+    [
+     9,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_30",
+   "no": 30,
+   "title": "오군 들판",
+   "map": "__dz14",
+   "traps": [
+    [
+     9,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_31",
+   "no": 31,
+   "title": "강동 수로",
+   "map": "__dz14",
+   "traps": [
+    [
+     9,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_32",
+   "no": 32,
+   "title": "건업 앞",
+   "map": "__dz14",
+   "traps": [
+    [
+     9,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_33",
+   "no": 33,
+   "title": "엄여의 창",
+   "map": "__dz14",
+   "traps": [
+    [
+     9,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_34",
+   "no": 34,
+   "title": "서쪽 하늘에 관우가 있다",
+   "map": "__dz15",
+   "traps": [
+    [
+     9,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_35",
+   "no": 35,
+   "title": "장비의 고기 도전장",
+   "map": "__dz15",
+   "traps": [
+    [
+     9,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_36",
+   "no": 36,
+   "title": "제갈량의 빈 성",
+   "map": "__dz03",
+   "traps": [
+    [
+     7,
+     3
+    ],
+    [
+     12,
+     8
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_37",
+   "no": 37,
+   "title": "검각의 함정",
+   "map": "__dz15",
+   "traps": [
+    [
+     9,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_38",
+   "no": 38,
+   "title": "유장의 항복",
+   "map": "__dz15",
+   "traps": [
+    [
+     9,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_39",
+   "no": 39,
+   "title": "조운의 백룡",
+   "map": "__dz15",
+   "traps": [
+    [
+     9,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_40",
+   "no": 40,
+   "title": "북쪽 철기가 온다",
+   "map": "__dz16",
+   "traps": [
+    [
+     11,
+     6
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_41",
+   "no": 41,
+   "title": "얼음 벌판의 말발굽",
+   "map": "__dz16",
+   "traps": [
+    [
+     11,
+     6
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_42",
+   "no": 42,
+   "title": "산해관의 문",
+   "map": "__dz08",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_43",
+   "no": 43,
+   "title": "요동성",
+   "map": "__dz16",
+   "traps": [
+    [
+     11,
+     6
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_44",
+   "no": 44,
+   "title": "장연과 관정",
+   "map": "__dz16",
+   "traps": [
+    [
+     11,
+     6
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_45",
+   "no": 45,
+   "title": "남은 깃발",
+   "map": "__dz09",
+   "traps": [
+    [
+     9,
+     6
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 5
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_46",
+   "no": 46,
+   "title": "조운의 마지막 창",
+   "map": "__dz15",
+   "traps": [
+    [
+     9,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 4
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_47",
+   "no": 47,
+   "title": "철기와 창",
+   "map": "__dz08",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 10,
+   "n_enemy": 4
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_48",
+   "no": 48,
+   "title": "엄여의 배",
+   "map": "__dz14",
+   "traps": [
+    [
+     9,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 4
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_49",
+   "no": 49,
+   "title": "천단 최후의 결전",
+   "map": "__dz17",
+   "traps": [
+    [
+     6,
+     11
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_50",
+   "no": 50,
+   "title": "대단원 — 고기 파티",
+   "map": "__dz13",
+   "traps": [
+    [
+     9,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 4
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_01",
+   "no": 1,
+   "title": "눈보라가 곡식을 실어 갔다",
+   "map": "__gongsun01",
+   "traps": [
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 7,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_02",
+   "no": 2,
+   "title": "얼음 강을 걸어서 건너온 사람들",
+   "map": "__gongsun02",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     13,
+     13
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 7,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_03",
+   "no": 3,
+   "title": "선비의 말굽 소리",
+   "map": "__gongsun03",
+   "traps": [
+    [
+     7,
+     6
+    ],
+    [
+     11,
+     7
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 7,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_04",
+   "no": 4,
+   "title": "안에서 문을 두드리는 손",
+   "map": "__gongsun04",
+   "traps": [
+    [
+     6,
+     7
+    ],
+    [
+     12,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 7,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_05",
+   "no": 5,
+   "title": "요하를 건너라",
+   "map": "__gongsun05",
+   "traps": [
+    [
+     4,
+     12
+    ],
+    [
+     14,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 7,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_06",
+   "no": 6,
+   "title": "북평성의 백마",
+   "map": "__gongsun06",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 7,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_07",
+   "no": 7,
+   "title": "눈보라 역습 — 백마의종",
+   "map": "__gongsun07",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 8,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_08",
+   "no": 8,
+   "title": "계현의 곡식 창고",
+   "map": "__gongsun08",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     12,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 8,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_09",
+   "no": 9,
+   "title": "전예의 선택",
+   "map": "__gongsun09",
+   "traps": [
+    [
+     5,
+     9
+    ],
+    [
+     13,
+     8
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 8,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_10",
+   "no": 10,
+   "title": "백마의 깃발 — 유주 평정",
+   "map": "__gongsun10",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 9,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_11",
+   "no": 11,
+   "title": "견성 관문 — 이름값의 값",
+   "map": "__gongsun11",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 9,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_12",
+   "no": 12,
+   "title": "계성 함락",
+   "map": "__gongsun12",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 9,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_13",
+   "no": 13,
+   "title": "남피성의 늙은 책사",
+   "map": "__gongsun13",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 9,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_14",
+   "no": 14,
+   "title": "안량의 창",
+   "map": "__gongsun14",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 9,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_15",
+   "no": 15,
+   "title": "문추의 북",
+   "map": "__gongsun15",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 9,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_16",
+   "no": 16,
+   "title": "형제의 벌판",
+   "map": "__gongsun16",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_17",
+   "no": 17,
+   "title": "업성 공성 — 심배의 성",
+   "map": "__gongsun17",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_18",
+   "no": 18,
+   "title": "찬밥의 귀순",
+   "map": "__gongsun18",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_19",
+   "no": 19,
+   "title": "업성 관아 — 마지막 잔치",
+   "map": "__gongsun19",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     13,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_20",
+   "no": 20,
+   "title": "하북의 왕",
+   "map": "__gongsun20",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_21",
+   "no": 21,
+   "title": "백마 나루터 — 서량 철기",
+   "map": "__gongsun21",
+   "traps": [
+    [
+     4,
+     8
+    ],
+    [
+     13,
+     8
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_22",
+   "no": 22,
+   "title": "연진의 여울 — 화웅의 철퇴",
+   "map": "__gongsun22",
+   "traps": [
+    [
+     4,
+     12
+    ],
+    [
+     14,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_23",
+   "no": 23,
+   "title": "관도 벌판 — 여포가 온다",
+   "map": "__gongsun23",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_24",
+   "no": 24,
+   "title": "허창의 불 — 가후의 책",
+   "map": "__gongsun24",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_25",
+   "no": 25,
+   "title": "허창 공방 — 책사의 성",
+   "map": "__gongsun25",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     12,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_26",
+   "no": 26,
+   "title": "낙양 진격 — 불타는 도읍",
+   "map": "__gongsun26",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     13,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_27",
+   "no": 27,
+   "title": "동관 관문 — 곽사의 철기",
+   "map": "__gongsun27",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_28",
+   "no": 28,
+   "title": "낙양 성 안 — 서영의 철기",
+   "map": "__gongsun28",
+   "traps": [
+    [
+     6,
+     7
+    ],
+    [
+     12,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_29",
+   "no": 29,
+   "title": "장제의 군 — 서량의 마지막 곡식",
+   "map": "__gongsun29",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_30",
+   "no": 30,
+   "title": "하내 벌판 — 마지막 문지기",
+   "map": "__gongsun30",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_31",
+   "no": 31,
+   "title": "관도 재격 — 여포의 마지막 명령",
+   "map": "__gongsun31",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_32",
+   "no": 32,
+   "title": "중원 평정 — 서량의 마지막",
+   "map": "__gongsun32",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_33",
+   "no": 33,
+   "title": "평원 벌판 — 강동의 호랑이",
+   "map": "__gongsun33",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_34",
+   "no": 34,
+   "title": "서주 방면 — 호랑이 새끼",
+   "map": "__gongsun34",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_35",
+   "no": 35,
+   "title": "서주성 — 능통의 창",
+   "map": "__gongsun35",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_36",
+   "no": 36,
+   "title": "여강 — 물길의 방패",
+   "map": "__gongsun36",
+   "traps": [
+    [
+     4,
+     12
+    ],
+    [
+     14,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_37",
+   "no": 37,
+   "title": "오군 해안 — 주태의 방패",
+   "map": "__gongsun37",
+   "traps": [
+    [
+     4,
+     8
+    ],
+    [
+     13,
+     8
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_38",
+   "no": 38,
+   "title": "강동 본진 — 엄백호와 한판",
+   "map": "__gongsun38",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 10,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_39",
+   "no": 39,
+   "title": "회계 — 책사의 마지막 셈",
+   "map": "__gongsun39",
+   "traps": [
+    [
+     5,
+     9
+    ],
+    [
+     13,
+     8
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_40",
+   "no": 40,
+   "title": "강동 수군 — 능조의 배",
+   "map": "__gongsun40",
+   "traps": [
+    [
+     4,
+     8
+    ],
+    [
+     13,
+     8
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_41",
+   "no": 41,
+   "title": "오군 성 — 혼자 남은 창",
+   "map": "__gongsun41",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_42",
+   "no": 42,
+   "title": "강동 평정 — 산적 왕의 마지막",
+   "map": "__gongsun42",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 10,
+   "n_enemy": 7
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_43",
+   "no": 43,
+   "title": "형주 북로 — 채모의 수군",
+   "map": "__gongsun43",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_44",
+   "no": 44,
+   "title": "형주 관문 — 괴월의 잠긴 문",
+   "map": "__gongsun44",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_45",
+   "no": 45,
+   "title": "가맹관 — 장임의 문",
+   "map": "__gongsun45",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_46",
+   "no": 46,
+   "title": "면죽관 — 마지막 관문",
+   "map": "__gongsun46",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_47",
+   "no": 47,
+   "title": "성도 성문 — 관우와 장비",
+   "map": "__gongsun47",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_48",
+   "no": 48,
+   "title": "성도 성 안 — 제갈량의 진법",
+   "map": "__gongsun48",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     13,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_49",
+   "no": 49,
+   "title": "성도 관아 — 서촉의 마지막 잔",
+   "map": "__gongsun49",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     13,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 8
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_50",
+   "no": 50,
+   "title": "장안 마왕 — 천하의 마지막 잔치",
+   "map": "__gongsun50",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     13,
+     12
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7
+  }
+ ],
+ "issues": [
+  {
+   "mod": "story_yan",
+   "ch": "yan_03",
+   "no": 3,
+   "title": "어지러운 오군의 마지막 밤",
+   "map": "__yan03",
+   "traps": [
+    [
+     8,
+     9
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     12,
+     8
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 3,
+   "n_enemy": 7,
+   "kind": "D",
+   "cell": [
+    12,
+    1
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_03",
+   "no": 3,
+   "title": "어지러운 오군의 마지막 밤",
+   "map": "__yan03",
+   "traps": [
+    [
+     8,
+     9
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     12,
+     8
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 3,
+   "n_enemy": 7,
+   "kind": "D",
+   "cell": [
+    15,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_03",
+   "no": 3,
+   "title": "어지러운 오군의 마지막 밤",
+   "map": "__yan03",
+   "traps": [
+    [
+     8,
+     9
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     12,
+     8
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 3,
+   "n_enemy": 7,
+   "kind": "D",
+   "cell": [
+    16,
+    1
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_03",
+   "no": 3,
+   "title": "어지러운 오군의 마지막 밤",
+   "map": "__yan03",
+   "traps": [
+    [
+     8,
+     9
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     12,
+     8
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 3,
+   "n_enemy": 7,
+   "kind": "D",
+   "cell": [
+    12,
+    2
+   ],
+   "obj": "I",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_04",
+   "no": 4,
+   "title": "빈집을 노려라!",
+   "map": "__yan04",
+   "traps": [
+    [
+     3,
+     13
+    ],
+    [
+     4,
+     9
+    ],
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ],
+    [
+     12,
+     9
+    ],
+    [
+     14,
+     13
+    ]
+   ],
+   "n_trap": 6,
+   "n_ally": 4,
+   "n_enemy": 7,
+   "kind": "D",
+   "cell": [
+    7,
+    14
+   ],
+   "obj": "I",
+   "side": "ally",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_05",
+   "no": 5,
+   "title": "강동의 불꽃, 오성 점령",
+   "map": "__yan05",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 4,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    6,
+    3
+   ],
+   "obj": "I",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_05",
+   "no": 5,
+   "title": "강동의 불꽃, 오성 점령",
+   "map": "__yan05",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 4,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    10,
+    3
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_05",
+   "no": 5,
+   "title": "강동의 불꽃, 오성 점령",
+   "map": "__yan05",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 4,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    7,
+    4
+   ],
+   "obj": "I",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_05",
+   "no": 5,
+   "title": "강동의 불꽃, 오성 점령",
+   "map": "__yan05",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 4,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    6,
+    3
+   ],
+   "obj": "I",
+   "side": "enemy",
+   "plan": "water"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_05",
+   "no": 5,
+   "title": "강동의 불꽃, 오성 점령",
+   "map": "__yan05",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 4,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    10,
+    3
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "water"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_05",
+   "no": 5,
+   "title": "강동의 불꽃, 오성 점령",
+   "map": "__yan05",
+   "traps": [
+    [
+     5,
+     12
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 4,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    7,
+    4
+   ],
+   "obj": "I",
+   "side": "enemy",
+   "plan": "water"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_07",
+   "no": 7,
+   "title": "회계의 늙은 호랑이, 왕랑",
+   "map": "__yan07",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 5,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    10,
+    3
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_07",
+   "no": 7,
+   "title": "회계의 늙은 호랑이, 왕랑",
+   "map": "__yan07",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 5,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    10,
+    3
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "goat"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_08",
+   "no": 8,
+   "title": "곡아의 깃발 — 양주 자사 유요",
+   "map": "__yan08",
+   "traps": [
+    [
+     3,
+     4
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     14,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 5,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    6,
+    2
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_08",
+   "no": 8,
+   "title": "곡아의 깃발 — 양주 자사 유요",
+   "map": "__yan08",
+   "traps": [
+    [
+     3,
+     4
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     14,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 5,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    6,
+    2
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "secret"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_08",
+   "no": 8,
+   "title": "곡아의 깃발 — 양주 자사 유요",
+   "map": "__yan08",
+   "traps": [
+    [
+     3,
+     4
+    ],
+    [
+     8,
+     12
+    ],
+    [
+     14,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 5,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    14,
+    4
+   ],
+   "obj": "I",
+   "side": "ally",
+   "plan": "secret"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_10",
+   "no": 10,
+   "title": "강동 패권 — 손권과 주유",
+   "map": "__yan10",
+   "traps": [
+    [
+     5,
+     13
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 7,
+   "n_enemy": 11,
+   "kind": "D",
+   "cell": [
+    11,
+    2
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_10",
+   "no": 10,
+   "title": "강동 패권 — 손권과 주유",
+   "map": "__yan10",
+   "traps": [
+    [
+     5,
+     13
+    ],
+    [
+     8,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 7,
+   "n_enemy": 11,
+   "kind": "D",
+   "cell": [
+    11,
+    2
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "secret"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_12",
+   "no": 12,
+   "title": "회남의 창, 기령",
+   "map": "__yan12",
+   "traps": [
+    [
+     8,
+     11
+    ],
+    [
+     9,
+     7
+    ],
+    [
+     12,
+     13
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 8,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    5,
+    2
+   ],
+   "obj": "Q",
+   "side": "ally",
+   "plan": "field"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_13",
+   "no": 13,
+   "title": "수춘성, 황제의 빈 옥좌",
+   "map": "__yan13",
+   "traps": [
+    [
+     4,
+     6
+    ],
+    [
+     5,
+     11
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "n_trap": 4,
+   "n_ally": 10,
+   "n_enemy": 9,
+   "kind": "D",
+   "cell": [
+    13,
+    2
+   ],
+   "obj": "Z",
+   "side": "ally",
+   "plan": "water"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_16",
+   "no": 16,
+   "title": "형주목 유표, 팔준마의 뜰",
+   "map": "__yan16",
+   "traps": [
+    [
+     6,
+     12
+    ],
+    [
+     8,
+     4
+    ],
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 4,
+   "n_ally": 10,
+   "n_enemy": 9,
+   "kind": "D",
+   "cell": [
+    5,
+    1
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_16",
+   "no": 16,
+   "title": "형주목 유표, 팔준마의 뜰",
+   "map": "__yan16",
+   "traps": [
+    [
+     6,
+     12
+    ],
+    [
+     8,
+     4
+    ],
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 4,
+   "n_ally": 10,
+   "n_enemy": 9,
+   "kind": "D",
+   "cell": [
+    5,
+    1
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "hill"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_16",
+   "no": 16,
+   "title": "형주목 유표, 팔준마의 뜰",
+   "map": "__yan16",
+   "traps": [
+    [
+     6,
+     12
+    ],
+    [
+     8,
+     4
+    ],
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 4,
+   "n_ally": 10,
+   "n_enemy": 9,
+   "kind": "D",
+   "cell": [
+    3,
+    4
+   ],
+   "obj": "Z",
+   "side": "ally",
+   "plan": "hill"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_19",
+   "no": 19,
+   "title": "여포의 날개, 장료",
+   "map": "__yan19",
+   "traps": [
+    [
+     4,
+     12
+    ],
+    [
+     8,
+     5
+    ],
+    [
+     9,
+     11
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 8,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    6,
+    2
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_20",
+   "no": 20,
+   "title": "하비성, 천하의 무인 여포",
+   "map": "__yan20",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     8,
+     11
+    ],
+    [
+     9,
+     5
+    ],
+    [
+     9,
+     8
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 5,
+   "n_ally": 10,
+   "n_enemy": 11,
+   "kind": "D",
+   "cell": [
+    5,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_20",
+   "no": 20,
+   "title": "하비성, 천하의 무인 여포",
+   "map": "__yan20",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     8,
+     11
+    ],
+    [
+     9,
+     5
+    ],
+    [
+     9,
+     8
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 5,
+   "n_ally": 10,
+   "n_enemy": 11,
+   "kind": "D",
+   "cell": [
+    4,
+    2
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_20",
+   "no": 20,
+   "title": "하비성, 천하의 무인 여포",
+   "map": "__yan20",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     8,
+     11
+    ],
+    [
+     9,
+     5
+    ],
+    [
+     9,
+     8
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 5,
+   "n_ally": 10,
+   "n_enemy": 11,
+   "kind": "D",
+   "cell": [
+    5,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "secret"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_20",
+   "no": 20,
+   "title": "하비성, 천하의 무인 여포",
+   "map": "__yan20",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     8,
+     11
+    ],
+    [
+     9,
+     5
+    ],
+    [
+     9,
+     8
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 5,
+   "n_ally": 10,
+   "n_enemy": 11,
+   "kind": "D",
+   "cell": [
+    4,
+    2
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "secret"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_20",
+   "no": 20,
+   "title": "하비성, 천하의 무인 여포",
+   "map": "__yan20",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     8,
+     11
+    ],
+    [
+     9,
+     5
+    ],
+    [
+     9,
+     8
+    ],
+    [
+     12,
+     12
+    ]
+   ],
+   "n_trap": 5,
+   "n_ally": 10,
+   "n_enemy": 11,
+   "kind": "D",
+   "cell": [
+    4,
+    2
+   ],
+   "obj": "Q",
+   "side": "ally",
+   "plan": "secret"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_21",
+   "no": 21,
+   "title": "팽성의 곡식 징발대",
+   "map": "__yan21",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 6,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    12,
+    2
+   ],
+   "obj": "Q",
+   "side": "ally",
+   "plan": "secret"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_23",
+   "no": 23,
+   "title": "허창 외곽의 봉화",
+   "map": "__yan23",
+   "traps": [
+    [
+     8,
+     7
+    ],
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 11,
+   "kind": "D",
+   "cell": [
+    4,
+    3
+   ],
+   "obj": "Y",
+   "side": "ally",
+   "plan": "secret"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_26",
+   "no": 26,
+   "title": "호로관의 철문",
+   "map": "__yan26",
+   "traps": [
+    [
+     12,
+     7
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 11,
+   "kind": "D",
+   "cell": [
+    4,
+    3
+   ],
+   "obj": "Y",
+   "side": "ally",
+   "plan": "secret"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_35",
+   "no": 35,
+   "title": "황하 도하",
+   "map": "__yan35",
+   "traps": [
+    [
+     6,
+     12
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 8,
+   "n_enemy": 9,
+   "kind": "D",
+   "cell": [
+    4,
+    3
+   ],
+   "obj": "Y",
+   "side": "ally",
+   "plan": "secret"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_42",
+   "no": 42,
+   "title": "결전의 서막",
+   "map": "__yan42",
+   "traps": [
+    [
+     12,
+     9
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 6,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    4,
+    3
+   ],
+   "obj": "Y",
+   "side": "ally",
+   "plan": "secret"
+  },
+  {
+   "mod": "story_yan",
+   "ch": "yan_44",
+   "no": 44,
+   "title": "촉의 관문",
+   "map": "__yan44",
+   "traps": [
+    [
+     12,
+     7
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 6,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    4,
+    3
+   ],
+   "obj": "Y",
+   "side": "ally",
+   "plan": "secret"
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_01",
+   "no": 1,
+   "title": "도원의 매화, 세 형제가 된다",
+   "map": "__yubi01",
+   "traps": [
+    [
+     10,
+     8
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 6,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    14,
+    1
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_01",
+   "no": 1,
+   "title": "도원의 매화, 세 형제가 된다",
+   "map": "__yubi01",
+   "traps": [
+    [
+     10,
+     8
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 6,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    14,
+    1
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "flank"
+  },
+  {
+   "mod": "story_yubi",
+   "ch": "yubi_09",
+   "no": 9,
+   "title": "호로관 삼영전",
+   "map": "__yubi09",
+   "traps": [
+    [
+     6,
+     13
+    ],
+    [
+     8,
+     10
+    ],
+    [
+     9,
+     13
+    ]
+   ],
+   "n_trap": 3,
+   "n_ally": 6,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    5,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_03",
+   "no": 3,
+   "title": "천수성 아래에서",
+   "map": "__dz03",
+   "traps": [
+    [
+     7,
+     3
+    ],
+    [
+     12,
+     8
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 7,
+   "n_enemy": 5,
+   "kind": "D",
+   "cell": [
+    6,
+    12
+   ],
+   "obj": "Q",
+   "side": "ally",
+   "plan": "ford"
+  },
+  {
+   "mod": "story_dongzhuo",
+   "ch": "dz_29",
+   "no": 29,
+   "title": "수군 대 고기",
+   "map": "__dz14",
+   "traps": [
+    [
+     9,
+     5
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 10,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    13,
+    11
+   ],
+   "obj": "I",
+   "side": "ally",
+   "plan": "flank"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_01",
+   "no": 1,
+   "title": "눈보라가 곡식을 실어 갔다",
+   "map": "__gongsun01",
+   "traps": [
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 7,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    14,
+    1
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_01",
+   "no": 1,
+   "title": "눈보라가 곡식을 실어 갔다",
+   "map": "__gongsun01",
+   "traps": [
+    [
+     10,
+     9
+    ]
+   ],
+   "n_trap": 1,
+   "n_ally": 7,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    14,
+    1
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "flank"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_03",
+   "no": 3,
+   "title": "선비의 말굽 소리",
+   "map": "__gongsun03",
+   "traps": [
+    [
+     7,
+     6
+    ],
+    [
+     11,
+     7
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 7,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    6,
+    2
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_03",
+   "no": 3,
+   "title": "선비의 말굽 소리",
+   "map": "__gongsun03",
+   "traps": [
+    [
+     7,
+     6
+    ],
+    [
+     11,
+     7
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 7,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    6,
+    2
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "hill"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_10",
+   "no": 10,
+   "title": "백마의 깃발 — 유주 평정",
+   "map": "__gongsun10",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 9,
+   "n_enemy": 7,
+   "kind": "D",
+   "cell": [
+    10,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_10",
+   "no": 10,
+   "title": "백마의 깃발 — 유주 평정",
+   "map": "__gongsun10",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 9,
+   "n_enemy": 7,
+   "kind": "D",
+   "cell": [
+    10,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "night"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_11",
+   "no": 11,
+   "title": "견성 관문 — 이름값의 값",
+   "map": "__gongsun11",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 9,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    10,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_11",
+   "no": 11,
+   "title": "견성 관문 — 이름값의 값",
+   "map": "__gongsun11",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 9,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    10,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "hill"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_27",
+   "no": 27,
+   "title": "동관 관문 — 곽사의 철기",
+   "map": "__gongsun27",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7,
+   "kind": "D",
+   "cell": [
+    10,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_27",
+   "no": 27,
+   "title": "동관 관문 — 곽사의 철기",
+   "map": "__gongsun27",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7,
+   "kind": "D",
+   "cell": [
+    10,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "climb"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_27",
+   "no": 27,
+   "title": "동관 관문 — 곽사의 철기",
+   "map": "__gongsun27",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 7,
+   "kind": "D",
+   "cell": [
+    7,
+    4
+   ],
+   "obj": "Q",
+   "side": "ally",
+   "plan": "climb"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_29",
+   "no": 29,
+   "title": "장제의 군 — 서량의 마지막 곡식",
+   "map": "__gongsun29",
+   "traps": [
+    [
+     7,
+     12
+    ],
+    [
+     11,
+     11
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    13,
+    7
+   ],
+   "obj": "I",
+   "side": "ally",
+   "plan": "flank"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_38",
+   "no": 38,
+   "title": "강동 본진 — 엄백호와 한판",
+   "map": "__gongsun38",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 10,
+   "n_enemy": 8,
+   "kind": "D",
+   "cell": [
+    6,
+    1
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_42",
+   "no": 42,
+   "title": "강동 평정 — 산적 왕의 마지막",
+   "map": "__gongsun42",
+   "traps": [],
+   "n_trap": 0,
+   "n_ally": 10,
+   "n_enemy": 7,
+   "kind": "D",
+   "cell": [
+    6,
+    1
+   ],
+   "obj": "Q",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_44",
+   "no": 44,
+   "title": "형주 관문 — 괴월의 잠긴 문",
+   "map": "__gongsun44",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    10,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_44",
+   "no": 44,
+   "title": "형주 관문 — 괴월의 잠긴 문",
+   "map": "__gongsun44",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    10,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "climb"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_44",
+   "no": 44,
+   "title": "형주 관문 — 괴월의 잠긴 문",
+   "map": "__gongsun44",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    7,
+    4
+   ],
+   "obj": "Q",
+   "side": "ally",
+   "plan": "climb"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_45",
+   "no": 45,
+   "title": "가맹관 — 장임의 문",
+   "map": "__gongsun45",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    10,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "(기본)"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_45",
+   "no": 45,
+   "title": "가맹관 — 장임의 문",
+   "map": "__gongsun45",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    10,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "climb"
+  },
+  {
+   "mod": "story_gongsun",
+   "ch": "gongsun_46",
+   "no": 46,
+   "title": "면죽관 — 마지막 관문",
+   "map": "__gongsun46",
+   "traps": [
+    [
+     6,
+     8
+    ],
+    [
+     11,
+     9
+    ]
+   ],
+   "n_trap": 2,
+   "n_ally": 10,
+   "n_enemy": 6,
+   "kind": "D",
+   "cell": [
+    10,
+    1
+   ],
+   "obj": "Z",
+   "side": "enemy",
+   "plan": "(기본)"
+  }
+ ]
+}
