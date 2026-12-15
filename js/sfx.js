@@ -200,6 +200,67 @@
     },
   };
 
+  /* ══════════════════════════════════════════════════════════════
+     v7.17 — al-office 실제 효과음(.ogg) 레이어
+     · assets/sfx/ 의 CC0·자체 제작 음원을 먼저 재생하고, 그 소리가 아직 안 받아졌거나
+       재생에 실패하면 지금까지의 합성음(SOUNDS)으로 그대로 돌아간다 — 게임이 조용해지지 않는다.
+     · 음소거(samgukji-jojo-sound) · SK.__sfxQuiet(자동 결산) · 동시 발음 상한은 예전과 똑같이 지킨다.
+     ══════════════════════════════════════════════════════════════ */
+  const SAMPLE = {
+    ui: 'ui/ui_click', uiTap: 'ui/ui_hover', deny: 'ui/ui_blocked',
+    sword: 'combat/blade_slash', hit: 'combat/hit_hard', crit: 'combat/critical_hit',
+    heavy: 'impact/punch_heavy', skill: 'growth/powerup',
+    bow: 'combat/bow_shoot', bolt: 'combat/explosion', rock: 'impact/punch_heavy',
+    spell: 'growth/unlock', heal: 'growth/stat_up', coin: 'economy/coin_burst',
+    drum: 'combat/war_drum', chop: 'combat/impact_wood', hammer: 'combat/impact_wood',
+    levelup: 'growth/levelup', victory: 'sports/victory', defeat: 'sports/defeat',
+    turn: 'ui/turn_tick', month: 'ui/ui_confirm',
+    buildDone: 'growth/upgrade_success', statUp: 'growth/stat_up',
+    domesticDone: 'growth/quest_clear', upgrade: 'growth/upgrade_success',
+    hire: 'growth/unlock', alarm: 'alert/alarm', step: 'impact/step_grass',
+  };
+  const SMP_VOL = 0.85;
+  const smp = {};          // 파일 경로 → { buf, state: 'load'|'ok'|'fail' }
+  const SMP_ROOT = 'assets/sfx/';
+
+  function smpLoad(path) {
+    let rec = smp[path];
+    if (rec) return rec;
+    rec = smp[path] = { buf: null, state: 'load' };
+    try {
+      const H = hub();
+      const a = H && H.ensure ? H.ensure() : (H && H.ctx);
+      if (!a || typeof fetch !== 'function') { rec.state = 'fail'; return rec; }
+      fetch(SMP_ROOT + path + '.ogg')
+        .then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+        .then((ab) => new Promise((res, rej) => { try { a.decodeAudioData(ab, res, rej); } catch (e) { rej(e); } }))
+        .then((buf) => { if (buf && buf.duration > 0.01) { rec.buf = buf; rec.state = 'ok'; } else rec.state = 'fail'; })
+        .catch(() => { rec.state = 'fail'; });
+    } catch (e) { rec.state = 'fail'; }
+    return rec;
+  }
+
+  function smpPreload() { Object.keys(SAMPLE).forEach((k) => { try { smpLoad(SAMPLE[k]); } catch (e) { /* ignore */ } }); }
+
+  function smpPlay(path) {
+    const rec = smp[path];
+    if (!rec || rec.state !== 'ok' || !rec.buf) return false;
+    const a = ready();
+    if (!a || !guard()) return false;
+    try {
+      const H = hub();
+      const s = a.createBufferSource();
+      s.buffer = rec.buf;
+      const g = a.createGain();
+      g.gain.value = SMP_VOL;
+      s.connect(g);
+      g.connect(H.sfxBus || a.destination);
+      s.start(0);
+      done(s);
+      return true;
+    } catch (e) { return false; }
+  }
+
   function savePref() { try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch (e) { /* ignore */ } }
 
   function syncBgm() {
@@ -221,9 +282,13 @@
     play(name) {
       if (muted) return;
       const f = SOUNDS[name];
-      if (!f) return;
+      const p = SAMPLE[name];
+      if (!f && !p) return;
       const H = hub();
       if (H && H.throttled && H.throttled(name, name === 'step' ? 60 : 32)) return;
+      /* v7.17 — 실제 음원 먼저, 안 되면 합성음 (게임이 조용해지지 않게) */
+      if (p && smpPlay(p)) return;
+      if (!f) return;
       try { f(); } catch (e) { /* audio must never break the game */ }
     },
     unlock() {
@@ -231,6 +296,8 @@
       unlocked = true;
       const H = hub();
       if (H && H.resume) H.resume();
+      /* v7.17 — 첫 터치에서 실제 효과음 파일을 미리 받아 둔다 */
+      setTimeout(smpPreload, 60);
     },
     toggle() {
       muted = !muted;
@@ -241,6 +308,12 @@
       return muted;
     },
     get muted() { return muted; },
+    /* v7.17 — 검수용: 실제 효과음 파일 몇 개가 받아졌는지 */
+    get samples() {
+      const all = Object.keys(SAMPLE).length, ok = Object.keys(smp).filter((k) => smp[k].state === 'ok').length;
+      const fail = Object.keys(smp).filter((k) => smp[k].state === 'fail');
+      return { names: all, ok, fail };
+    },
   };
 
   SK.sfx = SKSfx;

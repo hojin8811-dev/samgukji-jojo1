@@ -519,12 +519,20 @@
      · 음원을 못 받았을 때(404·디코드 실패·8초 안에 준비 안 됨)에만 합성 BGM 으로 폴백한다.
      ══════════════════════════════════════════════════════════════ */
   const MP3_VOLUME = 0.60;      /* v6.93 — 음원 BGM 볼륨 상향(0.42 → 0.60). 효과음(1.6)보다 낮게 두어 대사·타격음을 가리지 않는다 */
-  const MP3_SRC = { title: 'assets/bgm/title.mp3', battle: 'assets/bgm/battle.mp3' };
+  /* v7.17 — al-office 동양풍 BGM(OGG, 자체 생성·CC0 · 80kbps 30초 루프)으로 교체.
+     · 표지·내정·지도 = assets/bgm/bgm_oriental_strategy.ogg
+     · 전장·공성 = assets/bgm/bgm_battle_tense.ogg
+     · 승리 징글 = assets/bgm/bgm_victory_fanfare.ogg (한 번만 재생, 실패하면 예전 합성 징글) */
+  const MP3_SRC = {
+    title: 'assets/bgm/bgm_oriental_strategy.ogg',
+    battle: 'assets/bgm/bgm_battle_tense.ogg',
+    fanfare: 'assets/bgm/bgm_victory_fanfare.ogg',
+  };
   const TRACK_OF = {
     title: 'title', domestic: 'title', map: 'title',
     battle_field: 'battle', battle_siege: 'battle',
   };
-  const mp3s = { title: null, battle: null };
+  const mp3s = { title: null, battle: null, fanfare: null };
   const mp3st = { bus: null, cur: null, failed: {} };
 
   function mp3Bus() {
@@ -642,6 +650,17 @@
     if (wasCur && playing && currentTheme && TRACK_OF[currentTheme] === t.name) {
       playSynth(currentTheme, 0.4);
     }
+  }
+
+  /* v7.17 — 승리 팡파르 한 번 재생 (경량 음원). 준비된 음원이 없으면 false → 합성 징글로 넘어간다 */
+  function mp3Fanfare() {
+    if (mp3st.failed.fanfare) return false;
+    const t = mp3Track('fanfare');
+    if (!t || t.failed || !t.ready || !t.el) return false;
+    if (mp3st.cur && mp3st.cur !== 'fanfare') mp3Duck(0.35);
+    try { t.el.currentTime = 0; } catch (e) { /* ignore */ }
+    t.el.loop = false;
+    return mp3Start('fanfare', 0.18);
   }
 
   function mp3Live(themeName) {
@@ -1190,6 +1209,12 @@
     currentTheme = themeName;
     playing = true;
     const track = TRACK_OF[themeName];
+    /* v7.17 — 승리 팡파르: 짧은 음원을 한 번 재생하고, 없으면 예전 합성 징글 */
+    if (themeName === 'victory' && !hub.hidden && mp3Fanfare()) {
+      playToken += 1;
+      if (chans.length) stopChans(0.3);
+      return;
+    }
     /* v6.83 — 실제 음원이 이 화면을 맡는다. 이미 흐르는 곡이면 끊지 않고 그대로 이어 간다 */
     if (track && !mp3st.failed[track] && mp3Want(track, prev ? FADE_SEC : 0.9)) {
       playToken += 1;
@@ -1219,6 +1244,8 @@
   function prewarm(fallbackOnly) {
     if (prewarmed) return;
     prewarmed = true;
+    /* v7.17 — 승리 팡파르는 첫 전장에서 미리 받아 둔다(결과 창 순간에 받느라 늦지 않게) */
+    try { mp3Track('fanfare'); } catch (e) { /* ignore */ }
     const pool = fallbackOnly ? ['victory', 'defeat'] : Object.keys(THEMES);
     const rest = pool.filter((k) => k !== currentTheme);
     let i = 0;

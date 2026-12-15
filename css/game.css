@@ -16,8 +16,10 @@
   --blue: #3f6fb5;
   --red: #a8443a;
   --shadow: 0 10px 26px rgba(48, 36, 16, 0.28);
-  --serif: "Noto Serif CJK KR", "Nanum Myeongjo", "Apple SD Gothic Neo", serif;
-  --sans: "Noto Sans CJK KR", "Pretendard", "Apple SD Gothic Neo", system-ui, sans-serif;
+  /* v7.17 — al-office 시안 4: 사극 타이포(제목·컷인·리본 = SongMyung, 본문·수치 = Pretendard).
+     글꼴을 못 받으면 지금까지 쓰던 시스템 글꼴로 그대로 떨어진다. */
+  --serif: "SongMyung", "Noto Serif CJK KR", "Nanum Myeongjo", "Apple SD Gothic Neo", serif;
+  --sans: "Pretendard", "Noto Sans CJK KR", "Apple SD Gothic Neo", system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -16496,3 +16498,81 @@ body.on-city .stt.on .stt-hero {
   color: #f3e2b4; background: rgba(70, 52, 22, 0.85); border: 1px solid rgba(227, 189, 99, 0.5);
 }
 #strat-tour .stt-more[hidden] { display: none; }
+
+/* ══════════════════════════════════════════════════════════════
+   v7.17 — al-office 시안 1~4 (그림·글꼴만. 전투·밸런스·보상 수치 무관)
+   ① 승리·패배 결과 리본 + 3성 스탬프   ④ 사극 타이포 · 2D 컬러 아이콘
+   ══════════════════════════════════════════════════════════════ */
+/* ── ④ 사극 타이포 (SIL OFL 1.1 · assets/fonts/OFL-*.txt) ── */
+@font-face {
+  font-family: 'SongMyung';
+  src: url('../assets/fonts/SongMyung-Regular.woff2') format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Pretendard';
+  src: url('../assets/fonts/Pretendard-Regular.woff2') format('woff2');
+  font-weight: 400 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Pretendard';
+  src: url('../assets/fonts/Pretendard-Bold.woff2') format('woff2');
+  font-weight: 700 900; font-style: normal; font-display: swap;
+}
+
+/* ── ④ 2D 컬러 아이콘 — 글자 흐름 안에 1em 크기로 앉는다 ── */
+.alo-ic {
+  width: auto; height: 1.15em; min-height: 12px; display: inline-block;
+  vertical-align: -0.16em; margin: 0 1px;
+  pointer-events: none; -webkit-user-select: none; user-select: none;
+}
+.ap-ico .alo-ic, .chip .alo-ic, .badge .alo-ic { height: 1.05em; }
+/* 결과 창의 보상·결산 줄은 글자가 작아 아이콘이 뭉개진다 — 한 단계 키운다 */
+.rm-rewards .alo-ic, .rm-report .alo-ic, .rm-prisoners .alo-ic, .rm-village .alo-ic { height: 15px; min-height: 15px; }
+.sy-coin .alo-ic { height: 14px; min-height: 14px; }
+
+/* ── ① 결과 창 머리 — 리본 + 3성 (창 안 흐름에 놓아 어떤 폭에서도 잘리지 않는다) ── */
+.alo-reshead {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 1px; margin: -2px 0 8px;
+}
+.alo-ribbon {
+  position: relative; width: 212px; max-width: 76%;
+  aspect-ratio: 512 / 320;
+  filter: drop-shadow(0 3px 4px rgba(48, 32, 8, 0.32));
+}
+.alo-ribbon > i {
+  position: absolute; inset: 0;
+  background-position: center; background-repeat: no-repeat; background-size: contain;
+}
+.alo-ribbon.alo-win > i { background-image: url('../assets/ui/alo/ribbon_victory.webp'); }
+.alo-ribbon.alo-lose > i { background-image: url('../assets/ui/alo/ribbon_defeat.webp'); }
+.alo-ribbon > b {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  transform: translateY(-9%);
+  font-family: var(--serif); font-size: 22px; font-weight: 900;
+  letter-spacing: 0.16em; text-indent: 0.16em; line-height: 1;
+  color: #4b2b04; text-shadow: 0 1px 0 rgba(255, 244, 205, 0.8), 0 -1px 0 rgba(140, 90, 20, 0.35);
+}
+.alo-ribbon.alo-lose > b { color: #eef4ff; text-shadow: 0 1px 2px rgba(8, 14, 24, 0.8); }
+.alo-stars { display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: -2px; }
+.alo-stars img { display: block; width: 33px; height: 33px; }
+.alo-stars img.off { opacity: 0.55; filter: saturate(0.7); }
+.alo-stars img.alo-s2 { transform: translateY(-4px); }
+.alo-starcap { margin: 2px 0 0; font-size: 9.5px; font-weight: 700; letter-spacing: 0.01em; color: #8a7340; text-align: center; }
+/* 리본이 있는 결과 창은 기존 '승/패' 도장을 쓰지 않는다(같은 말이 두 번 겹치지 않게) */
+.result-modal.alo-res > .rm-seal { display: none; }
+.result-modal.alo-res { padding-top: 0; }
+/* 3막 캠페인 결과는 자기 ★(p3c-stars)를 그대로 두고 리본만 얹는다 */
+.p3c-res.alo-res .alo-reshead { margin: 2px 0 6px; }
+.p3c-res.alo-res .alo-ribbon { width: 186px; }
+/* 열전 클리어 창 */
+.sy-win.alo-res > .alo-reshead { margin: 0 0 6px; }
+/* 360px 폭 — 창 안쪽이 좁아지면 리본·별을 한 단계 줄인다 */
+@media (max-width: 372px) {
+  .alo-ribbon { width: 186px; }
+  .alo-ribbon > b { font-size: 19.5px; }
+  .alo-stars img { width: 29px; height: 29px; }
+  .alo-starcap { font-size: 9px; }
+}

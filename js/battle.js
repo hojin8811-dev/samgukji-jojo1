@@ -1494,6 +1494,8 @@
       const promo = ups.length && ups[ups.length - 1].promote ? ` · ${ups[ups.length - 1].title}` : '';
       addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.02) * TILE, `Lv.${h.lv}!`, '#ffe08a', { back: true });
       addFx({ kind: 'ring', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.5) * TILE, life: 620, color: '255,226,120' });
+      /* v7.17 — 승급·레벨업 링(levelup_ring 8프레임) */ 
+      try { if (window.SKAloFx) SKAloFx.spawn('ring', (rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.5) * TILE, { scale: 1.15 }); } catch (e) { /* ignore */ }
       feed(`${u.name} 레벨 업 — Lv.${h.lv}${promo}`, 'good');
       SK.sfx.play('levelup');
       /* v6.55 — 레벨업도 중앙 사건 배너로 (부대 위 Lv.N! 팝과 함께 한 번만) */
@@ -2106,6 +2108,8 @@
     resizeCanvas();
     bindBattleCamera();
     mmStatic = null;
+    /* v7.17 — al-office VFX 시트 미리 받기(첫 타격에 그림이 비지 않게) */
+    try { if (window.SKAloFx) SKAloFx.preload(); } catch (e) { /* ignore */ }
     /* v5.84 — 앞 전장에서 남은 필살기 타격 연출을 새 전장에 끌고 오지 않는다 */
     try { if (window.V584_ULT_FX && window.V584_ULT_FX.stop) window.V584_ULT_FX.stop(); } catch (e) { /* ignore */ }
     buildMinimap();
@@ -3147,6 +3151,8 @@
     drawGateTorches();        // v6.56 — 성문 횃불(불꽃 흔들림)
     drawUnits();
     drawFx();
+    /* v7.17 — al-office VFX 스프라이트(참격·타격·폭발·화염·치유·승급) */ 
+    try { if (window.SKAloFx) SKAloFx.draw(ctx); } catch (e) { /* ignore */ }
     ctx.restore();
     /* v5.54 — 필살기 화면 물들임 (한 번 번쩍 지나간다) */
     for (let i = 0; i < fx.length; i++) {
@@ -6764,6 +6770,8 @@
     addFx({ kind: 'burst', x: (o.x + 0.5) * TILE, y: (o.y + 0.5) * TILE, life: 700, color: '255,170,70' });
     addFx({ kind: 'ring', x: (o.x + 0.5) * TILE, y: (o.y + 0.5) * TILE, life: 760, color: '255,120,60' });
     addFx({ kind: 'fire', x: (o.x + 0.5) * TILE, y: (o.y + 0.5) * TILE, life: 780 });
+    /* v7.17 — 큰 폭발 스프라이트(explosion_big 12프레임) */ 
+    try { if (window.SKAloFx) SKAloFx.spawn('boom', (o.x + 0.5) * TILE, (o.y + 0.5) * TILE); } catch (e) { /* ignore */ }
     addFloat((o.x + 0.5) * TILE, (o.y + 0.1) * TILE, '기름통 폭발!', '#ffb36a', { back: true });
     shakeScreen(9);
     SK.sfx.play('hit');
@@ -8605,7 +8613,12 @@
   }
 
   /* ───────────── 이펙트 ───────────── */
-  function addFx(o) { fx.push(Object.assign({ t: 0, life: 420 }, o)); }
+  function addFx(o) {
+    fx.push(Object.assign({ t: 0, life: 420 }, o));
+    /* v7.17 — 같은 효과를 al-office 스프라이트시트로도 한 번 얹는다(그림만 — 판정·수치 무관).
+       [자동 결산]·관전 스킵에서는 SK.AloFx 가 스스로 아무것도 만들지 않는다. */
+    try { if (window.SKAloFx) SKAloFx.fromFx(o); } catch (e) { /* 그림 실패는 전투에 영향 없음 */ }
+  }
   /* v5.27 — opts.back: 유닛 뒤(스프라이트·병력 라벨 아래)에 깔리는 글자. 고유특기 이름처럼
      길게 떠 있는 문구가 부대 병력 라벨을 덮지 않게 한다.
      v6.55 — opts.kind / opts.label: 숫자의 종류(치명타·계략·회복·반격·필살기)와 작은 제목.
@@ -8645,6 +8658,7 @@
   }
 
   function updateFx(dt, fdt) {
+    /* v7.17 — 스프라이트 애니메이션 시간(밀리초). 배속이 걸리면 함께 빨라진다 */
     /* v5.54 — 필살기 말풍선은 부대를 따라가며 스스로 사라진다 */
     if (ultShout) { ultShout.t += dt; if (ultShout.t > ultShout.life) ultShout = null; }
     for (let i = fx.length - 1; i >= 0; i--) {
@@ -8658,6 +8672,7 @@
     /* v5.51 — 피해 숫자(float)는 배속을 2배까지만 받는다 (×4에서도 470ms 남아 읽힌다) */
     const fdtv = fdt == null ? dt : fdt;
     for (let i = floats.length - 1; i >= 0; i--) { floats[i].t += fdtv; if (floats[i].t > floats[i].life) floats.splice(i, 1); }
+    try { if (window.SKAloFx) SKAloFx.update(dt); } catch (e) { /* ignore */ }
   }
 
   function drawFx() {
@@ -13213,6 +13228,12 @@
 
   function impactAt(d, color, from, crit, heavy, dmg) {
     addFx({ kind: 'burst', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.5) * TILE, life: 430, color });
+    /* v7.17 — 치명타·특기는 별섬광(crit_flash)을 한 장 더 (그림만) */
+    try {
+      if (window.SKAloFx && (crit || heavy)) {
+        SKAloFx.spawn('crit', (rxOf(d) + 0.5) * TILE, (ryOf(d) + 0.45) * TILE, { scale: crit ? 1.35 : 1.1 });
+      }
+    } catch (e) { /* ignore */ }
     /* v5.30 — 타격감: 맞은 자리에서 튀는 불티와 짧은 화면 진동
        v6.6 — 크리티컬은 불티를 한 번 더 크게, 넉백도 세게 */
     addFx({ kind: 'spark', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.42) * TILE, life: crit ? 320 : 260, color });
@@ -21093,6 +21114,25 @@
     return lim;
   }
 
+  /* v7.17 — 결과 창의 3성 판정용 읽기 전용 값(화면 표시만 · 보상·기록·진행에 쓰지 않는다).
+     마지막으로 본 전투 값을 남겨 두어, 전장이 닫힌 뒤 뜨는 창에서도 같은 수치를 쓴다. */
+  let aloLast = null;
+  SK.battleResultStars = function () {
+    if (B && B.units) {
+      const allies = B.units.filter((u) => u.side === 'ally');
+      aloLast = {
+        turn: Math.max(1, Number(B.turn) || 1),
+        limit: battleTurnLimit() || 0,
+        allyAlive: allies.filter((u) => u.alive).length,
+        allyTotal: allies.length,
+        story: !!B.story,
+      };
+    }
+    return aloLast;
+  };
+  /* v7.17 — 화면 없이 도는 전투인지(자동 결산·관전 스킵) — VFX 가 아무것도 만들지 않게 */
+  SK.battleSkipping = function () { return !!(headlessMode || skipMode); };
+
   function defeat() {
     if (B.over) return;
     /* v6.37 — 관리자 AI 전쟁 관전: 공격군 패배도 AI 세력 결과만 반영 */
@@ -21491,6 +21531,8 @@
         enemyDealt: sum('enemy', 'dealt'), enemyTaken: sum('enemy', 'taken'),
       };
     }
+    /* v7.17 — 결과 창의 3성 판정용 스냅샷(턴·턴 제한·아군 생존). 전장을 닫기 전에 한 번 남긴다. */
+    try { if (SK.battleResultStars) SK.battleResultStars(); } catch (e) { /* ignore */ }
     B = null;
     mode = 'idle';
     pendingSkill = null;
