@@ -184,6 +184,30 @@
   let autoOn = false;           // v5.2 — 아군 턴 자동 진행
   let autoTimer = null;
   let autoPending = null;
+  /* v7.20 — 🎬 연출 잠금(scene lock). 열전 대사·컷신 창이 떠 있는 동안 [자동] 행군과
+     적군 행동 루프가 다음 수를 밟지 않게 멈춘다.
+     · 예전(v6.21 큐)은 대사 창을 하나씩 열기만 했고, 창 뒤에서 자동·적군이 계속 움직여
+       컷신을 읽는 동안 판이 혼자 흘러갔다(제보: 제5화 승리 컷신과 복병 배너 겹침).
+     · 열전 모듈은 대사 큐를 열 때 lockScene('story-dialogue'), 닫을 때 unlockScene 으로 푼다.
+       잠금 이름을 Set 으로 두어 여러 곳이 겹쳐 잠가도 한 번에 풀리지 않는다.
+     · 창이 스스로 닫히는 경우(결산·이탈·뒤로가기)를 놓쳐도 굳지 않도록, 창 레이어가
+       하나도 없으면 잠금이 남아 있어도 '잠긴 것으로 치지 않는다'(아래 sceneHold). */
+  const sceneLocks = new Set();
+  function lockScene(tag) { sceneLocks.add(tag || 'scene'); return sceneLocks.size; }
+  function unlockScene(tag) { sceneLocks.delete(tag || 'scene'); return sceneLocks.size; }
+  function clearSceneLocks() { sceneLocks.clear(); return 0; }
+  function battleModalOpen() {
+    try { return !!document.querySelector('#modal-root .modal-layer:not(.out)'); } catch (e) { return false; }
+  }
+  /* 지금 연출에 붙잡혀 있는가 — 자동 행군·적군 루프가 여기서 멈춘다.
+     v7.20 — [자동 결산](skip)·headless 판은 예외다. 그 판은 플러가 창을 누를 수 없고
+     (#settle-busy 진행 표시가 위에 있음) 멈추면 결산이 그 자리에서 멈춘다. */
+  function sceneHold() {
+    if (!B || B.over) return false;
+    if (skipMode || headlessMode) return false;
+    if (sceneLocks.size) return true;
+    return battleModalOpen();
+  }
   /* v5.89 — 총도독 전쟁 [관전하기]·[건너뛰기]
      · spectateMode: 아군도 AI가 지휘하고 플레이어 명령을 전부 막는다(관전 전용).
      · skipMode: 관전 없이 빠르게 자동 결산(같은 전투 엔진, 배속만 최대로). */
@@ -574,19 +598,44 @@
     }
     const defGens = Math.max(0, Math.round(Number(opt.defGens) || 0));
     const hasBoss = !!opt.hasBoss;
+    /* v7.20 — 🎯 부대별 병력을 **여기서만** 정한다 (편성·도착 모달 = 전장 상단 HUD).
+       예전에는 계획(plan.total)과 실제 소환(makeNamedEnemy ×1.35/1.2 + 난이도·회차 배율 + 상한)이
+       다른 식이라, 모달에 19,349로 적힌 성이 전장에서는 21,195로 시작했다.
+       이제 이 함수가 ① 장수 등급 배율 ② 난이도 ③ 회차 ④ 병력 상한 ⑤ 원군 부대까지
+       모두 계산해 최종 병력을 돌려주고, 소환은 그 값을 그대로 쓴다. */
+    const diffM = Number(opt.diffStat) > 0 ? Number(opt.diffStat) : 1;
+    const roundM = 1 + 0.14 * (Math.max(1, Math.round(Number(opt.round) || 1)) - 1);
+    const tiers = Array.isArray(opt.defTiers) ? opt.defTiers : [];
     const lim = limitsOf(clamp(2 + Math.floor(per / 900), 2, 10));
+    const limAce = limitsOf(10);      // 소환 뒤 마지막에 잠그는 상한(관작 10 = 천장)
+    const shape = (raw, leader) => Math.min(leader ? limAce.leader : limAce.unit,
+      Math.round(Math.round(raw * diffM) * roundM));
     const troops = [];
     for (let i = 0; i < count; i++) {
-      let mul = ENEMY_FRAC[i % 8];
-      if (i < defGens) mul = (i === 0) ? 1.5 : 1;
-      else if (i === 0 && hasBoss) mul = 1.5;
-      const thumb = Math.round(per * mul);
-      /* v6.28 — 첫 부대(총대장)는 대장 상한, 나머지는 일반 상한 */
-      const capHere = (i === 0) ? lim.leader : lim.unit;
-      troops.push(Math.min(capHere, thumb));
+      let raw;
+      if (i < defGens) {
+        /* 장수 부대 — S ×1.35 · A ×1.2 · 뒤쪽(4번째~) B·C ×0.85, 첫 부대(총대장) ×1.5 */
+        const t = String(tiers[i] || '').toUpperCase();
+        const ace = t === 'S' ? 1.35 : t === 'A' ? 1.2 : (i >= 3 ? 0.85 : 1);
+        raw = per * ace * (i === 0 ? 1.5 : 1);
+      } else if (i === 0 && hasBoss) raw = per * 1.5;
+      else raw = per * ENEMY_FRAC[i % 8];
+      troops.push(shape(raw, i === 0));
     }
-    const total = troops.reduce((a, b) => a + b, 0);
-    return { count, per, troops, total, cap: { unit: lim.unit, leader: lim.leader, rank: lim.rank || null } };
+    /* v7.20 — 인접 성 원군도 같은 식으로 미리 계산한다 (모달의 숫자 = 전장의 숫자) */
+    const supportTroops = [];
+    (opt.support || []).forEach((sp) => {
+      const ids = (sp && (sp.genIds || (sp.gens || []).map((g) => g && g.id))) || [];
+      if (!ids.length) return;
+      const share = Math.max(600, Math.round(((sp.troops || 0) * 0.42) / ids.length / 100) * 100);
+      ids.slice(0, 2).forEach(() => supportTroops.push(shape(share, true)));
+    });
+    const baseTotal = troops.reduce((a, b) => a + b, 0);
+    const supportTotal = supportTroops.reduce((a, b) => a + b, 0);
+    const total = baseTotal + supportTotal;
+    return { count, per, troops, total, baseTotal, supportTroops, supportTotal,
+      supportCount: supportTroops.length, diffMul: diffM, roundMul: roundM,
+      cap: { unit: lim.unit, leader: lim.leader, rank: lim.rank || null } };
   }
   SK.enemyPlan = enemyPlan;
 
@@ -698,7 +747,16 @@
       .filter(Boolean)
       .slice(0, 99);
     /* v5.65 — 부대 수·부대별 병력은 enemyPlan 하나가 정한다 (편성 카드 예측과 같은 수) */
-    const plan = enemyPlan({ cityTroops, intercept, defGens: defGens.length, hasBoss: !!bossInfo, faction: faction });
+    /* v7.20 — 난이도·회차·원군까지 미리 넣어 최종 병력을 한 번에 센다 (모달 숫자 = 전장 HUD) */
+    const diffPlan = (SK.diffOf ? SK.diffOf(s) : null) || null;
+    const roundPlan = (SK.roundOf ? SK.roundOf(s) : 1) || 1;
+    const plan = enemyPlan({
+      cityTroops, intercept, defGens: defGens.length, hasBoss: !!bossInfo, faction: faction,
+      defTiers: defGens.map((g) => g && g.tier),
+      diffStat: (diffPlan && diffPlan.stat) || 1,
+      round: roundPlan,
+      support: opts.aiSupport || [],
+    });
     const enemyCount = plan.count;
     const per = plan.per;
     const enemies = [];
@@ -766,14 +824,13 @@
       }
     }
     for (let i = 0; !surv && !arena && !story && i < enemyCount; i++) {
+      /* v7.20 — 병력은 plan.troops[i] 하나만 쓴다 (등급·난이도·회차·상한이 이미 들어 있다) */
+      const tPlan = plan.troops[i];
       if (defGens[i]) {
-        /* v5.81 — 성마다 S·A급 에이스에게 병력을 몰아준다 (S ×1.35 · A ×1.2, 후열 B·C는 ×0.85) */
-        const gt = defGens[i].tier;
-        const aceMul = gt === 'S' ? 1.35 : gt === 'A' ? 1.2 : (i >= 3 ? 0.85 : 1);
-        enemies.push(makeNamedEnemy(defGens[i], Math.round(per * aceMul), i === 0));
+        enemies.push(makeNamedEnemy(defGens[i], per, i === 0, tPlan));
         continue;
       }
-      if (i === 0 && bossInfo && !defGens.length) { enemies.push(makeBoss(bossInfo, faction, per)); continue; }
+      if (i === 0 && bossInfo && !defGens.length) { enemies.push(makeBoss(bossInfo, faction, per, tPlan)); continue; }
       let cls = SK.enemyClassesFor(combatType, i);
       if (SUPPORT_CLS[cls]) {
         supportUsed += 1;
@@ -781,11 +838,12 @@
         if (SUPPORT_CLS[cls]) cls = 'changbyung';
       }
       const spec = { kind: 'enemy', cls };
-      enemies.push(makeEnemyCls(spec.cls, i, type, faction, per));
+      enemies.push(makeEnemyCls(spec.cls, i, type, faction, per, tPlan));
     }
 
     /* v5.10 — 적 인접 성 지원군 합류 (플레이어의 [지원군 파견]과 같은 눈금) */
     const supportNames = [];
+    let supIdx = 0;      // v7.20 — plan.supportTroops 와 같은 순서로 꺼내기 위한 index
     (opts.aiSupport || []).forEach((sp, k) => {
       const ids = (sp.genIds || []).slice(0, 2);
       const share = Math.max(600, Math.round((sp.troops || 0) * 0.42 / Math.max(1, ids.length) / 100) * 100);
@@ -793,7 +851,9 @@
         const base = SK.GEN_BY_ID[gid];
         if (!base) return;
         const lv = SK.enemyGenLevel ? SK.enemyGenLevel(sp.from, gid) : 1;
-        const u = makeNamedEnemy(Object.assign({}, base, { _lv: lv, _gear: SK.aiGearOf ? SK.aiGearOf(base, lv) : 0 }), share, false);
+        /* v7.20 — 원군 병력도 plan.supportTroops 값 그대로 (모달의 '원군 포함' 숫자와 일치) */
+        const u = makeNamedEnemy(Object.assign({}, base, { _lv: lv, _gear: SK.aiGearOf ? SK.aiGearOf(base, lv) : 0 }), share, false,
+          plan.supportTroops[supIdx++]);
         u.id = u.id + '_r' + k + j;
         u.support = sp.name;
         u.isSupport = true;
@@ -806,10 +866,9 @@
     if (!arena && diffNow && diffNow.stat && diffNow.stat !== 1) {
       const mul = diffNow.stat;
       enemies.forEach((u) => {
+        /* v7.20 — 병력은 enemyPlan 이 난이도까지 넣어 이미 정했다. 여기서는 공·방·훈련도만 올린다 */
         u.atk = u.atk * mul;
         u.def = u.def * mul;
-        u.maxHp = Math.round(u.maxHp * mul);
-        u.hp = Math.round(u.hp * mul);
         u.train = Math.min(100, Math.round((u.train || 60) * (1 + (mul - 1) * 0.5)));
       });
     }
@@ -818,12 +877,10 @@
     const roundNow = (!arena && SK.roundOf) ? SK.roundOf(s) : 1;
     if (roundNow > 1) {
       const rm = 1 + 0.08 * (roundNow - 1);
-      const rt = 1 + 0.14 * (roundNow - 1);
       enemies.forEach((u) => {
+        /* v7.20 — 병력은 enemyPlan 이 회차 배율까지 넣어 이미 정했다 (여기서는 공·방·훈련도만) */
         u.atk = u.atk * rm;
         u.def = u.def * rm;
-        u.maxHp = Math.round(u.maxHp * rt);
-        u.hp = u.maxHp;
         u.train = Math.min(100, Math.round((u.train || 60) + 4 * (roundNow - 1)));
         const rp = SK.roundPassiveOf ? SK.roundPassiveOf(u.name, roundNow) : null;
         if (rp) u.passive = rp;
@@ -1648,10 +1705,11 @@
     };
   }
 
-  function makeBoss(info, faction, per) {
+  function makeBoss(info, faction, per, troopsExact) {
     const C = SK.CLASSES[info.cls];
     const lv = info.lv;
-    const troops = Math.round(per * 1.5);
+    /* v7.20 — 병력은 enemyPlan 이 정한 값을 그대로 받는다(넘기지 않으면 옛 식) */
+    const troops = troopsExact != null ? Math.max(1, Math.round(troopsExact)) : Math.round(per * 1.5);
     return {
       id: 'boss', side: 'enemy', name: info.name, hanja: info.hanja, cls: info.cls, lv,
       hp: troops, maxHp: troops, mp: maxMpBase(C.mp + lv * 2, info.cls), maxMp: maxMpBase(C.mp + lv * 2, info.cls),
@@ -1663,13 +1721,14 @@
     };
   }
 
-  function makeNamedEnemy(g, per, boss) {
+  function makeNamedEnemy(g, per, boss, troopsExact) {
     const cls = SK.genClass(g);
     const C = SK.CLASSES[cls];
     /* v5.10 — 적 장수도 Lv.1에서 시작해 자란다 (_lv는 성의 성장 기록에서 온 값) */
     const lv = clamp(Math.round(Number(g._lv) || 1), 1, 30);
     const mul = boss ? 1.5 : 1;
-    const troops = Math.round(per * mul);
+    /* v7.20 — 병력은 enemyPlan 이 정한 값(등급·난이도·회차·상한 반영)을 그대로 쓴다 */
+    const troops = troopsExact != null ? Math.max(1, Math.round(troopsExact)) : Math.round(per * mul);
     const lvMul = 1 + LV_GROW * (lv - 1);
     /* v6.37 — AI 정예 장비 보정 (js/app.js aiGearOf). 연무장·열전은 값을 넘기지 않아 0이다. */
     const gear = clamp(Number(g._gear) || 0, 0, 0.12);
@@ -1791,12 +1850,13 @@
     return makeEnemyCls(SK.enemyClassesFor(type, i), i, type, faction, per);
   }
 
-  function makeEnemyCls(cls, i, type, faction, per) {
+  function makeEnemyCls(cls, i, type, faction, per, troopsExact) {
     const C = SK.CLASSES[cls];
     const season = Math.floor(((SK.state && SK.state.turn) || 1) / 6);
     const lv = clamp(2 + Math.floor(per / 900) + season, 2, 10);
     const frac = [1, 0.9, 1.05, 0.95, 1, 0.9, 1.1, 0.95][i % 8];
-    const troops = Math.round(per * frac);
+    /* v7.20 — 병력은 enemyPlan 이 정한 값을 그대로 받는다(넘기지 않으면 옛 식) */
+    const troops = troopsExact != null ? Math.max(1, Math.round(troopsExact)) : Math.round(per * frac);
     return {
       id: 'e' + i, side: 'enemy', name: `${SK.factionName(faction).replace(/군$/, '')} ${C.name}대`,
       hanja: '', cls, lv,
@@ -14987,8 +15047,12 @@
   function hqMoraleShift(u, d) {
     if (!u || !u.alive || !d) return 0;
     const before = u.morale == null ? 100 : u.morale;
-    /* 점령 사기는 상태이상 저항(moraleSave)을 타지 않는다 — 판을 뒤집는 사건이라 그대로 준다 */
-    u.morale = Math.round(clamp(before + d, 0, 110) * 10) / 10;
+    /* 점령 사기는 상태이상 저항(moraleSave)을 타지 않는다 — 판을 뒤집는 사건이라 그대로 준다.
+       v7.20 — 상한을 고정 110에서 **그 부대의 사기 상한(moraleMax)** 으로 바꿨다.
+       예전에는 상한이 100인 부대도 본진을 밟으면 사기 110으로 적혔고(창·HUD가 상한 초과),
+       다른 사기 변화(moraleShift)와 규칙이 달라 같은 부대가 경로에 따라 다르게 보였다. */
+    const cap = Math.max(1, Number(u.moraleMax) || 100);
+    u.morale = Math.round(clamp(before + d, 0, cap) * 10) / 10;
     const diff = u.morale - before;
     if (Math.abs(diff) >= 1) {
       addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.1) * TILE,
@@ -16801,7 +16865,9 @@
   function giStatHTML(u) {
     const tr = SK.TERRAIN[B.tiles[u.y][u.x]] || SK.TERRAIN.P;
     const five = giFive(u);
-    const morale = Math.round(u.morale == null ? 80 : u.morale);
+    /* v7.20 — 사기 표기는 상태와 같은 상한으로 자른다 (110 같은 넘침 표기 금지) */
+    const mCap = Math.max(1, Math.round(u.moraleMax || 100));
+    const morale = Math.min(mCap, Math.round(u.morale == null ? 80 : u.morale));
     const moralePct = Math.round((moraleMul(u) - 1) * 100);
     const trainV = Math.round(trainValOf(u));
     const trainPct = Math.round((trainMul(u) - 1) * 1000) / 10;
@@ -16836,7 +16902,7 @@
         <span class="gi-st">${tr.name}</span>
         <span class="gi-st ${tr.def >= 0 ? 'good' : 'bad'}">방어 ${tr.def >= 0 ? '+' : ''}${Math.round(tr.def * 100)}%</span>
         ${hold}
-        <span class="gi-st ${morale >= 80 ? 'good' : 'bad'}">사기 ${morale} <em>공·방 ${moralePct >= 0 ? '+' : ''}${moralePct}%</em></span>
+        <span class="gi-st ${morale >= 80 ? 'good' : 'bad'}">사기 ${morale}${mCap > 100 ? ` <em>/ ${mCap} 상한</em>` : ''} <em>공·방 ${moralePct >= 0 ? '+' : ''}${moralePct}%</em></span>
         <span class="gi-st ${trainV >= 50 ? 'good' : ''}">훈련도 ${trainV} <em>공·방 ${trainPct >= 0 ? '+' : ''}${trainPct}% · 치명 +${critP}%p</em></span>
       </div>
       ${SK.foldNote ? SK.foldNote(`<p>사기는 <b>80이 기준(100%)</b>입니다 — 80 위로는 더 세지지 않고, 80 아래로 떨어질수록 공·방이 함께 약해집니다(20 → −15%). <b>20 이하가 되면 그 자리에서 사기 붕괴</b> — 기절·혼란·중독·이동불가 중 하나가 붙고 사기 50으로 돌아옵니다. 훈련도는 <b>50이 기준</b>이고 그 위로는 최대 +12%(100) · 치명 +4%p까지 붙습니다.</p>`) : ''}
@@ -18665,6 +18731,8 @@
   function autoStep() {
     if (!autoOn) return;
     if (!B || B.over) { autoStop(); return; }
+    /* v7.20 — 컷신·이벤트 창이 떠 있으면 다음 수를 밟지 않고 기다린다 */
+    if (sceneHold()) { autoTimer = wait(autoStep, 240); return; }
     if (busy || !B.introDone) { autoTimer = wait(autoStep, 220); return; }
     if (B.phase !== 'ally') { autoTimer = wait(autoStep, 300); return; }
     if (autoPending) {
@@ -18795,6 +18863,8 @@
   /* v5.91 — 적군 행동 루프 (enemyPhase의 나머지) */
   function enemyActLoop() {
     if (!B || B.over) return;
+    /* v7.20 — 컷신이 떠 있으면 적군도 쉰다 (대사 창 뒤에서 턴이 흘러가지 않게) */
+    if (sceneHold()) { wait(enemyActLoop, 240); return; }
     /* v7.16 — 유저처럼 싸우는 AI: y좌표 순이 아니라 역할 순서로 행동한다.
        [군악대·버프 → 탱커(보병·기병) 전진 → 원거리·딜러 킬각 → 힐러].
        탱커가 먼저 길을 열고, 원거리가 그 뒤에서 쏘고, 힐러가 피해를 보고 마지막에 움직인다. */
@@ -18804,6 +18874,8 @@
     const step = () => {
       /* v6.37 — 관전 건너뛰기로 전투가 닫히면(B=null) 적군 루프의 남은 콜백이 터지지 않게 */
       if (!B || B.over) return;
+      /* v7.20 — 적군 한 명 한 명 사이에도 연출 잠금을 본다 */
+      if (sceneHold()) { wait(step, 240); return; }
       if (i >= enemies.length) {
         // back to player's turn
         B.turn += 1;
@@ -20885,6 +20957,9 @@
     if (!B || B.over) return;
     B.over = true;
     clearBattleProgress();
+    /* v7.20 — 승리·패배 결산으로 들어가기 전에, 아직 떠 있던 복병·기믹 배너와
+       대사 컷신 창을 먼저 걷는다 (결산 창 위에 옛 배너·대사가 겹치는 제보) */
+    try { clearSceneUI(); } catch (e) { /* ignore */ }
     try { SK.sfx.play(win ? 'victory' : 'defeat'); } catch (e) { /* ignore */ }
     if (win && window.JojoBGM) { try { JojoBGM.play('victory'); } catch (e) { /* ignore */ } }
     const st = B.story || {};
@@ -21684,8 +21759,32 @@
     } catch (e) { /* ignore */ }
     clearSnap();
   }
+  /* v7.20 — 🧹 전장이 띄운 연출·안내를 한 번에 걷는다 (결산·이탈 직전).
+     · 복병·기믹 배너(#turn-banner), 튜토리얼 카드, 열전 대사 컷신(창 레이어 data-battle-scene=1)을 닫는다.
+     · 결과·결산 창은 이 함수 **뒤에** 열리므로 건드리지 않는다. */
+  function clearSceneUI() {
+    clearSceneLocks();
+    try {
+      const tb = document.querySelector('#turn-banner');
+      if (tb) { tb.classList.remove('show'); tb.className = String(tb.className || '').replace(/\bshow\b/g, '').replace(/\s+/g, ' ').trim(); }
+    } catch (e) { /* ignore */ }
+    try {
+      const tut = document.querySelector('.battle-tut');
+      if (tut) tut.classList.remove('show');
+    } catch (e) { /* ignore */ }
+    try {
+      (SK.modalStack || []).slice().forEach((l) => {
+        if (l && l.el && l.el.dataset && l.el.dataset.battleScene === '1') {
+          try { l.close(); } catch (e) { /* 이미 닫힌 창 */ }
+        }
+      });
+    } catch (e) { /* ignore */ }
+  }
+  SK.clearSceneUI = clearSceneUI;
   function closeBattle() {
     clearBattleProgress();
+    /* v7.20 — 새 판을 열기 전에 연출 잠금·남은 배너·컷신 창을 먼저 걷는다 */
+    try { clearSceneUI(); } catch (e) { /* ignore */ }
     /* v6.74 — 자동 결산 진행 표시도 함께 걷는다 */
     try { settleBusy(false); } catch (e) { /* ignore */ }
     /* v6.14e — 지도 위 자동결산 진행 배너도 함께 걷는다 */
@@ -22516,6 +22615,13 @@
     },
     /* v6.15 — 열전: 전투 중 아군 합류(우번) · 전용 책략 목록 · 사기 보상 (열전 모듈이 부른다) */
     addStoryAlly(spec) { return addStoryAlly(spec); },
+    /* v7.20 — 🎬 연출 잠금 API (열전 모듈이 대사 큐를 열고 닫을 때 부른다)
+       · lockScene/unlockScene 은 이름표로 잠그고 풉니다 (여러 곳이 겹쳐도 안전)
+       · sceneLocked() 는 지금 [자동]·적군이 멈춰 있는지 (검수용) */
+    lockScene(tag) { return lockScene(tag); },
+    unlockScene(tag) { return unlockScene(tag); },
+    clearSceneLocks() { return clearSceneLocks(); },
+    sceneLocked() { return sceneHold(); },
     storySkillKeysOf(u) { return storySkillKeysOf(u); },
     /* v6.20 — 열전 전략 기믹 (복병·증원 소환 · 기름통 강제 폭발 · 상태 조회) */
     storySpawnFoe(sp, at, opt) { return storySpawnFoe(sp, at, opt); },
@@ -22636,7 +22742,7 @@
         const holdTag = B.tiles[u.y][u.x] === 'T' ? '망루 방어↑·회복' : B.tiles[u.y][u.x] === 'K' ? '본성 방어↑·회복' : '';
         /* v5.27 — 음수 지형(도로 −5%)에 '+'가 붙어 '방어+-5%'로 찍히던 표기 오류 */
         $('#uc-terrain').textContent = tr.name + (tr.def ? ` 방어${tr.def > 0 ? '+' : ''}${Math.round(tr.def * 100)}%` : '') + (holdTag ? ` · ${holdTag}` : '') + (SK.affinity(u.cls, B.tiles[u.y][u.x]).label ? ` · ${SK.affinity(u.cls, B.tiles[u.y][u.x]).label}` : '') + (typeBonus(u) ? ` · ${B.def.name} ${typeBonus(u) > 0 ? '+' : ''}${Math.round(typeBonus(u) * 100)}%` : '');
-        $('#uc-hp').style.width = Math.round(u.hp / u.maxHp * 100) + '%';
+        $('#uc-hp').style.width = Math.round(Math.max(0, Math.min(1, u.hp / Math.max(1, u.maxHp))) * 100) + '%';
         $('#uc-hp-txt').textContent = storyScaleOn()
           ? `HP ${Math.round(u.hp).toLocaleString('ko-KR')} / ${Math.round(u.maxHp).toLocaleString('ko-KR')}`
           : `${Math.round(u.hp).toLocaleString('ko-KR')} / ${Math.round(u.maxHp).toLocaleString('ko-KR')}`;

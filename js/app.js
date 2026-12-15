@@ -2896,6 +2896,9 @@
     const root = $('#modal-root');
     const wrap = document.createElement('div');
     wrap.className = 'modal-layer';
+    /* v7.20 — 전장이 띄운 창(battleOk)은 표식을 달아, 결산·이탈 때 clearSceneUI 가
+       남은 컷신 창을 골라 닫을 수 있게 한다 */
+    if (opts.battleOk) wrap.dataset.battleScene = '1';
     /* v6.41 — 옻칠 목판 창: cls 로 개별 창의 여백·바탕을 바꾸고, 4모서리 금테 꺾쇠는 늘 붙인다. */
     wrap.innerHTML = `
       <div class="modal ${opts.wide ? 'wide' : ''}${opts.cls ? ' ' + opts.cls : ''}">
@@ -15671,33 +15674,35 @@
 
   /* ══════════════════════════════════════════════════════════════
      v5.65 — 편성·도착 카드에 '전장에서 실제로 맞붙을 적 총병력'을 보여 준다.
-     · battle.js SK.enemyPlan 과 같은 식 — 부대 수·부대별 병력을 한 곳에서 계산한다.
-     · 원군(적 지원군)은 70% 확률로 성당 한 번이라 합계에 넣지 않고 '최대 +N'으로 보여 준다.
+     · v7.20 — battle.js SK.enemyPlan **하나**가 이제 난이도·회차·장수 등급·병력 상한·원군까지
+       모두 계산한다. 이 함수는 그 결과를 그대로 적기만 한다(수식 없음).
+       예전에는 카드=plan.total(단순 합) · 전장=등급×난이도×회차×원군 이라
+       19,349 로 적힌 성이 21,195 로 시작했다(적 힘이 바뀐 게 아니라 두 식이 달랐다).
+     · `support` 로 **이미 정해진 원군 편성**(planAiSupport 결과)을 넘기면 그 병력까지 합산한
+       숫자를 돌려준다 — 도착 창의 숫자 = 전장 상단 HUD.
      ══════════════════════════════════════════════════════════════ */
   function enemyFieldForecast(cityId, support) {
     const s = SK.state;
     const ts = s && s.cities ? s.cities[cityId] : null;
     if (!ts || !SK.enemyPlan) return null;
     const info = SK.factionInfo(ts.owner);
+    const gens = (ts.genIds || []).map((id) => SK.GEN_BY_ID[id]).filter(Boolean);
+    const dStat = (diffOf(SK.state) || {}).stat || 1;
     const plan = SK.enemyPlan({
       cityTroops: ts.troops,
       /* startBattle 과 같은 기준 — 장수 명부에 없는 id 는 세지 않는다 */
-      defGens: (ts.genIds || []).filter((id) => SK.GEN_BY_ID[id]).length,
+      defGens: gens.length,
+      defTiers: gens.map((g) => g && g.tier),
       hasBoss: !!(info && info.lord),
       /* v6.28 — 적 세력 관작에 따른 상한을 예측에도 같은 식으로 넣는다 */
       faction: ts.owner,
+      diffStat: dStat,
+      round: (SK.roundOf ? SK.roundOf(s) : 1) || 1,
+      support: support || [],
     });
-    let supMax = 0;
-    (support || []).forEach((sp) => {
-      const n = Math.min(2, ((sp.gens || sp.genIds || []).length));
-      if (!n) return;
-      /* rollAiSupport 와 같은 눈금: 원 성 병력의 45%(최소 1,200)를 보내고, 장수마다 42%를 나눠 맡는다 */
-      const send = Math.max(1200, Math.round((sp.troops || 0) * 0.45));
-      supMax += Math.max(600, Math.round(send * 0.42 / n / 100) * 100) * n;
-    });
-    /* v5.81 — 난이도(어려움·패왕)만큼 예상 적 병력도 함께 올려 적는다 */
-    const dStat = (diffOf(SK.state) || {}).stat || 1;
-    return { total: Math.round(plan.total * dStat), count: plan.count, garrison: Math.round(ts.troops || 0), supportMax: supMax, diffStat: dStat };
+    return { total: plan.total, baseTotal: plan.baseTotal, supportTotal: plan.supportTotal,
+      supportCount: plan.supportCount, count: plan.count, garrison: Math.round(ts.troops || 0),
+      supportMax: plan.supportTotal, diffStat: dStat };
   }
   SK.enemyFieldForecast = enemyFieldForecast;
 
@@ -15792,7 +15797,10 @@
        없으면 자동 편성이 비어 0부대가 된다. 출진이 막힌 이유를 시트에 그대로 적는다. */
     const lockedAll = pool.length > 0 && pool.every((h) => h.actedThisMonth);
     /* v5.65 — 화면의 수비병 수와 실제 전장 적 편성이 어긋나지 않게 총병력을 함께 적는다 */
-    const fc = enemyFieldForecast(targetId, aiSup);
+    /* v7.20 — 편성 창은 아직 '원군이 올지' 모른다(도착할 때 70%로 정해진다).
+       그래서 여기서는 원군 없는 기본 총병력 + '원군 최대 +N'을 따로 적는다. */
+    const fcMax = enemyFieldForecast(targetId, aiSup);
+    const fc = fcMax ? Object.assign({}, fcMax, { total: fcMax.baseTotal, supportMax: fcMax.supportTotal }) : null;
 
     const body = `<div class="deploy-wrap">
       <div class="deploy-banner" style="--fc:${f.color}">
@@ -19423,7 +19431,10 @@
       });
     } else {
       const supCands = SK.aiSupportCandidates ? SK.aiSupportCandidates(m.target) : [];
-      const fc = enemyFieldForecast(m.target, supCands);
+      /* v7.20 — 원군은 여기서 한 번만 정한다. 이 결정을 그대로 전장에 넘기므로
+         도착 창의 '전장 적 총병력'과 전장 상단 HUD 가 같은 수가 된다. */
+      const supRoll = SK.planAiSupport ? SK.planAiSupport(m.target) : [];
+      const fc = enemyFieldForecast(m.target, supRoll);
       /* v5.32 — 중도 야영·강행군의 결과를 도착 창에 한 줄로 남긴다 */
       const campNote = m.camp === 'rest'
         ? `<p class="me-support">야영 · 보급 — 군량을 나눠 쉬었습니다. 아군 사기 +12로 전장에 들어갑니다</p>`
@@ -19439,19 +19450,22 @@
         body: `<div class="march-event">
             <div class="me-flag" style="background:${f.color}">${SK.markOf(f)}</div>
             <p>${m.ready ? '출진한 부대가' : (m.total === 1 ? '하룻길을 달려' : `${m.total}개월 행군 끝에`)} <b>${tc.name}</b> 성 아래에 닿았습니다.</p>
-            <div class="me-nums"><span>도착 병력 <b>${fmt(troops)}</b></span><span>적 수비병 <b>${fmt(ts.troops)}</b></span>${fc ? `<span>전장 적 총병력 <b>${fmt(fc.total)}</b> (${fc.count}부대)</span>` : ''}</div>
+            <div class="me-nums"><span>도착 병력 <b>${fmt(troops)}</b></span><span>적 수비병 <b>${fmt(ts.troops)}</b></span>${fc ? `<span>전장 적 총병력 <b>${fmt(fc.total)}</b> (${fc.count + (fc.supportCount || 0)}부대${fc.supportTotal ? ` · 원군 +${fmt(fc.supportTotal)} 포함` : ''})</span>` : ''}</div>
             <p class="me-note">${SK.BATTLE_TYPES[m.type].name} — ${SK.BATTLE_TYPES[m.type].desc}</p>
             ${campNote}
             ${fieldNote}
             ${originNote}
-            ${supCands.length ? `<p class="me-support">⚠ 인접 ${supCands.map((x) => x.name).join(' · ')}의 원군이 성으로 들어가고 있습니다 — 적 지원군이 합류할 수 있습니다</p>` : ''}
+            ${supRoll.length
+              ? `<p class="me-support">⚠ 인접 ${supRoll.map((x) => x.name).join(' · ')}의 원군 <b>+${fmt(fc ? fc.supportTotal : 0)}</b>이 성으로 들어옵니다 — 전장에서 함께 싸웁니다</p>`
+              : (supCands.length ? `<p class="me-support">인접 ${supCands.map((x) => x.name).join(' · ')}에 원군 병력이 있지만 이번에는 오지 않았습니다</p>` : '')}
           </div>`,
         actions: [{ label: `${SK.BATTLE_TYPES[m.type].name} 시작`, primary: true, onClick: () => {
           s.pendingMarch = null;
           s.marches = (s.marches || []).filter((x) => x.id !== m.id);
           marchQueueDrop(s, m.id);
-          /* v5.10 — 인접 적 성 지원군 합류 판정 (병력은 원 성에서 빠진다) */
-          const aiSupport = SK.rollAiSupport ? SK.rollAiSupport(m.target) : [];
+          /* v5.10 — 인접 적 성 지원군 합류 (병력은 원 성에서 빠진다)
+             v7.20 — 판정은 도착 창에서 이미 했다(supRoll). 여기서는 그대로 확정만 한다. */
+          const aiSupport = SK.commitAiSupport ? SK.commitAiSupport(supRoll) : supRoll;
           SK.save();
           SK.startBattle({ origin: m.origin, targetId: m.target, type: m.type, units: m.units, marchId: m.id, aiSupport, surprise: !!m.surprise });
         } }],
@@ -21812,18 +21826,22 @@
   SK.aiSupportCandidates = aiSupportCandidates;
 
   /* 실제 합류 편성 — 70% 확률로 성당 한 번, 원 성에서 병력을 실제로 빼 간다 */
-  function rollAiSupport(targetId, opts) {
-    const s = SK.state;
+  /* v7.20 — 🧮 원군을 **정하기**와 **빼기**를 나뉘다.
+     · planAiSupport: 누가 올지만 정한다(병력은 아직 그대로) — 도착 창의 숫자를 먼저 알기 위해
+     · commitAiSupport: 그 결정대로 원 성에서 병력을 뺀다 (전투를 시작할 때 한 번)
+     · rollAiSupport(옛 호출): 둘을 한 번에 — 기존 동작 그대로 */
+  function supportGenPick(c) {
+    return c.gens.slice().sort((a, b) => (SK.TIER_LV[b.tier] || 3) - (SK.TIER_LV[a.tier] || 3)).slice(0, 2);
+  }
+  function planAiSupport(targetId, opts) {
     const cands = aiSupportCandidates(targetId);
     if (!cands.length) return [];
     const force = !!(opts && opts.force);
     const picks = [];
     cands.slice(0, 2).forEach((c) => {
       if (!force && Math.random() > 0.7) return;
-      const ns = s.cities[c.id];
-      const send = Math.max(1200, Math.round((ns.troops || 0) * 0.45));
-      ns.troops = Math.max(600, Math.round((ns.troops || 0) - send));
-      const gens = c.gens.slice().sort((a, b) => (SK.TIER_LV[b.tier] || 3) - (SK.TIER_LV[a.tier] || 3)).slice(0, 2);
+      const send = Math.max(1200, Math.round((c.troops || 0) * 0.45));
+      const gens = supportGenPick(c);
       picks.push({
         from: c.id, name: c.name, troops: send,
         genIds: gens.map((g) => g.id),
@@ -21831,6 +21849,23 @@
       });
     });
     return picks;
+  }
+  SK.planAiSupport = planAiSupport;
+  function commitAiSupport(picks) {
+    const s = SK.state;
+    if (!s || !s.cities) return [];
+    (picks || []).forEach((p) => {
+      const ns = s.cities[p.from];
+      if (!ns) return;
+      const send = Math.max(1200, Math.round((p.troops || 0)));
+      /* 원 성은 600명 밑으로 비지 않는다 (예전 rollAiSupport 와 같은 규칙) */
+      ns.troops = Math.max(600, Math.round((ns.troops || 0) - send));
+    });
+    return picks || [];
+  }
+  SK.commitAiSupport = commitAiSupport;
+  function rollAiSupport(targetId, opts) {
+    return commitAiSupport(planAiSupport(targetId, opts));
   }
   SK.rollAiSupport = rollAiSupport;
 

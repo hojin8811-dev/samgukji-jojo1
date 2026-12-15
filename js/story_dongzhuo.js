@@ -153,15 +153,63 @@
     });
   }
   /* 보급은 보관함의 회복약 수량 그대로다 — 출진할 때 실제로 꺼내 쓴다(소모). */
+  /* v7.20 — 보급은 **이 열전 상점의 실제 소모품**에서 읽는다 (id·수치·상한을 데이터 하나로).
+     · 예전에는 네 열전 모두 'sy_item_rice'/'sy_item_wine' 을 고정으로 읽어서,
+       유비전(yb_)·공손강전(gs_)·동탁전(dz_)에서는 60금짜리 보급을 사도 HP·사기가 0% 붙고
+       물건도 소모되지 않았다(보관함에 3개까지 쌓이기만 함).
+     · 상한은 상점 상한과 같은 1출진당 최대 3개. 수치는 아이템 문구(HP +N% · 사기 +N)를 그대로 쓴다. */
+  var SUPPLY_MAX = 3;
+  function supplyMaxOf(id) {
+    var it = shopItem(id);
+    var n = it ? Number(it.max) : 0;
+    return Math.max(1, Math.min(SUPPLY_MAX, n > 0 ? n : SUPPLY_MAX));
+  }
+  function supplyIds() {
+    var out = { rice: null, wine: null };
+    var items = shopItems();
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!it || it.kind !== 'consumable') continue;
+      var t = String(it.effect || '') + ' ' + String(it.desc || '');
+      if (!out.rice && /HP\s*\+?\s*\d+\s*%/.test(t)) out.rice = it.id;
+      else if (!out.wine && /사기\s*\+\s*\d+/.test(t)) out.wine = it.id;
+    }
+    return out;
+  }
+  function supplyFx(id) {
+    var it = id ? shopItem(id) : null;
+    var t = it ? (String(it.effect || '') + ' ' + String(it.desc || '')) : '';
+    return {
+      hp: Number((/HP\s*\+?\s*(\d+)\s*%/.exec(t) || [])[1]) || 0,
+      morale: Number((/사기\s*\+\s*(\d+)/.exec(t) || [])[1]) || 0,
+    };
+  }
   function supplyOf() {
-    return { rice: Math.min(3, bagCount('sy_item_rice')), wine: Math.min(3, bagCount('sy_item_wine')) };
+    var ids = supplyIds();
+    var fxR = supplyFx(ids.rice), fxW = supplyFx(ids.wine);
+    return {
+      rice: ids.rice ? Math.min(supplyMaxOf(ids.rice), bagCount(ids.rice)) : 0,
+      wine: ids.wine ? Math.min(supplyMaxOf(ids.wine), bagCount(ids.wine)) : 0,
+      ids: ids, riceFx: fxR, wineFx: fxW,
+      hpPct: fxR.hp || 12,
+      moralePct: (fxR.morale || 5) * (ids.rice ? 1 : 0) + (fxW.morale || 10) * (ids.wine ? 1 : 0),
+      cap: SUPPLY_MAX,
+    };
   }
   function spendSupply() {
     var sp = supplyOf();
-    if (sp.rice) bagAdd('sy_item_rice', -sp.rice);
-    if (sp.wine) bagAdd('sy_item_wine', -sp.wine);
+    if (sp.rice && sp.ids && sp.ids.rice) bagAdd(sp.ids.rice, -sp.rice);
+    if (sp.wine && sp.ids && sp.ids.wine) bagAdd(sp.ids.wine, -sp.wine);
     return sp;
   }
+  /* 지금 보급으로 붙는 총 수치 — 브리핑·토스트·개전 적용이 모두 이 두 함수만 쓴다 */
+  function supplyHpMul(sp) { return 1 + (Number(sp.hpPct) || 0) / 100 * (Number(sp.rice) || 0); }
+  function supplyMoraleBonus(sp) {
+    var a = (sp.riceFx && sp.riceFx.morale ? sp.riceFx.morale : 5) * (Number(sp.rice) || 0);
+    var b = (sp.wineFx && sp.wineFx.morale ? sp.wineFx.morale : 0) * (Number(sp.wine) || 0);
+    return a + b;
+  }
+  function supplyHpPct(sp) { return Math.round((Number(sp.hpPct) || 0) * (Number(sp.rice) || 0)); }
   function benchAll() { var b = readSave().bench; return Array.isArray(b) ? b.slice() : []; }
   function toggleBench(id) {
     var s = readSave(); var b = Array.isArray(s.bench) ? s.bench.slice() : [];
@@ -878,7 +926,7 @@
       var rcCast = rc ? rc.cast : joinCastAfter(c.id);
       var recTxt = rcCast ? '<p class="sy-ch-recruit">🤝 등용 「' + esc(((data.cast || {})[rcCast] || {}).name || '') + '」 · '
         + esc(roleName((data.cast || {})[rcCast] || {})) + (joinedOf(rcCast) ? ' <em>합류</em>' : '') + '</p>' : '';
-      var coinTxt = rw.coin ? '<span class="sy-ch-coin">💰 ' + (cleared ? '재출진 ' : '') + Math.round(rw.coin * (cleared ? 0.35 : 1)) + '</span>' : '';
+      var coinTxt = rw.coin ? '<span class="sy-ch-coin">💰 ' + (cleared ? '재출진 ' : '') + Math.round(rw.coin * (cleared ? 0.2 : 1)) + '</span>' : '';
       if (masked) {
         return '<article class="' + cls + ' masked" data-ch="' + c.id + '">'
           + '<div class="sy-ch-top"><span class="sy-ch-label">' + esc(c.label) + '</span>'
@@ -1179,7 +1227,7 @@
     stage.querySelectorAll('.sy-sd').forEach(function (b) {
       b.onclick = function () { openHero(b.dataset.cast); };
     });
-    var more = document.getElementById('dz-more-cast');
+    var more = document.getElementById('sy-more-cast');
     if (more) more.onclick = function () { setTab('cast'); };
     /* v7.09 — 단추는 id="sy-merchant" 로 그리는데 여기서는 dz-merchant 를 찾아, 줄거리 탭에서
        상인을 눌러도 아무 일이 없었다(죽은 단추). 그린 그대로의 id 로 연결하고 클래스로도 한 번 더 잡는다. */
@@ -1405,7 +1453,7 @@
       return '<li class="sy-shop-row' + (can ? '' : ' off') + (it.id === recId ? ' rec' : '') + '">'
         + '<span class="sy-shop-ic" aria-hidden="true">' + esc(it.icon || '📦') + '</span>'
         + '<span class="sy-shop-tx"><b>' + esc(it.name) + (it.id === recId ? ' <i class="sy-shop-rec">추천</i>' : '') + '</b>'
-        + '<em>' + (it.kind === 'consumable' ? '회복·보급' : '장비') + (it.grade ? ' · ' + esc(it.grade) : '')
+        + '<em>' + (it.kind === 'consumable' ? '회복·보급 · 1출진 최대 ' + Math.min(3, Number(it.max) || 3) + '개' : '장비') + (it.grade ? ' · ' + esc(it.grade) : '')
         + (owned ? ' · 보유 ' + owned : '') + '</em>'
         + '<i>' + esc(it.desc || it.effect || '') + '</i>' + badge + '</span>'
         + '<button type="button" class="sy-shop-buy" data-buy="' + it.id + '"' + (can ? '' : ' disabled') + '>💰 ' + it.price + '</button>'
@@ -1675,8 +1723,8 @@
     var sup = supplyOf();
     var supTxt = (sup.rice || sup.wine)
       ? '<p class="sy-brief-sup">🍚 보급 적용 — '
-        + [sup.rice ? 'HP +' + (12 * sup.rice) + '%' : '', sup.wine ? '사기 +' + (10 * sup.wine) : ''].filter(Boolean).join(' · ')
-        + ' <small>(이번 출진에서 소모)</small></p>'
+        + [sup.rice ? 'HP +' + supplyHpPct(sup) + '%' : '', (sup.wine || sup.rice) ? '사기 +' + supplyMoraleBonus(sup) : ''].filter(Boolean).join(' · ')
+        + ' <small>(이번 출진에서 소모 · 1출진 최대 ' + (sup.cap || 3) + '개)</small></p>'
       : '';
     var rc = recruitOf(ch.id);
     var rcTxt = rc ? '<p class="sy-brief-rec">🤝 클리어하면 「' + esc(((data.cast || {})[rc.cast] || {}).name || '') + '」(' + esc(roleName((data.cast || {})[rc.cast] || {})) + ') 등용</p>' : '';
@@ -1959,16 +2007,16 @@
       if (jh && heroes.indexOf(jh) < 0) heroes = heroes.concat([jh]);
     }
     var sup = supplyOf();
-    var mul = 1 + 0.12 * sup.rice;
+    var mul = supplyHpMul(sup);
     var units = party.map(function (id) {
       var h = heroById(id);
       var spec = { kind: 'hero', uid: h.uid, troops: Math.round(troopsOf(id) * mul) };
-      if (sup.rice || sup.wine) spec.moraleBonus = sup.rice * 5 + sup.wine * 10;
+      if (sup.rice || sup.wine) spec.moraleBonus = supplyMoraleBonus(sup);
       return spec;
     });
     if (!snap && (sup.rice || sup.wine)) {
       spendSupply();
-      if (SK.toast) SK.toast('🍚 보급 소모 — HP +' + Math.round(12 * sup.rice) + '% · 사기 +' + (sup.rice * 5 + sup.wine * 10));
+      if (SK.toast) SK.toast('🍚 보급 소모 — HP +' + supplyHpPct(sup) + '% · 사기 +' + supplyMoraleBonus(sup) + ' <small>(상한 ' + sup.cap + '개)</small>');
     }
     SK.startBattle({
       type: 'story',
@@ -2364,17 +2412,24 @@
     pumpLines();
   }
   var lineModal = null;   /* v6.57 — 지금 떠 있는 전장 대사 창 (결산 때 확실히 닫는다) */
+  /* v7.20 — 🎬 대사 컷신이 떠 있는 동안 [자동] 행군·적군 진행을 멈춘다 (battle.js 연출 잠금)
+     · 큐를 열 때 잠그고, 큐가 비거나 판이 끊길 때 푼다. 예전에는 창이 떠 있어도 창 뒤에서
+       자동 전투가 계속 돌아, 컷신을 읽는 사이 판이 혼자 흘러갔다(제5화 승리 컷신 제보). */
+  function lockDlg() { try { if (window.SKBattle && SKBattle.lockScene) SKBattle.lockScene('story-dialogue'); } catch (e) { /* ignore */ } }
+  function unlockDlg() { try { if (window.SKBattle && SKBattle.unlockScene) SKBattle.unlockScene('story-dialogue'); } catch (e) { /* ignore */ } }
   function pumpLines() {
     if (dlgBusy) return;
     var item = dlgQ[0];
     if (!item) return;
     dlgBusy = true;
+    lockDlg();
     var i = 0;
     function step() {
       /* v6.57 — 이미 판이 끝나 대사 큐가 비워졌으면 늦게 도착한 대사는 열지 않는다 */
-      if (dlgQ[0] !== item) { dlgBusy = false; return; }
+      if (dlgQ[0] !== item) { dlgBusy = false; unlockDlg(); return; }
       if (i >= item.lines.length) {
         dlgBusy = false;
+        unlockDlg();
         dlgQ.shift();
         try { if (item.done) item.done(); } catch (e) { console.warn('열전 대사 뒤 처리 실패', e); }
         setTimeout(pumpLines, 80);
@@ -2402,6 +2457,7 @@
   function clearDialogue() {
     dlgQ = [];
     dlgBusy = false;
+    unlockDlg();
     /* v6.57 — 판이 끝났는데 남아 있는 대사 창은 닫는다 (결산 창 위에 '다음 ▸'이 겹치지 않게) */
     if (lineModal && lineModal.close) { try { lineModal.close(); } catch (e) { /* ignore */ } }
     lineModal = null;
@@ -2414,12 +2470,20 @@
     var stage = (data.stage || {})[ch.stage] || {};
     var rw = ch.reward || {};
     var kills = Math.max(0, Number(report && report.kills) || 0);
-    var gain = Math.max(0, Number(rw.exp) || 120) + kills * 12;
-    /* v6.19 — 열전 군자금: 첫 클리어는 온전히, 재출진은 35%, 격파 수만큼 더 */
-    var coin = Math.round((Number(rw.coin) || 200) * (wasCleared ? 0.35 : 1)) + kills * 8;
-    /* v6.21 — 빨강 결의는 약탈 보너스(군자금)가 붙는다 */
+    /* v7.20 — 💰 재도전 보상 분리: 예전에는 이미 클리어한 화를 다시 돌아도
+       경험치가 첫 클리어와 똑같고(격파 1부대당 +12) 군자금도 35%+격파분이 붙어,
+       한 화를 반복 출진하면 레벨·군자금이 무한히 올랐다(상점 보급값 60~90보다 벌이가 컸다).
+       · 첫 클리어: 지금까지와 같은 온전한 보상
+       · 재도전: 경험치 20%(격파분 1/4) · 군자금 정액의 20%(격파분 없음) — 소모품값보다 적다
+       · 보물·등용·특전 플래그는 원래부터 첫 클리어에만 붙는다 */
+    var first = !wasCleared;
+    var expBase = Math.max(0, Number(rw.exp) || 120);
+    var gain = first ? (expBase + kills * 12) : Math.round(expBase * 0.2) + Math.floor(kills * 3);
+    var coinBase = Math.max(0, Number(rw.coin) || 200);
+    var coin = first ? (Math.round(coinBase) + kills * 8) : Math.round(coinBase * 0.2);
+    /* v6.21 — 빨강 결의는 약탈 보너스(군자금)가 붙는다 (재도전은 첫 클리어분만) */
     var cdef = choicePickOf(ch);
-    if (cdef && cdef.def && Number(cdef.def.coin)) coin += Math.round(Number(cdef.def.coin) * (wasCleared ? 0.35 : 1));
+    if (cdef && cdef.def && Number(cdef.def.coin)) coin += first ? Math.round(Number(cdef.def.coin)) : 0;
     addCoin(coin);
     /* 이 전투에 실제로 나선 인원에게만 경험치 (stageState.party) */
     var party = (stageState && stageState.party) ? stageState.party.slice()
@@ -2529,7 +2593,7 @@
     if (duelsDone) tactChips.push('💬 인접 설전·일기토 ×' + duelsDone);
     var tactHtml = tactChips.length ? '<div class="sy-win-tact">' + tactChips.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '';
     var hpLine = (report.allies || []).map(function (a) {
-      var pct = a.alive ? Math.round(a.maxHp ? a.hp / a.maxHp * 100 : 0) + '%' : '이탈';
+      var pct = a.alive ? Math.round(a.maxHp ? Math.max(0, Math.min(1, a.hp / a.maxHp)) * 100 : 0) + '%' : '이탈';
       var hpAbs = a.alive ? '<em>HP ' + Math.round(a.hp) + '/' + Math.round(a.maxHp) + (a.maxMp ? ' · MP ' + Math.round(a.mp || 0) + '/' + Math.round(a.maxMp) : '') + '</em>' : '';
       return '<span class="sy-vp' + (a.alive ? '' : ' down') + '">' + esc(a.name) + '<i>' + pct + '</i>' + hpAbs + '</span>';
     }).join('');
