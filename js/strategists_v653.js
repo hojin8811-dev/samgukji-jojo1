@@ -199,7 +199,7 @@
       if (SK.DLC && typeof SK.DLC.isUnlocked === 'function') {
         if (SK.DLC.isUnlocked(d.productId || ('strat_' + id))) return true;
         if (SK.DLC.isUnlocked(PASS_ID)) return true;      /* 옛 묶음 패스 기록(테스트 기기) */
-        /* v7.09 — 『여군사 패스』(1,900원 · 특별 10인 묶음)를 사면 전원 열린다 */
+        /* v7.09 — 『여군사 패스』(v7.15 — 2,200원 · 특별 10인 묶음)를 사면 전원 열린다 */
         if (SK.DLC.isUnlocked('pass_strategist_pack')) return true;
       }
     } catch (e) { /* 상점이 아직 안 떴으면 잠금으로 본다 */ }
