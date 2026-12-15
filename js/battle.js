@@ -8486,6 +8486,29 @@
       ctx.fillText(btxt, bx2 + bw2 / 2, by2 + bh2 / 2 + 0.5);
       ctx.restore();
     }
+    /* v7.16 — AI 의도 칩: 이 부대가 이번 턴 무엇을 하려는지 (점사 / 성문).
+       아이콘 글리프가 없는 기기에서도 읽히도록 글자 칩으로 그린다. */
+    const intentNow = (B && B.aiIntents) ? B.aiIntents[focusKeyOf(u)] : null;
+    if (intentNow && !veryDense && (u.side === 'enemy' || intentNow === 'focus')) {
+      const itxt = intentNow === 'focus' ? '점사' : '성문';
+      const isz = Math.max(6.4, Math.round(7.4 * k));
+      ctx.save();
+      ctx.font = `900 ${isz}px "Noto Sans CJK KR", "Apple SD Gothic Neo", sans-serif`;
+      const iw2 = ctx.measureText(itxt).width + Math.round(9 * k);
+      const ih2 = Math.round(12 * k);
+      const ix2 = bx - iw2 / 2;
+      const iy2 = pillY - Math.round(14 * k) - ih2;
+      ctx.fillStyle = intentNow === 'focus' ? 'rgba(120,26,18,0.94)' : 'rgba(58,42,16,0.94)';
+      ctx.strokeStyle = intentNow === 'focus' ? 'rgba(255,168,120,0.95)' : 'rgba(227,189,99,0.95)';
+      ctx.lineWidth = 1.1;
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(ix2, iy2, iw2, ih2, ih2 / 2); ctx.fill(); ctx.stroke(); }
+      else { ctx.fillRect(ix2, iy2, iw2, ih2); ctx.strokeRect(ix2, iy2, iw2, ih2); }
+      ctx.fillStyle = intentNow === 'focus' ? '#ffd9c2' : '#f6e3ae';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(itxt, ix2 + iw2 / 2, iy2 + ih2 / 2 + 0.5);
+      ctx.restore();
+    }
     // 병력 바
     /* v6.36 — 열전은 조조전식 2줄 게이지(위 HP · 아래 MP)로 그린다. 본편은 기존 그대로. */
     if (storyScaleOn()) {
@@ -14254,10 +14277,24 @@
       ? `<div class="ap-row tri"><span>병과 상성</span><b>+${Math.round((tri.mul - 1) * 100)}%</b><em>${triName} 상성</em></div>`
       : '<div class="ap-row"><span>병과 상성</span><b>없음</b><em>기본 피해</em></div>';
     const dMin = d.minRng || 1;
+    /* v7.16 — 텍스트 다이어트: 긴 설명 대신 [상성 ▲/▼ · 지형 · 예상 피해] 세 요소를 한 줄에.
+       나머지(명중·반격·보정·사기·보물·인연)는 [자세히]를 누를 때만 펼친다. */
+    const triPct = Math.round((tri.mul - 1) * 100);
+    const terrPct = Math.round((Number(tr.def) || 0) * 100);
+    const ap3 = [
+      tri.mul > 1 ? `<span class="ap3 up">상성 ▲ +${triPct}%</span>`
+        : tri.mul < 1 ? `<span class="ap3 down">상성 ▼ −${Math.abs(triPct)}%</span>`
+          : '<span class="ap3 flat">상성 —</span>',
+      `<span class="ap3 ${terrPct > 0 ? 'up' : terrPct < 0 ? 'down' : 'flat'}">지형 ${terrPct > 0 ? '+' : (terrPct < 0 ? '−' : '')}${Math.abs(terrPct)}%</span>`,
+      `<span class="ap3 dmg">예상 피해 <b>${atk.dmg}</b></span>`,
+    ].join('');
     const m = battleModal({
       kicker: '전투 예고',
       title: `${a.name} → ${d.name}`,
       body: `<div class="atk-preview">
+        <div class="ap3-line">${ap3}</div>
+        <p class="ap3-sub">${tr.name} · ${canCounter ? `반격 ${cnt.dmg}` : '반격 없음'} · 명중 ${hitPct}%</p>
+        <details class="txf ap-detail"><summary>자세히</summary><div class="txf-b">
         <div class="ap-row"><span>예상 피해</span><b>${atk.dmg}</b><em>치명타 ${critChance}%</em></div>
         <div class="ap-row"><span>명중</span><b>${hitPct}%</b><em>민첩 ${agiA} vs ${agiD} · 상대 회피 ${evadePct}%</em></div>
         ${triHtml}
@@ -14280,6 +14317,7 @@
         ${fxRow}
         ${bondHtml}
         <p class="ap-note">${d.name} ${storyScaleOn() ? 'HP' : '병력'} ${Math.round(d.hp).toLocaleString('ko-KR')} / ${Math.round(d.maxHp).toLocaleString('ko-KR')}</p>
+        </div></details>
       </div>`,
       actions: [
         { label: '취소' },
@@ -14343,6 +14381,8 @@
     const hitGate = gateForTile(g);
     if (!hitGate || !canHitGate(a, hitGate, g)) return;
     B.gate = hitGate;
+    /* v7.16 — 한 번 문을 두드린 부대는 다음 턴 옆으로 비켜 줄 수 있다 (laneYieldScore) */
+    a._gateHitTurn = B.turn;
     busy = true;
     mode = 'idle';
     a.acted = true;
@@ -16579,7 +16619,7 @@
         <span class="gi-st ${morale >= 80 ? 'good' : 'bad'}">사기 ${morale} <em>공·방 ${moralePct >= 0 ? '+' : ''}${moralePct}%</em></span>
         <span class="gi-st ${trainV >= 50 ? 'good' : ''}">훈련도 ${trainV} <em>공·방 ${trainPct >= 0 ? '+' : ''}${trainPct}% · 치명 +${critP}%p</em></span>
       </div>
-      <p class="gi-note">사기는 <b>80이 기준(100%)</b>입니다 — 80 위로는 더 세지지 않고, 80 아래로 떨어질수록 공·방이 함께 약해집니다(20 → −15%). <b>20 이하가 되면 그 자리에서 사기 붕괴</b> — 기절·혼란·중독·이동불가 중 하나가 붙고 사기 50으로 돌아옵니다. 훈련도는 <b>50이 기준</b>이고 그 위로는 최대 +12%(100) · 치명 +4%p까지 붙습니다.</p>
+      ${SK.foldNote ? SK.foldNote(`<p>사기는 <b>80이 기준(100%)</b>입니다 — 80 위로는 더 세지지 않고, 80 아래로 떨어질수록 공·방이 함께 약해집니다(20 → −15%). <b>20 이하가 되면 그 자리에서 사기 붕괴</b> — 기절·혼란·중독·이동불가 중 하나가 붙고 사기 50으로 돌아옵니다. 훈련도는 <b>50이 기준</b>이고 그 위로는 최대 +12%(100) · 치명 +4%p까지 붙습니다.</p>`) : ''}
       <p class="gi-sec">현재 상태</p>
       <div class="gi-state">${giStateChips(u, 'ail')}</div>`;
   }
@@ -16675,7 +16715,7 @@
     return `<p class="gi-sec">고유 특기</p>${uniq}
       <p class="gi-sec">고유 필살기 <em class="gi-sec-sub">전투당 1회</em></p>${ultBlock}
       <p class="gi-sec">병종 특성</p>
-      <div class="gi-trait"><b>${C.name}<em>${C.role || ''}</em></b><p>${C.desc || ''}</p></div>
+      <div class="gi-trait"><b>${C.name}<em>${C.role || ''}</em></b>${SK.foldNote && C.desc ? SK.foldNote(`<p>${C.desc}</p>`) : `<p>${C.desc || ''}</p>`}</div>
       <p class="gi-sec">보유 책략</p>
       ${skills ? `<div class="skill-list gi-skills">${skills}</div>` : '<p class="gi-note">책략이 없는 병과입니다.</p>'}
       <p class="gi-sec">현재 버프</p>
@@ -17736,6 +17776,114 @@
     if (r <= 0.3) b += 8;
     return b;
   }
+  /* ══════════════════════════════════════════════════════════════════════
+     v7.16 — 유저처럼 싸우는 전투 AI (아군 자동 · 적군 공통)
+
+     · aiActRank     : 행동 순서 [군악대·버프 0 → 탱커(보병·기병) 1 → 원거리·딜러 2 → 힐러 3]
+     · pickTeamFocus : 턴마다 팀이 함께 노릴 점사 대상 1~2 (적·아군 모두)
+     · teamFocusAt   : 점사 대상 가산 — 부대들이 흩어지지 않게
+     · laneYieldScore: 성문 앞 병목에서 물러나 뒤의 풀피 아군에게 자리를 내주는 값
+     값은 모두 '높을수록 좋은'(아군) 기준이다. 적군 AI는 부호를 뒤집어 쓴다.
+     ══════════════════════════════════════════════════════════════════════ */
+  const AI_ACT_RANK = {
+    gunakdae: 0, muhui: 0, gunwoong: 0,                     /* 버프·진형·유혹 */
+    geombyung: 1, changbyung: 1, deunggabyung: 1, gibi: 1,   /* 탱커·기병 — 길을 열고 붙는다 */
+    pungsusa: 3, dosa: 3,                                    /* 힐러 — 피해를 보고 마지막에 */
+  };
+  function aiActRank(u) {
+    if (!u) return 2;
+    const k = AI_ACT_RANK[u.cls];
+    return k == null ? 2 : k;
+  }
+  /* v7.16 — 이번 턴 각 적 부대의 의도: 점사에 닿으면 'focus', 아니면 문을 두드리면 'door'.
+     (전장에 짧은 칩으로 그려 '왜 저기로 가는지'가 보이게 한다) */
+  function paintAiIntents() {
+    if (!B) return;
+    B.aiIntents = {};
+    const allies = B.units.filter((u) => u.alive && u.side === 'ally');
+    const focus = (B.aiFocus && B.aiFocus.enemy) || [];
+    B.units.filter((u) => u.alive && u.side === 'enemy').forEach((e) => {
+      /* 이 부대가 가장 먼저 달려들 상대가 팀 점사 대상이면 '점사',
+         아니면 문을 두드릴 차례면 '성문' — 둘 다 아니면 아이콘을 달지 않는다. */
+      const near = allies.reduce((best, a) => (!best || manh(e.x, e.y, a.x, a.y) < manh(e.x, e.y, best.x, best.y) ? a : best), null);
+      if (near && focus.indexOf(focusKeyOf(near)) >= 0) B.aiIntents[focusKeyOf(e)] = 'focus';
+      else if (isGateAttacker(e) && gateIntact()) B.aiIntents[focusKeyOf(e)] = 'door';
+    });
+  }
+
+  /* 팀 점사 대상 — 쓰러뜨리기 쉽고, 아군 여럿이 닿고, 지원 병과·보스 우선 */
+  function pickTeamFocus(side) {
+    if (!B) return [];
+    const foes = B.units.filter((u) => u.alive && u.side !== side);
+    const mates = B.units.filter((u) => u.alive && u.side === side);
+    if (!foes.length) return [];
+    return foes.map((f) => {
+      const d = mates.length ? Math.min.apply(null, mates.map((m) => manh(m.x, m.y, f.x, f.y))) : 99;
+      let sc = d;
+      const r = f.hp / Math.max(1, f.maxHp);
+      if (r <= 0.35) sc -= 8; else if (r <= 0.6) sc -= 4;
+      if (SUPPORT_CLS_SET[f.cls]) sc -= 3;
+      if (f.boss) sc -= 2;
+      const helpers = mates.filter((m) => canStrikeFrom(m, m.x, m.y, [f], effRng(m), m.minRng || 1)).length;
+      sc -= Math.min(3, helpers) * 3;
+      return { key: f.id == null ? f.name : f.id, sc };
+    }).sort((a, b) => a.sc - b.sc).slice(0, 2).map((x) => x.key);
+  }
+  function focusKeyOf(u) { return u == null ? null : (u.id == null ? u.name : u.id); }
+  function teamFocusAt(side, foe) {
+    if (!B || !B.aiFocus || !foe) return 0;
+    const list = B.aiFocus[side];
+    if (!list || !list.length) return 0;
+    return list.indexOf(focusKeyOf(foe)) >= 0 ? 1 : 0;
+  }
+  /* 성문 앞 병목 양보 — 한 번 때렸거나 HP 40% 이하인 부대가, 뒤에 풀피 아군이 있으면
+     한두 칸 옆으로 비켜 준다(문에서 2~3칸 안쪽, 다시 붙을 수 있는 거리). */
+  function laneYieldScore(u, x, y, mates) {
+    if (!B || !u) return 0;
+    const gates = gateListIntact();
+    if (!gates.length) return 0;
+    const tiles = gates.reduce((a, g) => a.concat(g.tiles || []), []);
+    if (!tiles.length) return 0;
+    const gd = (tx, ty) => Math.min.apply(null, tiles.map((t) => manh(tx, ty, t.x, t.y)));
+    if (gd(u.x, u.y) > 1) return 0;                       /* 지금 병목 앞줄이 아니다 */
+    const hpR = Math.max(0, u.hp) / Math.max(1, u.maxHp);
+    const justHit = u._gateHitTurn != null && B.turn - Number(u._gateHitTurn) <= 1;
+    if (hpR > 0.4 && !justHit) return 0;
+    const behind = (mates || []).filter((m) => m !== u && m.alive
+      && m.hp / Math.max(1, m.maxHp) >= 0.7 && manh(m.x, m.y, u.x, u.y) <= 3).length;
+    if (!behind) return 0;
+    const out = gd(x, y);
+    if (out < 2 || out > 3) return 0;                     /* 한두 칸 옆으로만 */
+    if (manh(x, y, u.x, u.y) > 2) return 0;
+    /* 뒤의 풀피 아군이 실제로 그 앞줄로 들어올 수 있는가 */
+    const canStep = (mates || []).some((m) => m !== u && m.alive && m.hp / Math.max(1, m.maxHp) >= 0.7
+      && manh(m.x, m.y, u.x, u.y) <= 2);
+    return canStep ? 7 : 0;
+  }
+  /* 이번 턴 칠 수 있는가 — 사거리에 드는 칸이 하나라도 있으면 true */
+  function canStrikeThisTurn(u, tilesList, foes, opts) {
+    const o = opts || {};
+    const minR = u.minRng || 1, rng = effRng(u);
+    if (foes.some((f) => {
+      const d = manh(u.x, u.y, f.x, f.y);
+      return d >= minR && d <= rng && !wallBlocked(u, f);
+    })) return true;
+    if (o.gatePush) return true;                           /* 문을 두드리러 가는 턴은 그대로 */
+    return (tilesList || []).some((t) => foes.some((f) => {
+      const d = manh(t.x, t.y, f.x, f.y);
+      if (d < minR || d > rng) return false;
+      if (wallBlocked({ x: t.x, y: t.y }, f) && !canShootOut({ x: t.x, y: t.y, cls: u.cls, side: u.side })) return false;
+      return true;
+    }));
+  }
+  /* 적 사거리에 드는가 — 다음 턴 공짜 반격을 맞을 자리인가 */
+  function inFoeRange(foes, x, y) {
+    return (foes || []).some((f) => {
+      const d = manh(x, y, f.x, f.y);
+      return d >= (f.minRng || 1) && d <= effRng(f);
+    });
+  }
+
   /* ══════════ v6.26 — 기지·군량고·무기고·봉화대 선점 가치 ══════════
      미점령/적 점령 시설을 밟으면 그 진영 전체가 버프를 받는다. 마을은 villageValueAt가
      따로 값을 매기므로 여기서는 본진(기지)·군량고·무기고·봉화대만 계산한다. */
@@ -18011,6 +18159,8 @@
         if (!SUPPORT_CLS_SET[u.cls] && allies.some((a) => a !== u && SUPPORT_CLS_SET[a.cls] && manh(e.x, e.y, a.x, a.y) <= 3)) score += 24;
         /* v6.26 — 일점사: 아군이 여럿 때릴 수 있거나 크게 다친 적을 우선 */
         score += focusBonusAt(e, allies);
+        /* v7.16 — 팀이 정한 점사 대상에 부대를 모은다 */
+        if (teamFocusAt('ally', e)) score += 16;
         const lethal = est >= e.hp;
         if (!best || score > best.score) best = { x: t.x, y: t.y, target: e, score, kind: 'hit', lethal: lethal };
       });
@@ -18090,6 +18240,14 @@
       /* 목표 거리(걸어서). 둘 다 못 닿으면 직선거리를 보조 잣대로 쓴다 */
       const objW = pushGate ? gateW : ((foeW < WALK_INF) ? foeW : gateW);
       const altW = Math.min(d, gy);
+      /* v7.16 — 이번 턴 칠 수 없는 부대는 적 사거리 끝에 걸쳐 서지 않고
+         사거리 1칸 밖에서 줄을 맞춘다 (공짜 반격을 맞지 않게). */
+      if (!home && foes.length && !pushGate && t.x != null) {
+        if (inFoeRange(foes, t.x, t.y)) score -= 5;
+        else score += 4;
+      }
+      /* v7.16 — 병목 양보: 문 앞에서 한 번 때렸거나 HP 40% 이하인 부대는 옆으로 */
+      score += laneYieldScore(u, t.x, t.y, allies);
       /* v6.74 — 군주(총대장) 단독 돌입 방지: 아군 최전선보다 3칸 이상 앞서 나가는 칸을 감점한다.
          (군주는 더 무겹게 — 이동력이 높아 혼자 성문 안으로 들어가 함정·집중포화를 맞았다)
          · 성문을 두드리는 구간에서만 강하게, 문이 뚫린 뒤 추격전에서는 가볍게 (마무리가 느려지지 않게) */
@@ -18308,7 +18466,9 @@
       autoTimer = wait(autoStep, 420);
       return;
     }
-    const u = B.units.find((v) => v.side === 'ally' && v.alive && !v.acted);
+    /* v7.16 — [자동]도 역할 순서로: 버프 → 탱커 → 원거리 → 힐러 */
+    const u = B.units.filter((v) => v.side === 'ally' && v.alive && !v.acted)
+      .sort((a, b) => aiActRank(a) - aiActRank(b) || a.y - b.y || a.x - b.x)[0];
     if (!u) {
       if (busy) { autoTimer = wait(autoStep, 300); return; }
       endTurn({ fromAuto: true });
@@ -18402,6 +18562,11 @@
     B.units.forEach((u) => { if (u.side === 'enemy' && u.alive) triggerPassive(u, 'turn_start'); });
     /* v5.82 — 적 턴 시작: 사기진작·군의술 같은 40종 특기 */
     B.units.forEach((u) => { if (u.side === 'enemy' && u.alive) vpTurnStart(u); });
+    /* v7.16 — 팀 목표 공유: 이번 턴 적 전체가 노릴 아군 1~2를 먼저 정하고,
+       전장 부대에 무엇을 하려는지 아이콘(🎯 점사 · 🚪 성문)을 띄운다. */
+    B.aiFocus = B.aiFocus || {};
+    B.aiFocus.enemy = pickTeamFocus('enemy');
+    paintAiIntents();
     /* v5.91 — 수비 측(공성전의 적) 망루 포격을 먼저 풀고 적 행동을 시작한다 */
     if (towerTurnFire('enemy', enemyActLoop)) return;
     enemyActLoop();
@@ -18410,7 +18575,11 @@
   /* v5.91 — 적군 행동 루프 (enemyPhase의 나머지) */
   function enemyActLoop() {
     if (!B || B.over) return;
-    const enemies = B.units.filter((u) => u.side === 'enemy' && u.alive).sort((a, b) => a.y - b.y);
+    /* v7.16 — 유저처럼 싸우는 AI: y좌표 순이 아니라 역할 순서로 행동한다.
+       [군악대·버프 → 탱커(보병·기병) 전진 → 원거리·딜러 킬각 → 힐러].
+       탱커가 먼저 길을 열고, 원거리가 그 뒤에서 쏘고, 힐러가 피해를 보고 마지막에 움직인다. */
+    const enemies = B.units.filter((u) => u.side === 'enemy' && u.alive)
+      .sort((a, b) => aiActRank(a) - aiActRank(b) || a.y - b.y || a.x - b.x);
     let i = 0;
     const step = () => {
       /* v6.37 — 관전 건너뛰기로 전투가 닫히면(B=null) 적군 루프의 남은 콜백이 터지지 않게 */
@@ -18468,6 +18637,10 @@
           }
         });
         B.phase = 'ally';
+        /* v7.16 — 아군 자동전투도 턴마다 점사 대상을 함께 정한다 (부대가 흩어지지 않게) */
+        B.aiFocus = B.aiFocus || {};
+        B.aiFocus.ally = pickTeamFocus('ally');
+        paintAiIntents();
         paintSettleProgress();   // v6.75 — 자동 결산 진행률(턴·부대 수)
         defenseKeepInside('turn-start');
         sitePhase(true);       // v5.17 — 아군 턴 시작: 본진·점령 마을 위 부대 회복
@@ -18770,6 +18943,8 @@
       if (e.cls === 'chaeksa' && tileAt(t.x, t.y) === 'J' && !burningAt(t.x, t.y)) sc -= 6;
       /* v6.26 — 일점사: 아군 여럿이 때릴 수 있거나 크게 다친 적을 우선 */
       sc -= focusBonusAt(t, mates);
+      /* v7.16 — 팀이 정한 점사 대상은 부대마다 같은 곳을 향한다 */
+      if (teamFocusAt('enemy', t)) sc -= 4;
       return !best || sc < best.sc ? { t, d, sc } : best;
     }, null).t;
     const aiGoal = aiGoalOf(e);
@@ -18913,12 +19088,23 @@
     const strikeTilesE = (!already && isGateAttacker(e) && gateIntact()) ? gateTilesOf(gatePlanFor(e)) : [];
     const fldTGate = strikeTilesE.length ? walkField(e, strikeTilesE, { throughGate: true }) : null;
     const fldGoal = aiGoal ? walkField(e, [{ x: aiGoal.x, y: aiGoal.y }], { throughGate: true }) : null;
+    /* v7.16 — 이번 턴 아무도 못 때리는 부대는 적 사거리 끝에 걸쳐 서지 않고
+       사거리 1칸 밖에서 아군 라인을 맞추며 기다린다. */
+    const gatePushNow = !!(isGateAttacker(e) && gateIntact());
+    const strikeNow = canStrikeThisTurn(e, freeTiles, targets, { gatePush: gatePushNow });
     freeTiles.forEach((t) => {
       const d = manh(t.x, t.y, target.x, target.y);
       const inRange = d >= minR && d <= rng;
       const dWalk = fldTFoe.dist(t.x, t.y);
       const dMove = dWalk < WALK_INF ? dWalk : d;
       let score = inRange ? -100 + d : (d < minR ? 150 - d : dMove);
+      if (!strikeNow && !gatePushNow) {
+        /* 낮을수록 좋은 점수 — 사거리 밖 칸은 당기고, 걸쳐 서는 칸은 밀어낸다 */
+        if (inFoeRange(targets, t.x, t.y)) score += 5;
+        else score -= 5;
+      }
+      /* v7.16 — 병목 양보: 문 앞에서 한 번 때렸거나 HP 40% 이하인 부대는 옆으로 비켜 준다 */
+      score -= laneYieldScore(e, t.x, t.y, mates);
       /* v5.88 — 지금 문을 칠 수 없어도, 문이 살아 있으면 문 앞으로 집결한다 */
       if (!already && isGateAttacker(e) && gateIntact()) {
         /* v6.0 — 적도 가장 가까운 성문(정문·측면 샛문)으로 붙는다 */

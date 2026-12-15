@@ -140,10 +140,12 @@
     },
     {
       id: 'jua', name: '주아', hanja: '珠娥', role: '역참 장교', tier: '특별',
-      keys: { speed: 1, encounter: 25 },
-      fx: '행군 속도·인카운터',
-      lines: ['행군 개월 수 1개월 단축(최소 1개월)', '탐색 인카운터 확률 +25%'],
-      desc: '역참의 말과 갈아타는 지점을 줄줄이 아는 장교. 부대가 쉬어야 할 곳과 달려야 할 곳을 안다.',
+      /* v7.16 — 출진이 그 달에 바로 개전하게 바뀌어 '행군 개월 단축'은 의미가 없어졌다.
+         대신 개전 사기를 올린다 (전장이 열릴 때 아군 사기 +5 · SK.stratBattleAura). */
+      keys: { morale: 5, encounter: 25 },
+      fx: '개전 사기·인카운터',
+      lines: ['전투에 들어설 때 아군 사기 +5', '탐색 인카운터 확률 +25%'],
+      desc: '역참의 말과 갈아타는 지점을 줄줄이 아는 장교. 부대가 개전 직전에 기세를 올릴 자리를 안다.',
       quote: '“말은 아끼라고 있는 게 아니에요. 때에 맞게 쓰라고 있죠.”',
     },
     {
@@ -278,11 +280,8 @@
     var d = activeDef();
     return d ? Math.max(0, Math.round(Number(d.keys.loyalty) || 0)) : 0;
   };
-  /* 행군 개월 단축분 — startMarch */
-  SK.stratMarchCut = function () {
-    var d = activeDef();
-    return d ? Math.max(0, Math.round(Number(d.keys.speed) || 0)) : 0;
-  };
+  /* v7.16 — 출진이 그 달에 바로 개전하므로 행군 단축은 더 쓰지 않는다 (옛 호출 호환용) */
+  SK.stratMarchCut = function () { return 0; };
   /* 화면 표기용 — 이 참모의 보너스 한 줄 */
   SK.stratFxShort = function () {
     var d = activeDef();

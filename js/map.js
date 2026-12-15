@@ -1213,7 +1213,8 @@
     marchEls = list.map((m) => {
       const el = document.createElement('div');
       el.className = 'march-mark';
-      el.innerHTML = `<span class="mm-dot">⚔</span><span class="mm-tag">행군</span>`;
+      /* v7.16 — 출진은 그 달에 바로 개전하므로 표식도 '행군' 대신 '출진 대기'로 적는다 */
+      el.innerHTML = `<span class="mm-dot">⚔</span><span class="mm-tag">${(m && (m.ready || m.left <= 0)) ? '출진 대기' : '행군'}</span>`;
       markersEl.appendChild(el);
       return { m, el, tag: el.querySelector('.mm-tag') };
     }).concat(sieges.map((inv) => {
@@ -1240,15 +1241,23 @@
       }
       const path = SK.roadPoints(m.origin, m.target);
       if (!path || path.length < 2) return;
-      const prog = Math.max(0.22, Math.min(0.94, 1 - Math.max(0, m.left) / Math.max(1, m.total)));
+      /* v7.16 — 이번에 출진한 부대(ready)는 길 가운데에 두어 목표 성 이름표를 가리지 않는다 */
+      const prog = m.ready
+        ? 0.5
+        : Math.max(0.22, Math.min(0.94, 1 - Math.max(0, m.left) / Math.max(1, m.total)));
       const idx = prog * (path.length - 1);
       const i0 = Math.floor(idx), i1 = Math.min(path.length - 1, i0 + 1), f = idx - i0;
       const px = path[i0][0] + (path[i1][0] - path[i0][0]) * f;
       const py = path[i0][1] + (path[i1][1] - path[i0][1]) * f;
       el.style.transform = `translate3d(${(cam.tx + px * s).toFixed(2)}px, ${(cam.ty + py * s).toFixed(2)}px, 0)`;
       const leg = Math.min(m.total, Math.max(1, m.total - m.left + 1));
-      /* v5.65 — 턴은 한 달 — '행군 1/2일'이 아니라 '행군 1/2개월' */
-      if (tag) tag.textContent = `행군 ${leg}/${m.total}개월`;
+      /* v5.65 — 턴은 한 달 — '행군 1/2일'이 아니라 '행군 1/2개월'
+         v7.16 — 이번에 출진한 부대는 '출진 대기 · [턴 종료] 개전' */
+      if (tag) {
+        tag.textContent = (m.ready || m.left <= 0)
+          ? '출진 대기 · 이번 턴 개전'
+          : `행군 ${leg}/${m.total}개월`;
+      }
     });
   }
 
@@ -1562,6 +1571,19 @@
       m.el.classList.toggle('enemy', t.owner !== pf && t.owner !== 'neutral' && !sealed);
       m.el.classList.toggle('target', !sealed && t.owner !== pf && t.owner !== 'neutral'
         && SK.allNeighbors(m.id).some((n) => SK.state.cities[n].owner === pf));
+      /* v7.16 — 지도만 봐도 위험·공격 가능이 읽히게: 내 성 옆의 '정찰한 적성'이 내 병력보다
+         크게 많으면(1.4배) 위험 표시를 단다. 아직 정찰하지 않은 적성은 모르는 채로 둔다. */
+      let danger = false;
+      if (!sealed && t.owner === pf && SK.isScouted) {
+        danger = SK.allNeighbors(m.id).some((n) => {
+          const nb = SK.state.cities[n];
+          if (!nb || nb.owner === pf || nb.owner === 'neutral' || !SK.CITY[n]) return false;
+          if (sealedSet && sealedSet.has(n)) return false;
+          if (!SK.isScouted(nb)) return false;
+          return (Number(nb.troops) || 0) >= Math.max(1, Number(t.troops) || 0) * 1.4;
+        });
+      }
+      m.el.classList.toggle('danger', danger);
       const name = city(m.id).name;
       const lv = SK.cityLevel ? SK.cityLevel(t) : 1;
       if (m.lvEl && m.lvEl.textContent !== String(lv)) m.lvEl.textContent = String(lv);

@@ -385,6 +385,21 @@
     } finally { setTimeout(function () { grantLock = false; }, 600); }
   }
 
+  /* v7.16 — 텍스트 다이어트: 입문 안내 문단은 두 줄만 보이고 [자세히]로 펼친다.
+     (문장을 잘라내지 않고 그대로 두고, 보이는 높이만 줄인다) */
+  function paintMore(card) {
+    if (!card) return;
+    var body = card.querySelector('.stt-body');
+    var more = card.querySelector('.stt-more');
+    if (!body || !more) return;
+    body.classList.remove('open');
+    more.hidden = true;
+    more.textContent = '자세히 ⌄';
+    requestAnimationFrame(function () {
+      more.hidden = body.scrollHeight <= body.clientHeight + 2;
+    });
+  }
+
   /* ───────────── DOM ───────────── */
   function dotsHtml() {
     var out = '';
@@ -416,6 +431,7 @@
         '<i class="stt-mstat" aria-hidden="true"></i>' +
         '<em class="stt-expand">펼치기 ⌄</em>' +
         '<p class="stt-body"></p>' +
+        '<button type="button" class="stt-more" hidden>자세히 ⌄</button>' +
         '<div class="stt-chips" hidden></div>' +
         '<p class="stt-note" hidden></p>' +
         '<p class="stt-hint"></p>' +
@@ -445,6 +461,15 @@
       go(stepIdx + 1);
     });
     root.querySelector('.stt-skip').addEventListener('click', function () { finishFlow(true); });
+    /* v7.16 — 두 줄로 접힌 안내 문단 펴기 */
+    var moreBtn0 = root.querySelector('.stt-more');
+    if (moreBtn0) moreBtn0.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var body0 = root.querySelector('.stt-body');
+      if (!body0) return;
+      var on = body0.classList.toggle('open');
+      moreBtn0.textContent = on ? '접기 ⌃' : '자세히 ⌄';
+    });
     /* v6.63 — 그림 접기/펴기 (선택은 이 기기에 기억) */
     var artBtn = root.querySelector('.stt-art');
     function paintArtBtn() {
@@ -973,6 +998,7 @@
       card.querySelector('.stt-title').textContent = root.classList.contains('mini')
         ? String(STEPS[stepIdx].k).split('·').pop().trim() : info.title;
       card.querySelector('.stt-body').innerHTML = info.body;
+      paintMore(card);
       var chEl = card.querySelector('.stt-chips');
       chEl.innerHTML = info.chips || '';
       chEl.hidden = !info.chips;
