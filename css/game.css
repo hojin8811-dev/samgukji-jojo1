@@ -16576,3 +16576,48 @@ body.on-city .stt.on .stt-hero {
   .alo-stars img { width: 29px; height: 29px; }
   .alo-starcap { font-size: 9px; }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   v7.18 — 전통 한지 + 창살 격자 질감 (그림만. 밸런스·스탯·로직 무관)
+   · 타일: assets/ui/alo/bg_hanji_lattice.webp — 1024² 심리스(투명) 오버레이.
+     한지 섬유 얼룩 + 은은한 다이아몬드 창살 rgba(145,112,68).
+   · 겹 순서(위→아래) = 워시(radial) → 격자 타일 → 기존 크림 그라데이션.
+     중앙은 밝게 눌러 글자가 또렷하고, 테두리로 갈수록 격자가 살아난다.
+   · 어두운 옻칠 목판 헤더(.lq/.lq-dark 본문)·녹색/적색 버튼·흰 글씨 영역은
+     건드리지 않는다(이 블록의 선택자에 포함하지 않는다).
+   ══════════════════════════════════════════════════════════════ */
+:root {
+  --hanji-wash: radial-gradient(122% 74% at 50% 40%,
+      rgba(253, 247, 233, 0.62) 0%, rgba(253, 247, 233, 0.28) 46%, rgba(253, 247, 233, 0) 74%);
+  --hanji-tile: url('../assets/ui/alo/bg_hanji_lattice.webp');
+  --hanji-size: 384px 384px;
+  --hanji-size-s: 288px 288px;
+  /* 타일 위에 놓는 흐름 레이어의 공통 기본값(반복·위치) */
+}
+
+/* ① 창 본문 — 크림/양피지 본문 전부(어두운 목판 본문은 특이도가 높아 그대로 남는다) */
+#modal-root .modal .modal-body {
+  background-image: var(--hanji-wash), var(--hanji-tile), linear-gradient(180deg, #fbf2dd, #eeddba);
+  background-size: auto, var(--hanji-size), auto;
+  background-repeat: no-repeat, repeat, no-repeat;
+  background-position: center center, 0 0, center top;
+}
+/* ② 내정 이벤트 카드 */
+.event-card {
+  background-image: var(--hanji-wash), var(--hanji-tile), linear-gradient(160deg, #fdf3dc, #f0ddb6);
+  background-size: auto, var(--hanji-size), auto;
+  background-repeat: no-repeat, repeat, no-repeat;
+  background-position: center center, 0 0, center top;
+}
+/* ③ 결과 창 안 크림 칩·상자 — 바탕색은 그대로 두고 격자만 얹는다 */
+.rm-rewards div, .rm-treasure, .rm-report, .sc-card,
+.is-sum span, .troop-ledger div, .exr-row, .hi-attrs div {
+  background-image: var(--hanji-tile);
+  background-size: var(--hanji-size-s);
+  background-repeat: repeat;
+  background-position: 0 0;
+}
+/* ④ 360px 폭 — 창 안쪽이 좁아도 격자 간격(48px)이 그대로 보이도록 타일을 살짝 키운다 */
+@media (max-width: 372px) {
+  :root { --hanji-size: 420px 420px; --hanji-size-s: 312px 312px; }
+}
