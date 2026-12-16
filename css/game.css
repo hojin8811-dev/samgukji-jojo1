@@ -16715,3 +16715,23 @@ body.ob-first #btn-corps-pill { display: none !important; }
   font-size: 11px; font-weight: 700; line-height: 1.3;
 }
 .obg-skip:active { transform: translateY(1px); }
+
+/* ══ v7.24 — ⚙ 설정: 효과음 · 터치음 · 배경음 볼륨 슬라이더 ══ */
+.set-vol {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 12px;
+  border-radius: 12px; background: rgba(255, 251, 240, 0.75); border: 1px solid #d5be8e;
+}
+.set-vol .set-ico { font-size: 15px; width: 21px; text-align: center; }
+.set-vol .set-main { flex: 0 1 78px; min-width: 62px; gap: 1px; }
+.set-vol .set-main b { font-size: 13px; }
+.set-vol .set-main em { font-size: 9.5px; }
+.set-vol .set-range {
+  flex: 1 1 88px; min-width: 64px; width: auto; height: 30px; margin: 0;
+  accent-color: #6b4b1c; touch-action: pan-y; cursor: pointer;
+}
+.set-vol .set-val {
+  flex: 0 0 34px; text-align: right; font-size: 11.5px; font-weight: 900;
+  color: #33280f; font-variant-numeric: tabular-nums;
+}
+/* v7.24 — 1막 본편은 전투 [군량] 버튼을 숨긴다 */
+.battle-actions .act.item[hidden] { display: none !important; }

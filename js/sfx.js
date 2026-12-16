@@ -12,6 +12,17 @@
   let muted = false, unlocked = false;
   try { muted = localStorage.getItem(KEY) === 'off'; } catch (e) { /* ignore */ }
 
+  /* v7.24 — 기계음(합성음) 기본 음량을 낮춘다(제보: 합성음·터치음이 너무 크다).
+     실제 음원(.ogg)은 효과음 버스(기본 60%)로, 합성음은 여기에 0.72 를 한 번 더 곱해
+     "삑" 소리처럼 도드라지지 않게 맞춘다. 터치음(uiTap·ui)은 터치 버스(기본 35%)로 따로 나간다. */
+  const SYNTH_TRIM = 0.72;
+  const TOUCH_NAMES = { uiTap: 1, ui: 1 };
+  let playBus = null;      // 지금 재생 중인 소리가 들어갈 GainNode(효과음 버스 or 터치 버스)
+
+  function outBus(H, a) {
+    return playBus || (H && H.sfxBus) || (a && a.destination);
+  }
+
   function hub() { return window.SKAudio || null; }
 
   function ready() {
@@ -53,12 +64,12 @@
     o.type = type || 'sine';
     o.frequency.setValueAtTime(Math.max(20, freq), t0);
     if (opts.to) o.frequency.exponentialRampToValueAtTime(Math.max(24, opts.to), t0 + dur);
-    const v = vol == null ? 0.15 : vol;
+    const v = (vol == null ? 0.15 : vol) * SYNTH_TRIM;
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t0 + Math.min(0.02, dur * 0.35));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g);
-    g.connect(H.sfxBus || a.destination);
+    g.connect(outBus(H, a));
     o.start(t0);
     o.stop(t0 + dur + 0.03);
     done(o);
@@ -79,11 +90,11 @@
     if (opts.to) f.frequency.exponentialRampToValueAtTime(Math.max(40, opts.to), t0 + dur);
     f.Q.value = opts.q == null ? 1 : opts.q;
     const g = a.createGain();
-    g.gain.setValueAtTime(Math.max(0.0002, vol || 0.15), t0);
+    g.gain.setValueAtTime(Math.max(0.0002, (vol || 0.15) * SYNTH_TRIM), t0);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     s.connect(f);
     f.connect(g);
-    g.connect(H.sfxBus || a.destination);
+    g.connect(outBus(H, a));
     s.start(t0);
     s.stop(t0 + dur + 0.03);
     done(s);
@@ -254,7 +265,7 @@
       const g = a.createGain();
       g.gain.value = SMP_VOL;
       s.connect(g);
-      g.connect(H.sfxBus || a.destination);
+      g.connect(outBus(H, a));
       s.start(0);
       done(s);
       return true;
@@ -286,10 +297,14 @@
       if (!f && !p) return;
       const H = hub();
       if (H && H.throttled && H.throttled(name, name === 'step' ? 60 : 32)) return;
-      /* v7.17 — 실제 음원 먼저, 안 되면 합성음 (게임이 조용해지지 않게) */
-      if (p && smpPlay(p)) return;
-      if (!f) return;
-      try { f(); } catch (e) { /* audio must never break the game */ }
+      /* v7.24 — 터치음은 터치 버스, 나머지는 효과음 버스로 (볼륨을 따로 조절) */
+      playBus = (H && TOUCH_NAMES[name] && H.touchBus) ? H.touchBus : null;
+      try {
+        /* v7.17 — 실제 음원 먼저, 안 되면 합성음 (게임이 조용해지지 않게) */
+        if (p && smpPlay(p)) return;
+        if (!f) return;
+        try { f(); } catch (e) { /* audio must never break the game */ }
+      } finally { playBus = null; }
     },
     unlock() {
       if (unlocked) return;
@@ -308,6 +323,17 @@
       return muted;
     },
     get muted() { return muted; },
+    /* v7.24 — 볼륨(0~100) 읽기·조절: kind = 'sfx' | 'touch' | 'bgm' */
+    volumes() {
+      const H = hub();
+      if (H && H.volumes) return H.volumes();
+      return { sfx: 60, touch: 35, bgm: 100 };
+    },
+    setVolume(kind, v) {
+      const H = hub();
+      if (H && H.setVolume) return H.setVolume(kind, v);
+      return null;
+    },
     /* v7.17 — 검수용: 실제 효과음 파일 몇 개가 받아졌는지 */
     get samples() {
       const all = Object.keys(SAMPLE).length, ok = Object.keys(smp).filter((k) => smp[k].state === 'ok').length;

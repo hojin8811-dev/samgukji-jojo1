@@ -1023,6 +1023,9 @@
       story: story,
       /* v6.37 — 관리자 [AI 전쟁 관전] 표식. 결산은 플레이어 보상·점령 없이 SK.applyAiWatchBattleResult 가 맡는다. */
       aiWatch: opts.aiWatch || null,
+      /* v7.24 — 1막 본편(성·영토 전투)은 전투 중 [군량] 회복 아이템이 없다.
+         열전(2~5막=B.story)·연무장(arena)·관리자 관전(aiWatch)은 기존 그대로 둔다. */
+      rationOff: !story && !arena && !opts.aiWatch,
     };
     /* v6.15 — 열전 전장은 이야기 무대다: 턴 한도·목표·보상을 story 객체 것이 되고
        성·영토·금·군량 계산을 타지 않는다. */
@@ -1101,6 +1104,8 @@
     enemies.sort((a, b) => (DEPLOY_RANK[a.cls] == null ? 3 : DEPLOY_RANK[a.cls]) - (DEPLOY_RANK[b.cls] == null ? 3 : DEPLOY_RANK[b.cls]));
     placeSide(enemies, story ? storyEnemySlots(meta, cols, rows, story) : SK.enemySlots(type, rings, cols, rows), 'enemy', { blocked: spawnTaken });
     /* v5.31 — 사기·상태이상 초기화 (보물의 사기 +N·상태이상 저항이 여기서 붙는다) */
+    /* v7.24 — 1막 본편은 군량 아이템 자체를 들고 나지 않는다(버튼·AI 사용 모두 막힘) */
+    if (B.rationOff) B.units.forEach((u) => { u.items = 0; });
     B.units.forEach(initStatus);
     /* v6.0 — 전략 지형 상태: 연소 중인 갈대밭(B.fire)과 군량고·무기고(B.objs) */
     B.fire = {};
@@ -2433,6 +2438,74 @@
     const fitY = (h * 0.70) / Math.max(1, spanY);
     const s = clamp(Math.min(cam.s, fitX, fitY), 0.42, 1.45);
     glideCamScale(cx - 0.5, cy - 0.5, s, 300);
+  }
+  /* ══════════════════════════════════════════════════════════════
+     v7.24 — ⚔ 전투 지점 카메라 — 때릴 때 화면이 싸우는 곳을 확실히 본다
+     · 제보: 전투할 때 카메라가 다른 곳(이전 부대·적이 걸어오기 전 자리)에 있어 타격을 못 본다.
+     · 원인: ① 적군은 행동 시작 때 trackTurn 한 번만 하고 animatePath(cam 없음)로 걸어간 뒤
+              그 자리에서 싸워도 카메라가 따라오지 않았다.
+              ② attackUnit·책략·필살기·성문 공격은 카메라를 전혀 부르지 않아, 사거리 안이라도
+                 확대·가장자리·원거리에서는 대상이 화면 밖이었다.
+              ③ centerCam 은 캔버스 정중앙(위 목표 띠·아래 팁에 가림) 기준이었다.
+     · 이제 타격 순간마다 공격자와 대상의 중간을 '위 목표 띠·아래 줄을 비킨 상자' 한가운데에
+       맞춘다(확대는 하지 않고, 둘이 안 들어오면 그만큼만 축소). camClamp 로 맵 밖은 못 넘는다.
+     ══════════════════════════════════════════════════════════════ */
+  function combatFocusBox() {
+    const w = canvas.width / dpr, h = canvas.height / dpr;
+    let padT = 34;
+    try {
+      const chip = document.getElementById('battle-objective');
+      const sr = stage && stage.getBoundingClientRect ? stage.getBoundingClientRect() : null;
+      if (chip && sr && chip.offsetParent !== null) {
+        const cr = chip.getBoundingClientRect();
+        const bottom = Math.round(cr.bottom - sr.top);
+        if (bottom > 0) padT = clamp(bottom + 6, 30, Math.round(h * 0.34));
+      }
+    } catch (e) { /* ignore */ }
+    const padB = 28, padL = 6, padR = 6;
+    return { x: padL, y: padT, w: Math.max(60, w - padL - padR), h: Math.max(60, h - padT - padB) };
+  }
+  function frameCombat(a, d, dur) {
+    if (!canvas || !B || headlessMode) return;
+    const pts = [];
+    const addPt = (o) => {
+      if (!o) return;
+      const x = Number(o.x), y = Number(o.y);
+      if (isFinite(x) && isFinite(y)) pts.push({ x: x, y: y });
+    };
+    addPt(a); addPt(d);
+    if (!pts.length) return;
+    const minX = Math.min.apply(null, pts.map((p) => p.x)), maxX = Math.max.apply(null, pts.map((p) => p.x));
+    const minY = Math.min.apply(null, pts.map((p) => p.y)), maxY = Math.max.apply(null, pts.map((p) => p.y));
+    const left = minX * TILE, right = (maxX + 1) * TILE;
+    const top = minY * TILE - TILE * 1.8;           // 머리 위 이름표까지
+    const bottom = (maxY + 1) * TILE + TILE * 0.2;
+    const spanW = Math.max(TILE * 3.2, (right - left) + TILE * 1.5);
+    const spanH = Math.max(TILE * 3.2, (bottom - top) + TILE * 0.5);
+    const w = canvas.width / dpr, h = canvas.height / dpr;
+    /* camClamp 이 허용하는 안쪽 상자 기준으로 배율을 맞춘다(가장자리에서도 둘이 들어오게) */
+    const fitW = Math.max(60, w - CAM_PAD_L - CAM_PAD_R);
+    const fitH = Math.max(60, h - CAM_PAD_T - CAM_PAD_B);
+    const fit = Math.min(fitW / spanW, fitH / spanH);
+    const s1 = clamp(Math.min(cam.s, fit), 0.16, 1.6);   // 확대는 하지 않는다
+    const box = combatFocusBox();
+    const cx = (left + right) / 2, cy = (top + bottom) / 2;
+    const tx = box.x + box.w / 2 - cx * s1;
+    const ty = box.y + box.h / 2 - cy * s1;
+    stopInertia();
+    const x0 = cam.x, y0 = cam.y, s0 = cam.s;
+    if (Math.abs(tx - x0) < 2 && Math.abs(ty - y0) < 2 && Math.abs(s1 - s0) < 0.01) return;
+    const t0 = performance.now();
+    const dd = dur || 220;
+    camGlide = requestAnimationFrame(function step() {
+      const p = Math.min(1, (performance.now() - t0) / dd);
+      const e = 1 - Math.pow(1 - p, 3);
+      cam.s = s0 + (s1 - s0) * e;
+      cam.x = x0 + (tx - x0) * e;
+      cam.y = y0 + (ty - y0) * e;
+      camClamp();
+      camGlide = p < 1 ? requestAnimationFrame(step) : null;
+    });
   }
   function screenToWorld(px, py) {
     return { x: (px - cam.x) / cam.s, y: (py - cam.y) / cam.s };
@@ -13948,6 +14021,8 @@
   /* melee: 돌진 후 베기 / 원거리: 화살·노·석탄 비행 후 폭발 */
   function attackUnit(a, d, opts, onDone) {
     if (!a || !d) { if (onDone) onDone(); return; }
+    /* v7.24 — 때리는 순간 공격자·대상이 한 화면 안에 오게 카메라를 맞춘다 */
+    frameCombat(a, d, 220);
     /* v5.86 — 민첩 명중/회피: 일반 물리 공격만 굴린다 (책략·필살기는 이 함수를 쓰지 않는다).
        회피율은 병과·장수·민첩·보물을 모두 더한 값이고 상한은 40%(0.40)다.
        …예전 v5.29의 '보물 회피'도 이 한 번의 판정에 합쳤다(주사위를 두 번 굴리지 않는다). */
@@ -14706,6 +14781,7 @@
     const hit = dmg != null ? dmg : calcGateDamage(a, {}).dmg;
     const kind = attackKind(a);
     const target = { x: g.x, y: g.y, rx: g.x, ry: g.y };
+    frameCombat(a, target, 220);   // v7.24 — 성문 공격도 화면 안에
     const cx = (g.x + 0.5) * TILE, cy = (g.y + 0.5) * TILE;
     const land = () => {
       if (!B || B.over) { busy = false; return; }
@@ -14813,7 +14889,7 @@
       done();
     };
     if (plan.x !== e.x || plan.y !== e.y) {
-      animatePath(e, findPath(e, plan.x, plan.y), { step: 88, onDone: () => wait(go, 110) });
+      animatePath(e, findPath(e, plan.x, plan.y), { step: 88, cam: true, onDone: () => wait(go, 110) });
     } else go();
   }
 
@@ -15294,6 +15370,7 @@
 
   function castInstant(u, sk) {
     if (!canPaySkill(u, sk)) return;   // v6.48 — 즉시 발동형도 시전 직전에 재검사
+    frameCombat(u, null, 220);         // v7.24 — 시전 부대를 화면 안에
     /* v6.15 — 열전 전용 책략: 즉시 발동형도 컷인 + 임팩트 연출을 먼저 펼친다
        (검수 훅 castForce 로 발동해도 같은 연출이 나온다) */
     storySkillFlair(u, sk, null, u.x, u.y);
@@ -15433,6 +15510,8 @@
     if (!selfSkill && sk.minRange && dist < sk.minRange) { SK.toast(`최소 사거리 ${sk.minRange}칸입니다.`); return; }
     if (dist > skRange(u, sk)) { SK.toast(`사거리 밖입니다. (사거리 ${skRange(u, sk)})`); return; }
     const target = B.units.find((o) => o.alive && o.x === x && o.y === y);
+    /* v7.24 — 책략 시전 지점도 화면 안에 잡는다 */
+    frameCombat(u, target || { x: x, y: y }, 220);
     /* v6.15 — 열전 전용 책략: 대상 지점이 정해진 순간 컷인·임팩트 연출 */
     storySkillFlair(u, sk, target, x, y);
     /* v6.44 — 1화 튜토리얼: 첫 책략에 '책략=MP·대상 선택'을 짚어 준다 */
@@ -15751,6 +15830,9 @@
   function paintItemButton(u) {
     const btn = document.querySelector('#battle-actions .act.item');
     if (!btn) return;
+    /* v7.24 — 1막 본편은 [군량] 버튼 자체를 숨긴다 (열전·연무장·관전은 기존대로) */
+    if (B && B.rationOff) { btn.hidden = true; btn.style.display = 'none'; return; }
+    btn.hidden = false; btn.style.display = '';
     const lab = btn.querySelector('b');
     const n = u ? Math.max(0, Math.round(u.items || 0)) : null;
     if (lab) lab.textContent = n == null ? '군량' : `군량 (${n})`;
@@ -16513,6 +16595,7 @@
   /* ── 시전 ──────────────────────────────────────────────────────────── */
   function castUlt(u, spec, tgt, done) {
     if (!B || B.over || !u || !u.alive || !spec || u.ultUsed) { if (done) done(); return false; }
+    frameCombat(u, tgt || null, 220);   // v7.24 — 필살기는 시전자·대상이 한 화면에
     u.ultUsed = true;
     busy = true;
     mode = 'idle';
@@ -16720,6 +16803,7 @@
 
   /* ───────────── 아이템/대기 ───────────── */
   function useItem() {
+    if (B && B.rationOff) return;   // v7.24 — 1막 본편은 전투 군량 없음
     const u = B.sel;
     if (!u || u.acted) { SK.toast('부대를 먼저 선택하세요.'); return; }
     if (u.items <= 0) { SK.toast('군량이 없습니다.'); return; }
@@ -16737,7 +16821,7 @@
 
   /* v6.26 — AI(아군 자동·적군)의 군량 사용. 아군 버튼과 같은 32% 회복, 한 번에 1개. */
   function aiItem(u) {
-    if (!B || !u || u.acted || !(u.items > 0)) return false;
+    if (!B || B.rationOff || !u || u.acted || !(u.items > 0)) return false;
     u.items -= 1;
     const heal = Math.round(u.maxHp * 0.32 * (1 + fxPct(u, 'heal')));
     u.hp = Math.min(u.maxHp, u.hp + heal);
@@ -19304,7 +19388,7 @@
       return true;
     }
     if (p.x === e.x && p.y === e.y) { e.acted = true; finishCheck(); done(); return true; }
-    animatePath(e, findPath(e, p.x, p.y), { step: 88, onDone: () => wait(() => {
+    animatePath(e, findPath(e, p.x, p.y), { step: 88, cam: true, onDone: () => wait(() => {
       if (!B || B.over) { done(); return; }
       e.acted = true;
       finishCheck();
@@ -19463,7 +19547,7 @@
           done();
         };
         if (ultp.x !== e.x || ultp.y !== e.y) {
-          animatePath(e, findPath(e, ultp.x, ultp.y), { step: 88, onDone: () => wait(() => castUlt(e, uspec, ultp.target, ugo), 120) });
+          animatePath(e, findPath(e, ultp.x, ultp.y), { step: 88, cam: true, onDone: () => wait(() => castUlt(e, uspec, ultp.target, ugo), 120) });
         } else castUlt(e, uspec, ultp.target, ugo);
         return;
       }
@@ -19484,7 +19568,7 @@
         wait(() => { if (!B || B.over) { done(); return; } finishCheck(); done(); }, 260);
       };
       if (oilp.from && (oilp.from.x !== e.x || oilp.from.y !== e.y)) {
-        animatePath(e, findPath(e, oilp.from.x, oilp.from.y), { step: 88, onDone: () => wait(boom, 160) });
+        animatePath(e, findPath(e, oilp.from.x, oilp.from.y), { step: 88, cam: true, onDone: () => wait(boom, 160) });
       } else boom();
       return;
     }
@@ -19501,7 +19585,7 @@
         wait(() => { if (!B || B.over) { done(); return; } finishCheck(); done(); }, 380);
       };
       if (sup.x !== e.x || sup.y !== e.y) {
-        animatePath(e, findPath(e, sup.x, sup.y), { step: 88, onDone: () => wait(go, 110) });
+        animatePath(e, findPath(e, sup.x, sup.y), { step: 88, cam: true, onDone: () => wait(go, 110) });
       } else go();
       return;
     }
@@ -19659,7 +19743,7 @@
       && (best.t.x !== e.x || best.t.y !== e.y)) moveTo = best.t;
     const finishMove = () => {
       const path = moveTo ? findPath(e, moveTo.x, moveTo.y) : [];
-      animatePath(e, path, { step: 88, onDone: () => {
+      animatePath(e, path, { step: 88, cam: true, onDone: () => {
         wait(() => {
           if (!B || B.over) { done(); return; }
           const dist = manh(e.x, e.y, target.x, target.y);
@@ -22705,6 +22789,7 @@
     if (!B || B.over || busy || !a || !a.alive || !t || !t.alive) return false;
     if (a.side !== towerAttackerSide()) return false;
     if (!towerInRange(a, t)) return false;
+    frameCombat(a, t, 220);   // v7.24 — 망루 공격도 화면 안에
     const res = dmg != null ? { dmg: dmg, kind: attackKind(a) } : towerDamageOf(a, t);
     busy = true;
     mode = 'idle';

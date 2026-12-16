@@ -200,28 +200,39 @@
   }
   SK.refreshHofBtn = refreshHofBtn;
 
-  /* ═══════════════════ ③ 설정 (소리 · 진동) ═══════════════════ */
+  /* ═══════════════════ ③ 설정 (소리 · 진동 · 볼륨) ═══════════════════ */
   function openSettings() {
     if (!SK.modal) return;
     const soundOn = !(SK.sfx && SK.sfx.muted);
     const vibOn = vibeGet();
     const sup = vibeSupported();
+    /* v7.24 — 효과음 · 터치음 · 배경음 볼륨 슬라이더 (0~100, localStorage 저장) */
+    const vols = (SK.sfx && SK.sfx.volumes) ? SK.sfx.volumes() : { sfx: 60, touch: 35, bgm: 100 };
+    const volRow = (kind, ico, name, sub) => `<div class="set-vol" data-v="${kind}">
+        <span class="set-ico" aria-hidden="true">${ico}</span>
+        <label class="set-main" for="set-vol-${kind}"><b>${name}</b><em>${sub}</em></label>
+        <input type="range" class="set-range" id="set-vol-${kind}" min="0" max="100" step="5" value="${vols[kind]}" aria-label="${name} 볼륨" />
+        <output class="set-val" id="set-vol-${kind}-val" for="set-vol-${kind}">${vols[kind]}%</output>
+      </div>`;
     const m = SK.modal({
-      kicker: '설정', title: '소리 · 진동',
+      kicker: '설정', title: '소리 · 진동 · 볼륨',
       body: `<div class="set-wrap">
         <button type="button" class="set-row" data-s="sound">
           <span class="set-ico" aria-hidden="true">🔊</span>
-          <span class="set-main"><b>소리</b><em>효과음 · 배경음</em></span>
+          <span class="set-main"><b>소리</b><em>효과음 · 배경음 한 번에 끄기</em></span>
           <span class="set-sw${soundOn ? ' on' : ''}" id="set-sound">${soundOn ? '켜짐' : '꺼짐'}</span>
         </button>
+        ${volRow('sfx', '⚔️', '효과음', '전투 · 타격 · 기계음')}
+        ${volRow('touch', '👆', '터치음', '단추 · 카드 누를 때')}
+        ${volRow('bgm', '🎵', '배경음', 'BGM')}
         <button type="button" class="set-row" data-s="vibe">
           <span class="set-ico" aria-hidden="true">📳</span>
           <span class="set-main"><b>진동</b><em>크리티컬 · 필살기 · 일기토 · 성 함락</em></span>
           <span class="set-sw${vibOn && sup ? ' on' : ''}" id="set-vibe">${vibOn && sup ? '켜짐' : '꺼짐'}</span>
         </button>
         <p class="set-note">${sup
-          ? '진동은 짧게 한 번 울려 손맛만 더합니다. 원하지 않으면 여기서 끄면 바로 멈춥니다.'
-          : '이 브라우저는 진동을 지원하지 않습니다 — 아이폰 사파리에서는 소리만 납니다.'}</p>
+          ? '볼륨은 이 기기에 저장됩니다. 진동은 짧게 한 번 울려 손맛만 더합니다 — 원하지 않으면 여기서 끄면 바로 멈춥니다.'
+          : '볼륨은 이 기기에 저장됩니다. 이 브라우저는 진동을 지원하지 않습니다 — 아이폰 사파리에서는 소리만 납니다.'}</p>
       </div>`,
       actions: [{ label: '닫기', primary: true }],
     });
@@ -240,6 +251,23 @@
         }
       };
     });
+    m.el.querySelectorAll('.set-vol').forEach((row) => {
+      const kind = row.dataset.v;
+      const inp = row.querySelector('.set-range');
+      const out = row.querySelector('.set-val');
+      if (!inp) return;
+      const apply = () => {
+        const v = Math.max(0, Math.min(100, Math.round(Number(inp.value) || 0)));
+        if (out) out.textContent = v + '%';
+        if (SK.sfx && SK.sfx.setVolume) SK.sfx.setVolume(kind, v);
+      };
+      inp.oninput = apply;
+      /* 손을 뗄 때(new change) 한 번 미리듣기 — 소리가 꺼져 있으면 들리지 않는다 */
+      inp.onchange = () => {
+        apply();
+        if (SK.sfx && SK.sfx.play) SK.sfx.play(kind === 'touch' ? 'uiTap' : kind === 'sfx' ? 'hit' : 'ui');
+      };
+    });
     SK.sfx.play('ui');
   }
   SK.openSettings = openSettings;
@@ -247,7 +275,7 @@
   function bindSettingsButtons() {
     document.querySelectorAll('.js-settings').forEach((b) => {
       b.onclick = (e) => { e.stopPropagation(); openSettings(); };
-      b.setAttribute('title', '설정 — 소리 · 진동');
+      b.setAttribute('title', '설정 — 소리 · 진동 · 볼륨');
     });
     const hof = document.getElementById('btn-hof');
     if (hof) hof.onclick = () => openHof();

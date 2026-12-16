@@ -423,8 +423,52 @@
   const SFX_VOLUME = 1.6;
   const FADE_SEC = 1.15;      /* 화면 전환 크로스페이드 */
 
+  /* ══════════════════════════════════════════════════════════════
+     v7.24 — 🔊 볼륨 설정 (효과음 · 터치음 · 배경음)
+     · 제보: 기계음(합성음)·터치음이 기본으로 너무 크다 → 기본값을 낮추고 설정에서 직접 조절.
+     · 값은 0~100(%), localStorage 'samgukji-jojo-vol' 에 저장·복원한다.
+       기존 음소거('samgukji-jojo-sound' = 'off')와는 따로 동작한다(음소거면 master 0).
+     · 기본값: 효과음 60 · 터치음 35 · 배경음 100(= v6.93 값 그대로).
+     · 배율 기준: 효과음/터치음 100 = SFX_VOLUME(1.6) · 배경음 100 = MUSIC_VOLUME/MP3_VOLUME.
+     ══════════════════════════════════════════════════════════════ */
+  const VOL_KEY = 'samgukji-jojo-vol';
+  const VOL_DEFAULT = { sfx: 60, touch: 35, bgm: 100 };
+  function volNum(v, d) {
+    const n = Number(v);
+    if (!isFinite(n)) return d;
+    return Math.max(0, Math.min(100, Math.round(n)));
+  }
+  const vol = (function () {
+    const out = { sfx: VOL_DEFAULT.sfx, touch: VOL_DEFAULT.touch, bgm: VOL_DEFAULT.bgm };
+    try {
+      const raw = JSON.parse(global.localStorage.getItem(VOL_KEY) || 'null');
+      if (raw && typeof raw === 'object') {
+        out.sfx = volNum(raw.sfx, out.sfx);
+        out.touch = volNum(raw.touch, out.touch);
+        out.bgm = volNum(raw.bgm, out.bgm);
+      }
+    } catch (e) { /* 막힌 브라우저·옛 저장값은 기본값 */ }
+    return out;
+  })();
+  function saveVolumes() { try { global.localStorage.setItem(VOL_KEY, JSON.stringify(vol)); } catch (e) { /* ignore */ } }
+  function getVolumes() { return { sfx: vol.sfx, touch: vol.touch, bgm: vol.bgm }; }
+  function applyVolumes() {
+    const ctx = hub.ctx;
+    if (ctx && hub.sfxBus) hub.sfxBus.gain.value = SFX_VOLUME * (vol.sfx / 100);
+    if (ctx && hub.touchBus) hub.touchBus.gain.value = SFX_VOLUME * (vol.touch / 100);
+    if (ctx && hub.musicBus) hub.musicBus.gain.value = MUSIC_VOLUME * (vol.bgm / 100);
+    if (ctx && mp3st.bus) mp3st.bus.gain.value = MP3_VOLUME * (vol.bgm / 100);
+  }
+  function setVolume(kind, v) {
+    if (!(kind in VOL_DEFAULT)) return getVolumes();
+    vol[kind] = volNum(v, vol[kind]);
+    saveVolumes();
+    applyVolumes();
+    return getVolumes();
+  }
+
   const hub = {
-    ctx: null, comp: null, master: null, musicBus: null, sfxBus: null, sfxLimit: null, noise: null,
+    ctx: null, comp: null, master: null, musicBus: null, sfxBus: null, touchBus: null, sfxLimit: null, noise: null,
     muted: false, voices: 0, maxVoices: 40, hidden: false, lastPlay: {},
   };
 
@@ -447,12 +491,17 @@
       hub.master = master;
 
       const musicBus = ctx.createGain();
-      musicBus.gain.value = MUSIC_VOLUME;
+      musicBus.gain.value = MUSIC_VOLUME * (vol.bgm / 100);
       hub.musicBus = musicBus;
 
       const sfxBus = ctx.createGain();
-      sfxBus.gain.value = SFX_VOLUME;
+      sfxBus.gain.value = SFX_VOLUME * (vol.sfx / 100);
       hub.sfxBus = sfxBus;
+
+      /* v7.24 — 터치음(단추 틱·확인음) 전용 버스: 효과음과 따로 조절한다 */
+      const touchBus = ctx.createGain();
+      touchBus.gain.value = SFX_VOLUME * (vol.touch / 100);
+      hub.touchBus = touchBus;
 
       /* v6.83 — 효과음 전용 리미터: 큰 타격음이 겹쳐도 −2dB 위로는 올라가지 않는다 */
       const sfxLimit = ctx.createDynamicsCompressor();
@@ -464,6 +513,7 @@
       master.connect(ctx.destination);
       musicBus.connect(comp);
       sfxBus.connect(sfxLimit);
+      touchBus.connect(sfxLimit);
       sfxLimit.connect(comp);
 
       const len = Math.floor(ctx.sampleRate * 0.5);
@@ -540,7 +590,7 @@
     if (!ctx) return null;
     if (mp3st.bus) return mp3st.bus;
     const g = ctx.createGain();
-    g.gain.value = MP3_VOLUME;
+    g.gain.value = MP3_VOLUME * (vol.bgm / 100);
     g.connect(hub.comp || hub.master || ctx.destination);
     mp3st.bus = g;
     return g;
@@ -1297,13 +1347,19 @@
     get ctx() { return hub.ctx; },
     get musicBus() { return hub.musicBus; },
     get sfxBus() { return hub.sfxBus; },
+    get touchBus() { return hub.touchBus; },
     get noise() { return hub.noise; },
     acquire, release, throttled,
     get muted() { return hub.muted; },
+    /* v7.24 — 볼륨 설정 읽기·저장 */
+    volumes: getVolumes, setVolume,
   };
 
   global.JojoBGM = {
     play, stop, setMuted, isMuted,
+    /* v7.24 — 배경음 볼륨(0~100) */
+    getVolume() { return vol.bgm; },
+    setVolume(v) { return setVolume('bgm', v).bgm; },
     /* v5.11 — 표지 첫 터치·스크롤에서 오디오 잠금을 바로 풀고 지금 테마를 즉시 다시 튼다 */
     kick(themeName) {
       return resume().then(() => {
