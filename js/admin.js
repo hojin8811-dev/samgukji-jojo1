@@ -863,7 +863,7 @@
       if (moveGeneral(UI.gen.sel, pick, false)) {
         rememberCity(UI.gen.sel, pick);
         SK.save(); refreshWorld();
-        toast(cityName(pick) + '(으)로 데려왔습니다.');
+        toast(cityName(pick) + (SK.josaPart ? SK.josaPart(cityName(pick), 'euro') : '(으)로') + ' 데려왔습니다.');
         render();
       }
     };
@@ -919,7 +919,7 @@
       if (!moveGeneral(id, el.value, false)) { toast('옮기지 못했습니다.'); return; }
       o.cityId = el.value;
       SK.save(); refreshWorld();
-      toast(cityName(el.value) + '(으)로 옮겼습니다.');
+      toast(cityName(el.value) + (SK.josaPart ? SK.josaPart(cityName(el.value), 'euro') : '(으)로') + ' 옮겼습니다.');
       render();
       return;
     } else if (k === 'lv' || k === 'loyal') {

@@ -98,6 +98,10 @@
     try { settleBusy(false); } catch (e) { /* ignore */ }
     const body = String(o.body || '');
     const isWin = /result-modal win/.test(body);
+    /* v7.27 — 승리·패배 결과 창이 뜨는 순간, 전장에 남아 있던 VFX(번개·폭발·베기)와
+       부동 텍스트·흔들림을 걷는다. 예전에는 창 뒤 캔버스에서 번개가 계속 번쩍여
+       반투명 창 너머로 결과 창 위에 겹쳐 보였다. */
+    if (/result-modal/.test(body)) { try { clearBattleVisuals(); } catch (e) { /* ignore */ } }
     if (SK.confetti && isWin) SK.confetti(18);
     const r = SK.modal(o);
     /* v6.80 — 결과 창이 뜽면 전장 화면의 active 를 걷는다 (QA B-5).
@@ -1287,6 +1291,8 @@
     gagN = 0;
     gagRecent = [];
     shakeT = 0;
+    /* v7.27 — 성문 파괴 한 줄도 판마다 3번까지 */
+    gateQuipN = 0; gateQuipAt = 0; gateQuipLast = -1;
     /* v5.51 — 새 전장을 열 때 연출 잠금을 푼다. 예전엔 앞 전투의 애니메이션이
        도중에 끊기면(anims만 비우고 done을 부르지 않음) busy가 true로 남아
        다음 전투에서 아무것도 누를 수 없게 됐다 — [자동]도 이 플래그에 막혀 멈춘다. */
@@ -2217,7 +2223,7 @@
       const mine2 = SK.factionInfo(SK.playerFaction());
       const named = (defGens || [])[0];
       lines.push({ who: voiceName, hanja: '', pt: voicePt,
-        side: 'ally', text: `${target.name}은 우리 성이다. 문을 닫고 한 걸음도 내주지 마라!` });
+        side: 'ally', text: `${target.name}${SK.josaPart(target.name, 'eun')} 우리 성이다. 문을 닫고 한 걸음도 내주지 마라!` });
       lines.push({ who: named ? named.name : `${SK.factionName(faction)} 장수`, hanja: '',
         pt: named ? SK.genPortrait(named) : SK.CLASS_PORTRAIT.chaeksa, side: 'enemy',
         text: `${mine2.name}의 성문을 열어라. 오늘로 이 땅을 끝내겠다.` });
@@ -8860,21 +8866,57 @@
        v6.86 — 층 간격을 글자 높이(약 20px)에 맞춰 16 → 21px 로 벌리고, 마지막 층도 4→4칸 그대로 두되
        위 라벨(back — 함정·사기 사유처럼 부대 위 두 칸에 뜨는 글)과 다른 길을 쓴다.
        전에는 `사기↓ 10 · 함정`과 `함정! -180`이 같은 자리에서 겹쳐 읽을 수 없었다. */
-    let lift = 0;
-    if (!o.noLift) {   // v6.84 — `약점!` 판처럼 자리를 직접 잡은 팝업은 밀어 올리지 않는다
-      let near = 0, nearBack = 0;
-      const rx = TILE * 0.95, ry = TILE * 1.9;   // 같은 부대(같은 칸 언저리)만 이웃으로 센다
+    let lift = Math.max(0, Number(o.liftPx) || 0);
+    let holdIt = !!o.hold;
+    if (!o.noLift) {   // v6.84 — `약점!` 판처럼 자리를 직접 잡은 팝업은 이 계산을 건너뛴다
+      /* v7.27 — ② 부동 텍스트가 한 점에 뭉개지던 문제.
+         예전에는 '같은 부대 근처에 몇 개 있나'만 세어 22px 씩 올렸다. 그런데
+           · 피해 숫자는 y+0.34, 사기 변화는 y+0.10, 기믹 안내는 y+0.05 처럼 **시작 높이가 달라**
+             실제 간격이 22px보다 좁아졌고(390×844 실측 12px — `사기↓4` 와 `317` 이 겹침),
+           · 글자가 950ms 동안 30px 떠오르는데 새 글자는 그 위(22px)에 쌓여,
+             **먼저 뜬 글자가 떠오르며 새 글자를 지나쳐** 다시 겹쳤다.
+         이제 같은 부대(칸 언저리)의 글자를 **한 줄기**로 묶어
+           ① 무리의 가장 낮은 시작점에 새 글자를 맞추고
+           ② 살아 있는 어떤 글자보다 24px 위에 세우고 (8층 · 176px 까지)
+           ③ 무리에 둘 이상이면 그 무리의 글자는 **떠오르지 않게 고정**해 간격을 지키고
+           ④ 8층이 넘으면 가장 높이 떠 있는 글자를 걷어 자리를 만든다.
+         `약점! +35%` 판도 같은 줄기에 들어가 숫자 바로 위 24px 에 얹힌다. */
+      const NEAR_X = 34, NEAR_Y = TILE * 1.6 + 44, CAP = 176, GAP = 24;
+      const x0 = x * cam.s + cam.x;
+      const y0 = y * cam.s + cam.y;
+      const near = [];
+      let maxBase = y0;
       for (let i = 0; i < floats.length; i++) {
         const f = floats[i];
-        if (f.say) continue;
-        if (Math.abs(f.x - x) > rx || Math.abs(f.y - y) > ry) continue;
-        if (o.back) { if (f.back) nearBack += 1; }
-        else if (!f.back) near += 1;
+        if (f.say || f.back) continue;
+        if (Math.abs(f.x * cam.s + cam.x - x0) > NEAR_X) continue;
+        const fb = f.y * cam.s + cam.y;
+        if (Math.abs(fb - y0) > NEAR_Y) continue;
+        const rise = f.hold ? 0 : (f.t / f.life) * 30;
+        near.push({ i: i, f: f, base: fb, drawn: fb - (f.lift || 0) - rise });
+        if (fb > maxBase) maxBase = fb;
       }
-      lift = o.back ? Math.min(2, nearBack) * 20 : Math.min(4, near) * 22;
+      const measure = () => {
+        let td = null;
+        near.forEach((n2) => { if (td == null || n2.drawn < td) td = n2.drawn; });
+        return td == null ? 0 : Math.max(0, Math.round(maxBase - td + GAP));
+      };
+      let need = measure();
+      let guard = 0;
+      while (need > CAP && near.length && guard++ < 6) {
+        let topIdx = 0;
+        for (let k = 1; k < near.length; k++) if (near[k].drawn < near[topIdx].drawn) topIdx = k;
+        const gone = near.splice(topIdx, 1)[0];
+        floats.splice(gone.i, 1);
+        for (let k = 0; k < near.length; k++) near[k].i = floats.indexOf(near[k].f);
+        need = measure();
+      }
+      lift += Math.max(0, Math.round(maxBase - y0)) + Math.min(CAP, need);
+      /* 한 무리에 둘 이상이면 다 같이 고정 — 떠오르며 서로 지나치지 않게 */
+      if (near.length) { holdIt = true; near.forEach((n2) => { n2.f.hold = true; }); }
     }
     floatSeq = (floatSeq + 1) % 997;
-    floats.push({ x, y, text, color, life: 950, t: 0, back: !!o.back, kind, label: o.label || '', lift, seq: floatSeq });
+    floats.push({ x, y, text, color, life: 950, t: 0, back: !!o.back, kind, label: o.label || '', lift, hold: holdIt, seq: floatSeq });
   }
   /* v5.98 — 안내 말풍선: 부대/칸 위에 둥근 말풍선 한 줄을 띄운다.
      (빈 타일을 눌렀을 때 "거긴 아무도 없는데?!" 처럼 조작 안내를 숫자와 구분해 보여 준다) */
@@ -9962,7 +10004,8 @@
       const p = f.t / f.life;
       /* v5.97 — 난전에서 숫자가 서로 겹치지 않게 부대마다 높이를 조금씩 어긋나게 띄우고
          글자를 조금 줄인다 (17px → 15px). 판독은 아래 부대 카드가 정확한 값을 맡는다. */
-      const jit = f.hold ? 0 : (((f.x * 7 + f.y * 13 + (f.seq || 0) * 3) % 5) - 2) * 4;
+      /* v7.27 — 쌓아 올린 글자(lift)에는 흔들림을 주지 않는다 (24px 간격이 ±8px 로 흐트러졌다) */
+      const jit = (f.hold || f.lift) ? 0 : (((f.x * 7 + f.y * 13 + (f.seq || 0) * 3) % 5) - 2) * 4;
       const sx = f.x * cam.s + cam.x, sy = f.y * cam.s + cam.y - (f.hold ? 0 : p * 30) + jit - (f.lift || 0);
       ctx.save();
       /* v5.98 — 말풍선(조작 안내)은 읽을 시간을 준다: 75%까지 그대로 있다가 짧게 사라진다 */
@@ -12151,7 +12194,7 @@
             if (playerK === 'insight' && aiK === 'd_ult') line = `대설파의 허점을 간파했다! ${labA} — 상대의 절대 웅변을 꿰뚫었다!`;
             else if (playerK === 'rebut') line = `정론을 유인해 되받아쳤다! ${labA} — 150% 역습!`;
             else if (playerK === 'd_ult') line = `${labA}의 일격! ${d.name}의 말문이 통째로 막혔다!`;
-            else line = `상성 승리! ${A.fx}(으)로 ${d.name}의 말문을 막았다!`;
+            else line = `상성 승리! ${SK.josa(A.fx, 'euro')} ${d.name}의 말문을 막았다!`;
           } else {
             if (aiK === 'd_ult') line = `${labD}의 일격! 절대 웅변에 ${SK.josa(a.name, 'i')} 밀렸다!`;
             else if (aiK === 'rebut') line = `${SK.josa(d.name, 'i')} 정론을 유인해 150%로 되받아쳤다!`;
@@ -12161,12 +12204,12 @@
         } else if (aWins) {
           if (playerK === 'read' && aiK === 'ult') line = `초필살기를 간파했다! ${labA} — 상대의 절대 위력을 꿰뚫었다!`;
           else if (playerK === 'parry') line = `강공을 유인해 되받아쳤다! ${labA} — 150% 반격!`;
-          else if (playerK === 'ult') line = `${labA} — 초필살기! 절대 위력이 ${d.name}을 덮쳤다!`;
-          else line = `상성 승리! ${A.fx}이 ${d.name}을 강타했다!`;
+          else if (playerK === 'ult') line = `${labA} — 초필살기! 절대 위력이 ${SK.josa(d.name, 'eul')} 덮쳤다!`;
+          else line = `상성 승리! ${SK.josa(A.fx, 'i')} ${SK.josa(d.name, 'eul')} 강타했다!`;
         } else {
-          if (aiK === 'ult') line = `${labD} — 초필살기! 절대 위력에 ${a.name}이 밀렸다!`;
-          else if (aiK === 'parry') line = `${d.name}이 강공을 유인해 150%로 되받아쳤다!`;
-          else line = `상성 패배… ${D.fx}이 ${a.name}을 덮쳤다!`;
+          if (aiK === 'ult') line = `${labD} — 초필살기! 절대 위력에 ${SK.josa(a.name, 'i')} 밀렸다!`;
+          else if (aiK === 'parry') line = `${SK.josa(d.name, 'i')} 강공을 유인해 150%로 되받아쳤다!`;
+          else line = `상성 패배… ${SK.josa(D.fx, 'i')} ${SK.josa(a.name, 'eul')} 덮쳤다!`;
         }
         if (foeMv.guard && md !== 'debate') line += ' (방어로 피해 50% 반감)';
         if (decisive) line = '결정타! ' + line;
@@ -13625,9 +13668,11 @@
     HF.weak += 1;
     const col = a.side === 'ally' ? '122,232,255' : '255,138,120';
     HF.lastWeak = { x: rxOf(d), y: ryOf(d) };
-    /* 숫자(ry+0.40) 바로 위·살짝 오른쪽에 얹어 피해 숫자를 가리지 않는다 */
-    addFloat((rxOf(d) + 0.5) * TILE + TILE * 0.46, (ryOf(d) + 0.4) * TILE - 33,
-      `약점! +${Math.round((tri.mul - 1) * 100)}%`, `rgb(${col})`, { kind: 'weak', noLift: true });
+    /* 숫자(ry+0.40) 바로 위·살짝 오른쪽에 얹어 피해 숫자를 가리지 않는다.
+       v7.27 — 예전엔 월드 좌표에서 33px 위로 띄워, 지도가 축소되면(cam.s 0.6) 실제 간격이
+       20px 로 줄어 숫자와 겹쳤다. 이제 같은 줄기(addFloat)에 넣어 화면 픽셀 24px 위에 선다. */
+    addFloat((rxOf(d) + 0.5) * TILE + TILE * 0.30, (ryOf(d) + 0.4) * TILE,
+      `약점! +${Math.round((tri.mul - 1) * 100)}%`, `rgb(${col})`, { kind: 'weak' });
     addFx({ kind: 'weakflash', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.5) * TILE, life: 320, color: col });
     /* 맞은 부대는 하얗게 번쩍였다가 그 편 색으로 짧게 남는다(기존 히트 플래시를 더 세게) */
     if (d.flash < 1) d.flash = 1;
@@ -14844,6 +14889,50 @@
     return m;
   }
 
+  /* ══════════════════════════════════════════════════════════════
+     v7.27 — 성문이 무너지는 순간의 짧은 코믹 한 줄 (조조식 평)
+     · 자동 결산·관전 스킵·총도독(헤드리스)에서는 흐름을 막지 않게 **띄우지 않는다**
+     · 한 판에 3번까지 · 1.2초 안의 중복은 버린다
+     ══════════════════════════════════════════════════════════════ */
+  const GATE_BREAK_LINES = [
+    '문이 두 쪽! 좋다, 들어간다!',
+    '쾅! 이 소리는 천하에 들린다',
+    '문아, 미안하다. 오늘로 끝',
+    '성문? 그냥 나무였군',
+    '문이 없으면 벽이다. 벽은 아직',
+    '문지기 어디 갔나!',
+    '좋다, 이제 손님 맞을 시간',
+    '문 하나에 이 난리 — 즐겁다',
+  ];
+  const GATE_LOST_LINES = [
+    '어? 우리 문이? 문지기!',
+    '문이 뚫렸다… 벽은 아직 멀쩡',
+    '지금부터는 성안이 전장이다',
+    '문은 다시 지으면 된다. 사수는 아직',
+    '손님이 문을 부수고 들어온다',
+    '적의 예절이 참… 시원시원하군',
+  ];
+  let gateQuipN = 0, gateQuipAt = 0, gateQuipLast = -1;
+  function gateQuip(more, lost) {
+    try {
+      if (!B || B.over) return 0;
+      if (headlessMode || skipMode || (SK.battleSkipping && SK.battleSkipping())) return 0;
+      if (SK.__sfxQuiet) return 0;
+      if (gateQuipN >= 3) return 0;
+      const now = Date.now();
+      if (now - gateQuipAt < 1200) return 0;
+      const pool = lost ? GATE_LOST_LINES : GATE_BREAK_LINES;
+      let idx = Math.floor(Math.random() * pool.length);
+      if (idx === gateQuipLast) idx = (idx + 1) % pool.length;
+      gateQuipLast = idx;
+      gateQuipN += 1;
+      gateQuipAt = now;
+      showCallout(pool[idx], lost ? '' : 'duel');
+      B.lastGateQuip = pool[idx];
+      return 1;
+    } catch (e) { return 0; }   /* 한 줄이 실패해도 전투는 그대로 */
+  }
+
   function doGateAttack(a, g, dmg) {
     if (!a || !a.alive || !gateIntact() || busy) return;
     if (!isGateAttacker(a)) return;
@@ -14890,6 +14979,8 @@
         gateDebris(cx, cy, true);
         hitStop(80);
         if (SK.vibrate) SK.vibrate('siege');
+        /* v7.27 — 문이 열리는 순간의 코믹 한 줄 (자동 결산·스킵에서는 띄우지 않는다) */
+        gateQuip(more);
       }
       busy = false;
       SKBattle.refreshUI();
@@ -14964,6 +15055,8 @@
         gateDebris(cx, cy, true);
         hitStop(80);
         if (SK.vibrate) SK.vibrate('siege');
+        /* v7.27 — 적이 우리 문을 부수면 다른 한 줄(자동 결산·스킵에서는 띄우지 않는다) */
+        gateQuip(more, true);
       }
       e.acted = true;
       finishCheck();
@@ -15222,7 +15315,7 @@
     const t = cand[Math.floor(Math.random() * cand.length)];
     u.acted = true;
     const foe = t.side !== u.side;
-    feed(`${u.name}의 혼란 — ${foe ? '적' : '아군'} ${t.name}을 공격`, 'bad');
+    feed(`${u.name}의 혼란 — ${foe ? '적' : '아군'} ${SK.josa(t.name, 'eul')} 공격`, 'bad');
     attackUnit(u, t, { mult: 0.8, noDodge: false }, () => {
       if (!B || B.over) { if (done) done(); return; }
       finishCheck();
@@ -21938,6 +22031,13 @@
     const curGate = activeGate();
     const turnOut = /턴 제한/.test(B.winReason || '');
     const reasonTxt = B.winReason || (survivors.length ? '턴 제한' : '아군 전멸');
+    /* v7.27 — ③ 아군이 전멸했는데 제목이 `퇴각` 으로 뜨던 것.
+       제목을 실제 패배 사유에 맞추고, 제목과 같은 말이면 `패배 사유:` 줄을 겹쳐 쓰지 않는다
+       (패배 표기가 kicker·리본·제목·사유 네 번 반복되던 자리). */
+    const defeatTitle = turnOut ? '퇴각'
+      : (/전멸/.test(reasonTxt) ? '아군 전멸'
+        : (/사기/.test(reasonTxt) ? '사기 붕괴'
+          : (/후퇴/.test(reasonTxt) ? '후퇴' : '패배')));
     const homeName = SK.CITY[hid] ? SK.CITY[hid].name : '본성';
     const detailBits = [];
     if (turnOut) {
@@ -21973,9 +22073,9 @@
     const reasonDetail = detailBits.join('');
     battleModal({
       kicker: '패배',
-      title: '퇴각',
+      title: defeatTitle,
       body: `<div class="result-modal lose"><div class="rm-seal">패</div>
-        <p class="rm-reason">패배 사유: ${reasonTxt}</p>
+        ${defeatTitle === reasonTxt ? '' : `<p class="rm-reason">패배 사유: ${reasonTxt}</p>`}
         ${reasonDetail}
         ${battleReportHTML()}
         ${SK.quoteOf('조조', 'retreat') ? `<p class="rm-quote">“${SK.quoteOf('조조', 'retreat')}”</p>` : ''}
@@ -22224,8 +22324,33 @@
   /* v7.20 — 🧹 전장이 띄운 연출·안내를 한 번에 걷는다 (결산·이탈 직전).
      · 복병·기믹 배너(#turn-banner), 튜토리얼 카드, 열전 대사 컷신(창 레이어 data-battle-scene=1)을 닫는다.
      · 결과·결산 창은 이 함수 **뒤에** 열리므로 건드리지 않는다. */
+  /* v7.27 — 결과 창용 화면 정리: 남은 VFX·부동 텍스트·낙하 연출·흔들림·섬광을 한 번에 걷는다.
+     (판정·수치와 무관한 그림 정리만 한다. 반투명 창 너머로 전장 연출이 비쳐 겹치던 것을 막는다) */
+  function clearBattleVisuals() {
+    try { fx.length = 0; } catch (e) { /* ignore */ }
+    try { floats.length = 0; } catch (e) { /* ignore */ }
+    try { falls.length = 0; } catch (e) { /* ignore */ }
+    try { ultShout = null; } catch (e) { /* ignore */ }
+    try { shakeT = 0; shakeAmp = 0; } catch (e) { /* ignore */ }
+    try { if (window.SKAloFx && SKAloFx.clear) SKAloFx.clear(); } catch (e) { /* ignore */ }
+    try {
+      const cf = document.getElementById('crit-flash');
+      if (cf) cf.className = 'crit-flash';
+      const tb = document.getElementById('turn-banner');
+      if (tb) tb.className = 'turn-banner';
+      const co = document.getElementById('battle-callout');
+      if (co) co.className = 'battle-callout';
+      const dc = document.getElementById('duel-cutin');
+      if (dc) dc.hidden = true;
+      const uc = document.getElementById('ult-cutin');
+      if (uc) uc.hidden = true;
+    } catch (e) { /* ignore */ }
+  }
+  SK.clearBattleVisuals = clearBattleVisuals;
   function clearSceneUI() {
     clearSceneLocks();
+    /* v7.27 — 창을 걷을 때도 남은 VFX·부동 텍스트를 함께 걷는다 (다음 판에 비치지 않게) */
+    try { clearBattleVisuals(); } catch (e) { /* ignore */ }
     try {
       const tb = document.querySelector('#turn-banner');
       if (tb) { tb.classList.remove('show'); tb.className = String(tb.className || '').replace(/\bshow\b/g, '').replace(/\s+/g, ' ').trim(); }
@@ -23412,6 +23537,16 @@
         const t = sayBubble(u, kind || 'crit');
         bubForce = keep;
         return t;
+      },
+      floatScreen() {
+        return floats.filter((f) => !f.back).map((f) => {
+          const p2 = f.t / f.life;
+          const jit = f.hold ? 0 : (((f.x * 7 + f.y * 13 + (f.seq || 0) * 3) % 5) - 2) * 4;
+          return { text: f.text, say: !!f.say,
+            sx: Math.round(f.x * cam.s + cam.x),
+            sy: Math.round(f.y * cam.s + cam.y - (f.hold ? 0 : p2 * 30) + jit - (f.lift || 0)),
+            lift: f.lift || 0, t: Math.round(f.t) };
+        });
       },
       bubbleStats() {
         return { n: bubN, force: bubForce,

@@ -1290,7 +1290,7 @@
     var title = document.getElementById('yb-eracut-title');
     var line = document.getElementById('yb-eracut-line');
     var hint = document.getElementById('yb-eracut-hint');
-    if (seal) seal.textContent = era.seal || '史';
+    if (seal) seal.textContent = era.seal || '사';
     var rec = recruitOf((nextChapter() || {}).id);
     if (kick) kick.textContent = era.label + ' · 시대 연표';
     if (year) year.textContent = era.year;

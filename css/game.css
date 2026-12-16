@@ -16768,3 +16768,79 @@ body.ob-first #btn-corps-pill { display: none !important; }
 .deploy-risk .dp-scout-first:active { transform: translateY(1px); }
 .mr-row.mr-food-sub { margin: -1px 0 0 8px; padding-left: 10px; border-left: 2px solid rgba(184, 134, 47, .35); }
 #screen-map.pick-far .marker.pickable:not(.pick-origin) .m-badge { display: none; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   v7.27 — 다듬기 (① 열전 대기실 탭 줄 겹침 · ④ 난이도 카드 줄바꿈)
+   ① 스크롤해도 카드가 탭 줄 위로 비치지 않게: 탭 줄을 **불투명**으로 깔고
+      스크롤 칸 위 여백(10px)을 0으로 맞춰 탭 줄이 칸 맨 위를 덮게 한다.
+      (v7.10 sticky + 알파 0.90 배경 → 카드 글자가 탭 사이로 비쳐 겹쳐 보였다)
+   ④ `적 스펙 100% · 침공 4개월 유예` 가 360px 에서 `…4개월 유 / 예` 로 쪼개지던 것:
+      낱말 안에서 끊지 않게 word-break: keep-all (넘치는 낱말만 break-word).
+   ═══════════════════════════════════════════════════════════════════ */
+.sy-scroll { padding-top: 0; }
+.sy-scroll > .sy-tabs {
+  position: sticky; top: 0; z-index: 7;
+  isolation: isolate;
+  transform: translateZ(0);
+  margin: 0 0 2px;
+  padding: 9px 3px 8px;
+  background: #1b140b;
+  border-color: rgba(200, 160, 83, 0.38);
+  border-radius: 0 0 11px 11px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+}
+.fd-btn span { word-break: keep-all; overflow-wrap: break-word; }
+.scbn-meta, .scbn-sub, .scbn-name { word-break: keep-all; overflow-wrap: break-word; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   v7.27 — 요격 → 공성 이어달리기 버튼 (지도 하단 · 그 달 안에서만)
+   · 성하 야전/맞공격 요격에서 이기면 s.fieldSiege 표식이 남고,
+     도착 창([공성전 시작])을 닫거나 놓쳐도 이 버튼으로 바로 이어갈 수 있다.
+   · [다음 달] 바로 위(#settle-bar 와 같은 자리)에 서고, 달이 바뀌면 사라진다.
+   ═══════════════════════════════════════════════════════════════════ */
+.field-siege-bar {
+  position: absolute; left: 10px; right: 10px; z-index: 24;
+  bottom: calc(62px + env(safe-area-inset-bottom));
+  display: flex; align-items: stretch;
+}
+.field-siege-bar[hidden] { display: none; }
+.btn-field-siege {
+  flex: 1 1 auto; display: flex; align-items: center; gap: 7px; text-align: left;
+  padding: 8px 12px; border-radius: 11px;
+  border: 1px solid #e0b45c;
+  background: linear-gradient(180deg, #7a3a1c, #4a2110);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 226, 170, 0.25);
+  color: #fff4d8; font-size: 11.5px; font-weight: 900; letter-spacing: -0.01em;
+}
+.btn-field-siege > span { flex: 0 0 auto; font-size: 14px; line-height: 1; }
+.btn-field-siege b { flex: 0 1 auto; min-width: 0; color: #ffe6ac; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn-field-siege em { font-style: normal; color: #fff; }
+.btn-field-siege small {
+  flex: 1 1 auto; min-width: 0; text-align: right; font-size: 9.5px; font-weight: 700;
+  color: #f0d9ae; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.btn-field-siege:active { transform: translateY(1px); filter: brightness(1.05); }
+#screen-map:has(#field-siege-bar:not([hidden])) .map-pill { transform: translateY(-36px); transition: transform .18s ease; }
+#screen-map.picking .field-siege-bar { display: none; }
+
+/* v7.27 — ④ 수성전 열세/우세 한 줄 (침공 창 · 수성 배치 창 공통) */
+.inv-ratio {
+  /* 한 줄기로 흐르게 한다 — flex 로 두면 '⚠ 적이' / '우리의' 처럼 토막나 줄이 어색하게 꺾였다 */
+  display: block; margin: 2px 0 0;
+  padding: 6px 9px; border-radius: 9px; font-size: 10.5px; font-weight: 800; line-height: 1.45;
+  word-break: keep-all; overflow-wrap: break-word;
+}
+.inv-ratio b { font-weight: 900; }
+.inv-ratio.warn { color: #ffe3c8; background: linear-gradient(180deg, rgba(112, 34, 20, 0.92), rgba(74, 20, 12, 0.94)); border: 1px solid #e58a5a; }
+.inv-ratio.warn b { color: #ffd9a8; }
+.inv-ratio.good { color: #e4f6dc; background: linear-gradient(180deg, rgba(34, 74, 36, 0.92), rgba(20, 48, 24, 0.94)); border: 1px solid #86c281; }
+.inv-ratio.good b { color: #d8ffc8; }
+.inv-ratio.even { color: #f2e6c6; background: rgba(78, 60, 26, 0.86); border: 1px solid rgba(214, 176, 96, 0.7); }
+
+/* v7.27 — [⏩ 자동 결산] 중복 정리: 개전 연출 동안은 전장 쪽 버튼을 아예 감춘다
+   (예전엔 opacity 0 으로 남아 'HUD 아래 깔린 먹통 단추'가 하나 더 있는 것처럼 보였고,
+    실제로 누를 수 있는 건 연출 카드 위 [⏩ 자동 결산] 알약 하나뿐이었다). */
+#screen-battle.intro-on .battle-settle { display: none; }
+/* 미니맵을 크게 펼치면 목표 알약이 왼쪽으로 내려와 겹친다 — 그때는 한 줄 내린다 */
+.battle-stage.mm-big .battle-settle { top: 84px; }
+.battle-stage.mm-big.has-compass .battle-settle { top: 104px; }

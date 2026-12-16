@@ -1266,7 +1266,7 @@
     var title = document.getElementById('gs-eracut-title');
     var line = document.getElementById('gs-eracut-line');
     var hint = document.getElementById('gs-eracut-hint');
-    if (seal) seal.textContent = era.seal || '史';
+    if (seal) seal.textContent = era.seal || '사';
     var rec = recruitOf((nextChapter() || {}).id);
     if (kick) kick.textContent = era.label + ' · 시대 연표';
     if (year) year.textContent = era.year;

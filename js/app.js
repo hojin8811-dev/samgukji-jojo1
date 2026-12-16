@@ -3218,6 +3218,8 @@
     SK.refreshHud();
     if (window.SKMap) { SKMap.init(); SKMap.refresh(); setTimeout(() => SKMap.relayout && SKMap.relayout(), 30); }
     /* v5.3 — 저장을 다시 열었을 때 남아 있는 행군·침공 사건을 이어서 보여 준다 */
+    /* v7.27 — 요격 뒤 같은 달 공성 이어달리기 버튼 */
+    try { paintFieldSiege(); } catch (e) { /* ignore */ }
     if (SK.state && (SK.state.pendingMarch || SK.state.pendingInvasion
       || (SK.state.invasionQueue || []).length)) armPendingWatch();
     /* v5.16 — 모든 거점을 손에 넣었으면 천하통일 엔딩으로 */
@@ -4976,6 +4978,8 @@
       capBtn.setAttribute('aria-label', `수도로 — ${capName}`);
     }
     paintMoney(s);
+    /* v7.27 — 지도 하단 '방금 요격한 성 바로 공격' 버튼 (지도에서만) */
+    try { if (SK.paintFieldSiege) SK.paintFieldSiege(); } catch (e) { /* ignore */ }
     /* v7.07 — 패망한 판은 [다음 달]을 잠근 모습으로 둔다 (QA #15238 · P1).
        누르면 confirmNextMonth 가 패망 창을 다시 띄운다. */
     paintOverLock(s);
@@ -19613,7 +19617,12 @@
       m.fieldSeen = true;
       m.fieldDone = true;
       s.pendingMarch = null;
-      if ((m.left || 0) <= 0) marchQueuePush(s, 'arrive', m.id);
+      if ((m.left || 0) <= 0) {
+        marchQueuePush(s, 'arrive', m.id);
+        /* v7.27 — 요격 승리 뒤 '이 달 바로 공성'. 도착 창을 닫거나 놓쳐도 지도 하단
+           [방금 요격한 성 바로 공격] 버튼으로 그 달 안에 이어갈 수 있게 표식을 남긴다. */
+        s.fieldSiege = { marchId: m.id, cityId: m.target, turn: s.turn };
+      }
       SK.save();
       if (SK.showMap) SK.showMap();
       if ((m.left || 0) > 0) return true;
@@ -19628,6 +19637,9 @@
     m.fieldDone = true;
     s.pendingMarch = null;
     marchQueuePush(s, 'arrive', m.id);
+    /* v7.27 — 성하 야전 승리 → 같은 달 공성. 표식을 남겨 두면 도착 창을 놓쳐도
+       지도 하단 버튼으로 바로 이어갈 수 있다. */
+    s.fieldSiege = { marchId: m.id, cityId: m.target, turn: s.turn };
     SK.save();
     if (SK.showMap) SK.showMap();
     setTimeout(() => {
@@ -19636,6 +19648,51 @@
     }, 380);
     return true;
   };
+
+  /* ══════════════════════════════════════════════════════════════
+     v7.27 — 요격 → 공성 이어달리기 (지도 하단 버튼)
+     성하 야전·맞공격 요격에서 이기면 s.fieldSiege 표식이 남는다. 도착 창([공성전 시작])을
+     닫거나 놓쳐 지도로 돌아와도, **그 달 안에서는** 이 버튼으로 바로 공성전에 이어갈 수 있다.
+     · 다음 달이 되면 표식이 지워져 버튼도 사라진다 (advanceMonth).
+     · 회군하면 지워진다 (fieldRetreat).
+     ══════════════════════════════════════════════════════════════ */
+  function fieldSiegeTarget() {
+    const s = SK.state;
+    if (!s || !s.fieldSiege) return null;
+    const fs = s.fieldSiege;
+    if (Number(fs.turn) !== Number(s.turn)) return null;
+    const m = (s.marches || []).find((x) => x.id === fs.marchId);
+    if (!m) return null;
+    if (Number(m.left || 0) > 0) return null;
+    const ts = s.cities && s.cities[fs.cityId];
+    if (!ts || ts.owner === PF()) return null;
+    return { m: m, cityId: fs.cityId, name: (SK.CITY[fs.cityId] || {}).name || '성' };
+  }
+
+  function paintFieldSiege() {
+    const bar = document.getElementById('field-siege-bar');
+    if (!bar) return;
+    const scr = document.getElementById('screen-map');
+    const onMap = !!(scr && scr.classList.contains('active'));
+    const tgt = onMap ? fieldSiegeTarget() : null;
+    bar.hidden = !tgt;
+    if (!tgt) return;
+    const nm = document.getElementById('fsb-name');
+    if (nm) nm.textContent = tgt.name;
+    const btn = document.getElementById('btn-field-siege');
+    if (btn) {
+      btn.setAttribute('aria-label', `방금 요격한 ${tgt.name} 바로 공격 — 이 달 안에 이어서 공성전`);
+      btn.onclick = () => {
+        const s2 = SK.state;
+        if (!s2) return;
+        if (document.querySelector('#modal-root .modal-layer')) return;
+        if (!s2.pendingMarch) s2.pendingMarch = { marchId: tgt.m.id, kind: 'arrive' };
+        try { SK.save(); } catch (e) { /* ignore */ }
+        if (SK.openPendingMarch) SK.openPendingMarch();
+      };
+    }
+  }
+  SK.paintFieldSiege = paintFieldSiege;
 
   /* ══════════════════════════════════════════════════════════════
      v6.8a — 성하 야전 승리 뒤 '이번 달 물러난다(회군)'.
@@ -19667,6 +19724,7 @@
       marchQueueDrop(s, m.id);
     }
     if (s.pendingMarch && (!m || s.pendingMarch.marchId === m.id)) s.pendingMarch = null;
+    if (s.fieldSiege && (!m || s.fieldSiege.marchId === m.id)) s.fieldSiege = null;
     if (hs) s.purseCity = home;
     SK.save();
     if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
@@ -22390,6 +22448,21 @@
   }
   SK.corpsDefenseStyle = corpsDefenseStyle;
 
+  /* v7.27 — ④ 수성전(방어전)에도 열세 경고를 똑같이 띄운다.
+     출진 카드·편성 창은 `⚠ 적이 우리의 N배` 를 쓰는데 침공 창과 수성 배치 창에는 없어서
+     같은 수비전인데도 규모를 가늠할 수 없었다. 비율 = 적 병력 ÷ 우리 수비병. */
+  function defenseRatioTag(invTroops, defTroops) {
+    const atk = Math.max(0, Math.round(Number(invTroops) || 0));
+    const def = Math.max(0, Math.round(Number(defTroops) || 0));
+    if (!atk) return '';
+    if (!def) return `<div class="inv-ratio warn">⚠ <b>수비병 0명</b> — 성문을 지킬 병력이 없습니다. 옆 성에서 원군을 보내거나 [철수]를 고르십시오</div>`;
+    const r = atk / def;
+    if (r >= 1.05) return `<div class="inv-ratio warn">⚠ 적이 우리의 <b>${r.toFixed(1)}배</b> — 성벽·망루·원군 없이 정면으로 버티기 어렵습니다</div>`;
+    if (r <= 0.8) return `<div class="inv-ratio good">우리 수비병이 <b>${(1 / r).toFixed(1)}배</b> 많습니다 — 성벽과 함께 버티면 유리합니다</div>`;
+    return `<div class="inv-ratio even">적과 수비병이 <b>비슷합니다</b> — 성벽과 망루가 승부를 가릅니다</div>`;
+  }
+  SK.defenseRatioTag = defenseRatioTag;
+
   function openPendingInvasion() {
     const s = SK.state;
     if (!s || !s.pendingInvasion) return;
@@ -22497,6 +22570,7 @@
         ${gens.length <= 1 ? `<div class="sk-defense-warn">⚠ 방어 장수 부족 — 이 성에 주둔한 장수가 <b>${gens.length}명</b>입니다. 수성전에 설 장수가 거의 없습니다. 옆 성에서 [지원군 파견]을 보내거나, [철수]로 병력을 빼 두십시오.</div>` : ''}
         <p class="inv-lead">한 달 전 첩보대로 적이 움직였습니다 — <b>어떻게 맞으시겠습니까?</b> <em>단추마다 결과를 한 줄로 적었습니다.</em></p>
         <div class="invasion-nums"><span>적 병력 <b>${fmt(inv.troops)}</b></span><span>우리 수비병 <b>${fmt(ts.troops)}</b></span><span>성벽 <b>${Math.round(ts.def)}</b></span><span>주둔 장수 <b>${gens.length}명</b></span>${woundNow ? `<span>부상병 <b>${fmt(woundNow)}</b></span>` : ''}</div>
+        ${defenseRatioTag(inv.troops, (ts.troops || 0) + rfgTroops)}
         ${moreLine}
         ${rfg ? `<div class="rfg-ready"><b>${CITY[rfg.from].name} 원군 대기</b><span>병력 ${fmt(rfgTroops)}${rfgGens ? ` · 장수 ${rfgGens}명` : ''} — 수성전에 함께 들어갑니다</span></div>`
           : rfgAll ? `<div class="rfg-tip"><b>${CITY[rfgAll.from].name} 원군 이동 중 — ${rfgWait}개월 뒤 도착</b><span>거리를 건너는 중이라 <b>이번 [수성전]에는 합류하지 못합니다</b>. [성에서 기다리기]로 한 달 미루면 원군과 함께 싸웁니다.</span></div>`
@@ -22689,6 +22763,7 @@
       /* v6.81 — 4줄짜리 배치 설명을 1줄로 줄이고 자세한 규칙은 [?] 로 옮겼다 */
       body: `<div class="def-prep">
         <div class="invasion-nums"><span>적 병력 <b>${fmt(inv.troops)}</b></span><span>우리 수비병 <b>${fmt(st.troops)}</b></span><span>성벽 <b>${Math.round(st.def)}</b></span>${st.wounded ? `<span>부상병 <b>${fmt(Math.round(st.wounded))}</b></span>` : ''}</div>
+        ${defenseRatioTag(inv.troops, (st.troops || 0) + rfgTroops)}
         ${gens.length <= 1 ? `<div class="sk-defense-warn">⚠ 방어 장수 부족 — 주둔 장수가 ${gens.length}명입니다. 고를 장수가 없어 수비병 부대만으로 성벽을 지켜야 합니다.</div>` : ''}
         ${rfg ? `<div class="rfg-ready"><b>${CITY[rfg.from].name} 원군</b><span>병력 ${fmt(rfgTroops)}${rfgGens ? ` · 장수 ${rfgGens}명` : ''} — 함께 들어갑니다</span></div>` : ''}
         <p class="deploy-tip">장수를 고르고 <b>설 자리</b>를 정하세요 — 외성·망루·내성. <b>고르지 않은 장수의 병력은 예비대</b>로 성에 남습니다.</p>
@@ -24014,7 +24089,7 @@
     const prev = SK.rankFor(before);
     const now = SK.rankFor(s.fame);
     if (now && prev && now.title !== prev.title) {
-      SK.toast(`명성 ${fmt(s.fame)} — 작위가 [${now.title}](으)로 올랐습니다!`);
+      SK.toast(`명성 ${fmt(s.fame)} — 작위가 [${now.title}]${josaPart(now.title, 'euro')} 올랐습니다!`);
       if (SK.sfx) SK.sfx.play('levelup');
     }
     return gain;
@@ -24482,6 +24557,8 @@
   function advanceMonth(opts) {
     const s = SK.state;
     if (!s || s.over) return;
+    /* v7.27 — '방금 요격한 성 바로 공격'은 **그 달 안에서만** 쓸 수 있다 */
+    if (s.fieldSiege && Number(s.fieldSiege.turn) !== Number(s.turn)) s.fieldSiege = null;
     /* v7.16 — [다음 달] 즉시 개전: 이번 달에 출진한 부대가 있으면
        세금·인구 정산보다 **먼저** 그 전투를 연다. 전투가 끝나면(resumeSortieSettle) 정산으로 돌아온다.
        옛 세이브의 행군 부대(left > 0)도 첫 [다음 달]에 그대로 전투로 이어진다. */

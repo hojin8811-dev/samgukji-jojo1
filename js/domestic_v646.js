@@ -86,7 +86,7 @@
                 var h = SK.makeHero ? SK.makeHero(g.name, cityIdOf(cs), SK.joinLevelOf ? SK.joinLevelOf(g) : 1) : null;
                 if (h && SK.addHero && SK.addHero(s, h)) {
                   h.loyal = 62;
-                  return { text: '술그릇을 세 번 비우더니 사내가 무릎을 꿇습니다. “이 몸, ' + g.name + '(이)라 하오. 따르겠소.”', fx: { food: -500, loyalty: 2 }, join: g.name };
+                  return { text: '술그릇을 세 번 비우더니 사내가 무릎을 꿇습니다. “이 몸, ' + g.name + (SK.josaPart ? SK.josaPart(g.name, 'i') : '(이)') + '라 하오. 따르겠소.”', fx: { food: -500, loyalty: 2 }, join: g.name };
                 }
               }
             }
