@@ -1006,7 +1006,7 @@
       if (g) {
         if (g.kind === 'hero_pack') (g.heroes || []).forEach(function (hid) { var hh = heroOf(hid); if (hh) markPaid(hh.productId); });
         var ok = grantGoods(productId, { silent: true });
-        if (SK.toast) SK.toast(ok ? ('『' + g.name + '』 구매 완료' + (g.after ? ' — ' + g.after : ' — 감사합니다!')) : '『' + g.name + '』은(는) 계정당 1회만 살 수 있습니다.');
+        if (SK.toast) SK.toast(ok ? ('『' + g.name + '』 구매 완료' + (g.after ? ' — ' + g.after : ' — 감사합니다!')) : '『' + g.name + '』' + (SK.josaPart ? SK.josaPart(g.name, 'eun') : '은(는)') + ' 계정당 1회만 살 수 있습니다.');
         if (ok && SK.sfx) { try { SK.sfx.play('victory'); } catch (e) { /* ignore */ } }
         return ok;
       }

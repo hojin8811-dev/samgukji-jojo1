@@ -695,6 +695,34 @@
   }
   SK.enemyPlan = enemyPlan;
 
+  /* ══════════════════════════════════════════════════════════════
+     v7.26 — 요격 경고창의 적 병력 = 실제 전장 상단 HUD.
+     도착 모달(길목의 적·적 침공군·적 요격대)과 startBattle 이 **같은 입력**으로
+     enemyPlan 하나를 돌리게 하는 단일 계산식이다. 표시용 숫자만 바꾸고
+     전투 규칙·보상·확률은 건드리지 않는다.
+     ══════════════════════════════════════════════════════════════ */
+  function interceptEnemyPlan(o) {
+    const opt = o || {};
+    const s = opt.s || SK.state || { cities: {}, heroes: [], factions: {} };
+    const intercept = opt.intercept || null;
+    const targetId = opt.targetId;
+    const cs = (targetId && s.cities && s.cities[targetId]) || {};
+    const faction = (intercept && intercept.faction) ? intercept.faction : (cs.owner || 'neutral');
+    const bossInfo = bossOfFaction(faction);
+    const genIdSrc = (intercept && (intercept.genIds || []).length) ? intercept.genIds : (cs.genIds || []);
+    const defGens = genIdSrc.map((id) => SK.GEN_BY_ID[id]).filter(Boolean);
+    const diffPlan = (SK.diffOf ? SK.diffOf(s) : null) || null;
+    const roundPlan = (SK.roundOf ? SK.roundOf(s) : 1) || 1;
+    return enemyPlan({
+      cityTroops: 0, intercept, defGens: defGens.length, hasBoss: !!bossInfo, faction,
+      defTiers: defGens.map((g) => g && g.tier),
+      diffStat: (diffPlan && diffPlan.stat) || 1,
+      round: roundPlan,
+      support: opt.support || [],
+    });
+  }
+  SK.interceptEnemyPlan = interceptEnemyPlan;
+
   SK.startBattle = function (opts) {
     document.querySelectorAll('#modal-root .modal-layer').forEach((m) => m.remove());
     /* v6.12 — [자동결산]은 격자 전장에 들어가지 않는다. 같은 전투 엔진을 화면 없이
@@ -807,13 +835,16 @@
     /* v7.20 — 난이도·회차·원군까지 미리 넣어 최종 병력을 한 번에 센다 (모달 숫자 = 전장 HUD) */
     const diffPlan = (SK.diffOf ? SK.diffOf(s) : null) || null;
     const roundPlan = (SK.roundOf ? SK.roundOf(s) : 1) || 1;
-    const plan = enemyPlan({
-      cityTroops, intercept, defGens: defGens.length, hasBoss: !!bossInfo, faction: faction,
-      defTiers: defGens.map((g) => g && g.tier),
-      diffStat: (diffPlan && diffPlan.stat) || 1,
-      round: roundPlan,
-      support: opts.aiSupport || [],
-    });
+    /* v7.26 — 요격·길목 요격전은 interceptEnemyPlan 한 곳에서 계산한다(도착 모달 숫자 = HUD). */
+    const plan = (intercept && !defense && !arena && !story)
+      ? interceptEnemyPlan({ s, targetId: opts.targetId, intercept, support: opts.aiSupport || [] })
+      : enemyPlan({
+        cityTroops, intercept, defGens: defGens.length, hasBoss: !!bossInfo, faction: faction,
+        defTiers: defGens.map((g) => g && g.tier),
+        diffStat: (diffPlan && diffPlan.stat) || 1,
+        round: roundPlan,
+        support: opts.aiSupport || [],
+      });
     const enemyCount = plan.count;
     const per = plan.per;
     const enemies = [];
@@ -2144,7 +2175,7 @@
       addFx({ kind: 'ring', x: (u.x + 0.5) * TILE, y: (u.y + 0.5) * TILE, life: 900, color: '210,190,255' });
       addFx({ kind: 'burst', x: (u.x + 0.5) * TILE, y: (u.y + 0.5) * TILE, life: 700, color: '190,170,255' });
       addFloat((u.x + 0.5) * TILE, (u.y + 0.05) * TILE, `${u.name} 합류!`, '#d8c6ff', { back: true });
-      feed(`${u.name}이(가) 아군으로 합류했습니다`, 'good');
+      feed(`${SK.josa(u.name, 'i')} 아군으로 합류했습니다`, 'good');
     }
     SKBattle.refreshUI();
     return { name: u.name, x: u.x, y: u.y, cls: u.cls, lv: u.lv, troops: Math.round(u.hp) };
@@ -2609,11 +2640,17 @@
           const sel0 = B ? B.sel : null;
           const cmdNow = !!(B && sel0 && sel0.side === 'ally' && !sel0.acted && B.phase === 'ally'
             && B.introDone && !busy && !B.over && !spectateMode && !skipMode);
-          const foeTap = (cmdNow && mode === 'attack') ? foeAtPoint(sel0, wp.x, wp.y) : null;
+          /* v7.26 ② — [공격] 중에는 상자 안의 적뿐 아니라 손가락이 경계에 조금 빗나가도
+             가장 가까운 때릴 수 있는 적을 먼저 본다(인접 겹침 공격 예고 판정 보완). */
+          const foeTap = (cmdNow && mode === 'attack')
+            ? (foeAtPoint(sel0, wp.x, wp.y) || foeNearTap(sel0, wp.x, wp.y, TILE * 0.95))
+            : null;
           if (foeTap) {
             onTileTap(foeTap.x, foeTap.y, wp.x, wp.y);
           } else {
-            const hitU = tileBusyFor(sel0, t.x, t.y) ? null : (unitLabelAt(px, py, t.x, t.y) || unitSpriteAt(px, py, t.x, t.y));
+            let hitU = tileBusyFor(sel0, t.x, t.y) ? null : (unitLabelAt(px, py, t.x, t.y) || unitSpriteAt(px, py, t.x, t.y));
+            /* v7.26 ② — 아군 턴 인접 타일 겹침에서는 적보다 아군 우선 히트 */
+            hitU = allyOverlapHit(hitU, wp.x, wp.y);
             /* v6.12 — 캐릭터 그림(머리·몸통 위쪽)을 누르면 그 부대를 고른다.
                예전에는 칸 좌표가 먼저라, 타일 위로 솟은 스프라이트 상단을 누르면
                위 칸(빈 땅)으로 판정돼 헛터치가 났다. 이제 라벨 → 스프라이트 → 칸 순서다.
@@ -7031,7 +7068,7 @@
     addFloat((o.x + 0.5) * TILE, (o.y + 0.15) * TILE, '함정 간파!', '#9ef0b8', { back: true });
     addFx({ kind: 'ring', x: (o.x + 0.5) * TILE, y: (o.y + 0.5) * TILE, life: 620, color: '150,240,180' });
     SK.sfx.play('ui');
-    feed(`${u.name}이(가) 함정을 간파해 해제했습니다 (${o.x},${o.y})`, 'good');
+    feed(`${SK.josa(u.name, 'i')} 함정을 간파해 해제했습니다 (${o.x},${o.y})`, 'good');
     if (B.story && u.side === 'ally' && SK.storyTip) SK.storyTip('trap');
     B.trapCleared = (B.trapCleared || 0) + 1;
   }
@@ -7054,7 +7091,7 @@
     if (u.side === 'ally') { destroyBeacon(o, '점령'); return; }
     o.owner = 'enemy';
     addFloat((o.x + 0.5) * TILE, (o.y + 0.12) * TILE, '봉화대 점령!', '#ffb0a0', { back: true });
-    feed(`${u.name}이(가) 봉화대를 되찾았습니다 — 적 증원이 이어집니다`, 'bad');
+    feed(`${SK.josa(u.name, 'i')} 봉화대를 되찾았습니다 — 적 증원이 이어집니다`, 'bad');
   }
   /* 적 턴 시작 — 봉화대가 적 손에 있으면 2턴마다 적 사기 +5 (증원 연락) */
   function beaconPhase() {
@@ -7145,7 +7182,7 @@
       const label = o.kind === 'oil' ? '기름통' : '함정';
       addFloat((o.x + 0.5) * TILE, (o.y + 0.05) * TILE, '발견!', '#ffe08a', { back: true });
       addFx({ kind: 'ring', x: (o.x + 0.5) * TILE, y: (o.y + 0.5) * TILE, life: 520, color: '240,222,150' });
-      feed(`${label}을(를) 발견했다 — ${o.x},${o.y} · 1칸 안에서 [해체]`, 'info');
+      feed(`${SK.josa(label, 'eul')} 발견했다 — ${o.x},${o.y} · 1칸 안에서 [해체]`, 'info');
       SK.sfx.play('ui');
     });
     if (n) {
@@ -7174,7 +7211,7 @@
     addFloat((o.x + 0.5) * TILE, (o.y + 0.15) * TILE, `${label} 해체!`, '#9ef0b8', { back: true });
     addFx({ kind: 'dust', x: (o.x + 0.5) * TILE, y: (o.y + 0.6) * TILE, life: 460 });
     SK.sfx.play('ui');
-    feed(`${u.name}이(가) ${label}을(를) 해체했습니다 (${o.x},${o.y}) — 행동을 마쳤습니다`, 'good');
+    feed(`${SK.josa(u.name, 'i')} ${SK.josa(label, 'eul')} 해체했습니다 (${o.x},${o.y}) — 행동을 마쳤습니다`, 'good');
     B.trapCleared = (B.trapCleared || 0) + 1;
     try { SKBattle.refreshUI(); } catch (e) { /* ignore */ }
     return true;
@@ -7185,7 +7222,7 @@
     const u = B.sel;
     if (!u || u.side !== 'ally' || !u.alive) { SK.toast('먼저 해체할 부대를 고르세요.'); return; }
     if (B.phase !== 'ally') { SK.toast('아군 페이즈에만 해체할 수 있습니다.'); return; }
-    if (u.acted) { SK.toast(`${u.name}은(는) 이번 턴에 이미 행동했습니다.`); return; }
+    if (u.acted) { SK.toast(`${SK.josa(u.name, 'eun')} 이번 턴에 이미 행동했습니다.`); return; }
     const list = disarmTargets(u);
     if (!list.length) { SK.toast('1칸 안에 발견된 함정·기름통이 없습니다 — 먼저 붙어서 발견하세요.'); return; }
     if (list.length === 1) { disarmGimmick(list[0], u); return; }
@@ -7505,7 +7542,7 @@
       try { (B.storySpawns = B.storySpawns || []).push({ t: 'foe', spec: sp, at: { x: x, y: y }, opt: Object.assign({}, opt) }); } catch (e) { /* ignore */ }
       addFx({ kind: 'burst', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, life: 640, color: '255,140,110' });
       addFloat((x + 0.5) * TILE, (y + 0.05) * TILE, `${u.name} 등장!`, '#ffb0a0', { back: true });
-      feed(`${u.name}이(가) 전장에 나타났습니다`, 'bad');
+      feed(`${SK.josa(u.name, 'i')} 전장에 나타났습니다`, 'bad');
     }
     SKBattle.refreshUI();
     return { name: u.name, x: u.x, y: u.y, cls: u.cls, lv: u.lv, hp: Math.round(u.hp), confuse: !!(u.ail && u.ail.confuse) };
@@ -12116,9 +12153,9 @@
             else if (playerK === 'd_ult') line = `${labA}의 일격! ${d.name}의 말문이 통째로 막혔다!`;
             else line = `상성 승리! ${A.fx}(으)로 ${d.name}의 말문을 막았다!`;
           } else {
-            if (aiK === 'd_ult') line = `${labD}의 일격! 절대 웅변에 ${a.name}이(가) 밀렸다!`;
-            else if (aiK === 'rebut') line = `${d.name}이(가) 정론을 유인해 150%로 되받아쳤다!`;
-            else line = `상성 패배… ${D.fx}에 ${a.name}이(가) 말문이 막혔다!`;
+            if (aiK === 'd_ult') line = `${labD}의 일격! 절대 웅변에 ${SK.josa(a.name, 'i')} 밀렸다!`;
+            else if (aiK === 'rebut') line = `${SK.josa(d.name, 'i')} 정론을 유인해 150%로 되받아쳤다!`;
+            else line = `상성 패배… ${D.fx}에 ${SK.josa(a.name, 'i')} 말문이 막혔다!`;
           }
           if (foeMv.guard) line += ' (숙고로 피해 50% 반감)';
         } else if (aWins) {
@@ -13881,6 +13918,9 @@
   SK.battleFateOf = fateLabelOf;
 
   function applyDamage(a, d, dmg, crit, bond, tag) {
+    /* v7.26 — 자동 결산이 끝나 B 가 비워진 뒤 늦게 도착한 타격 콜백이 들어와도
+       console error 를 내지 않는다(전투 종료 후 대기 콜백 레이스). */
+    if (!B || !a || !d) return;
     const wasAlive = d.hp > 0;
     /* v5.82 — 전위 「악래의 방패」: 가리기(cover) 중인 장수가 인접 아군이 받는 피해의 40%를 대신 받는다 */
     if (d && d.alive && dmg > 0 && B && B.units) {
@@ -13969,7 +14009,7 @@
           const other = B.units.filter((o) => o.alive && o.side !== a.side)
             .sort((x, y) => manh(a.x, a.y, x.x, x.y) - manh(a.x, a.y, y.x, y.y))[0];
           if (!other) return;
-          feed(`${a.name}의 특기 「${(a.passive && a.passive.title) || '연격'}」 — ${other.name}을(를) 한 번 더 칩니다`, a.side === 'ally' ? 'good' : 'bad');
+          feed(`${a.name}의 특기 「${(a.passive && a.passive.title) || '연격'}」 — ${SK.josa(other.name, 'eul')} 한 번 더 칩니다`, a.side === 'ally' ? 'good' : 'bad');
           showSideCutin(a, (a.passive && a.passive.title) || '연격', { kicker: '고유 특기', color: '255,206,140', line: '적을 쓰러뜨리고 한 번 더' });
           attackUnit(a, other, { mult: 1, noStrike: true });
         }, 460);
@@ -13984,7 +14024,7 @@
           const other = reach.slice().sort((x, y) => manh(a.x, a.y, x.x, x.y) - manh(a.x, a.y, y.x, y.y))[0];
           wait(() => {
             if (!B || B.over || !a.alive || !other.alive) return;
-            feed(`${a.name}의 고유 특기 「${(a.passive && a.passive.title) || '추격'}」 — ${other.name}을(를) 한 번 더 칩니다`, a.side === 'ally' ? 'good' : 'bad');
+            feed(`${a.name}의 고유 특기 「${(a.passive && a.passive.title) || '추격'}」 — ${SK.josa(other.name, 'eul')} 한 번 더 칩니다`, a.side === 'ally' ? 'good' : 'bad');
             showSideCutin(a, (a.passive && a.passive.title) || '추격', { kicker: '고유 특기', color: '255,196,130', line: '추격' });
             addFloat((rxOf(a) + 0.5) * TILE, (ryOf(a) + 0.1) * TILE, '추격!', '#ffe08a', { back: true });
             attackUnit(a, other, { mult: 1, noStrike: true, counterHit: true });
@@ -14226,6 +14266,26 @@
     return best;
   }
 
+  /* v7.26 ② — 아군 턴에 인접 타일(|dx|+|dy|<=1) 부대의 라벨·그림 상자가 겹칠 때
+     적보다 아군을 우선해 고른다. (390×844 축소 배율에서 인접 부대 탭 오선택 보완) */
+  function allyOverlapHit(hitU, wx, wy) {
+    if (!B || !hitU || hitU.side !== 'enemy' || B.phase !== 'ally') return hitU;
+    if (spectateMode || skipMode || headlessMode) return hitU;
+    let best = null, bestScore = Infinity;
+    B.units.forEach((u) => {
+      if (!u.alive || u.side !== 'ally' || u === hitU) return;
+      if (Math.abs(u.x - hitU.x) + Math.abs(u.y - hitU.y) > 1) return;
+      const inTap = !!u._tap && wx >= u._tap.x0 && wx <= u._tap.x1 && wy >= u._tap.y0 && wy <= u._tap.y1;
+      const inHit = !!u._hit && wx >= u._hit.x0 && wx <= u._hit.x1 && wy >= u._hit.y0 && wy <= u._hit.y1;
+      if (!inTap && !inHit) return;
+      const r = inTap ? u._tap : u._hit;
+      const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+      const score = (inTap ? 0 : 1e6) + Math.hypot(cx - wx, cy - wy);
+      if (score < bestScore) { bestScore = score; best = u; }
+    });
+    return best || hitU;
+  }
+
   /* v6.52 — 고른 부대가 지금 이 칸으로 '실제 명령'을 낼 수 있는가.
      이동 가능 칸·사거리 안 적·성문·망루면 true → 그림·라벨 상자보다 칸 판정을 먼저 한다. */
   function tileBusyFor(u, x, y) {
@@ -14377,8 +14437,9 @@
       /* v6.52b — 내 부대 칸의 위쪽(머리 위·경계)을 눌렀을 때, 그 부대를 제자리 재선택하며
          [공격]·[이동] 모드가 풀려 '바로 위 칸' 명령이 안 찍히던 문제를 살린다. */
       if (u && u === t && !t.acted && tapX != null && tapY != null) {
-        /* (1) [공격] — 바로 위(0.95칸) 적이 있으면 재선택 대신 그 적의 전투 예고 */
-        if (mode === 'attack' && tapY <= (t.y + 0.5) * TILE) {
+        /* (1) [공격] — 누른 지점 0.95칸 안에 때릴 수 있는 적이 있으면(위·옆·아래 어느 방향이든)
+           재선택 대신 그 적의 전투 예고. v7.26 ② — 아래쪽 인접 적까지 포함해 겹침 판정 보완. */
+        if (mode === 'attack') {
           const foe = foeNearTap(t, tapX, tapY, TILE * 0.95);
           if (foe) { openAttackPreview(t, foe); return; }
         }
@@ -15376,7 +15437,7 @@
     if (SK.skillLockLv(key, u.lv)) { SK.toast(`Lv.${SK.SKILLS[key].unlockLv}에 해금되는 책략입니다.`); return; }
     /* v5.83 — 관리자 병과 편집의 쿨타임: 남은 턴이 있으면 펼치지 못한다 */
     const cdLeft = skCdLeft(u, sk);
-    if (cdLeft > 0) { SK.toast(`『${sk.name}』은(는) ${cdLeft}턴 뒤에 다시 펼칠 수 있습니다.`); return; }
+    if (cdLeft > 0) { SK.toast(`『${sk.name}』${SK.josaPart(sk.name, 'eun')} ${cdLeft}턴 뒤에 다시 펼칠 수 있습니다.`); return; }
     if (!canPaySkill(u, sk)) return;   // v6.48 — 할인 MPs 기준
     pendingSkill = Object.assign({ key }, sk);
     mode = 'skillTarget';
@@ -16792,7 +16853,7 @@
     if (u.acted) { SK.toast('이미 행동을 마친 부대입니다.'); return; }
     const spec = ultOf(u);
     if (!spec) { SK.toast((unitTier(u) === 'S' || unitTier(u) === 'A') ? '이 장수의 고유 필살기가 아직 없습니다.' : '고유 필살기는 S·A급 장수가 씁니다.'); return; }
-    if (u.ultUsed) { SK.toast(`「${spec.n}」은(는) 이 전투에서 이미 썼습니다.`); return; }
+    if (u.ultUsed) { SK.toast(`「${spec.n}」${SK.josaPart(spec.n, 'eun')} 이 전투에서 이미 썼습니다.`); return; }
     if (!ultNeedsTarget(spec)) {
       castUlt(u, spec, null);
       return;
@@ -20666,6 +20727,8 @@
       /* v6.8a — 성으로 공격하기 전에 '남은 병력 대 남은 수비병'을 나란히 보여 주고,
          강행과 회군(이번 달 물러나기)을 함께 고를 수 있게 한다. */
       const allyLeft = Math.round(survivors.reduce((a, u) => a + Math.max(0, u.hp || 0), 0));
+      /* v7.26 — 군단 위임·관전·자동결산은 회군 단추가 없으므로 '물러날 수 있습니다'를 쓰지 않는다 */
+      const noRetreat = !!(B.corpsId || B.spectate || B.skip);
       const pushRatio = allyLeft > 0 ? after / allyLeft : 99;
       const pushCls = pushRatio >= 2 ? 'danger' : (pushRatio >= 1.5 ? 'warn' : (pushRatio <= 0.8 ? 'good' : 'even'));
       const pushTag = pushRatio >= 2 ? '성문을 뚫고 들어가도 전멸 위험'
@@ -20676,7 +20739,7 @@
         title: `${(SK.CITY[fld.cityId] || {}).name || ''} 성하 돌파`,
         body: `<div class="result-modal win"><div class="rm-seal">승</div>
           ${winReasonLine()}
-          <p class="rm-line">성 밖으로 나온 적을 꺾었습니다. 성안 수비병이 <b>${before.toLocaleString('ko-KR')} → ${after.toLocaleString('ko-KR')}</b>으로 줄었습니다 — 이 달 바로 성으로 공격해 공성전을 벌이거나, 물러날 수 있습니다.</p>
+          <p class="rm-line">성 밖으로 나온 적을 꺾었습니다. 성안 수비병이 <b>${before.toLocaleString('ko-KR')} → ${after.toLocaleString('ko-KR')}</b>으로 줄었습니다 — ${noRetreat ? '이어서 성으로 공격해 공성전을 벌입니다.' : '이 달 바로 성으로 공격해 공성전을 벌이거나, 물러날 수 있습니다.'}</p>
           <div class="field-push ${pushCls}"><span class="fp-tag">성문 앞 전력</span>
             <b>성안 수비병 ${after.toLocaleString('ko-KR')}</b><em>vs</em><b>우리 병력 ${allyLeft.toLocaleString('ko-KR')}</b>
             <span class="fp-note">${pushTag}${pushRatio < 2 ? '' : ` (${pushRatio.toFixed(1)}배)`}</span></div>
@@ -20688,7 +20751,7 @@
             <div><span>적 수비병</span><b>${after.toLocaleString('ko-KR')}</b></div>
           </div>
           ${gift ? `<p class="rm-village">요격전 성과 — ${gift.goals.indexOf('granary') >= 0 ? '군량고' : ''}${gift.goals.length > 1 ? '·' : ''}${gift.goals.indexOf('armory') >= 0 ? '무기고' : ''}를 끊었습니다. 이어지는 공성전에서 <b>성문 HP ${Math.round((1 - gift.gate) * 100)}% 감소 · 적 사기 −${gift.morale}</b>.</p>` : ''}
-          ${ts ? `<p class="rm-note">성벽 ${Math.round(ts.def || 0)} · 성안에 남은 수비병으로 성을 지킬 것입니다.<br>회군하면 이번 달은 성을 못 빼앗지만, 살아 돌아온 병력은 그대로 보존됩니다(적 수비병은 이미 줄어든 상태로 남습니다).</p>` : ''}</div>`,
+          ${ts ? `<p class="rm-note">성벽 ${Math.round(ts.def || 0)} · 성안에 남은 수비병으로 성을 지킬 것입니다.${noRetreat ? '' : '<br>회군하면 이번 달은 성을 못 빼앗지만, 살아 돌아온 병력은 그대로 보존됩니다(적 수비병은 이미 줄어든 상태로 남습니다).'}</p>` : ''}</div>`,
         actions: (B.corpsId || B.spectate || B.skip) ? [
           /* v6.14e — 군단 위임·관전·자동결산 맥락에서는 회군/공격 선택을 받지 않고 바로 성으로 간다 */
           { label: '성으로 공격한다', primary: true, onClick: () => {
@@ -22444,11 +22507,14 @@
     const allyHp = B.units.filter((u) => u.side === 'ally' && u.alive).reduce((a, u) => a + Math.max(0, u.hp), 0);
     const enemyHp = B.units.filter((u) => u.side === 'enemy' && u.alive).reduce((a, u) => a + Math.max(0, u.hp), 0);
     const ratio = enemyHp > 0 ? allyHp / enemyHp : 0;
+    /* v7.26 (steering) — 수성전 등에서 아군이 0.3배로 열세인데 '우세 0.3배'로 반대로 적던 것을 바로잡는다.
+       아군/적 비율이 1 미만이면 열세 · 적이 (1/ratio)배, 1 이상이면 우세 ratio배. */
+    const ratioTag = ratio ? (ratio >= 1 ? ` (우세 ${ratio.toFixed(1)}배)` : ` (열세 · 적이 ${(1 / ratio).toFixed(1)}배)`) : '';
     const lim = battleTurnLimit();
     const gatesLeft = (B.gates || []).filter((g) => g && g.hp > 0).length;
     SK.modal({
       battleOk: true, kicker: '자동 결산', title: '남은 전투를 AI에게 맡길까요?',
-      body: `<p class="modal-p">지금까지의 전황 그대로 <b>남은 턴을 AI가 끝까지 지휘</b>하고 결과(승패·피해·점령)만 빠르게 받습니다.<br><span class="modal-sub">병력 <b>${Math.round(allyHp).toLocaleString('ko-KR')}</b> : <b>${Math.round(enemyHp).toLocaleString('ko-KR')}</b>${ratio ? ` (우세 ${ratio.toFixed(1)}배)` : ''} · ${B.turn}/${lim}턴${gatesLeft ? ` · 남은 성문 ${gatesLeft}개` : ''}</span></p>
+      body: `<p class="modal-p">지금까지의 전황 그대로 <b>남은 턴을 AI가 끝까지 지휘</b>하고 결과(승패·피해·점령)만 빠르게 받습니다.<br><span class="modal-sub">병력 <b>${Math.round(allyHp).toLocaleString('ko-KR')}</b> : <b>${Math.round(enemyHp).toLocaleString('ko-KR')}</b>${ratioTag} · ${B.turn}/${lim}턴${gatesLeft ? ` · 남은 성문 ${gatesLeft}개` : ''}</span></p>
         <p class="modal-p modal-sub">지금까지 쌓은 피해·점령은 그대로 이어집니다. 한 번 넘기면 <b>직접 지휘로 돌아갈 수 없습니다</b>.</p>`,
       actions: [
         { label: '계속 지휘', primary: true },

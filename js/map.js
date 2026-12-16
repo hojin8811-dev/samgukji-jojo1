@@ -1252,10 +1252,10 @@
       el.style.transform = `translate3d(${(cam.tx + px * s).toFixed(2)}px, ${(cam.ty + py * s).toFixed(2)}px, 0)`;
       const leg = Math.min(m.total, Math.max(1, m.total - m.left + 1));
       /* v5.65 — 턴은 한 달 — '행군 1/2일'이 아니라 '행군 1/2개월'
-         v7.16 — 이번에 출진한 부대는 '출진 대기 · [턴 종료] 개전' */
+         v7.16 — 이번에 출진한 부대는 '출진 대기 · 이번 달 개전' (v7.26: 지도에서는 [다음 달]로 넘김) */
       if (tag) {
         tag.textContent = (m.ready || m.left <= 0)
-          ? '출진 대기 · 이번 턴 개전'
+          ? '출진 대기 · 이번 달 개전'
           : `행군 ${leg}/${m.total}개월`;
       }
     });
@@ -1319,6 +1319,10 @@
       m.el.style.setProperty('--iw', iconW(m.city.type, s).toFixed(1) + 'px');
       m.el.dataset.a = m.anchor;
     }
+    /* v7.26 (steering) — 지도 최대 축소 부근에서는 '미정찰' 같은 고르기 배지가 60개 넘게 겹친다.
+       일정 배율 이하에서는 배지를 숨겨 겹침을 없애고, 확대하면 다시 보이게 한다. */
+    const mapScr = document.getElementById('screen-map');
+    if (mapScr) mapScr.classList.toggle('pick-far', !!(pickCfg && cam.s <= fitScale() * 2.95));
     placeMarchMarks();
   }
 

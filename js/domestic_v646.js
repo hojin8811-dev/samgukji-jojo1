@@ -62,7 +62,7 @@
           run: function (cs, s) {
             if (Math.random() < 0.12) {
               var t = grantTreasure(s, ['희귀', '일반']);
-              if (t) return { text: '흥정 끝에 헐값으로 산 상자에서 ' + t.name + '이(가) 나왔습니다. 상인의 얼굴이 굳었습니다.', fx: { gold: -250 }, item: t.name };
+              if (t) return { text: '흥정 끝에 헐값으로 산 상자에서 ' + (SK.josa ? SK.josa(t.name, 'i') : t.name + '이(가)') + ' 나왔습니다. 상인의 얼굴이 굳었습니다.', fx: { gold: -250 }, item: t.name };
             }
             return { text: '상자를 반쯤 열어 보니 그럭저럭 쓸 만한 물건. 나머지는 돌려주고 금 120을 받았습니다.', fx: { gold: -130 } };
           } },

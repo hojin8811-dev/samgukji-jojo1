@@ -2345,12 +2345,14 @@
         if (mo && SKBattle && SKBattle.storyMorale) SKBattle.storyMorale(u, mo);
         if (mp) u.mp = Math.min(u.maxMp, (u.mp || 0) + mp);
       });
-      if ((mo || mp) && SK.toast) SK.toast('아군 사기 +' + mo + ' · 기력 +' + mp);
       /* 합류 */
       var h = heroById(join.cast);
-      if (!h) return;
-      var added = (SKBattle && SKBattle.addStoryAlly) ? SKBattle.addStoryAlly({ uid: h.uid, troops: troopsOf(join.cast) }) : null;
-      if (added && SK.toast) SK.toast('🌊 ' + added.name + '이(가) 아군으로 합류했습니다');
+      var added = (h && SKBattle && SKBattle.addStoryAlly) ? SKBattle.addStoryAlly({ uid: h.uid, troops: troopsOf(join.cast) }) : null;
+      /* v7.26 — 보상(사기·기력)과 합류를 한 줄 토스트로 함께 알린다(자동 결산 중에도 결과가 보이게). */
+      var tips = [];
+      if (added) tips.push('🌊 ' + (SK.josa ? SK.josa(added.name, 'i') : added.name + '이(가)') + ' 아군으로 합류했습니다');
+      if (mo || mp) tips.push('아군 사기 +' + mo + ' · 기력 +' + mp);
+      if (tips.length && SK.toast) SK.toast(tips.join(' · '));
     });
   }
 
@@ -2374,6 +2376,19 @@
     if (dlgBusy) return;
     var item = dlgQ[0];
     if (!item) return;
+    /* v7.26 — [자동 결산]·스킵 중에는 대사 창을 열지 않고 자동으로 넘긴다.
+       #settle-busy(z96)가 대사 창(z80)을 덮어 [다음]을 누를 수 없고, 결산이 끝나면
+       clearSceneUI 가 창을 닫아 합류 콜백(보상·아군 합류)까지 사라지던 P0 (2막 1화 동료 합류). */
+    if (window.SK && SK.battleSkipping && SK.battleSkipping()) {
+      dlgBusy = true;
+      unlockDlg();
+      dlgModal = null;
+      dlgQ.shift();
+      try { if (item.done) item.done(); } catch (e) { console.warn('열전 대사 뒤 처리 실패', e); }
+      dlgBusy = false;
+      setTimeout(pumpLines, 0);
+      return;
+    }
     dlgBusy = true;
     lockDlg();
     var i = 0;

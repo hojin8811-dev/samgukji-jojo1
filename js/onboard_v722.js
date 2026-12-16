@@ -121,7 +121,11 @@
     if (!o) return null;
     if (!o.m || typeof o.m !== 'object') o.m = {};
     var m = o.m;
-    if (!m.b1 && (s.buildLog || []).length) m.b1 = 1;
+    /* v7.26 — 1/3 건설 단계는 완공(buildLog)뿐 아니라 **착공/건설 대기열(buildQueue)** 에
+       들어간 순간에도 완료로 본다(공사가 걸린 판에서 가이드가 1/3 에 머물지 않게). */
+    var bq = s.buildQueue;
+    var bqN = Array.isArray(bq) ? bq.length : (bq && typeof bq === 'object' ? Object.keys(bq).length : 0);
+    if (!m.b1 && ((s.buildLog || []).length || bqN > 0)) m.b1 = 1;
     if (!m.b2 && ((s.marches || []).length || battlesOf(s) > 0)) m.b2 = 1;
     if (!m.b3 && turnOf(s) > 1) m.b3 = 1;
     return m;
@@ -351,7 +355,7 @@
       }
       b.setAttribute('aria-disabled', 'true');
       b.setAttribute('data-ob-lock', L.badge);
-      b.title = L.name + '은(는) ' + L.note + '에 열립니다';
+      b.title = SK.josa(L.name, 'eun') + ' ' + L.note + '에 열립니다';
       if (sm && sm.textContent !== L.badge) sm.textContent = L.badge;
       /* v7.22 — 390px 에서는 단추 아래 `<small>` 줄이 CSS로 숨겨져(display:none) 잠금 글자가
          보이지 않았다(실측 0×0). 그래서 단추 **오른쪽 위 모서리에 작은 알약**을 따로 붙인다. */
@@ -387,7 +391,7 @@
     LOCKS.forEach(function (x) { if (x.grp === grp) L = x; });
     if (!L) return;
     var s = S();
-    var msg = '[' + L.name + ']은(는) ' + L.note + '에 열립니다';
+    var msg = '[' + L.name + ']' + SK.josaPart(L.name, 'eun') + ' ' + L.note + '에 열립니다';
     if (L.battle) msg += ' — 첫 전투를 마치면 바로 열립니다';
     else msg += ' — [다음 달]로 한 달만 넘겨 보세요';
     if (SK.sfx) { try { SK.sfx.play('deny'); } catch (e) { /* ignore */ } }

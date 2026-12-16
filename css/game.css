@@ -1080,7 +1080,7 @@ b { font-weight: 700; }
 .mr-sum .mrs b { font-family: var(--serif); font-size: 15px; line-height: 1.15; color: #33280f; white-space: nowrap; }
 .mr-sum .mrs b.plus { color: #2f6d34; }
 .mr-sum .mrs b.minus { color: #a8443a; }
-.mr-sum .mrs em { font-style: normal; font-size: 8px; color: #6a5230; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mr-sum .mrs em { font-style: normal; font-size: 8px; color: #6a5230; white-space: normal; line-height: 1.28; overflow: visible; text-overflow: clip; word-break: keep-all; }
 /* v5.96 — 반복되는 내정 로그는 <details>로 접어 두고 제목·건수만 보인다 */
 .mr-fold { border-radius: 9px; border: 1px dashed #cfc09a; background: rgba(253, 250, 241, 0.75); }
 .mr-fold > summary { display: flex; align-items: baseline; gap: 5px; padding: 7px 9px; cursor: pointer; list-style: none; }
@@ -16750,3 +16750,21 @@ body.ob-first #btn-corps-pill { display: none !important; }
 .pk-card .pk-tag.bad { color: #ffeede; }
 /* 비율 배지가 두 줄이 돼도 부제(성 정보)가 과하게 잘리지 않게 — 2줄 허용 유지 */
 .pk-card span { -webkit-line-clamp: 2; }
+
+
+/* ══════════════════════════════════════════════════════════════
+   v7.26 — 편성 [정찰 먼저] · 월정산 차액 항목 · 지도 최대 축소 배지 겹침
+   ══════════════════════════════════════════════════════════════ */
+.deploy-risk .dp-scout-first {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin: 3px 0 0; padding: 4px 10px; min-height: 24px; max-width: 100%;
+  border-radius: 999px; border: 1px solid #a8781f;
+  background: linear-gradient(180deg, #ffe9b0, #e3bd63);
+  color: #3b2a0b; font-family: var(--sans); font-size: 10px; font-weight: 900; line-height: 1.2;
+  box-shadow: 0 2px 5px rgba(60, 40, 10, .22), inset 0 1px 0 rgba(255, 250, 220, .7);
+  cursor: pointer; vertical-align: middle; white-space: nowrap;
+}
+.deploy-risk .dp-scout-first em { font-style: normal; font-size: 9.5px; font-weight: 800; color: #6a4409; }
+.deploy-risk .dp-scout-first:active { transform: translateY(1px); }
+.mr-row.mr-food-sub { margin: -1px 0 0 8px; padding-left: 10px; border-left: 2px solid rgba(184, 134, 47, .35); }
+#screen-map.pick-far .marker.pickable:not(.pick-origin) .m-badge { display: none; }

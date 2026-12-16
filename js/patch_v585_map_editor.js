@@ -193,7 +193,7 @@
     saveStore();
     fillBattleMapOptions();
     var left = savedMapNames().length;
-    setStatus('내 저장 맵 "' + name + '"을(를) 지웠습니다 — 남은 맵 ' + left + '개.');
+    setStatus('내 저장 맵 "' + name + '"' + SK.josaPart(name, 'eul') + ' 지웠습니다 — 남은 맵 ' + left + '개.');
     return true;
   }
   function resetDeleteArm() {
@@ -756,7 +756,7 @@
       deleteArm = { name: nm, until: Date.now() + 5000 };
       delBtn.classList.add('on');
       delBtn.textContent = '🗑️ 정말 삭제?';
-      setStatus('"' + nm + '"을(를) 지우려면 [🗑️ 정말 삭제?]를 5초 안에 한 번 더 눌러 주세요.');
+      setStatus('"' + nm + '"' + SK.josaPart(nm, 'eul') + ' 지우려면 [🗑️ 정말 삭제?]를 5초 안에 한 번 더 눌러 주세요.');
       setTimeout(function () {
         if (deleteArm.name === nm && Date.now() >= deleteArm.until) resetDeleteArm();
       }, 5200);
@@ -1238,7 +1238,7 @@
       wst.cities.push(c);
       wst.sel = id;
       saveStore(); syncCityList(); syncCityForm(); syncRouteOptions(); renderWorld();
-      setStatus('새 거점 "' + c.name + '"을(를) 지도 가운데에 세웠습니다 — [📍 위치 찍기]로 자리를 잡아 주세요.');
+      setStatus('새 거점 "' + c.name + '"' + SK.josaPart(c.name, 'eul') + ' 지도 가운데에 세웠습니다 — [📍 위치 찍기]로 자리를 잡아 주세요.');
     };
     delBtn.onclick = function () {
       var c = selectedCity();
@@ -1249,7 +1249,7 @@
       if (wbase.byId[c.id]) wst.deleted.push(c.id);
       wst.sel = wst.cities[0] ? wst.cities[0].id : '';
       saveStore(); syncCityList(); syncCityForm(); syncRouteOptions(); renderWorld();
-      setStatus('거점 "' + c.name + '"을(를) 지도에서 지웠습니다.');
+      setStatus('거점 "' + c.name + '"' + SK.josaPart(c.name, 'eul') + ' 지도에서 지웠습니다.');
     };
     routeBtn.onclick = function () {
       var c = selectedCity();

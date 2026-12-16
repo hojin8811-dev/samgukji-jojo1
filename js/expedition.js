@@ -713,7 +713,7 @@
     if (!item || !t || !S.owned[id]) { toast('장비를 찾을 수 없어요'); return false; }
     const slot = slotOf(t);
     const used = equippedBy();
-    if (used[iid] && used[iid] !== id) { toast(t.name + '은(는) ' + used[iid] + '이(가) 쓰고 있어요'); sfx('deny'); return false; }
+    if (used[iid] && used[iid] !== id) { toast((SK.josa ? SK.josa(t.name, 'eun') : t.name + '은(는)') + ' ' + (SK.josa ? SK.josa(used[iid], 'i') : used[iid] + '이(가)') + ' 쓰고 있어요'); sfx('deny'); return false; }
     S.owned[id].equip = S.owned[id].equip || {};
     S.owned[id].equip[slot] = iid;
     save(); sfx('ui');
@@ -1577,7 +1577,7 @@
       const bd = el('button', 'ex-btn danger', '분해 <small>' + STONE_NAME + ' +' + g.stone + ' · 🏅 +' + g.merit + '</small>');
       bd.onclick = () => {
         if (owner) { sfx('deny'); toast('장착 중인 장비는 분해할 수 없어요'); return; }
-        askConfirm('장비 분해', esc(t.name) + (it.enh ? ' +' + it.enh : '') + '을(를) 분해할까요?<br>' + STONE_NAME + ' +' + g.stone + ' · 🏅 +' + g.merit, '분해한다', () => {
+        askConfirm('장비 분해', esc(t.name) + (it.enh ? ' +' + it.enh : '') + ' — 분해할까요?<br>' + STONE_NAME + ' +' + g.stone + ' · 🏅 +' + g.merit, '분해한다', () => {
           const r = dismantleItem(it);
           if (!r.ok) { sfx('deny'); toast(r.why === 'equipped' ? '장착 중인 장비는 분해할 수 없어요' : '분해하지 못했어요'); return; }
           sfx('coin'); toast(t.name + ' 분해 — ' + STONE_NAME + ' +' + r.stone + ' · 🏅 +' + r.merit);
