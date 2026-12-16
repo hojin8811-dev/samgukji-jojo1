@@ -16735,3 +16735,18 @@ body.ob-first #btn-corps-pill { display: none !important; }
 }
 /* v7.24 — 1막 본편은 전투 [군량] 버튼을 숨긴다 */
 .battle-actions .act.item[hidden] { display: none !important; }
+
+/* ══ v7.25 — ② 출진 카드 비율/문구 잘림 수정 ══
+   .pk-card b(이름)의 말줄임 규칙을 .pk-tag(비율 배지)가 상속해
+   긴 문구("⚠ 적이 우리의 2.3배" 등)가 오른쪽에서 잘렸다.
+   배지는 줄바꿈을 허용하고 말줄임을 끈다. 카드가 둘째 줄로 늘어나도
+   목록(2열 그리드·스크롤)이 그대로 수용한다. */
+.pk-card .pk-tag {
+  display: inline-block; max-width: 100%;
+  white-space: normal; overflow: visible; text-overflow: clip;
+  line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere;
+  border-radius: 7px;
+}
+.pk-card .pk-tag.bad { color: #ffeede; }
+/* 비율 배지가 두 줄이 돼도 부제(성 정보)가 과하게 잘리지 않게 — 2줄 허용 유지 */
+.pk-card span { -webkit-line-clamp: 2; }

@@ -612,11 +612,32 @@
     return EARLY_PAY_CUT_RATE;
   }
   SK.payrollCutOf = payrollCutOf;
-  /* 실제로 내는 봉급 (감면 적용) */
-  function payrollNet(s) {
-    const gross = payrollOf(s);
+  /* v7.25 ③ — 봉급 단일 출처. 성별 총액과 감면 반영 실제 납부액을 여기서 한 번만 계산한다.
+     월정산(실제 차감)·성 요약(월 금 순수입)·상단 예고(월 세수−봉급)가 모두 이 값을 쓴다.
+     (예전엔 성 요약이 성별로 따로 반올림하고 상단은 전체로 반올림해 1~2금씩 어긋났다) */
+  function payrollSplitOf(s) {
+    s = s || SK.state;
+    if (!s) return { grossByCity: {}, netByCity: {}, gross: 0, net: 0, cut: 0 };
     const cut = payrollCutOf(s);
-    return Math.max(0, Math.round(gross * (1 - cut)));
+    const grossByCity = {}, netByCity = {};
+    let gross = 0, net = 0;
+    (s.heroes || []).forEach((h) => {
+      const cid = (h.city && s.cities[h.city] && s.cities[h.city].owner === PF()) ? h.city : s.playerCapital;
+      const g = heroSalary(h);
+      gross += g;
+      if (cid) grossByCity[cid] = (grossByCity[cid] || 0) + g;
+    });
+    Object.keys(grossByCity).forEach((cid) => {
+      const n = Math.max(0, Math.round(grossByCity[cid] * (1 - cut)));
+      netByCity[cid] = n;
+      net += n;
+    });
+    return { grossByCity, netByCity, gross, net, cut };
+  }
+  SK.payrollSplitOf = payrollSplitOf;
+  /* 실제로 내는 봉급 (감면 적용) — 성별 납부액의 합 */
+  function payrollNet(s) {
+    return payrollSplitOf(s).net;
   }
   SK.payrollNet = payrollNet;
 
@@ -692,11 +713,12 @@
       upkeep += cityUpkeepSettled(c, st, yields);
     });
     const rank = SK.rankFor(s.fame);
-    const payroll = payrollNet(s);
-    const payrollGross = payrollOf(s);
-    const payCut = payrollCutOf(s);
-    /* 행군 중인 병력은 성 밖에 있지만 군량은 먹는다 (성별로 나눌 수 없어 세력 합계에만 더한다) */
-    upkeep += Math.ceil(marchTroopsOf(s) / 1000 * ECON.upkeepPer1000);
+    const paySplit = payrollSplitOf(s);
+    const payroll = paySplit.net;
+    const payrollGross = paySplit.gross;
+    const payCut = paySplit.cut;
+    /* v7.25 — 행군 중 병력의 군량 유지비는 cityUpkeepSettled 안에서 출발 성 몫으로 들어간다
+       (advanceMonth 의 foodRows 와 같은 식·같은 합). 예전엔 여기서 따로 더해 성 요약과 1~2 어긋났다. */
     return {
       tax, market, rank: rank.salaryGold || 0, payroll, heroes: (s.heroes || []).length,
       payrollGross, payCut,
@@ -785,6 +807,15 @@
   /* v6.74 — 그 성이 정산 때 실제로 내는 한 달 군량 유지비.
      정산(advanceMonth)은 이번 달 자동 징집·병영 충원이 끝난 병력을 기준으로 유지비를 뺀다.
      성 요약 칸·이 성의 한 달·상단 전 성 군량이 모두 이 한 값을 써서 숫자가 엇갈리지 않는다. */
+  function cityMarchTroops(s, cityId) {
+    let t = 0;
+    ((s && s.marches) || []).forEach((m) => {
+      const mo = m.origin || m.from;
+      if (mo !== cityId) return;
+      t += (m.units || []).reduce((a, u) => a + (Number(u.troops) || 0), 0);
+    });
+    return t;
+  }
   function cityUpkeepSettled(c, cs, slot, fid) {
     const s = SK.state;
     const mine = !fid || fid === ((s && s.playerFaction) || PF());
@@ -795,7 +826,9 @@
     const afterDraft = clamp(troops + draftAll, 0, cap);
     const barracks = Math.max(0, Math.round(Math.min(cap - afterDraft, (slot && slot.troops) || 0)));
     const foodCut = mine ? Math.min(0.4, cityTfx(c.id, 'supply', 40) / 100) : 0;
-    return Math.ceil((afterDraft + barracks) / 1000 * ECON.upkeepPer1000 * (1 - foodCut));
+    /* v7.25 — 행군 중 병력도 출발 성이 먹인다 (advanceMonth foodRows 의 marchUpBy 와 같은 식) */
+    const marchT = cityMarchTroops(s, c.id);
+    return Math.ceil((afterDraft + barracks + marchT) / 1000 * ECON.upkeepPer1000 * (1 - foodCut));
   }
   SK.cityUpkeepSettled = cityUpkeepSettled;
 
@@ -807,16 +840,11 @@
     if (!c || !cs) return null;
     const tax = cityTaxOf(c);
     const slot = citySlotYields(c, cs);
-    /* advanceMonth — 봉급은 그 장수가 있는 성에서 낸다(성이 우리 것이 아니면 수도) */
-    let payroll = 0;
-    (s.heroes || []).forEach((h) => {
-      const cid = (h.city && s.cities[h.city] && s.cities[h.city].owner === PF()) ? h.city : s.playerCapital;
-      if (cid === cityId) payroll += heroSalary(h);
-    });
+    /* v7.25 — 봉급은 payrollSplitOf 한 곳의 성별 실제 납부액을 그대로 쓴다(감면 반영) */
+    const paySplit = payrollSplitOf(s);
+    const payroll = paySplit.netByCity[cityId] || 0;
     const isCap = cityId === s.playerCapital;
     const rankGold = isCap ? (SK.rankFor(s.fame).salaryGold || 0) : 0;
-    /* v7.01 — 거병 초기(1년차 1~6월) 봉급 50% 감면을 성 요약에도 같이 적는다 */
-    payroll = Math.max(0, Math.round(payroll * (1 - payrollCutOf(s))));
     const cap = fillCap(cs);                 // v6.67 — 충원 목표 상한(인구 17%의 88%)
     const troops = cs.troops || 0;
     const full = troops >= cap;
@@ -4992,7 +5020,7 @@
     const eg = $('#eco-gold'), ef = $('#eco-food'), eh = $('#eco-harvest');
     if (eg && eco) {
       eg.textContent = `월 세수−봉급 ${eco.goldNet >= 0 ? '+' : '−'}${fmt(Math.abs(eco.goldNet))}`;
-      eg.title = `도시 세수 ${fmt(eco.tax)} + 시장·공방 ${fmt(eco.market)} + 군주 녹봉 ${fmt(eco.rank)} − 장수 봉급 ${fmt(eco.payroll)} (그 달 지출 제외)`;
+      eg.title = `도시 세수 ${fmt(eco.tax)} + 시장·공방 ${fmt(eco.market)} + 군주 녹봉 ${fmt(eco.rank)} − 장수 봉급 ${fmt(eco.payroll)}${eco.payCut > 0 ? ` (감면 전 ${fmt(eco.payrollGross)} · ${Math.round(eco.payCut * 100)}% 감면)` : ''} (그 달 지출 제외)`;
       eg.classList.toggle('down', eco.goldNet < 0);
       ef.textContent = `${owned >= 2 ? '전 성 월 군량' : '월 군량'} ${eco.foodNet >= 0 ? '+' : '−'}${fmt(Math.abs(eco.foodNet))}`;
       ef.classList.toggle('down', eco.foodNet < 0);
@@ -15555,6 +15583,52 @@
   }
 
   /* ───────────── 출진 준비 ───────────── */
+  /* v7.25 ③ — 기본 출진 편성(단일 출처). 출진 목표 카드의 '우리 쪽 수'와
+     편성 창의 autoPick 이 **이 함수 하나**를 같이 쓴다. 예전엔 두 곳에 같은 식이 복사돼
+     한쪽을 고치면 카드 비율과 편성 창 비교가 어긋났다. */
+  function defaultDeployPlan(origin) {
+    const s = SK.state;
+    const c0 = s && s.cities ? s.cities[origin] : null;
+    if (!c0) return { pick: {}, total: 0 };
+    const avail = Math.floor(c0.troops || 0);
+    if (avail <= 0) return { pick: {}, total: 0 };
+    const UNIT_MIN = SK.MIN_UNIT_TROOPS || 2000;
+    const solo = avail < UNIT_MIN;
+    const MIN_T = solo ? Math.max(1, avail) : UNIT_MIN;
+    const capOf = (h) => SK.troopCapOf(h);
+    let pool = [];
+    try {
+      pool = cityGens(origin).slice().sort((a, b) => {
+        const ra = (dutyLabelOf(origin, a) ? 2 : 0) + (a.actedThisMonth ? 1 : 0);
+        const rb = (dutyLabelOf(origin, b) ? 2 : 0) + (b.actedThisMonth ? 1 : 0);
+        if (ra !== rb) return ra - rb;
+        return ((b.wu + b.ji + b.pol) - (a.wu + a.ji + a.pol));
+      });
+    } catch (e) { pool = []; }
+    const all = pool.filter((h) => !h.actedThisMonth);
+    if (!all.length) return { pick: {}, total: 0 };
+    const keep = Math.max(900, Math.round(avail * 0.2));
+    const usable = Math.max(0, avail - keep);
+    const nCap = Math.max(1, Math.floor(usable / MIN_T));
+    const nPick = Math.min(all.length, Math.max(Math.min(4, all.length), nCap));
+    const list = all.slice(0, nPick);
+    const caps = list.map((h) => Math.max(MIN_T, capOf(h)));
+    const want = caps.reduce((a, b) => a + b, 0);
+    const pick = {};
+    if (want <= avail) {
+      list.forEach((h, i) => { pick[h.uid] = caps[i]; });
+      return { pick, total: want };
+    }
+    let rest = avail, remain = list.length, tot = 0;
+    list.forEach((h) => {
+      const share = Math.min(Math.max(MIN_T, capOf(h)), Math.max(0, Math.round(rest / Math.max(1, remain) / 100) * 100));
+      remain -= 1;
+      if (share < MIN_T || share > rest) return;
+      pick[h.uid] = share; tot += share; rest -= share;
+    });
+    return { pick, total: tot };
+  }
+  SK.defaultDeployPlan = defaultDeployPlan;
   SK.openSortiePrep = function (targetId, fromCityId) {
     const s = SK.state;
     /* v5.98 — 튜토리얼: 진류 → 허창 한 곳뿐이라 지도에서 고르는 단계를 건너뛰고 바로 편성 창을 연다 */
@@ -15628,45 +15702,8 @@
        **전장에 실제로 나오는 적 전력 enemyFieldForecast(id).total ÷ 우리 병력** 하나로 맞춘다
        (편성 창 '적 N vs 우리 M — N배'와 같은 식·같은 방향: ratios > 1 이면 적이 더 크다). */
     const ourTroops = Math.max(1, Math.round(s.cities[origin].troops || 0));
-    /* v7.23 — 편성 창이 자동으로 골라 주는 기본 출진 병력의 합 (openDeploy 의 autoPick 과 같은 식·같은 정렬).
-       추천 배지의 '우리 쪽 수'를 성 병력이 아니라 **실제로 나가는 병력**으로 맞춰 편성 창의 전력 비교와 일치시킨다. */
-    const deployDefaultTotal = (oid) => {
-      const c0 = s.cities[oid];
-      if (!c0) return 0;
-      const avail = Math.floor(c0.troops || 0);
-      if (avail <= 0) return 0;
-      const UNIT_MIN = SK.MIN_UNIT_TROOPS || 2000;
-      const solo = avail < UNIT_MIN;
-      const MIN_T = solo ? Math.max(1, avail) : UNIT_MIN;
-      const capOf = (h) => SK.troopCapOf(h);
-      let pool = [];
-      try {
-        pool = cityGens(oid).slice().sort((a, b) => {
-          const ra = (dutyLabelOf(oid, a) ? 2 : 0) + (a.actedThisMonth ? 1 : 0);
-          const rb = (dutyLabelOf(oid, b) ? 2 : 0) + (b.actedThisMonth ? 1 : 0);
-          if (ra !== rb) return ra - rb;
-          return ((b.wu + b.ji + b.pol) - (a.wu + a.ji + a.pol));
-        });
-      } catch (e) { pool = []; }
-      const all = pool.filter((h) => !h.actedThisMonth);
-      if (!all.length) return 0;
-      const keep = Math.max(900, Math.round(avail * 0.2));
-      const usable = Math.max(0, avail - keep);
-      const nCap = Math.max(1, Math.floor(usable / MIN_T));
-      const nPick = Math.min(all.length, Math.max(Math.min(4, all.length), nCap));
-      const list = all.slice(0, nPick);
-      const caps = list.map((h) => Math.max(MIN_T, capOf(h)));
-      const want = caps.reduce((a, b) => a + b, 0);
-      if (want <= avail) return want;
-      let rest = avail, remain = list.length, tot = 0;
-      list.forEach((h) => {
-        const share = Math.min(Math.max(MIN_T, capOf(h)), Math.max(0, Math.round(rest / Math.max(1, remain) / 100) * 100));
-        remain -= 1;
-        if (share < MIN_T || share > rest) return;
-        tot += share; rest -= share;
-      });
-      return tot;
-    };
+    /* v7.25 ③ — 기본 출진 병력 합은 defaultDeployPlan 하나에서 온다(편성 창 autoPick 과 같은 함수) */
+    const deployDefaultTotal = (oid) => defaultDeployPlan(oid).total;
     const ourDeploy = Math.max(1, deployDefaultTotal(origin) || ourTroops);
     const fieldPower = (id) => {
       const fc = enemyFieldForecast(id);
@@ -15687,14 +15724,16 @@
       let tag = '', tagTone = '', reco = false;
       const foePow = fieldPower(id);
       const ratio = foePow / ourDeploy;      // 적 전장 전력 ÷ 기본 출진 병력 (1.0 = 호각, >1 이면 적이 더 큼)
-      if (weakest && weakest.id === id && known) {
+      /* v7.25 ② — 적이 더 많은 열세(ratio > 1)에는 '가장 만만'을 절대 붙이지 않는다.
+         가장 약한 적성조차 우리보다 크면 추천(⭐)도 뗀다 — 경고만 남긴다. */
+      const ratioTxt = (r) => (r < 1.15 ? r.toFixed(2).replace(/0+$/, '').replace(/\.$/, '') : r.toFixed(1));
+      if (weakest && weakest.id === id && known && ratio <= 1) {
         reco = true;
         if (foePow <= 0) { tagTone = 'good'; tag = '⭐ 추천 · 수비병 없음'; }
         else if (ratio <= 0.8) { tagTone = 'good'; tag = `⭐ 추천 · 우리가 ${(1 / ratio).toFixed(1)}배 우세`; }
-        else if (ratio < 1.2) { tagTone = 'good'; tag = '⭐ 추천 · 적과 호각'; }
-        else { tagTone = 'bad'; tag = `⭐ 가장 만만 · 적이 우리의 ${ratio.toFixed(1)}배`; }
-      } else if (known && ratio >= 1.2) {
-        tagTone = 'bad'; tag = `⚠ 적이 우리의 ${ratio.toFixed(1)}배`;
+        else { tagTone = 'good'; tag = '⭐ 추천 · 적과 호각'; }
+      } else if (known && (ratio > 1 && weakest && weakest.id === id || ratio >= 1.2)) {
+        tagTone = 'bad'; tag = `⚠ 적이 우리의 ${ratioTxt(ratio)}배`;
       }
       return {
         id,
@@ -15714,7 +15753,7 @@
       title: '어느 적성을 칠까',
       /* v7.16 — 텍스트 다이어트: 긴 안내 문단 대신 한 줄 + 짧은 표식 칩 */
         hint: `<span class="pk-line">금빛 적성 <b>${ids.length}</b>곳 — 지도나 아래 카드를 누르세요</span>`
-          + `<span class="pk-chips"><span>⭐ 가장 만만</span><span>⚠ 우리보다 많음</span><span>배지 = 수비병</span><span>이어진 1칸만</span></span>`,
+          + `<span class="pk-chips"><span>⭐ 추천 = 우리가 유리</span><span>⚠ 적이 우리보다 많음</span><span>배지 = 수비병</span><span>이어진 1칸만</span></span>`,
       origin, ids, chips, items: cards,
       block: '이웃한(길로 직접 이어진) 적성에만 출진할 수 있습니다.',
       onPick: (id) => openDeploy(fromOf[id] || origin, id),
@@ -15804,32 +15843,8 @@
        · 모자라면 남은 병력을 나눠 준다 (최소 2,000 · 성 병력이 그보다 적으면 그만큼만) */
     const baseTroops = (h) => Math.max(MIN_T, capOf(h));
     const pick = {};          // uid → 병력
-    (function autoPick() {
-      /* v5.80 — 이번 달에 이미 행동한 장수는 기본 선택에서 뺀다 */
-      /* v6.95 — 기본 편성이 **첫 4명**만 골라, 병력이 넉넉해도 4부대(8~9천)만 나가
-         적 6~10부대와 붙어 전력 우세인데도 턴 제한으로 퇴각하던 문제.
-         (사용자·QA: "전력 우세인데 자동결산이 성을 못 뚫는다")
-         성을 지킬 몫(20%·최소 AI_CITY_RESERVE 900)을 빼고, 부대당 최소 2,000명을 채울 수 있는
-         만큼 장수를 세운다. 최소 4명은 종전과 같다(초반 소병력 판은 그대로). */
-      const all = pool.filter((h) => !h.actedThisMonth);
-      if (!all.length) return;
-      const keep = Math.max(900, Math.round(avail * 0.2));
-      const usable = Math.max(0, avail - keep);
-      const nCap = Math.max(1, Math.floor(usable / MIN_T));
-      const nPick = Math.min(all.length, Math.max(Math.min(4, all.length), nCap));
-      const list = all.slice(0, nPick);
-      const caps = list.map((h) => Math.max(MIN_T, capOf(h)));
-      const want = caps.reduce((a, b) => a + b, 0);
-      if (want <= avail) { list.forEach((h, i) => { pick[h.uid] = caps[i]; }); return; }
-      let rest = avail, remain = list.length;
-      list.forEach((h) => {
-        const share = Math.min(Math.max(MIN_T, capOf(h)), Math.max(0, Math.round(rest / Math.max(1, remain) / 100) * 100));
-        remain -= 1;
-        if (share < MIN_T || share > rest) return;
-        pick[h.uid] = share;
-        rest -= share;
-      });
-    })();
+    /* v7.25 ③ — autoPick 은 defaultDeployPlan 하나를 그대로 쓴다(출진 카드의 '우리 쪽 수'와 같은 함수) */
+    Object.keys(defaultDeployPlan(origin).pick).forEach((uid) => { pick[uid] = defaultDeployPlan(origin).pick[uid]; });
     const regs = {};
     SK.REGIMENTS.forEach((r) => { regs[r.cls] = 0; });
     /* v6.29 — 부대 수 상한 없음 (성 장수 수만큼) */
@@ -16043,7 +16058,8 @@
       m.el.querySelector('#dp-cost2').textContent = fmt(totalCost());
       m.el.querySelector('#dp-left').textContent = fmt(left());
       m.el.querySelector('#dp-left').classList.toggle('bad', left() < 0);
-      const sup = Math.ceil(totalCost() / 1000 * 5);
+      /* v7.25 ③ — 실제 차감과 같은 식(병참 수송로 특기 할인 포함). 예전 표시는 할인 전 값이었다 */
+      const sup = Math.ceil(totalCost() / 1000 * 5 * (1 - cityAdminPct(origin, 'supply')));
       const supEl = m.el.querySelector('#dp-supply');
       if (supEl) { supEl.textContent = `군량 ${sup > 0 ? '−' : ''}${fmt(sup)}`; supEl.classList.toggle('bad', (s.cities[origin].food || 0) < sup); }
       m.el.querySelector('#dp-units').textContent = `${unitCount()}부대`;
@@ -24444,7 +24460,16 @@
     /* v5.88 — 지난달에 지은·올린 건물 (월정산 '완공' 줄) */
     const buildRows = (s.buildLog || []).filter((e) => e && e.turn === (s.turn || 1) - 1);
     // 달이 바뀌기 전에 태수들이 남은 행동으로 내정을 마친다 (본성·태수 없는 성 제외)
-    const autoLog = runAutoDomestic(s);
+    /* v7.25 ③ — 위임 자동 내정은 이번 달 정산(세수·생산·유지비)을 마친 뒤에 돌린다.
+       예전엔 정산 전에 자동 내정이 민심·병력·시설을 바꿔, 상단 예고·성 요약의 한 달 숫자와
+       월정산 숫자가 서로 다른 상태에서 계산됐다. 행동 가능 장수의 기준(지난달 잔여 행동)은
+       초기화 전에 여기서 찍어 둔다. */
+    const autoHeroMask = new Map((s.heroes || []).map((h) => [h.uid, !!h.actedThisMonth]));
+    let autoLog = [];
+    /* v7.25 ③ — 이번 달 봉급도 정산 첫머리(상단 예고·성 요약을 읽을 때와 같은 장수 레벨)에서 한 번만
+       찍어 둔다. 예전엔 수련관·배속으로 경험치를 얻어 레벨이 오른 뒤에 봉급을 계산해, 예고(+N)와
+       월정산 봉급 줄이 몇 금씩 달라졌다. */
+    const paySplit = payrollSplitOf(s);
     let tax = 0, pop = 0, popGrowth = 0, popLoss = 0, unrest = 0, growCities = 0, shrinkCities = 0;
     /* v5.59 — 주둔병이 가득 차 징병 대신 인구가 가속된 성 (월정산 보고용) */
     let fullCities = 0;
@@ -24615,7 +24640,8 @@
     const farmGain = slotLog.reduce((a, x) => a + (x.food || 0), 0);
     /* ── v5.11 성별 금 결산: 세수·시장은 이미 각 성 금고에 들어갔다.
        장수 봉급은 그 장수가 있는 성에서, 군주 녹봉은 수도에서 낸다. ── */
-    const payroll = payrollNet(s);
+    /* v7.25 ③ — 봉급은 payrollSplitOf(위에서 찍어 둔 값) 하나를 내고 상단 예고·성 요약과 같은 값 */
+    const payroll = paySplit.net;
     const goldNet = tax + marketGold + rankGold - payroll;
     /* v6.67 — 월정산 상단 요약과 실제 금고 증감 일치: 주점 배속 등용비·탐색·건설·외교 같은
        '월중 지출·거래'를 따로 세어(항목 합계 = 실제 증감) 요약도 실제 증감으로 보여 준다. */
@@ -24626,19 +24652,14 @@
     /* v6.67 — 상단 요약도 '이 달 실제 금고'와 같은 값(goldActual)을 쓴다.
        그 차액(goldOther)은 아래 '정산 중 지출·거래' 줄로 항목에 명시한다(주점 배속 등용·탐색·사건). */
 
-    const payByCity = {};
-    const payCutRate = payrollCutOf(s);
-    s.heroes.forEach((h) => {
-      const cid = (h.city && s.cities[h.city] && s.cities[h.city].owner === PF()) ? h.city : s.playerCapital;
-      if (!cid || !s.cities[cid]) return;
-      payByCity[cid] = (payByCity[cid] || 0) + heroSalary(h);
-    });
+    const payByCity = paySplit.grossByCity;
+    const payCutRate = paySplit.cut;
     let goldShort = 0;
-    Object.keys(payByCity).forEach((cid) => {
+    Object.keys(paySplit.netByCity).forEach((cid) => {
       const cs = s.cities[cid];
       if (!cs) return;
-      /* v7.01 — 거병 초기 봉급 50% 감면을 실제 지출에도 그대로 적용 */
-      const need = Math.max(0, Math.round(payByCity[cid] * (1 - payCutRate)));
+      /* v7.01 — 거병 초기 봉급 50% 감면을 실제 지출에도 그대로 적용 (v7.25 — split 한 곳과 같은 값) */
+      const need = paySplit.netByCity[cid] || 0;
       if ((cs.gold || 0) >= need) cs.gold -= need;
       else { goldShort += need - (cs.gold || 0); cs.gold = 0; }
     });
@@ -24727,9 +24748,10 @@
     /* v5.11 — 억류 포로: 충성 하락 · 탈출 · 몸값 제안 */
     const prisonNews = SK.prisonTick(s);
     const foodAfter = SK.totalFood(s);
-    const troopsNow = totalTroops() + marchTroopsOf(s);
-    /* v5.96 — 요약 줄의 병력 증감(달 시작 → 달 끝, 행군 병력 포함) */
-    const troopDelta = Math.round(troopsNow - troopsStart);
+    /* v7.25 ③ — 이 값은 군량 유지비를 계산한 시점('정산 병력')의 병력이다.
+       보고서 '병력 유지' 줄에만 쓰고, 요약의 '병력 증감/최종 병력'은 모든 정산·회복·위임 내정이
+       끝난 뒤의 실제 값(아래 troopsNow)을 쓴다. 예전엔 둘이 같아 부상병 회복분만큼 어긋났다. */
+    const upkeepTroops = totalTroops() + marchTroopsOf(s);
     // 해가 바뀌면 새로 성년이 된 명장이 주점에 나타난다
     let debuted = [];
     if (s.month === 0 && (s.eraYear || 0) !== prevYear) debuted = SK.refreshDebut(s);
@@ -24778,6 +24800,17 @@
       st.troops = Math.round(st.troops || 0) + heal;
       woundHeal += heal;
     });
+    /* v7.25 ③ — 달 바뀐 뒤, 정산 숫자를 모두 계산한 다음에 태수 위임 자동 내정을 돌린다.
+       장수 행동 가능 여부는 위에서 찍은 지난달 기준(autoHeroMask)을 잠시 되돌려 쓴다. */
+    let autoRecruit = 0;
+    {
+      const curMask = new Map((s.heroes || []).map((h) => [h.uid, !!h.actedThisMonth]));
+      (s.heroes || []).forEach((h) => { h.actedThisMonth = autoHeroMask.has(h.uid) ? autoHeroMask.get(h.uid) : false; });
+      const t0 = totalTroops();
+      autoLog = runAutoDomestic(s);
+      autoRecruit = Math.max(0, Math.round(totalTroops() - t0));
+      (s.heroes || []).forEach((h) => { if (curMask.has(h.uid)) h.actedThisMonth = curMask.get(h.uid); });
+    }
     SK.save();
     SK.refreshHud();
     if (window.SKMap) SKMap.refresh();
@@ -24795,12 +24828,19 @@
     /* v6.8a — 월정산 위 요약의 '병력 증감'과 본문(징집·부상병·이탈) 숫자가 달라 보이던 문제.
        징집·부상병·굶주림으로 설명되는 몫(troopKnown)과 그 밖의 변동(사건·전투·출진 귀환·수송 등)을
        나누어 '이 달 실제 병력(변동분 → 최종)'을 본문 맨 아래에 명시한다. */
-    const troopKnown = Math.round(pop || 0) + Math.round(woundHeal || 0) - Math.round((famine && famine.lost) || 0);
+    /* v7.25 — 병영 징집(slotLog.troops)도 '징집' 몫으로 묶는다. 예전엔 '그 밖의 변동(사건·전투)'에
+       섞여 보고서 위 '병력 증감'과 본문 숫자가 안 맞았다. */
+    const slotTroops = slotLog.reduce((a, x) => a + (Number(x.troops) || 0), 0);
+    /* v7.25 ③ — 최종 병력은 회복·위임 내정·사건까지 끝난 지금 기준(헤더 숫자와 같다) */
+    const troopsNow = totalTroops() + marchTroopsOf(s);
+    const troopDelta = Math.round(troopsNow - troopsStart);
+    const troopKnown = Math.round(pop || 0) + Math.round(slotTroops) + Math.round(woundHeal || 0) + Math.round(autoRecruit || 0) - Math.round((famine && famine.lost) || 0);
     const troopOther = Math.round(troopDelta - troopKnown);
-    /* v7.01 — 거병 초기 봉급 50% 감면 안내 (1년차 1~6월). 정산 시트 '장수 봉급' 줄 아래에 붙는다 */
-    const payCutRateNow = payrollCutOf(s);
+    /* v7.01 — 거병 초기 봉급 50% 감면 안내 (1년차 1~6월). 정산 시트 '장수 봉급' 줄 아래에 붙는다
+       v7.25 — 봉급 줄은 총액(gross)을 적고 감면 줄은 그 차액을 적는다(항목 합 = 실제 금고 증감) */
+    const payCutRateNow = paySplit.cut;
     const payCutNote = payCutRateNow > 0
-      ? `<div class="mr-row mr-paycut"><span>거병 초기 봉급 50% 감면 <em>1년차 1~6월 · 원래 금 ${fmt(payrollOf(s))}</em></span><b class="plus">금 +${fmt(Math.max(0, Math.round(payrollOf(s)) - Math.round(payroll)))}</b></div>`
+      ? `<div class="mr-row mr-paycut"><span>거병 초기 봉급 50% 감면 <em>1년차 1~6월 · 감면 전 ${fmt(paySplit.gross)}</em></span><b class="plus">금 +${fmt(Math.max(0, paySplit.gross - paySplit.net))}</b></div>`
       : '';
     const showReport = () => {
       /* v6.75 — 민심 경고: 40 이하(소란·매달 −1)와 25 이하(폭동 직전) 성을 월정산 맨 위에 모아 적는다 */
@@ -24832,7 +24872,7 @@
       title: '월정산',
       body: `<div class="month-report">
         <div class="mr-sum">
-          <div class="mrs"><span>금 순수지</span><b class="${goldActual >= 0 ? 'plus' : 'minus'}">${goldActual >= 0 ? '+' : '−'}${fmt(Math.abs(goldActual))}</b><em>금고 ${fmt(SK.totalGold(s))}</em></div>
+          <div class="mrs"><span>금 세수−봉급</span><b class="${goldNet >= 0 ? 'plus' : 'minus'}">${goldNet >= 0 ? '+' : '−'}${fmt(Math.abs(goldNet))}</b><em>실제 ${goldActual >= 0 ? '+' : '−'}${fmt(Math.abs(goldActual))} · 금고 ${fmt(SK.totalGold(s))}</em></div>
           <div class="mrs"><span>군량 순수지</span><b class="${foodNet >= 0 ? 'plus' : 'minus'}">${foodNet >= 0 ? '+' : '−'}${fmt(Math.abs(foodNet))}</b><em>창고 ${fmt(SK.totalFood(s))}</em></div>
           <div class="mrs"><span>병력 증감</span><b class="${troopDelta >= 0 ? 'plus' : 'minus'}">${troopDelta >= 0 ? '+' : '−'}${fmt(Math.abs(troopDelta))}</b><em>${fmt(troopsNow)}명</em></div>
         </div>
@@ -24848,19 +24888,19 @@
         <div class="mr-row"><span>도시 세수</span><b class="plus">금 +${fmt(tax)}</b></div>
         ${marketGold ? `<div class="mr-row"><span>시장 · 공방</span><b class="plus">금 +${fmt(marketGold)}</b></div>` : ''}
         <div class="mr-row"><span>군주 녹봉 <em>관작 ${rank.title} · 명성이 오를수록 늘어남</em></span><b class="plus">금 +${fmt(rankGold)}</b></div>
-        <div class="mr-row"><span>장수 봉급 <em>${(s.heroes || []).length}명 · 등급·레벨</em></span><b class="minus">금 −${fmt(payroll)}</b></div>
+        <div class="mr-row"><span>장수 봉급 <em>${(s.heroes || []).length}명 · 등급·레벨${payCutRateNow > 0 ? ' · 감면 전' : ''}</em></span><b class="minus">금 −${fmt(payCutRateNow > 0 ? paySplit.gross : payroll)}</b></div>
         ${payCutNote}
-        ${goldOther ? `<div class="mr-row"><span>정산 중 지출·거래 <em>주점 배속 등용·탐색·사건</em></span><b class="${goldOther >= 0 ? 'plus' : 'minus'}">${goldOther >= 0 ? '+' : '−'}${fmt(Math.abs(goldOther))}</b></div>` : ''}
+        ${goldOther ? `<div class="mr-row"><span>정산 중 지출·거래 <em>위임 내정·주점 배속·탐색·사건</em></span><b class="${goldOther >= 0 ? 'plus' : 'minus'}">${goldOther >= 0 ? '+' : '−'}${fmt(Math.abs(goldOther))}</b></div>` : ''}
         <div class="mr-row total"><span>이 달 실제 금고 <em>${fmt(goldStart)} → ${fmt(SK.totalGold(s))}</em></span><b class="${goldActual >= 0 ? 'plus' : 'minus'}">${goldActual >= 0 ? '+' : '−'}${fmt(Math.abs(goldActual))}<em>전체 금고 ${fmt(SK.totalGold(s))}</em></b></div>
         ${goldShort ? `<div class="mr-row famine"><span>금고가 비었습니다</span><b class="minus">봉급 ${fmt(goldShort)} 미지급</b></div>` : ''}
         <div class="mr-sec"><span>군량</span><em>${s.month === ECON.harvestMonth ? '가을 대수확' : `대수확까지 ${monthsUntilHarvest(s)}개월`}</em></div>
-        <div class="mr-row"><span>병력 유지 <em>${fmt(troopsNow)}명 · 1,000명당 ${ECON.upkeepPer1000}</em></span><b class="minus">군량 −${fmt(upkeep)}</b></div>
+        <div class="mr-row"><span>병력 유지 <em>${fmt(upkeepTroops)}명 · 1,000명당 ${ECON.upkeepPer1000}</em></span><b class="minus">군량 −${fmt(upkeep)}</b></div>
         ${farmGain ? `<div class="mr-row"><span>농원 비축</span><b class="plus">군량 +${fmt(farmGain)}</b></div>` : ''}
         ${isHarvest && harvest.total ? `<div class="mr-harvest"><span class="mh-ic">🌾</span>
           <div class="mh-main"><b>10월 가을 대수확!</b><span>${harvest.rows.slice(0, 6).map((r) => `${r.city} +${fmt(r.food)}`).join(' · ')}${harvest.rows.length > 6 ? ' 외' : ''}</span></div>
           <em>군량 +${fmt(harvest.total)}</em></div>` : ''}
         <div class="mr-row total"><span>군량 수지</span><b class="${foodNet >= 0 ? 'plus' : 'minus'}">${foodNet >= 0 ? '+' : '−'}${fmt(Math.abs(foodNet))}<em>전체 창고 ${fmt(SK.totalFood(s))}</em></b></div>
-        ${(SK.totalFood(s) - foodStart) !== foodNet ? `<div class="mr-row"><span>이 달 실제 창고 <em>사건·거래 포함</em></span><b class="${SK.totalFood(s) - foodStart >= 0 ? 'plus' : 'minus'}">${SK.totalFood(s) - foodStart >= 0 ? '+' : '−'}${fmt(Math.abs(SK.totalFood(s) - foodStart))}<em>${fmt(foodStart)} → ${fmt(SK.totalFood(s))}</em></b></div>` : ''}
+        ${(SK.totalFood(s) - foodStart) !== foodNet ? `<div class="mr-row total"><span>이 달 실제 창고 <em>사건·거래 포함 · ${fmt(foodStart)} → ${fmt(SK.totalFood(s))}</em></span><b class="${SK.totalFood(s) - foodStart >= 0 ? 'plus' : 'minus'}">${SK.totalFood(s) - foodStart >= 0 ? '+' : '−'}${fmt(Math.abs(SK.totalFood(s) - foodStart))}</b></div>` : ''}
         ${reliefLog.length ? `<div class="mr-auto"><p class="mr-auto-title">군량 긴급 보급 <em>다른 내 성의 잉여에서 자동으로 메웠습니다</em></p>
           ${reliefLog.map((r) => `<div class="mr-auto-row"><b>${r.from} → ${r.to}</b><span>${r.text}</span></div>`).join('')}</div>` : ''}
         ${foodWarn.length ? `<div class="mr-row famine"><span>${foodWarn.map((w) => w.name).join(' · ')} 군량 경고 <em>이번 달은 손실 없음</em></span><b class="minus">민심 −${ECON.famineLoyalty} 예고</b></div>` : ''}
@@ -24873,8 +24913,10 @@
         ${prisonNews.length ? `<div class="mr-auto"><p class="mr-auto-title">포로 동향 <em>탈출 · 몸값</em></p>
           ${prisonNews.map((n) => `<div class="mr-auto-row"><b>${n.kind === 'escape' ? '탈출' : n.kind === 'offer' ? '제안' : '종결'}</b><span>${n.text}</span></div>`).join('')}</div>` : ''}
         ${!isHarvest ? `<p class="mr-note">다음 가을 대수확까지 ${monthsUntilHarvest(s)}개월 — 그때 1년치 군량이 한 번에 들어옵니다. 그 전에는 <b>시설 관리 → 농원 증축</b>과 [탐색]으로 버팁니다.</p>` : ''}
-        <div class="mr-row"><span>징집 <em>성마다 실제로 늘어난 수비병</em></span><b>병 +${fmt(pop)}</b></div>
+        <div class="mr-row"><span>징집 <em>매달 자동 징집 · 실제로 늘어난 수비병</em></span><b>병 +${fmt(pop)}</b></div>
+        ${slotTroops ? `<div class="mr-row"><span>병영 징집 <em>병영 시설·담당이 채운 수비병</em></span><b class="plus">병 +${fmt(slotTroops)}</b></div>` : ''}
         ${woundHeal ? `<div class="mr-row"><span>부상병 회복</span><b class="plus">병 +${fmt(woundHeal)}</b></div>` : ''}
+        ${autoRecruit ? `<div class="mr-row"><span>위임 내정 징병 <em>태수 자동 내정</em></span><b class="plus">병 +${fmt(autoRecruit)}</b></div>` : ''}
         ${troopOther ? `<div class="mr-row"><span>그 밖의 변동 <em>사건·전투·출진 귀환·수송 등</em></span><b class="${troopOther > 0 ? 'plus' : 'minus'}">${troopOther > 0 ? '＋' : '−'}${fmt(Math.abs(troopOther))}</b></div>` : ''}
         <div class="mr-row total"><span>이 달 실제 병력 <em>달 시작 → 달 끝</em></span><b class="${troopDelta >= 0 ? 'plus' : 'minus'}">${troopDelta >= 0 ? '＋' : '−'}${fmt(Math.abs(troopDelta))}<em>${fmt(troopsStart)} → ${fmt(troopsNow)}</em></b></div>
         ${growth.length ? `<div class="mr-grow">

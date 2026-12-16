@@ -585,13 +585,39 @@
     return null;
   }
 
-  /* 회복량 — 대상 최대 병력의 12~22%만. 표준 공격 피해를 넘지 않게 상한을 둔다 (v4.2) */
+  /* ══════════════════════════════════════════════════════════════
+     v7.25 ④ — 회복 상한(단일 관문).
+     제보: 회복 책략·거점(마을 15%·본진 20%·T/K 15%) 회복이 겹쳐 30턴 넘게 버티는 판이 나왔다.
+     이제 한 부대가 **한 전투에서 새로 회복할 수 있는 총량 = 최대 병력의 100%** 까지다
+     (군량 아이템은 소모품이라 이 상한 밖 — 1출진 최대 3개).
+     모든 회복(책략·필살기·특기·거점·군량고·흡혈·일기토)은 applyHeal 한 곳을 지나며,
+     여기서 남은 병력·남은 한도 안에서만 채우고 '실제로 채운 양'을 돌려준다. */
+  const HEAL_CAP_RATIO = 1.0;
+  function healCapOf(u) { return Math.max(1, Math.round((u && u.maxHp ? u.maxHp : 0) * HEAL_CAP_RATIO)); }
+  function healCapLeft(u) {
+    if (!u) return 0;
+    return Math.max(0, healCapOf(u) - Math.max(0, Math.round(Number(u.healSpent) || 0)));
+  }
+  SK.healCapLeft = healCapLeft;
+  function applyHeal(u, want, src) {
+    if (!u || u.alive === false || !(want > 0)) return 0;
+    const room = Math.max(0, (u.maxHp || 0) - (u.hp || 0));
+    const got = Math.min(Math.round(want), Math.round(room), healCapLeft(u));
+    if (got <= 0) return 0;
+    u.hp = Math.min(u.maxHp, u.hp + got);
+    u.healSpent = Math.max(0, Math.round(Number(u.healSpent) || 0)) + got;
+    addHeal(u, got, src || u);
+    return got;
+  }
+  SK.applyHeal = applyHeal;
+  /* 회복량 — 대상 최대 병력의 12~22%만. 표준 공격 피해를 넘지 않게 상한을 둔다 (v4.2)
+     v7.25 — 남은 회복 한도도 넘지 않는다. */
   function healAmount(sk, target, src) {
     const maxHp = target && target.maxHp ? target.maxHp : 0;
     const pct = clamp(sk && sk.healPct != null ? sk.healPct : 0.16, 0.12, 0.22);
     /* v5.29 — 보물 회복량 보정 (최대 병력의 22% → 25%까지만) */
     const bonus = 1 + fxPct(src, 'heal');
-    return Math.max(1, Math.min(Math.round(maxHp * pct * bonus), Math.round(maxHp * 0.25)));
+    return Math.max(0, Math.min(Math.round(maxHp * pct * bonus), Math.round(maxHp * 0.25), healCapLeft(target)));
   }
   SK.healAmount = healAmount;
 
@@ -6550,11 +6576,11 @@
       const b = siteBonusOf(u);
       if (!b) return;
       if (u.hp < u.maxHp) {
-        const hh = Math.max(1, Math.round(u.maxHp * b.heal * (1 + fxPct(u, 'heal'))));
-        u.hp = Math.min(u.maxHp, u.hp + hh);
-        addHeal(u, hh, u);
-        addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.34) * TILE, '+' + hh, '#a8f0b8');
-        addFx({ kind: 'heal', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.5) * TILE, life: 520 });
+        const hh = applyHeal(u, Math.round(u.maxHp * b.heal * (1 + fxPct(u, 'heal'))), u);
+        if (hh > 0) {
+          addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.34) * TILE, '+' + hh, '#a8f0b8');
+          addFx({ kind: 'heal', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.5) * TILE, life: 520 });
+        }
       }
       if (u.mp < u.maxMp) u.mp = Math.min(u.maxMp, u.mp + b.mp);
     });
@@ -6846,10 +6872,8 @@
         B.units.forEach((v) => {
           if (!v.alive) return;
           if (v.side === u.side) {
-            const hh = Math.max(1, Math.round(v.maxHp * 0.08));
-            v.hp = Math.min(v.maxHp, v.hp + hh);
-            addHeal(v, hh, u);
-            addFloat((rxOf(v) + 0.5) * TILE, (ryOf(v) + 0.34) * TILE, '+' + hh, '#a8f0b8');
+            const hh = applyHeal(v, Math.round(v.maxHp * 0.08), u);
+            if (hh > 0) addFloat((rxOf(v) + 0.5) * TILE, (ryOf(v) + 0.34) * TILE, '+' + hh, '#a8f0b8');
           } else {
             moraleShift(v, -pen, '전장 군량고를 빼앗김');
             if (B.story && mine) {
@@ -12289,11 +12313,8 @@
     if (win.alive) {
       moraleShift(win, upset ? 26 : 18, upset ? '일기토 열세 역전' : '일기토 승리');
       const heal = Math.round(win.maxHp * (upset ? 0.15 : 0.10));
-      const before = win.hp;
-      win.hp = Math.min(win.maxHp, win.hp + heal);
-      const got = Math.round(win.hp - before);
+      const got = applyHeal(win, heal, win);
       if (got > 0) {
-        addHeal(win, got, win);
         addFloat((rxOf(win) + 0.5) * TILE, (ryOf(win) + 0.15) * TILE, (upset ? '열세 역전 +' : '일기토 승리 +') + got, '#a8f0b8');
         addFx({ kind: 'heal', x: (rxOf(win) + 0.5) * TILE, y: (ryOf(win) + 0.5) * TILE, life: 620 });
       }
@@ -12639,9 +12660,8 @@
         if (o !== u && manh(o.x, o.y, u.x, u.y) > 1) return;
         const p = o === u ? selfP : allyP;
         if (!p || o.hp >= o.maxHp) return;
-        const hl = Math.max(1, Math.round(o.maxHp * p));
-        o.hp = Math.min(o.maxHp, o.hp + hl);
-        addHeal(o, hl, u);
+        const hl = applyHeal(o, Math.round(o.maxHp * p), u);
+        if (hl <= 0) return;
         addFloat((rxOf(o) + 0.5) * TILE, (ryOf(o) + 0.3) * TILE, '+' + hl, '#a8f0b8');
         addFx({ kind: 'heal', x: (rxOf(o) + 0.5) * TILE, y: (ryOf(o) + 0.5) * TILE, life: 520 });
       });
@@ -12999,6 +13019,12 @@
       && ((p.y > g.row) !== (targetRow > g.row)));
   }
   function canHitGate(a, gate, tile) { return canHitGateAt(a, gate, tile, null); }
+  /* v7.25 — 이 부대 쪽에서 '바깥 성벽에 막히지 않은' 문인가. 같은 줄에 있는 문(정문·샛문)은 이 함수로 걸러지지 않는다. */
+  function gateAttackableFrom(u, g) {
+    if (!B || !u || !g || g.hp <= 0) return false;
+    return !(B.gates || []).some((o) => o && o !== g && o.hp > 0 && o.row !== g.row
+      && ((u.y > o.row) !== (g.row > o.row)));
+  }
   /* 성문 안쪽/바깥쪽을 가로지르는가 (그 성벽의 문이 살아 있으면 근접으로는 못 넘는다) */
   function wallBlocked(a, d) {
     if (!B || !a || !d) return false;
@@ -13916,12 +13942,9 @@
         /* v5.86 — 장수 숨은 스탯: 흡혈(%) */
         || (((genHiddenOf(a) && genHiddenOf(a).lifestealPct) || 0) / 100);
       if (ls) {
-        const hl = Math.max(1, Math.round(dmg * ls));
-        const before = a.hp;
-        a.hp = Math.min(a.maxHp, a.hp + hl);
-        if (a.hp > before) {
-          addHeal(a, a.hp - before, a);
-          addFloat((rxOf(a) + 0.5) * TILE, (ryOf(a) + 0.28) * TILE, '+' + (a.hp - before), '#a8f0b8');
+        const got = applyHeal(a, Math.round(dmg * ls), a);
+        if (got > 0) {
+          addFloat((rxOf(a) + 0.5) * TILE, (ryOf(a) + 0.28) * TILE, '+' + got, '#a8f0b8');
           addFx({ kind: 'heal', x: (rxOf(a) + 0.5) * TILE, y: (ryOf(a) + 0.5) * TILE, life: 420 });
         }
       }
@@ -14062,12 +14085,9 @@
          반격(counterHit)에는 붙지 않아 한 번의 타격에 두 번 회복되지 않는다. */
       const steal = ((opts && !opts.counterHit && opts.lifesteal) || 0) + (opts && opts.counterHit ? 0 : classSteal(a));
       if (steal > 0 && a.alive && res.dmg > 0) {
-        const hl = Math.max(1, Math.round(res.dmg * steal));
-        const before = a.hp;
-        a.hp = Math.min(a.maxHp, a.hp + hl);
-        if (a.hp > before) {
-          addHeal(a, a.hp - before, a);
-          addFloat((rxOf(a) + 0.5) * TILE, (ryOf(a) + 0.3) * TILE, '+' + (a.hp - before), '#ff9aa8');
+        const got = applyHeal(a, Math.round(res.dmg * steal), a);
+        if (got > 0) {
+          addFloat((rxOf(a) + 0.5) * TILE, (ryOf(a) + 0.3) * TILE, '+' + got, '#ff9aa8');
         }
       }
       /* v6.0 — 불·포격이 갈대밭 위의 적에게 닿으면 그 자리가 탄다 */
@@ -14932,8 +14952,8 @@
       list.forEach((o) => {
         const hpGain = Math.round(o.maxHp * (o === u ? healPct * 0.5 : healPct));
         if (hpGain <= 0) return;
-        o.hp = Math.min(o.maxHp, o.hp + hpGain);
-        addHeal(o, hpGain, u);
+        const hl = applyHeal(o, hpGain, u);
+        if (hl <= 0) return;
         addFx({ kind: 'heal', x: (rxOf(o) + 0.5) * TILE, y: (ryOf(o) + 0.5) * TILE, life: 520 });
       });
       /* 사기·방어 계열 특기는 설명대로 1턴짜리 옅은 강화도 함께 준다 */
@@ -15391,11 +15411,11 @@
       const rad = sk.radius + Math.max(0, Math.round((u.tfx && u.tfx.radius) || 0));
       B.units.forEach((t) => {
         if (t.alive && t.side === u.side && manh(u.x, u.y, t.x, t.y) <= rad) {
-          const heal = healAmount(sk, t, u);
-          t.hp = Math.min(t.maxHp, t.hp + heal);
-          addHeal(t, heal, u);
-          addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.4) * TILE, '+' + heal, '#a8f0b8');
-          addFx({ kind: 'heal', x: (rxOf(t) + 0.5) * TILE, y: (ryOf(t) + 0.5) * TILE, life: 620 });
+          const heal = applyHeal(t, healAmount(sk, t, u), u);
+          if (heal > 0) {
+            addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.4) * TILE, '+' + heal, '#a8f0b8');
+            addFx({ kind: 'heal', x: (rxOf(t) + 0.5) * TILE, y: (ryOf(t) + 0.5) * TILE, life: 620 });
+          }
           /* v5.31 — '상태이상 해제'가 적힌 회복 책략(천상의 가무·승리의 교향곡) */
           if (sk.cleanse || /상태이상\s*해제|공포\s*상태\s*해제/.test(sk.desc || '')) ailClear(t, 2);
           /* v5.58 — 회복과 함께 사기 +N도 오른다 */
@@ -15409,12 +15429,12 @@
       let nHeal = 0;
       B.units.forEach((t) => {
         if (!t.alive || t.side !== u.side) return;
-        const heal = Math.max(1, Math.round(t.maxHp * (sk.healPct || 0.1) * (1 + fxPct(u, 'heal'))));
-        t.hp = Math.min(t.maxHp, t.hp + heal);
-        addHeal(t, heal, u);
-        nHeal += 1;
-        addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.35) * TILE, '+' + heal, '#a8f0b8');
-        addFx({ kind: 'heal', x: (rxOf(t) + 0.5) * TILE, y: (ryOf(t) + 0.5) * TILE, life: 620 });
+        const heal = applyHeal(t, Math.round(t.maxHp * (sk.healPct || 0.1) * (1 + fxPct(u, 'heal'))), u);
+        if (heal > 0) {
+          nHeal += 1;
+          addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.35) * TILE, '+' + heal, '#a8f0b8');
+          addFx({ kind: 'heal', x: (rxOf(t) + 0.5) * TILE, y: (ryOf(t) + 0.5) * TILE, life: 620 });
+        }
         const moH = skillMoraleOf(sk, true);
         if (moH) moraleShift(t, moH);
       });
@@ -15467,12 +15487,9 @@
           if (mo) moraleShift(t, mo);
           /* v6.15 — 열전 「덕왕의 호령」: 버프와 함께 소량 회복 */
           if (sk.healPct) {
-            const hl = Math.max(1, Math.round(t.maxHp * Number(sk.healPct)));
-            const before = t.hp;
-            t.hp = Math.min(t.maxHp, t.hp + hl);
-            if (t.hp > before) {
-              addHeal(t, t.hp - before, u);
-              addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.4) * TILE, '+' + (t.hp - before), '#a8f0b8');
+            const hl = applyHeal(t, Math.round(t.maxHp * Number(sk.healPct)), u);
+            if (hl > 0) {
+              addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.4) * TILE, '+' + hl, '#a8f0b8');
               addFx({ kind: 'heal', x: (rxOf(t) + 0.5) * TILE, y: (ryOf(t) + 0.5) * TILE, life: 640 });
             }
           }
@@ -15529,6 +15546,7 @@
 
     if (sk.kind === 'heal' || sk.kind === 'buffAlly') {
       if (!target || target.side !== u.side) { SK.toast('아군을 선택하세요.'); return; }
+      if (sk.kind === 'heal' && healCapLeft(target) <= 0) { SK.toast('이 부대는 이 전투 회복 한도에 이르렀습니다.'); return; }
       busy = true;
       spendSkill(u, sk);
       castCircle(u, sk.kind === 'heal' ? '150,240,180' : '255,215,120');
@@ -15536,11 +15554,11 @@
       skillFxAt(u, sk, x, y);
       if (sk.kind === 'heal') {
         battleExp(u, 8);                     // v5.33 — 치유할 때도 경험치가 바로 쌓인다
-        const heal = Math.round(healAmount(sk, target, u) * Math.max(0.85, Math.min(1.45, 1 + (magicAtk(u) - magicDef(target)) / 240)));
-        target.hp = Math.min(target.maxHp, target.hp + heal);
-        addHeal(target, heal, u);
-        addFloat((x + 0.5) * TILE, (y + 0.4) * TILE, '+' + heal, '#a8f0b8');
-        addFx({ kind: 'heal', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, life: 700 });
+        const heal = applyHeal(target, Math.round(healAmount(sk, target, u) * Math.max(0.85, Math.min(1.45, 1 + (magicAtk(u) - magicDef(target)) / 240))), u);
+        if (heal > 0) {
+          addFloat((x + 0.5) * TILE, (y + 0.4) * TILE, '+' + heal, '#a8f0b8');
+          addFx({ kind: 'heal', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, life: 700 });
+        }
         if (/상태이상|혼란/.test(sk.desc || '')) ailClear(target, 2);   // v5.31
       } else {
         target.buffs.atk = { v: sk.atk, t: sk.turns };
@@ -16201,13 +16219,8 @@
     applyDamage(u, t, dmg, crit, null);
     addFx({ kind: 'spark', x: (rxOf(t) + 0.5) * TILE, y: (ryOf(t) + 0.4) * TILE, life: 300, color: '255,230,170' });
     if (e.lifesteal && u.alive) {
-      const hl = Math.max(1, Math.round(dmg * e.lifesteal));
-      const before = u.hp;
-      u.hp = Math.min(u.maxHp, u.hp + hl);
-      if (u.hp > before) {
-        addHeal(u, u.hp - before, u);
-        addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.28) * TILE, '+' + (u.hp - before), '#a8f0b8');
-      }
+      const hl = applyHeal(u, Math.round(dmg * e.lifesteal), u);
+      if (hl > 0) addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.28) * TILE, '+' + hl, '#a8f0b8');
     }
     if (t.alive && e.shred && e.shred.def) {
       const cur = (t.buffs.def && t.buffs.def.v) || 0;
@@ -16389,9 +16402,7 @@
             addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.2) * TILE, `MP +${dr}`, '#bfe8ff');
           }
           if (e.lifesteal && u.alive && md > 0) {
-            const hl = Math.max(1, Math.round(md * e.lifesteal));
-            u.hp = Math.min(u.maxHp, u.hp + hl);
-            addHeal(u, hl, u);
+            applyHeal(u, Math.round(md * e.lifesteal), u);
           }
           if (t.alive && e.shred && e.shred.def) {
             const cur = (t.buffs.def && t.buffs.def.v) || 0;
@@ -16415,10 +16426,8 @@
         if (e.morale) moraleShift(a, e.morale, '필살기 고무');
         if (e.mp && e.mp.gain) a.mp = Math.min(a.maxMp, (a.mp || 0) + e.mp.gain);
         if (e.heal && e.heal.pct) {
-          const hl = Math.round(a.maxHp * e.heal.pct);
-          a.hp = Math.min(a.maxHp, a.hp + hl);
-          addHeal(a, hl, u);
-          addFloat((rxOf(a) + 0.5) * TILE, (ryOf(a) + 0.35) * TILE, '+' + hl, '#a8f0b8');
+          const hl = applyHeal(a, Math.round(a.maxHp * e.heal.pct), u);
+          if (hl > 0) addFloat((rxOf(a) + 0.5) * TILE, (ryOf(a) + 0.35) * TILE, '+' + hl, '#a8f0b8');
         }
         if (e.clear) ailClear(a, 3);
       };
@@ -16430,22 +16439,18 @@
         addFloat((rxOf(a) + 0.5) * TILE, (ryOf(a) + 0.2) * TILE, '필살기 ↑', '#ffe08a');
       });
       if (e.selfHeal) {
-        const hl = Math.round(u.maxHp * e.selfHeal);
-        u.hp = Math.min(u.maxHp, u.hp + hl);
-        addHeal(u, hl, u);
-        addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.35) * TILE, '+' + hl, '#a8f0b8');
+        const hl = applyHeal(u, Math.round(u.maxHp * e.selfHeal), u);
+        if (hl > 0) addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.35) * TILE, '+' + hl, '#a8f0b8');
       }
     } else if (e.k === 'heal') {
       const r = e.r || 2;
       allies.filter((aa) => manh(u.x, u.y, aa.x, aa.y) <= r).forEach((aa) => {
-        const hl = Math.round(aa.maxHp * (e.p || 0.14));
-        aa.hp = Math.min(aa.maxHp, aa.hp + hl);
-        addHeal(aa, hl, u);
+        const hl = applyHeal(aa, Math.round(aa.maxHp * (e.p || 0.14)), u);
         if (e.clear) ailClear(aa, 3);
         if (e.atk) aa.buffs.atk = { v: e.atk, t: e.turns || 3 };
         if (e.morale) moraleShift(aa, e.morale, '필살기 고무');
         out.hits.push(aa.name);
-        addFloat((rxOf(aa) + 0.5) * TILE, (ryOf(aa) + 0.35) * TILE, '+' + hl, '#a8f0b8');
+        if (hl > 0) addFloat((rxOf(aa) + 0.5) * TILE, (ryOf(aa) + 0.35) * TILE, '+' + hl, '#a8f0b8');
         addFx({ kind: 'heal', x: (rxOf(aa) + 0.5) * TILE, y: (ryOf(aa) + 0.5) * TILE, life: 680 });
       });
     } else if (e.k === 'debuff') {
@@ -16530,10 +16535,8 @@
           if (u.side === 'ally') { B.reachCache = null; selectUnit(u); }
         }
         if (e.onKill.heal) {
-          const hl = Math.round(u.maxHp * e.onKill.heal);
-          u.hp = Math.min(u.maxHp, u.hp + hl);
-          addHeal(u, hl, u);
-          addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.2) * TILE, '+' + hl, '#a8f0b8');
+          const hl = applyHeal(u, Math.round(u.maxHp * e.onKill.heal), u);
+          if (hl > 0) addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.2) * TILE, '+' + hl, '#a8f0b8');
         }
         if (e.onKill.allyMorale) {
           B.units.forEach((a) => { if (a.alive && a.side === u.side) moraleShift(a, e.onKill.allyMorale); });
@@ -17275,6 +17278,14 @@
         if (B._gateHpSeen != null && Math.abs(B._gateHpSeen - sum) < 1) B._gateStall = (Number(B._gateStall) || 0) + 1;
         else B._gateStall = 0;
         B._gateHpSeen = sum;
+        /* v7.25 ① — 아군 타격 0이 2턴 이어져도 정체로 본다(문 HP 가만 = 타격 없음과 같은 신호).
+           이때는 전 부대가 회복·대기·측면 대형을 접고 성문·적에게 바로 붙는다. */
+        const hitsNow = B.allyHits || 0;
+        if (B._allyHitsSeen != null && hitsNow <= B._allyHitsSeen) B._noHitTurns = (Number(B._noHitTurns) || 0) + 1;
+        else B._noHitTurns = 0;
+        B._allyHitsSeen = hitsNow;
+        B._siegePush = !!(!B.defense && (B.gates || []).some((g) => g && g.hp > 0)
+          && ((Number(B._gateStall) || 0) >= 2 || (Number(B._noHitTurns) || 0) >= 2));
       }
     } catch (e) { /* ignore */ }
     clearAutoEnd();
@@ -17459,7 +17470,7 @@
        (85% 기준으로는 매 턴 조금 다친 아군을 회복하느라 성문·적을 칠 턴을 태웠다) */
     const tLeftHeal = Math.max(0, battleTurnLimit() - ((B && B.turn) || 1));
     const healCut = (B && !B.defense && !B.story && !B.arena && B.gates && B.gates.length && tLeftHeal <= 8) ? 0.60 : 0.85;
-    const hurt = allies.filter((a) => a.hp < a.maxHp * healCut).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp);
+    const hurt = allies.filter((a) => a.hp < a.maxHp * healCut && healCapLeft(a) > 0).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp);
     if (heals.length && hurt.length) {
       let best = null;
       heals.forEach((sk) => {
@@ -18385,14 +18396,16 @@
     const allies = B.units.filter((o) => o.alive && o.side === u.side);
     const curTh = threatAt(u, u.x, u.y, foes);
     const list = (tiles && tiles.length) ? tiles : [{ x: u.x, y: u.y }];
+    /* v7.25 — 회복 한도(최대 병력 100%)를 다 쓴 부대는 거점으로 숨지 않는다 (무한 버티기 방지) */
+    const canHealTile = healCapLeft(u) > 0;
     /* 이미 회복 타일 위면 군량부터 */
-    if (healTileAt(u, u.x, u.y) && u.items > 0 && hpR <= 0.35) {
+    if (canHealTile && healTileAt(u, u.x, u.y) && u.items > 0 && hpR <= 0.35) {
       return { kind: 'item', x: u.x, y: u.y, why: 'field-ration', recover: true };
     }
     /* ① 도달할 수 있는 회복 거점 — 적 위협이 적은 곳 */
     let best = null;
     list.forEach((t) => {
-      const rate = healRateAt(u, t.x, t.y);
+      const rate = canHealTile ? healRateAt(u, t.x, t.y) : 0;
       if (rate <= 0) return;
       const th = threatAt(u, t.x, t.y, foes);
       const pen = rashPenalty(u, t.x, t.y, foes, allies, { threat: th });
@@ -18452,6 +18465,16 @@
     const stormGate = isGateAttacker(u);
     const foes = B.units.filter((o) => o.alive && o.side !== u.side);
     const allies = B.units.filter((o) => o.alive && o.side === u.side);
+    /* v7.25 ① — 성문 정체 감시를 woundedPlan 보다 먼저 읽는다.
+       (예전엔 회복하러 빠지는 판정이 먼저라 딸피 부대가 계속 거점에 숨으면 정체 감시가 무력했다) */
+    const intactGatesNow = ((B.gates && B.gates.length) ? B.gates : (B.gate ? [B.gate] : []))
+      .filter((g) => g && g.hp > 0);
+    const outerRowNow = intactGatesNow.length ? Math.max.apply(null, intactGatesNow.map((g) => g.row)) : null;
+    const gateStall = Math.max(0, Number(B._gateStall) || 0);
+    const gateOnPathNow = intactGatesNow.some((g) => foes.some((e) => (u.y > g.row) !== (e.y > g.row)));
+    const gatePushPanic = !!(stormGate && gateIntact() && gateOnPathNow && gateStall >= 3);
+    /* v7.25 — 자동결산 정지 방지: 2턴 연속 아군 타격 0(또는 문 HP 정체)이면 전 부대를 목표로 밀어붙인다 */
+    const siegePush = !!(stormGate && gateIntact() && (gatePushPanic || B._siegePush));
     /* v6.26 — 전력이 크게 열세면 앞으로 밀지 말고 지형·아군 라인에서 버틴다 */
     const weakSide = sideIsWeak(u);
     /* v5.22 — 수성전 수비 역할: 원거리·보조는 성 밖으로 나가지 않는다 */
@@ -18486,7 +18509,8 @@
     /* v6.95 — 마무리 국면에서는 22% 아래로 떨어지기 전에는 회복하러 빠지지 않는다
        v7.21 — 그 예외도 30%까지로 좁혔다. 27~29% 부대가 마무리 국면이라는 이유로
        근접 돌진해 자멸하던 판(브리핑 2번 — HP 28% 부대도 계속 공격)을 막는다. */
-    if (woundPlan && !(endgame && u.hp / Math.max(1, u.maxHp) > 0.30)) return aiNote(u, woundPlan);
+    if (woundPlan && !(endgame && u.hp / Math.max(1, u.maxHp) > 0.30)
+      && !(siegePush && u.hp / Math.max(1, u.maxHp) > 0.15)) return aiNote(u, woundPlan);
     /* v5.36 — 마지막 적 우선 (사용자 제보: 허창 공성전 11턴·적 368 포차를 남겨 두고 허저가 안쪽 성문을 침)       생존 적이 2부대 이하로 줄면, 이번 턴에 적을 때릴 수 있거나 적이 성문 안쪽이 아닌 쪽에 있으면
        성문 후보를 아예 포기하고 적 부대 섬멸을 먼저 한다. */
     const fewFoes = stormGate && gateIntact() && foes.length > 0 && foes.length <= 2;
@@ -18525,9 +18549,6 @@
     const sameRowOpen = !!blockGate && (B.gates || [B.gate]).some((g) => g && g.hp <= 0 && g.row === blockGate.row);
     /* v6.95 — 성 밖(모든 살아 있는 문 줄보다 남쪽)에서 안쪽 적을 볼 때는 **가장 바깥 문 줄**이
        유일한 길이다. 안쪽 줄 판정만 보고 있으면 바깥 문이 살아 있는데도 문 공략을 건너뛴다. */
-    const intactGatesNow = ((B.gates && B.gates.length) ? B.gates : (B.gate ? [B.gate] : []))
-      .filter((g) => g && g.hp > 0);
-    const outerRowNow = intactGatesNow.length ? Math.max.apply(null, intactGatesNow.map((g) => g.row)) : null;
     const outsideAllWalls = !!(!B.defense && stormGate && outerRowNow != null && u.y > outerRowNow
       && foes.some((e) => e.y < outerRowNow));
     const mustBreakGate = !!(outsideAllWalls || (blockGate && !sameRowOpen));
@@ -18536,12 +18557,7 @@
        '남은 적을 먼저 잡는다'·'문은 뒤로' 규칙을 잠시 풀고 **전 부대를 문으로** 보낸다.
        (B._gateStall 은 endTurn 에서 아군 페이즈마다 문 HP 합계가 그대로면 +1)
        규칙 자체(피해·확률·턴 제한)는 그대로다 — AI가 문을 두드리게만 만든다. */
-    const gateStall = Math.max(0, Number(B._gateStall) || 0);
-    /* v6.95 — 정체 감시는 **적에게 가는 길을 막은 문**에만 건다. 안쪽 빈 성벽의 문 하나가
-       남아 HP가 그대로라고 전 부대를 그 문으로 몰면, 문 앞 적과의 교전을 버리고 헛걸음했다. */
-    const gateOnPathNow = intactGatesNow.some((g) => foes.some((e) => (u.y > g.row) !== (e.y > g.row)));
-    const gatePushPanic = !!(stormGate && gateIntact() && gateOnPathNow && gateStall >= 3);
-    const skipGateNow = gatePushPanic ? false : (skipGate || (foeReachable && !mustBreakGate));
+    const skipGateNow = (gatePushPanic || siegePush) ? false : (skipGate || (foeReachable && !mustBreakGate));
     /* v5.88 — 공성 공격 AI: 가장 바깥에 남은 성문(B.gate)이 살아 있는 동안에는
        · 문 너머(안쪽 성벽 뒤)의 먼 적을 쫓지 않고
        · 문 하나에 병력을 집결시켜 집중 돌파한다. 문이 뚫리면 다음 문으로 이어진다. */
@@ -18552,6 +18568,17 @@
     if (outsideAllWalls) {
       const outerNow = intactGatesNow.filter((g) => g.row === outerRowNow);
       if (outerNow.length) strikeGates = outerNow;
+    }
+    /* v7.25 ① — 성벽 너머 안쪽 문은 공략 후보에서 뺀다. 예전엔 측면 배분(gatePlanFor)이
+       안쪽 문을 골라, 사거리만 닿는 위치의 포차·원거리가 칠 수 없는 문을 계획하고
+       doGateAttack 이 조용히 무효 처리돼 한 턴을 버렸다(반복되면 자동결산이 멈춘다). */
+    if (strikeGates.length) {
+      const face = strikeGates.filter((g) => gateAttackableFrom(u, g));
+      if (face.length) strikeGates = face;
+      else {
+        const allFace = intactGatesNow.filter((g) => gateAttackableFrom(u, g));
+        if (allFace.length) strikeGates = allFace;
+      }
     }
     let stormGateRow = stormGateObj ? stormGateObj.row : null;
     if (outsideAllWalls) stormGateRow = outerRowNow;
@@ -18637,9 +18664,11 @@
             /* v7.21 — 포차(minRng 2)·발석차(3)는 문 바로 앞 1~2칸에서 문을 못 쏜다.
                최소 사거리 안쪽 칸은 후보에서 뺀다(계획대로 쐈다가 실패해 턴을 버리던 자리). */
             if (manh(t.x, t.y, g.x, g.y) < minR) return;
+            /* v7.25 — 겹성벽의 안쪽 문·사거리 밖 문은 계획에 넣지 않는다(계획=실행 불일치로 턴 낭비 방지) */
+            if (!canHitGateAt(u, gate, g, t)) return;
             let sc = (kind === 'rock' ? 130 : kind === 'melee' ? 105 : 55) + (here ? 4 : 0);
             /* v6.80 — 문이 몇 턴째 그대로면(정체) 문 공략을 적 처치보다 앞세운다 */
-            if (gatePushPanic) sc += 60;
+            if (gatePushPanic || siegePush) sc += 60;
             if (gate.side) sc += 14;
             if (ngx) sc -= Math.min(6, manh(t.x, t.y, ngx.tile.x, ngx.tile.y) * 0.4);
             if (!best || sc > best.score) best = { x: t.x, y: t.y, gate: { x: g.x, y: g.y }, score: sc, kind: 'gate', lethal: false, why: gate.side ? 'side-gate' : 'main-gate' };
@@ -18700,7 +18729,7 @@
       const foeW = foeWalkAt(t.x, t.y);
       const gateW = (stormGateRow != null && !skipGateNow) ? gateWalkAt(t.x, t.y) : WALK_INF;
       const pushGate = stormGateRow != null && !skipGateNow
-        && (mustBreakGate ? gateW < WALK_INF : (foeW >= WALK_INF || gateW < foeW));
+        && ((siegePush || mustBreakGate) ? gateW < WALK_INF : (foeW >= WALK_INF || gateW < foeW));
       /* v5.88 — 공성 공격수는 적과의 거리보다 '가장 바깥 문까지의 거리'로 움직인다 (문 앞 집결) */
       let score;
       if (pushGate && gateW < WALK_INF) score = -gateW * (endgame ? 2.4 : 1.6) - Math.min(foeW < WALK_INF ? foeW : 8, 8) * 0.25 + (endgame ? 12 : 0);
@@ -18774,7 +18803,7 @@
          지원할 전투 부대가 없거나 문이 정체된 판에서는 지원 대형 대신 목표(성문·적) 쪽으로 움직인다. */
       const hasCombatAlly = allies.some((a) => a !== u && !SUPPORT_CLS_SET[a.cls]);
       /* v6.95 — 마무리 국면에 아직 부술 문이 있으면 보조 부대도 지원 대형 대신 문 쪽으로 간다 */
-      const supportCover = isSupport && hasCombatAlly && !gatePushPanic && !(endgame && mustBreakGate);
+      const supportCover = isSupport && hasCombatAlly && !gatePushPanic && !siegePush && !(endgame && mustBreakGate);
       if (!home && supportCover) {
         const reach = supportReach(u);
         let cover = 0, near = 99;
@@ -18898,8 +18927,8 @@
           if (wallBlocked({ x: t.x, y: t.y }, e) && !canShootOut({ x: t.x, y: t.y, cls: u.cls, side: u.side })) return false;
           return estBasicDmg(u, e) >= e.hp;
         });
-        score -= rashPenalty(u, t.x, t.y, foes, allies, { threat: th, canKill: canKillHere, gatePush: stormGateRow != null });
-        score -= outrunPenalty(u, t.x, t.y, foes, allies);
+        score -= rashPenalty(u, t.x, t.y, foes, allies, { threat: th, canKill: canKillHere, gatePush: stormGateRow != null }) * (siegePush ? 0.35 : 1);
+        score -= outrunPenalty(u, t.x, t.y, foes, allies) * (siegePush ? 0.5 : 1);
         if (weakSide) {
           const tr0 = SK.TERRAIN[tileAt(t.x, t.y)] || { def: 0 };
           score += (Number(tr0.def) || 0) * 26;
@@ -18939,8 +18968,8 @@
          묶이면 그 제한도 풀어 막다른 골목에서 영구 정지하지 않게 한다. */
       const from = u._prevFrom;
       const notBacktrack = !from || from.x !== pick.x || from.y !== pick.y;
-      const detourOn = mustBreakGate || !foeReachable;
-      const detourOk = !!(held >= 2 && ((detourOn && notBacktrack) || (mustBreakGate && held >= 5)));
+      const detourOn = mustBreakGate || !foeReachable || !!B._siegePush;
+      const detourOk = !!(detourOn && ((notBacktrack && (held >= 2 || !!B._siegePush)) || (mustBreakGate && held >= 5)));
       if ((held < 2 || !(betterAlt || betterScore)) && !detourOk) {
         u._holdN = held + 1;
         pick = { x: u.x, y: u.y, score: hereScore, kind: 'move', cap: 0, why: 'hold-line' };
@@ -18962,6 +18991,17 @@
      (v6.12가 기본 배속을 '대기 ×2'로 늦춘 뒤, 부대 하나에 이동 260+420·공격 320+300 이
       두 배로 늘어 ×1에서 한 부대 ≈2.6초). 연출(VFX·말풍선·백기)은 화면 시계(autoSpeed)로
      돌아 여기 값과 무관하므로, **대기만** 줄여 연출은 그대로 두고 경쾌하게 만든다. */
+  /* v7.25 ① — AI 성문 타격은 '실제로 칠 수 있는 문'일 때만 실행하고, 아니면 턴을 넘긴다.
+     예전엔 doGateAttack 이 canHitGate 실패로 조용히 돌아와, 자동 루프가 같은 부대·같은 계획을
+     무한 재시도하며 제자리에서 멈춰(공격 0회) 버렸다. */
+  function aiGateStrike(u, g) {
+    if (!B || !u || !u.alive || !g) return false;
+    const hitGate = gateForTile(g);
+    if (!hitGate || !canHitGate(u, hitGate, g)) return false;
+    doGateAttack(u, g);
+    return true;
+  }
+
   function autoStep() {
     if (!autoOn) return;
     if (!B || B.over) { autoStop(); return; }
@@ -18980,8 +19020,9 @@
         } else if (p.skill) {
           const sk = SK.SKILLS[p.skill];
           if (!aiCast(u, sk, p.sx == null ? p.x : p.sx, p.sy == null ? p.y : p.sy)) { u.acted = true; SKBattle.refreshUI(); }
-        } else if (p.gate && gateIntact()) doGateAttack(u, p.gate);
-        else if (p.tower && p.tower.alive) doTowerAttack(u, p.tower);
+        } else if (p.gate && gateIntact()) {
+          if (!aiGateStrike(u, p.gate)) { u.acted = true; SKBattle.refreshUI(); }
+        } else if (p.tower && p.tower.alive) doTowerAttack(u, p.tower);
         else if (p.target && p.target.alive && canHit(u, p.target)) doAttack(u, p.target);
         else { u.acted = true; SKBattle.refreshUI(); }
       }
@@ -19062,7 +19103,9 @@
       return;
     }
     if (plan && plan.kind === 'hit' && plan.target) doAttack(u, plan.target);
-    else if (plan && plan.kind === 'gate' && plan.gate) doGateAttack(u, plan.gate);
+    else if (plan && plan.kind === 'gate' && plan.gate) {
+      if (!aiGateStrike(u, plan.gate)) { u.acted = true; SKBattle.refreshUI(); }
+    }
     else if (plan && plan.kind === 'tower' && plan.tower) doTowerAttack(u, plan.tower);
     else { u.acted = true; SKBattle.refreshUI(); }
     autoTimer = wait(autoStep, 210);
@@ -19152,14 +19195,14 @@
           if (u.vpCover > 0) u.vpCover -= 1;
           if (u.side === 'ally') u.mp = Math.min(u.maxMp, u.mp + 3 + Math.max(0, (u.tfx && u.tfx.mp) || 0) + pMp);
           else u.mp = Math.min(u.maxMp, u.mp + 2 + pMp);
-          /* v5.3 — 망루·본성에 선 부대는 턴마다 병력 15% 회복 */
+          /* v5.3 — 망루·본성에 선 부대는 턴마다 병력 15% 회복 (v7.25 — applyHeal 상한 통과) */
           const holdCh = B.tiles[u.y][u.x];
           if ((holdCh === 'T' || holdCh === 'K') && u.hp < u.maxHp) {
-            const hh = Math.max(1, Math.round(u.maxHp * 0.15 * (1 + fxPct(u, 'heal'))));
-            u.hp = Math.min(u.maxHp, u.hp + hh);
-            addHeal(u, hh, u);
-            addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.4) * TILE, '+' + hh, '#a8f0b8');
-            addFx({ kind: 'heal', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.5) * TILE, life: 520 });
+            const hh = applyHeal(u, Math.round(u.maxHp * 0.15 * (1 + fxPct(u, 'heal'))), u);
+            if (hh > 0) {
+              addFloat((rxOf(u) + 0.5) * TILE, (ryOf(u) + 0.4) * TILE, '+' + hh, '#a8f0b8');
+              addFx({ kind: 'heal', x: (rxOf(u) + 0.5) * TILE, y: (ryOf(u) + 0.5) * TILE, life: 520 });
+            }
           }
         });
         B.phase = 'ally';
@@ -19592,13 +19635,15 @@
 
     // cast a heal on a wounded ally if priest
     if (e.cls === 'pungsusa' && e.mp >= 10) {
-      const hurt = B.units.filter((u) => u.side === 'enemy' && u.alive && u.hp < u.maxHp * 0.6)
+      const hurt = B.units.filter((u) => u.side === 'enemy' && u.alive && u.hp < u.maxHp * 0.6 && healCapLeft(u) > 0)
         .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
       if (hurt && manh(e.x, e.y, hurt.x, hurt.y) <= 2) {
-        const heal = healAmount({ healPct: 0.15 }, hurt);
-        e.mp -= 10; hurt.hp = Math.min(hurt.maxHp, hurt.hp + heal);
-        addFloat((hurt.x + 0.5) * TILE, (hurt.y + 0.4) * TILE, '+' + heal, '#a8f0b8');
-        addFx({ kind: 'heal', x: (hurt.x + 0.5) * TILE, y: (hurt.y + 0.5) * TILE, life: 600 });
+        const heal = applyHeal(hurt, healAmount({ healPct: 0.15 }, hurt), e);
+        e.mp -= 10;
+        if (heal > 0) {
+          addFloat((hurt.x + 0.5) * TILE, (hurt.y + 0.4) * TILE, '+' + heal, '#a8f0b8');
+          addFx({ kind: 'heal', x: (hurt.x + 0.5) * TILE, y: (hurt.y + 0.5) * TILE, life: 600 });
+        }
         e.acted = true; done(); return;
       }
     }
