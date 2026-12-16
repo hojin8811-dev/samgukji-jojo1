@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import h
 
-LIVE = 'https://hojin8811-dev.github.io/samgukji-jojo1/?v=291'
+LIVE = 'https://hojin8811-dev.github.io/samgukji-jojo1/?v=292'
 
 
 def main():
