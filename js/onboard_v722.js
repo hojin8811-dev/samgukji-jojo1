@@ -306,6 +306,8 @@
       b.removeAttribute('aria-disabled');
       b.removeAttribute('data-ob-lock');
       if (b.title) b.removeAttribute('title');
+      var tg0 = b.querySelector('.ob-tag');
+      if (tg0) tg0.remove();
       var sm = b.querySelector('small');
       if (sm && b.hasAttribute('data-ob-small')) {
         sm.textContent = b.getAttribute('data-ob-small');
@@ -333,6 +335,8 @@
           b.removeAttribute('aria-disabled');
           b.removeAttribute('data-ob-lock');
           if (b.getAttribute('title') && /열립니다|해금/.test(b.getAttribute('title') || '')) b.removeAttribute('title');
+          var tg1 = b.querySelector('.ob-tag');
+          if (tg1) tg1.remove();
           if (sm && b.hasAttribute('data-ob-small')) {
             sm.textContent = b.getAttribute('data-ob-small');
             b.removeAttribute('data-ob-small');
@@ -349,6 +353,17 @@
       b.setAttribute('data-ob-lock', L.badge);
       b.title = L.name + '은(는) ' + L.note + '에 열립니다';
       if (sm && sm.textContent !== L.badge) sm.textContent = L.badge;
+      /* v7.22 — 390px 에서는 단추 아래 `<small>` 줄이 CSS로 숨겨져(display:none) 잠금 글자가
+         보이지 않았다(실측 0×0). 그래서 단추 **오른쪽 위 모서리에 작은 알약**을 따로 붙인다. */
+      var tag = b.querySelector('.ob-tag');
+      var want = String(L.badge).replace(/\s+/g, '');
+      if (!tag) {
+        tag = document.createElement('i');
+        tag.className = 'ob-tag';
+        tag.setAttribute('aria-hidden', 'true');
+        b.appendChild(tag);
+      }
+      if (tag.textContent !== want) tag.textContent = want;
     });
   }
 
@@ -478,6 +493,9 @@
         onLockedClick(b);
       }, true);
     }
+    /* 누를 때마다 한 번 더 칠한다 — 화면이 막 바뀐 순간(성 화면 진입 직후)에도 잠금 알약이
+       곧바로 보이게. 600ms 주기만으로는 한 박자 늦게 나타났다. */
+    document.addEventListener('click', function () { setTimeout(function () { try { paint(); } catch (e) { /* ignore */ } }, 80); }, true);
     window.addEventListener('resize', function () { try { paint(); } catch (e) { /* ignore */ } });
     window.addEventListener('scroll', function () { try { paint(); } catch (e) { /* ignore */ } }, true);
   }

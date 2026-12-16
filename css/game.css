@@ -16631,8 +16631,18 @@ body.on-city .stt.on .stt-hero {
 .city-commands .cmd { position: relative; }
 
 .city-commands .cmd.ob-lock {
-  opacity: 0.5;
+  opacity: 0.55;
   filter: saturate(0.28) brightness(0.88);
+}
+/* 잠금 알약 — 390px 에서는 단추 아래 small 줄이 display:none 이라 이 알약이 잠금을 알린다 */
+.city-commands .cmd .ob-tag {
+  position: absolute; top: 0; right: 0;
+  display: block; pointer-events: none;
+  font-style: normal; font-size: 8px; font-weight: 800; line-height: 1.1;
+  letter-spacing: -0.03em; padding: 1px 3px; border-radius: 999px;
+  background: rgba(22, 11, 4, 0.9);
+  border: 1px solid rgba(255, 215, 138, 0.72);
+  color: #ffdf9a;
 }
 .city-commands .cmd.ob-lock small { color: #ffd79a; font-weight: 800; letter-spacing: -0.02em; }
 .city-commands .cmd.ob-lock b { color: #e6d0a4; }
