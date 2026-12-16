@@ -1211,6 +1211,9 @@
     /* v6.39 — 🌱 초보 3단계 퀘스트의 기준값(인원·병력·성 수)을 새 판 시작 시점에 찍어 둔다.
        판정·보상은 js/novice_v638.js 한 곳이 맡는다(입문·열전 판에서는 배너가 뜨지 않는다). */
     if (SK.noviceQuestInit) { try { SK.noviceQuestInit(st); } catch (e) { /* 새 판 시작을 막지 않는다 */ } }
+    /* v7.22 — 🚀 첫 5분: 단계별 메뉴 해금·1분 가이드 상태는 **새 판에만** 만든다.
+       옛 세이브에는 이 필드가 없으므로 js/onboard_v722.js 가 아무 메뉴도 잠그지 않는다. */
+    if (SK.onbInit) { try { SK.onbInit(st); } catch (e) { /* 새 판 시작을 막지 않는다 */ } }
     return st;
   }
 

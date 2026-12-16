@@ -143,6 +143,9 @@
     if (autoPlaying()) return null;
     /* 여군사 카드가 떠 있는 동안에는 같은 내용을 두 번 보이지 않는다 (카드가 정본) */
     if (SK.stratTour && SK.stratTour.isOpen && SK.stratTour.isOpen()) return null;
+    /* v7.22 — 🚀 첫 5분 1분 가이드가 도는 동안에는 같은 내용을 두 번 보이지 않는다
+       (가이드가 끝나거나 건너뛰면 이 배너가 원래대로 돌아온다) */
+    if (SK.onb && SK.onb.isActive && SK.onb.isActive()) return null;
     var st = shared(s);
     if (!st) return null;
     if (st.finished || q.step > STEP_COUNT) return null;

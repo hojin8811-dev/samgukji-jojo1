@@ -1220,6 +1220,9 @@
   /* ───────────── 새 판에서 한 번 자동으로 ───────────── */
   function maybeAuto() {
     if (autoDone || active) return;
+    /* v7.22 — 🚀 첫 5분 1분 가이드(js/onboard_v722.js)가 도는 동안에는 전신 카드를 저절로 열지 않는다.
+       [📖 입문]·[📖 여군사]로 언제든 열 수 있고, 가이드가 끝나면 다시 이 흐름을 탄다. */
+    if (SK.onb && SK.onb.isActive && SK.onb.isActive()) return;
     /* 게임이 먼저 띄운 창(세계관 안내·월정산·사건)이 떠 있으면 그 창을 닫은 뒤에 연다 */
     if (windowOpen()) return;
     var s = SK.state;
