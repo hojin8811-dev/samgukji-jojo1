@@ -15621,17 +15621,61 @@
        카드 한 번으로 출진 편성을 연다. */
     /* v6.81 — 약한 인접 성 추천 태그 (사용자 #13115).
        조조 시작 직후 8,000·4부대로 바로 옆 여포군 복양(10,200)을 치다 턴 제한으로 퇴각하는 함정을 줄인다.
-       기준: 이 성의 병력 ÷ 적 수비병. 정찰한 성은 실제 병력으로, 아직 정찰하지 않은 성은
-       눈에 보이는 값(성벽 + 도시 규모)으로만 비교해 '가장 약한 곳'을 골라 준다 — 숨은 병력은 적지 않는다. */
+       기준: 우리 병력 ÷ 적 전력. 정찰한 성만 숫자를 적는다(미정찰 성은 ? — v6.80).
+       v7.23 — 추천 비율 뒤집힘 수정: 예전에는 수비병(st.troops)만 보고 `우리의 (1/ratio)배`를 적어
+       적이 더 많은데도 '0.7배 추천'이 뜨고, 편성 창의 전력 비교(전장 적 총병력 = 총대장 ×1.5·등급·
+       난이도·회차 포함 enemyPlan.total)와는 1.8배 열세로 갈렸다. 이제 추천 순위·표기 모두
+       **전장에 실제로 나오는 적 전력 enemyFieldForecast(id).total ÷ 우리 병력** 하나로 맞춘다
+       (편성 창 '적 N vs 우리 M — N배'와 같은 식·같은 방향: ratios > 1 이면 적이 더 크다). */
     const ourTroops = Math.max(1, Math.round(s.cities[origin].troops || 0));
-    /* 순위는 실제 수비병으로 매기되(엔진이 아는 값), 화면에는 정찰한 성만 숫자를 적는다.
-       미정찰 성은 '가장 만만'이라는 표시만 — 수비병 수·배수는 ? 로 두는 규칙(v6.80)을 지킨다. */
-    const estPower = (id) => Math.round(s.cities[id].troops || 0);
-    /* v6.86 — 정찰하지 않은 성은 전력을 모르므로 '가장 만만'을 고를 수 없다.
-       (수비병이 ? 인 미정찰 성에 ⭐ 가장 만만이 붙어도 무엇을 근거로 고른 것인지 알 수 없고,
-        실제 병력으로 순위를 매기면 숨은 정보를 화면으로 흘리게 된다 — v6.80 미정찰 규칙) */
+    /* v7.23 — 편성 창이 자동으로 골라 주는 기본 출진 병력의 합 (openDeploy 의 autoPick 과 같은 식·같은 정렬).
+       추천 배지의 '우리 쪽 수'를 성 병력이 아니라 **실제로 나가는 병력**으로 맞춰 편성 창의 전력 비교와 일치시킨다. */
+    const deployDefaultTotal = (oid) => {
+      const c0 = s.cities[oid];
+      if (!c0) return 0;
+      const avail = Math.floor(c0.troops || 0);
+      if (avail <= 0) return 0;
+      const UNIT_MIN = SK.MIN_UNIT_TROOPS || 2000;
+      const solo = avail < UNIT_MIN;
+      const MIN_T = solo ? Math.max(1, avail) : UNIT_MIN;
+      const capOf = (h) => SK.troopCapOf(h);
+      let pool = [];
+      try {
+        pool = cityGens(oid).slice().sort((a, b) => {
+          const ra = (dutyLabelOf(oid, a) ? 2 : 0) + (a.actedThisMonth ? 1 : 0);
+          const rb = (dutyLabelOf(oid, b) ? 2 : 0) + (b.actedThisMonth ? 1 : 0);
+          if (ra !== rb) return ra - rb;
+          return ((b.wu + b.ji + b.pol) - (a.wu + a.ji + a.pol));
+        });
+      } catch (e) { pool = []; }
+      const all = pool.filter((h) => !h.actedThisMonth);
+      if (!all.length) return 0;
+      const keep = Math.max(900, Math.round(avail * 0.2));
+      const usable = Math.max(0, avail - keep);
+      const nCap = Math.max(1, Math.floor(usable / MIN_T));
+      const nPick = Math.min(all.length, Math.max(Math.min(4, all.length), nCap));
+      const list = all.slice(0, nPick);
+      const caps = list.map((h) => Math.max(MIN_T, capOf(h)));
+      const want = caps.reduce((a, b) => a + b, 0);
+      if (want <= avail) return want;
+      let rest = avail, remain = list.length, tot = 0;
+      list.forEach((h) => {
+        const share = Math.min(Math.max(MIN_T, capOf(h)), Math.max(0, Math.round(rest / Math.max(1, remain) / 100) * 100));
+        remain -= 1;
+        if (share < MIN_T || share > rest) return;
+        tot += share; rest -= share;
+      });
+      return tot;
+    };
+    const ourDeploy = Math.max(1, deployDefaultTotal(origin) || ourTroops);
+    const fieldPower = (id) => {
+      const fc = enemyFieldForecast(id);
+      const raw = (fc && fc.total) ? fc.total : Math.round(s.cities[id].troops || 0);
+      return Math.max(0, Math.round(raw));
+    };
+    /* v6.86 — 정찰하지 않은 성은 전력을 모르므로 '가장 만만'을 고를 수 없다. */
     const scoutedIds = ids.filter((id) => isScouted(s.cities[id]));
-    const ranked = scoutedIds.map((id) => ({ id, est: estPower(id) })).sort((a, b) => a.est - b.est);
+    const ranked = scoutedIds.map((id) => ({ id, est: fieldPower(id) })).sort((a, b) => a.est - b.est);
     const weakest = ranked[0] || null;
     const cards = ids.map((id) => {
       const st2 = s.cities[id];
@@ -15641,12 +15685,16 @@
       const fromId = fromOf[id] || origin;
       const defN = Math.round(st2.def || 0);
       let tag = '', tagTone = '', reco = false;
-      const ratio = Math.round(st2.troops || 0) / ourTroops;
+      const foePow = fieldPower(id);
+      const ratio = foePow / ourDeploy;      // 적 전장 전력 ÷ 기본 출진 병력 (1.0 = 호각, >1 이면 적이 더 큼)
       if (weakest && weakest.id === id && known) {
-        reco = true; tagTone = 'good';
-        tag = (ratio > 0 ? `⭐ 추천 · 우리의 ${(1 / Math.max(ratio, 0.01)).toFixed(1)}배` : '⭐ 추천 · 수비병 없음');
+        reco = true;
+        if (foePow <= 0) { tagTone = 'good'; tag = '⭐ 추천 · 수비병 없음'; }
+        else if (ratio <= 0.8) { tagTone = 'good'; tag = `⭐ 추천 · 우리가 ${(1 / ratio).toFixed(1)}배 우세`; }
+        else if (ratio < 1.2) { tagTone = 'good'; tag = '⭐ 추천 · 적과 호각'; }
+        else { tagTone = 'bad'; tag = `⭐ 가장 만만 · 적이 우리의 ${ratio.toFixed(1)}배`; }
       } else if (known && ratio >= 1.2) {
-        tagTone = 'bad'; tag = `⚠ 우리의 ${ratio.toFixed(1)}배`;
+        tagTone = 'bad'; tag = `⚠ 적이 우리의 ${ratio.toFixed(1)}배`;
       }
       return {
         id,
@@ -15658,7 +15706,7 @@
         /* v6.92 — 미정찰 성은 카드에서도 성벽을 '?'로 (성 정보 창·편성 시트와 같은 규칙) */
         sub: `${armyName(fi) || '재야'} · 성벽 ${known ? defN : '?'} · ${(CITY[fromId] || {}).name || ''}에서 이번 턴 개전`,
         title: `${(CITY[fromId] || {}).name || '출발 성'} → ${c2.name || id} · [턴 종료]에 바로 전투`,
-        hot: known && (st2.troops || 0) < ourTroops * 0.6,
+        hot: known && foePow > 0 && foePow < ourDeploy * 0.6,
       };
     });
     const ok = pickCityOnMap({
@@ -24089,6 +24137,21 @@
     return '적대';
   }
   SK.affinityLabel = affinityLabel;
+  /* v7.23 — 친화도 상승은 한 세력·한 달에 1회만 (무한 적립 차단).
+     QA: 외교 쌀 교환을 같은 달에 반복하면 친화도 +6 이 무한히 쌓여(100) 휴전·동맹 문턱을 공짜로 넘겼다.
+     첫 증정/교환 한 번만 친화도가 오르고, 그 달의 추가 거래는 물자만 바꾼다. 필드는 옵션(옛 세이브=없음). */
+  function affGainDone(fid) {
+    const s = SK.state;
+    if (!s || fid == null) return true;
+    return Number((s.affGainTurn || {})[fid]) === (Number(s.turn) || 1);
+  }
+  function markAffGain(fid) {
+    const s = SK.state;
+    if (!s) return;
+    s.affGainTurn = s.affGainTurn || {};
+    s.affGainTurn[fid] = Number(s.turn) || 1;
+  }
+  SK.affinityGainDone = affGainDone;
   /* 증정 — 이 성의 금고·창고에서 내준다 */
   function giftFaction(cityId, fid, kind) {
     const s = SK.state;
@@ -24103,12 +24166,16 @@
       return { ok: false };
     }
     s[res] = Math.max(0, (Number(s[res]) || 0) - preset.amount);
-    const aff = addAffinity(fid, preset.gain);
+    const gain = affGainDone(fid) ? 0 : preset.gain;
+    const aff = gain ? addAffinity(fid, gain) : affinityOf(fid);
+    if (gain) markAffGain(fid);
     SK.refreshHud();
     SK.save();
     if (SK.sfx) SK.sfx.play('coin');
-    SK.toast(`${SK.factionName(fid)}에 ${label} ${fmt(preset.amount)} 증정 — 친화도 +${preset.gain} (${aff}/100)`);
-    return { ok: true, affinity: aff };
+    SK.toast(gain
+      ? `${SK.factionName(fid)}에 ${label} ${fmt(preset.amount)} 증정 — 친화도 +${gain} (${aff}/100)`
+      : `${SK.factionName(fid)}에 ${label} ${fmt(preset.amount)} 증정 — 이번 달 친화도 상승은 끝났습니다 (친화도 ${aff}/100 그대로)`);
+    return { ok: true, affinity: aff, gained: gain };
   }
   function tradeFaction(cityId, fid, mode) {
     const s = SK.state;
@@ -24132,14 +24199,17 @@
       s.gold = Math.max(0, (Number(s.gold) || 0) - r.giveGold);
       s.food = (Number(s.food) || 0) + r.getFood;
     }
-    const aff = addAffinity(fid, r.gain);
+    const gain = affGainDone(fid) ? 0 : r.gain;
+    const aff = gain ? addAffinity(fid, gain) : affinityOf(fid);
+    if (gain) markAffGain(fid);
     SK.refreshHud();
     SK.save();
     if (SK.sfx) SK.sfx.play('coin');
+    const tail = gain ? `친화도 +${gain} (${aff}/100)` : `이번 달 친화도 상승 완료 (${aff}/100 그대로)`;
     SK.toast(mode === 'foodToGold'
-      ? `${SK.factionName(fid)}과 교환 — 쌀 ${fmt(r.giveFood)} → 금 ${fmt(r.getGold)} (친화도 ${aff})`
-      : `${SK.factionName(fid)}과 교환 — 금 ${fmt(r.giveGold)} → 쌀 ${fmt(r.getFood)} (친화도 ${aff})`);
-    return { ok: true, affinity: aff };
+      ? `${SK.factionName(fid)}과 교환 — 쌀 ${fmt(r.giveFood)} → 금 ${fmt(r.getGold)} · ${tail}`
+      : `${SK.factionName(fid)}과 교환 — 금 ${fmt(r.giveGold)} → 쌀 ${fmt(r.getFood)} · ${tail}`);
+    return { ok: true, affinity: aff, gained: gain };
   }
   SK.giftFaction = giftFaction;
   SK.tradeFaction = tradeFaction;
@@ -24188,6 +24258,8 @@
       const left = s.truce && s.truce[fid] ? Math.max(0, (Number(s.truce[fid]) || 0) - (s.turn || 1)) : 0;
       const status = left > 0 ? (kind === 'pact' ? `동맹 ${left}개월` : `휴전 ${left}개월`) : '교전';
       const truceOk = aff >= AFF.TRUCE_MIN, allyOk = aff >= AFF.ALLY_MIN;
+      const gainUsed = affGainDone(fid);
+      const plus = (n) => gainUsed ? '친화도 완료' : '+' + n;
       return `<div class="aff-card" data-fid="${fid}">
         <div class="aff-head"><span class="aff-flag" style="background:${f.color}">${SK.markOf(f)}</span>
           <b>${f.name}</b><em>성 ${r.cities}${r.near <= 1 ? ' · 국경' : ''}</em>
@@ -24199,19 +24271,20 @@
           <span class="aff-num">친화도 <b>${aff}</b> / 100 · ${affinityLabel(aff)}</span>
         </div>
         <div class="aff-btns">
-          <button type="button" data-act="gift-gold" data-fid="${fid}">증정 금 ${fmt(AFF.GIFT_GOLD.amount)} <em>+${AFF.GIFT_GOLD.gain}</em></button>
-          <button type="button" data-act="gift-food" data-fid="${fid}">증정 쌀 ${fmt(AFF.GIFT_FOOD.amount)} <em>+${AFF.GIFT_FOOD.gain}</em></button>
-          <button type="button" data-act="trade-g2f" data-fid="${fid}">교환 금 ${fmt(AFF.TRADE_G2F.giveGold)}→쌀 ${fmt(AFF.TRADE_G2F.getFood)} <em>+${AFF.TRADE_G2F.gain}</em></button>
-          <button type="button" data-act="trade-f2g" data-fid="${fid}">교환 쌀 ${fmt(AFF.TRADE_F2G.giveFood)}→금 ${fmt(AFF.TRADE_F2G.getGold)} <em>+${AFF.TRADE_F2G.gain}</em></button>
+          <button type="button" data-act="gift-gold" data-fid="${fid}">증정 금 ${fmt(AFF.GIFT_GOLD.amount)} <em>${plus(AFF.GIFT_GOLD.gain)}</em></button>
+          <button type="button" data-act="gift-food" data-fid="${fid}">증정 쌀 ${fmt(AFF.GIFT_FOOD.amount)} <em>${plus(AFF.GIFT_FOOD.gain)}</em></button>
+          <button type="button" data-act="trade-g2f" data-fid="${fid}">교환 금 ${fmt(AFF.TRADE_G2F.giveGold)}→쌀 ${fmt(AFF.TRADE_G2F.getFood)} <em>${plus(AFF.TRADE_G2F.gain)}</em></button>
+          <button type="button" data-act="trade-f2g" data-fid="${fid}">교환 쌀 ${fmt(AFF.TRADE_F2G.giveFood)}→금 ${fmt(AFF.TRADE_F2G.getGold)} <em>${plus(AFF.TRADE_F2G.gain)}</em></button>
           <button type="button" class="wide${truceOk ? '' : ' off'}" data-act="truce" data-fid="${fid}">휴전 (${AFF.TRUCE_MIN}+)</button>
           <button type="button" class="wide${allyOk ? '' : ' off'}" data-act="ally" data-fid="${fid}">동맹 (${AFF.ALLY_MIN}+)</button>
         </div>
+        ${gainUsed ? `<p class="aff-why aff-used">이번 달 친화도 상승 완료 — 증정·교환은 계속할 수 있지만 친화도는 다음 달에 다시 오릅니다.</p>` : ''}
         ${(!truceOk || !allyOk) ? `<p class="aff-why">${aff < AFF.TRUCE_MIN ? `휴전까지 친화도 ${AFF.TRUCE_MIN - aff} · ` : ''}${aff < AFF.ALLY_MIN ? `동맹까지 ${AFF.ALLY_MIN - aff} 남았습니다 — 증정·교환으로 올리세요.` : ''}</p>` : ''}
       </div>`;
     };
     const near = rows.filter((r) => r.near <= 2);
     const far = rows.filter((r) => r.near > 2);
-    const body = `<p class="talent-note">세력마다 <b>친화도 0~100</b>이 있습니다(기본 30). 금·쌀을 <b>증정</b>하거나 <b>교환</b>하면 오르고,
+    const body = `<p class="talent-note">세력마다 <b>친화도 0~100</b>이 있습니다(기본 30). 금·쌀을 <b>증정</b>하거나 <b>교환</b>하면 오르고(한 세력에 <b>한 달 한 번</b>만),
       <b>${AFF.TRUCE_MIN} 이상</b>이면 휴전 · <b>${AFF.ALLY_MIN} 이상</b>이면 동맹을 청할 수 있습니다. 국경을 맞댄 세력 <b>${nearN}</b>곳.</p>
       <div class="aff-list">${near.map(cardOf).join('')}</div>
       ${far.length ? `<button class="dp-more" data-affmore="1">먼 세력 ${far.length}곳 더 보기 ▾</button><div class="aff-list" data-afffar="1" hidden>${far.map(cardOf).join('')}</div>` : ''}`;

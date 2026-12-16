@@ -54,8 +54,12 @@
       el.setAttribute('role', 'status');
       el.setAttribute('aria-live', 'polite');
       el.innerHTML = `<div class="sb-card"><div class="sb-spin" aria-hidden="true"></div>`
-        + `<b>자동 결산 진행 중…</b><span class="sb-msg"></span></div>`;
+        + `<b>자동 결산 진행 중…</b><span class="sb-msg"></span>`
+        + `<button type="button" class="sb-stop" id="settle-stop" aria-label="자동 결산 중지">✋ 자동 중지</button></div>`;
       document.body.appendChild(el);
+      /* v7.23 — 자동결산 진행 중 언제든 수동으로 멈춘다 (QA: 중지 버튼 부재) */
+      const stopB = el.querySelector('#settle-stop');
+      if (stopB) stopB.addEventListener('click', (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); try { stopAutoSettle(); } catch (e) { /* ignore */ } });
     }
     const m = el.querySelector('.sb-msg');
     if (m) m.textContent = msg || '남은 전투를 AI가 마무리하고 있습니다 — 잠시만 기다려 주십시오';
@@ -234,6 +238,7 @@
   /* v6.12 — 관전 중 [⏸ 멈춤]: 전장 시계·대기 콜백을 함께 멈추고 ▶ 재개에서 순서대로 풀어 준다 */
   let specPaused = false;
   let headlessMode = false;      // v6.12 — [자동결산]은 전장에 들어가지 않고 결과만 낸다
+  let pendingManual = false;     // v7.23 — 적군 차례에 [자동 중지]: 적군 행동만 헤드리스로 끝내고 아군 턴부터 수동
   const holdQ = [];
   const LV_GROW = 0.018;        // 1레벨마다 공·방 +1.8% (아군·적군 공통)
   /* v5.49 — 책략(기술)에는 반격이 없는 대신 모두의 최대 MP를 절반으로 낮춘다.
@@ -281,7 +286,32 @@
     const floor = sp >= 4 ? 8 : (sp === 3 ? 12 : 16);
     return Math.max(floor, Math.round(n * 2 / sp));
   }
+  /* v7.23 — [자동 결산] 헤드리스 대기 전용 제로 딜레이 스케줄러.
+     setTimeout(fn, 0) 은 중첩 5단계부터 브라우저가 4ms 로 묶는다(실측: 300단계 1,201ms).
+     [자동 결산]은 한 판에 수백~수천 번 wait() 를 타므로 큰 전투가 '대기만'으로 65초를 넘겼다
+     (QA: 자동결산 멈춤 교착). MessageChannel 은 같은 FIFO • 같은 매크로태스크지만 4ms 제한이
+     없어(300단계 4ms) 큰 전투도 몇 초 안에 끝난다. 반환값은 취소용 토큰(autoClear 의 clearTimeout
+     은 무해한 no-op — autoStep 은 autoOn=false 를 보고 스스로 빠진다). */
+  const zeroQ = [];
+  let zeroPort = null, zeroSeq = 0;
+  function zeroWait(fn) {
+    if (typeof MessageChannel === 'undefined') return setTimeout(fn, 0);
+    if (!zeroPort) {
+      const mc = new MessageChannel();
+      zeroPort = mc.port2;
+      mc.port1.onmessage = function () {
+        const f = zeroQ.shift();
+        if (!f) return;
+        try { f(); } catch (e) { if (window.console) console.error(e); }
+      };
+    }
+    zeroQ.push(fn);
+    zeroPort.postMessage(0);
+    return { __zero: ++zeroSeq };
+  }
   function wait(fn, ms) {
+    /* v7.23 — 헤드리스(자동 결산)는 0ms 대기 → 제로 딜레이 스케줄러 */
+    if (headlessMode) return zeroWait(fn);
     return setTimeout(() => {
       /* v6.12 — 관전 중 멈춤: 예약된 대기 콜백을 붙잡아 두었다가 재개 때 순서대로 실행한다
          v6.14e — [관전 종료]로 자동 결산(skipMode)에 넘어간 뒤에는 붙잡지 않는다.
@@ -647,6 +677,7 @@
     /* v6.75 — 자동 결산은 소리를 내지 않는다 (수천 번의 타격음을 만드는 비용도 줄인다) */
     try { SK.__sfxQuiet = headlessMode; } catch (e) { /* ignore */ }
     specPaused = false;
+    pendingManual = false;
     holdQ.length = 0;
     closeGenInfo();   // v5.53 — 앞 전투의 《장수 정보》 창이 새 전장에 남지 않게
     /* v6.15 — 열전은 세이브 없이 표지에서 바로 시작할 수 있다 (state 가 없어도 성·영토를 읽지 않는다).
@@ -10005,7 +10036,7 @@
         syncBoat(u);
       }
       u.rx = u.x; u.ry = u.y; u.hop = 0;
-      setTimeout(done, 0);
+      zeroWait(done);       /* v7.23 — 4ms 클램프 없는 제로 딜레이 */
       return;
     }
     u.rx = u.x; u.ry = u.y;
@@ -10135,6 +10166,9 @@
   }
   function lunge(a, d, cb) {
     if (!a || !d) { cb(); return; }
+    /* v7.23 — [자동 결산] 헤드리스는 돌진 연출을 기다리지 않는다 (프레임 대기만 16ms씩 쌓여
+       큰 전투가 65초를 넘기던 주범). 화면 없이 같은 타격 계산•콜백 순서는 그대로다. */
+    if (headlessMode) { cb(); return; }
     a.rx = a.x; a.ry = a.y;
     a.animPose = 'attack';
     const dir = Math.sign(d.x - a.x) || (a.face || 1);
@@ -10161,6 +10195,8 @@
   }
 
   function launchProjectile(a, d, kind, onHit) {
+    /* v7.23 — [자동 결산] 헤드리스는 탄착 연출(fx onEnd)을 기다리지 않고 바로 적중 처리 */
+    if (headlessMode) { if (onHit) onHit(); return; }
     /* v6.49 — 궁·노병·포차는 쏘는 순간 살짝 젖혀지는 반동 자세 */
     setPose(a, 'recoil', 280, Math.sign(d.x - a.x) || (a.face || 1));
     const sx = (a.rx == null ? a.x : a.rx) + 0.5;
@@ -18147,6 +18183,9 @@
       if (r <= 0.35) sc -= 8; else if (r <= 0.6) sc -= 4;
       if (SUPPORT_CLS_SET[f.cls]) sc -= 3;
       if (f.boss) sc -= 2;
+      /* v7.23 — 열전 아군은 두목을 쓰러뜨리면 그 자리에서 승리다(적 두목 격파).
+         팀 점사 대상으로도 두목을 맨 앞에 둔다 (두목을 남긴 채 턴 제한 패배가 나던 판). */
+      if (side === 'ally' && f.storyBoss) sc -= 14;
       const helpers = mates.filter((m) => canStrikeFrom(m, m.x, m.y, [f], effRng(m), m.minRng || 1)).length;
       sc -= Math.min(3, helpers) * 3;
       return { key: f.id == null ? f.name : f.id, sc };
@@ -18475,6 +18514,8 @@
         if (wallBlocked({ x: t.x, y: t.y }, e) && !canShootOut({ x: t.x, y: t.y, cls: u.cls, side: u.side })) return;
         const est = calcDamage(u, e, {}).dmg;
         let score = (est / Math.max(1, e.maxHp)) * 100 + (1 - e.hp / Math.max(1, e.maxHp)) * 55 + (here ? 12 : 0);
+        /* v7.23 — 열전 두목 우선 타격: 두목이 이번 턴 사거리에 들면 잡병보다 먼저 친다 */
+        if (e.storyBoss) score += 34;
         /* v6.0 — 고지대에서 내려치는 자리를 더 높게 (피해 +15%가 실제로 붙는 자리) */
         if (tileAt(t.x, t.y) === 'U' && tileAt(e.x, e.y) !== 'U' && tileAt(e.x, e.y) !== 'M') score += 9;
         /* v5.56 — 사기 20 밑으로 몰린 적을 한 대 더 때려 '사기 붕괴'를 유도한다 */
@@ -18560,6 +18601,10 @@
     /* v5.91 — 칠 적도 없고 성문도 사거리 밖이면, 사거리 안의 망루를 공략한다 */
     const twPlan = planTowerStrike(u);
     if (twPlan) return twPlan;
+    /* v7.23 — 열전 두목 우선 이동: 두목을 쓰러뜨리면 승리다. 두목까지의 걸어서 거리를 따로 재서
+       가까워지는 칸에 가산한다 — 곁의 잡병만 쫀다 두목을 남기고 턴 제한으로 지던 판을 막는다. */
+    const bossFoe = (B && B.story && B.story.bossWin) ? foes.find((e) => e.storyBoss) : null;
+    const fldBoss = bossFoe ? walkField(u, [{ x: bossFoe.x, y: bossFoe.y }]) : null;
     let pick = null, pickWhy = '';
     tiles.forEach((t) => {
       const d = foes.length ? Math.min(...foes.map((f) => manh(t.x, t.y, f.x, f.y))) : 99;
@@ -18603,6 +18648,11 @@
             ? Math.min(nearestF, Math.min.apply(null, gtiles.map((g) => manh(t.x, t.y, g.x, g.y)))) : nearestF;
           if (nearGoal >= minR && nearGoal <= rng + 2) score += 8;   // 사거리 끝자락에서 줄을 맞춘다
         }
+      }
+      /* v7.23 — 열전 두목 우선: 두목에게 걸어서 가까워지는 칸일수록 가산 (지원 병과는 대형을 지킨다) */
+      if (fldBoss && !SUPPORT_CLS_SET[u.cls]) {
+        const bw = fldBoss.dist(t.x, t.y);
+        if (bw < WALK_INF) score -= Math.min(bw, 24) * 0.75;
       }
       /* 목표 거리(걸어서). 둘 다 못 닿으면 직선거리를 보조 잣대로 쓴다 */
       const objW = pushGate ? gateW : ((foeW < WALK_INF) ? foeW : gateW);
@@ -19058,6 +19108,8 @@
         if (!skipMode) saveSnap();
         const startAllyTurn = () => {
           if (!B || B.over) return;
+          /* v7.23 — 적군 차례에 [자동 중지]를 눌렀으면 이제 수동으로 넘긴다 */
+          if (pendingManual) finishManualSwitch();
           const first = B.units.find((u) => u.side === 'ally' && u.alive && !u.acted);
           if (first) selectUnit(first);
           else {
@@ -20302,6 +20354,7 @@
       kicker: '요격전 승리',
       title: `${targetName} 앞길을 지켰다`,
       body: `<div class="result-modal win"><div class="rm-seal">승</div>
+        ${winReasonLine()}
         <p class="rm-line">성 밖 길목에서 적 침공군을 먼저 맞아 꺾었습니다. <b>성벽 피해 없이</b> 침공이 물러갔습니다.</p>
         ${battleReportHTML({ mvp: true })}
         <div class="rm-rewards">
@@ -20444,6 +20497,7 @@
         kicker: '맞공격 요격 승리',
         title: '길목을 지켰습니다',
         body: `<div class="result-modal win"><div class="rm-seal">승</div>
+          ${winReasonLine()}
           <p class="rm-line">같은 길에서 마주친 적 침공군을 꺾었습니다. <b>${homeName}</b>을 노리던 침공은 무산되었습니다.</p>
           ${battleReportHTML({ mvp: true })}
           <div class="rm-rewards">
@@ -20492,6 +20546,7 @@
         kicker: '성하 야전 승리',
         title: `${(SK.CITY[fld.cityId] || {}).name || ''} 성하 돌파`,
         body: `<div class="result-modal win"><div class="rm-seal">승</div>
+          ${winReasonLine()}
           <p class="rm-line">성 밖으로 나온 적을 꺾었습니다. 성안 수비병이 <b>${before.toLocaleString('ko-KR')} → ${after.toLocaleString('ko-KR')}</b>으로 줄었습니다 — 이 달 바로 성으로 공격해 공성전을 벌이거나, 물러날 수 있습니다.</p>
           <div class="field-push ${pushCls}"><span class="fp-tag">성문 앞 전력</span>
             <b>성안 수비병 ${after.toLocaleString('ko-KR')}</b><em>vs</em><b>우리 병력 ${allyLeft.toLocaleString('ko-KR')}</b>
@@ -20535,6 +20590,7 @@
       kicker: marchConvoy ? '보급대 습격 성공' : '요격전 승리',
       title: marchConvoy ? `${B.def.name} 습격` : `${B.def.name} 돌파`,
       body: `<div class="result-modal win"><div class="rm-seal">승</div>
+        ${winReasonLine()}
         <p class="rm-line">${marchConvoy
           ? `호송대를 쳐부수고 군량고·무기고를 끊었습니다. <b>${left > 0 ? `${left}개월 뒤 도착` : '곧 도착'}</b> — 이어지는 공성전이 한결 쉬워집니다.`
           : `길을 막던 적 요격대를 물리쳤습니다. <b>${left > 0 ? `${left}개월 뒤 도착` : '곧 도착'}</b> — 행군을 이어갑니다.`}</p>
@@ -21262,6 +21318,67 @@
   SK.takeControl = takeControl;
   SK.giveBackToAi = giveBackToAi;
 
+  /* v7.23 — [✋ 자동 중지]: [자동 결산]이 헤드리스 엔진으로 도는 동안 누르면 그 자리에서 멈추고
+     직접 지휘로 돌아온다. 지금까지의 피해•점령•성문 상태는 그대로다.
+     · 아군 차례에 누르면 즉시 수동(진행 중인 한 수는 끝까지 처리)
+     · 적군 차례에 누르면 잘려나가던 적군 행동을 헤드리스로 잠깐 마저 끝내고(즉시) 다음 아군 턴부터 수동
+       — 적군 행동을 빼먹으면 중지로 적을 공짠 먹는 꼼수가 되므로 규칙은 그대로 둔다 */
+  function finishManualSwitch() {
+    pendingManual = false;
+    headlessMode = false;
+    autoSpeed = Math.max(1, Math.min(Number(speedPref) || 1, speedCapNow()));
+    try { SK.__sfxQuiet = false; } catch (e) { /* ignore */ }
+    paintSpeedBtn();
+    paintEndTurnBtn();
+    if (!B || B.over) return;
+    if (SK.toast) SK.toast('✋ 자동 결산을 멈췄습니다 — 직접 지휘로 돌아왔습니다.');
+    if (!busy) {
+      if (B.phase === 'ally') nextUnitOrWait();
+      else SKBattle.refreshUI();
+    } else {
+      SKBattle.refreshUI();
+    }
+  }
+  function stopAutoSettle() {
+    if (!B || B.over) { try { settleBusy(false); } catch (e) { /* ignore */ } return false; }
+    if (!(skipMode || headlessMode || spectateMode)) return false;
+    skipMode = false;
+    spectateMode = false;
+    B.spectate = false;
+    B.skip = false;
+    specPaused = false;
+    paceBoost = 1;
+    autoOn = false;
+    autoPending = null;
+    autoClear();
+    try { settleBusy(false); } catch (e) { /* ignore */ }
+    if (SK.settleBar) { try { SK.settleBar(false); } catch (e) { /* ignore */ } }
+    const bar = document.querySelector('#spectate-bar');
+    if (bar) bar.hidden = true;
+    const scr = document.getElementById('screen-battle');
+    if (scr) { scr.classList.remove('spectating'); scr.classList.remove('spec-skip'); }
+    /* 헤드리스로 바로 시작한 판(수성전 건너뛰기•총도독 자동결산 등)이면 이제 전장 화면을 연다 */
+    if (scr && !scr.classList.contains('active')) { try { SK.show('screen-battle'); } catch (e) { /* ignore */ } }
+    ['#battle-actions .act.auto', '#btn-retreat', '#btn-speed'].forEach((sel) => {
+      const el = document.querySelector(sel);
+      if (el) el.hidden = false;
+    });
+    ensureHandoverBtn(true);
+    /* 관전 멈춤으로 붙잡아 둔 콜백이 있으면 풀어서 판을 이어 간다 (다시 자동을 걸지 않는다) */
+    try { if (holdQ.length) drainHoldQ(false); } catch (e) { /* ignore */ }
+    if (B.phase === 'enemy' && !B.over) {
+      /* 적군 차례 — 적군 행동만 헤드리스로 마저 끝내고 아군 턴 시작에서 수동으로 넘긴다 */
+      pendingManual = true;
+      paintEndTurnBtn();
+      if (SK.toast) SK.toast('✋ 자동 중지 — 적군 행동을 마친 뒤 아군 턴부터 직접 지휘합니다.');
+      SKBattle.refreshUI();
+      return true;
+    }
+    finishManualSwitch();
+    return true;
+  }
+  SK.stopAutoSettle = stopAutoSettle;
+
   /* v6.37 — AI 전쟁 관전 [⏩ 건너뛰기]: 남은 전력 비교로 바로 결산한다.
      (관전을 오래 끌지 않고 다음 달로 넘어가려는 관리자용 지름길 — 결과는 같은 aiWatchFinish 가 반영) */
   function aiWatchSkip() {
@@ -21273,6 +21390,14 @@
     return aiWatchFinish(win);
   }
   SK.aiWatchSkip = aiWatchSkip;
+
+  /* v7.23 — 승리 결과 창에 승리 사유를 한 줄로 (예: 적 두목 격파 · 적군 전멸 · 적 퇴각 — 남은 전력 우위).
+     예전에는 성 함락 결과 창에만 사유가 있고 요격•수성•열전 승리 창에는 없어 왜 이겼는지 알 수 없었다. */
+  function winReasonLine() {
+    const r = (B && B.winReason) ? String(B.winReason) : '적군 전멸';
+    return `<p class="rm-reason">승리 사유: ${r}</p>`;
+  }
+  SK.battleWinReasonLine = winReasonLine;
 
   function victory() {
     if (B.over) return;
@@ -21740,6 +21865,7 @@
       kicker: '수성전 승리',
       title: `${SK.josa(c.name, 'eul')} 지켰습니다`,
       body: `<div class="result-modal win"><div class="rm-seal">승</div>
+        ${winReasonLine()}
         <p class="rm-line">${SK.factionName(B.defense.faction)}의 침공을 막아냈습니다. 성은 우리 것입니다.</p>
         ${SK.cityTraitHtml ? SK.cityTraitHtml(c, { facilities: true, tax: true }) : ''}
         <div class="rm-rewards">
@@ -21937,6 +22063,7 @@
     spectateMode = false;
     skipMode = false;
     headlessMode = false;
+    pendingManual = false;
     try { SK.__sfxQuiet = false; } catch (e) { /* ignore */ }
     specPaused = false;
     holdQ.length = 0;
@@ -22063,6 +22190,7 @@
          예전에는 나가는 길이 안드로이드 뒤로가기뿐이었고 그 창이 '후퇴'를 물었다. */
       bar.innerHTML = skipMode
         ? '<b>👁 자동 결산</b><span class="sb-msg">총도독이 지휘합니다 — 결과까지 AI가 진행합니다</span>'
+          + '<button type="button" id="spec-stop" class="spec-stop" aria-label="자동 결산 중지">✋ 자동 중지</button>'
         : '<b>👁 ' + (B.aiWatch ? 'AI 전쟁 관전' : '관전 중') + '</b><span class="sb-msg">AI가 지휘합니다 — 직접 조작은 잠김</span>'
           + '<span class="spec-btns">'
           + (B.aiWatch ? '<button type="button" id="spec-hand" class="spec-hand" aria-label="직접 조작">⚔️ 직접 조작</button>' : '')
@@ -22076,6 +22204,8 @@
        아무 부대나 누르면 그 장수 정보(능력치·병과·기술·체력)를 열어 본다. */
     const pauseBtn = document.getElementById('spec-pause');
     if (pauseBtn) pauseBtn.onclick = () => setSpecPaused(!specPaused);
+    const stopBtn2 = document.getElementById('spec-stop');
+    if (stopBtn2) stopBtn2.onclick = () => stopAutoSettle();
     const exitBtn = document.getElementById('spec-exit');
     if (exitBtn) exitBtn.onclick = () => askLeaveSpectate();
     /* v6.37 — AI 전쟁 관전 전용: 직접 조작 · 건너뛰기 · 관전 끄기 */
@@ -22140,11 +22270,15 @@
     autoSpeed = 4;
     paceBoost = 12;
     specPaused = false;
+    pendingManual = false;
     paintSpeedBtn();
     const bar = document.querySelector('#spectate-bar');
     if (bar) {
       bar.hidden = false;
-      bar.innerHTML = '<b>👁 자동 결산</b><span class="sb-msg">남은 전투를 AI가 마무리합니다 — 잠시 뒤 결과 창</span>';
+      bar.innerHTML = '<b>👁 자동 결산</b><span class="sb-msg">남은 전투를 AI가 마무리합니다 — 잠시 뒤 결과 창</span>'
+        + '<button type="button" id="spec-stop" class="spec-stop" aria-label="자동 결산 중지">✋ 자동 중지</button>';
+      const stopBtn = bar.querySelector('#spec-stop');
+      if (stopBtn) stopBtn.onclick = () => stopAutoSettle();
     }
     const scr = document.getElementById('screen-battle');
     if (scr) scr.classList.add('spec-skip');
@@ -22409,6 +22543,7 @@
     return Math.max(Math.max(1, Math.round(TOWER.DMG_FLOOR * k)), Math.round((base - effDef(target) * TOWER.DEF_CUT) * k));
   }
   function towerFireArrow(t, target, onEnd) {
+    if (headlessMode) { if (onEnd) onEnd(); return; }   /* v7.23 — 자동 결산은 화살 연출 없이 즉시 적중 */
     const sx = (t.x + 0.5) * TILE, sy = (t.y + 0.34) * TILE;
     const tx = (rxOf(target) + 0.5) * TILE, ty = (ryOf(target) + 0.45) * TILE;
     addFx({ kind: 'proj', sub: 'arrow', x: sx, y: sy, tx: tx, ty: ty, arc: 0.34, life: TOWER.ARROW_MS, onEnd: onEnd });

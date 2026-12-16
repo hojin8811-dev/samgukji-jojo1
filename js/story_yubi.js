@@ -2558,7 +2558,7 @@
       var rec = markClear(ch.id || 'yubi_01', report);
       var gain = awardProgress(ch, report, wasCleared);
       renderGift();
-      playLines(ch.outro || [], { kicker: '승리 · ' + (ch.title || ''), chapter: ch, lastLabel: '결산 ▸' }, function () {
+      playLines(ch.outro || [], { kicker: '승리 · ' + (report.reason ? report.reason + ' · ' : '') + (ch.title || ''), chapter: ch, lastLabel: '결산 ▸' }, function () {
         if (willRecruit) {
           /* v6.19 — 화를 깨면 병과가 다른 동료가 등용된다 */
           var nm = grantRecruit(rc.cast);
@@ -2638,6 +2638,7 @@
       title: ch.title + ' — 승리!',
       wide: true,
       body: '<div class="sy-win">'
+        + '<p class="sy-win-reason">승리 사유: ' + esc(report.reason || '적 두목 격파') + '</p>'
         + '<p class="sy-win-line">' + (goalTxt ? esc(goalTxt) + ' ' : '')
         + (isLastChapter(ch) ? '마지막 화입니다 — 레벨·보물·등용한 장수는 다음 열전으로 이어집니다.</p>'
           : '다음 화에서도 레벨과 보물이 그대로 이어집니다.</p>')

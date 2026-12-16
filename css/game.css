@@ -10437,6 +10437,8 @@ body.tut-on #screen-city .city-commands { position: relative; z-index: 41; }
   border: 1px solid rgba(255, 170, 130, 0.75); background: rgba(52, 12, 8, 0.85); color: #ffd6c2;
   font-size: 11px; font-weight: 900; letter-spacing: -0.01em; }
 .spec-hand, .spec-skip, .spec-watch-off { pointer-events: auto; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255,215,106,.6); background: rgba(24,18,10,.8); color: #ffe9b8; font-size: 11px; font-weight: 900; letter-spacing: -.01em; }
+/* v7.23 — 관전 바에서도 자동결산을 멈춘다 */
+.spec-stop { pointer-events: auto; padding: 2px 8px; border-radius: 999px; border: 1px solid #ffb066; background: rgba(70,30,10,.88); color: #ffd9b0; font-size: 11px; font-weight: 900; letter-spacing: -.01em; }
 .spec-hand { border-color: #ffb066; background: rgba(70,30,10,.88); color: #ffd9b0; }
 .spec-watch-off { border-color: rgba(255,170,130,.6); color: #ffd6c2; }
 /* v6.37 — AI 전쟁 관전 바: 버튼 5개가 390px 한 줄에 못 들어가 글자가 세로로 서던 문제 */
@@ -10815,6 +10817,11 @@ body:has(#screen-gongsun.active):has(#adm-fab:not([hidden])) .sy-scroll { paddin
 /* ── 승리/패배 ── */
 .sy-win, .sy-lose { display: flex; flex-direction: column; gap: 8px; }
 .sy-win-line, .sy-lose-line { margin: 0; font-size: 12px; line-height: 1.55; color: #4a3a1a; }
+/* v7.23 — 승리 창 승리 사유 (적 두목 격파 · 적군 전멸 · 목표 달성 …) */
+.sy-win-reason {
+  margin: 0; padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 900; color: #6b3b10;
+  background: #ffeec4; border: 1px solid #e0c184;
+}
 .sy-win-row { display: flex; gap: 5px; }
 .sy-win-row span {
   flex: 1; text-align: center; padding: 5px 3px; border-radius: 8px; font-size: 9.5px; font-weight: 800;
@@ -15495,6 +15502,14 @@ body.tut-on #screen-map .map-side, body.tut-on #screen-map .map-list { padding-b
 @keyframes sbSpin { to { transform: rotate(360deg); } }
 #settle-busy b { font-family: var(--serif); font-size: 14px; font-weight: 900; color: #3a2a0c; }
 #settle-busy span { font-size: 10.5px; line-height: 1.4; color: #6a5230; }
+/* v7.23 — 자동결산 진행 중 수동으로 멈추는 [✋ 자동 중지] */
+#settle-busy .sb-stop {
+  margin-top: 4px; min-height: 34px; padding: 7px 18px; border-radius: 999px;
+  border: 1px solid #8a5a12; background: linear-gradient(180deg, #fff6d8, #ecd49a);
+  color: #3a2a0c; font-family: var(--sans, sans-serif); font-size: 12px; font-weight: 900; letter-spacing: -0.01em;
+  pointer-events: auto; cursor: pointer; box-shadow: 0 1px 0 #fffdf3 inset, 0 2px 6px rgba(60, 40, 8, 0.25);
+}
+#settle-busy .sb-stop:active { transform: translateY(1px); filter: brightness(1.04); }
 @media (prefers-reduced-motion: reduce) {
   #settle-busy .sb-spin { animation-duration: 2.4s; }
 }

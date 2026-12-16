@@ -2526,7 +2526,7 @@
       var rec = markClear(ch.id || 'yan_01', report);
       var gain = awardProgress(ch, report, wasCleared);
       renderGift();
-      playLines(ch.outro || [], { kicker: '승리 · ' + (ch.title || ''), chapter: ch, lastLabel: '열전으로 ▸' }, function () {
+      playLines(ch.outro || [], { kicker: '승리 · ' + (report.reason ? report.reason + ' · ' : '') + (ch.title || ''), chapter: ch, lastLabel: '열전으로 ▸' }, function () {
         if (willRecruit) {
           /* v6.19 — 화를 깨면 병과가 다른 동료가 등용된다 */
           var nm = grantRecruit(rc.cast);
@@ -2605,6 +2605,7 @@
       title: ch.title + ' — 승리!',
       wide: true,
       body: '<div class="sy-win">'
+        + '<p class="sy-win-reason">승리 사유: ' + esc(report.reason || '적 두목 격파') + '</p>'
         + '<p class="sy-win-line">' + (report.bossDown ? '적 두목이 쓰러졌습니다 — 남은 잔당은 스스로 물러납니다. ' : '')
         + (ch.id === 'yan_10' ? '레벨과 보물은 다음 이야기로 그대로 이어집니다.'
           : (ch.id === 'yan_20' ? '제2부의 마지막 성문이 열렸습니다. 레벨과 보물은 다음 부로 이어집니다.'
