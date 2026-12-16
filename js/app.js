@@ -1063,6 +1063,9 @@
   SK.softenOpeningGarrison = softenOpeningGarrison;
 
   function newState(sc, factionId) {
+    /* v7.28 — 앞 판에서 칠한 시작 도시 중도시 보정을 먼저 걷어 낸다. 성 등급(SK.CITY)이
+       남아 있으면 새 판의 성이 중도시 수치(인구·시설)로 만들어져 버린다. */
+    try { restoreStartCityFloor(); } catch (e) { /* ignore */ }
     const cities = {};
     SK.CITY_LIST.forEach((c) => {
       const base = basePop(c);
@@ -1239,6 +1242,9 @@
     applyFactionColors(st);
     st.affinity = {};
     st.cityUpgrade = {};
+    /* v7.28 — 🏯 시작 도시 '중도시 하한' 보정 (1안 · 호진 확정 2026-12-17).
+       소도시·관문·요새로 시작하는 세력의 수도만 중도시로 올린다(새 판에서만 · 옛 세이브는 그대로). */
+    try { startCityFloorApply(st, sc); } catch (e) { /* 새 판 시작을 막지 않는다 */ }
     /* v6.39 — 🌱 초보 3단계 퀘스트의 기준값(인원·병력·성 수)을 새 판 시작 시점에 찍어 둔다.
        판정·보상은 js/novice_v638.js 한 곳이 맡는다(입문·열전 판에서는 배너가 뜨지 않는다). */
     if (SK.noviceQuestInit) { try { SK.noviceQuestInit(st); } catch (e) { /* 새 판 시작을 막지 않는다 */ } }
@@ -2341,6 +2347,9 @@
       /* v6.24a — 한국 캠페인 5왕조 수도 보정 표식이 있는 세이브면 성 등급·기본값을 다시 칠한다
          (다른 세이브로 가면 원래 값으로 돌려놓는다 — 성 등급은 SK.CITY 정적 데이터에 산다) */
       if (SK.syncKoreaCapitals) { try { SK.syncKoreaCapitals(s); } catch (e) { /* ignore */ } }
+      /* v7.28 — 시작 도시 중도시 하한 보정 표식(s.cityFloor)이 있는 판이면 다시 칠하고,
+         표식이 없는 옛 세이브면 SK.CITY 등급을 원래 값으로 되돌린다 */
+      if (SK.startCityFloorSync) { try { SK.startCityFloorSync(s); } catch (e) { /* ignore */ } }
       s.rp = s.rp || 0;
       s.marches = s.marches || [];
       s.recruitFail = s.recruitFail || {};
@@ -16969,6 +16978,125 @@
     else restoreKoreaCapitalMeta();
   }
   SK.syncKoreaCapitals = syncKoreaCapitals;
+
+  /* ══════════════════════════════════════════════════════════════
+     v7.28 — 🏯 시작 도시 '중도시 하한' 보정 (1안 · 호진 확정 2026-12-17)
+     · 소도시·관문·요새로 시작하는 세력의 **수도만** 중도시로 하한 보정한다(새 판에서만).
+       대도시·중도시로 시작하는 세력(낙양·장안·업·성도 …)은 그대로 둔다 —
+       큰 성을 쳐부수는 맛과 성 증축 재미는 그대로 둔다.
+     · 보정은 중도시 규격 그대로 — 시설 8칸(기본 6종) · 성벽 2중(전장 2겹) · 세수 ×1.22 ·
+       인구 상한 42만 · 시작 등급 Lv.2. 인구가 중도시 하한(15만)보다 적으면 하한까지만 올린다
+       (병력은 도시 기본값 그대로라 AI 병력이 갑자기 불어나지 않고, 징병 상한만 열린다).
+     · 성 등급은 SK.CITY(정적 데이터)에 살아 저장에 담기지 않는다. 기존 성 증축과 같은 방식으로
+       `s.cityUpgrade[id]='mid'` 를 남기고, `s.cityFloor` 표식으로 어느 판이 보정된 판인지 기억한다.
+       표식이 없는 옛 세이브는 건드리지 않는다(불러올 때 원래 등급으로 되돌린다).
+     ══════════════════════════════════════════════════════════════ */
+  const FLOOR_TYPES = { town: 1, pass: 1, fortress: 1 };
+  const FLOOR_MID_POP = 150000;      // 중도시 인구 대역(15만~24만)의 하한
+  /* newState 의 시작 내정 표와 같은 값 — 중도시 농업 29 · 상업 26 (소도시 25 · 23) */
+  const FLOOR_MID_AGRI = 29;
+  const FLOOR_MID_COMM = 26;
+  let floorPainted = null;           // 이 화면에서 칠한 보정 { ids, orig } — 다른 판을 열 때 되돌린다
+
+  /* 보정 대상 — 이 판 세력들의 수도 + 플레이어 본성 (지금 등급이 소도시·관문·요새인 곳만) */
+  function startCityFloorIds(st) {
+    const ids = [], seen = {};
+    const put = (id) => {
+      if (!id || seen[id]) return;
+      const m = SK.CITY[id];
+      if (!m || !FLOOR_TYPES[m.type]) return;      // 대도시·중도시는 그대로
+      seen[id] = 1; ids.push(id);
+    };
+    if (!st) return ids;
+    put(st.playerCapital);
+    Object.keys(st.factions || {}).forEach((k) => {
+      const f = st.factions[k];
+      if (!f || k === 'neutral') return;
+      put(f.capital);
+    });
+    return ids;
+  }
+  SK.startCityFloorIds = startCityFloorIds;
+
+  /* 실제로 칠한다 — 성 등급 · 시설 칸 · 중도시 기본 시설 · 인구 하한 · 시작 등급 */
+  function paintStartCityFloor(st, ids, origKeep) {
+    const orig = Object.assign({}, origKeep || {});
+    (ids || []).forEach((id) => {
+      const m = SK.CITY[id];
+      if (!m) return;
+      const up = st && st.cityUpgrade ? st.cityUpgrade[id] : null;
+      if (up && up !== 'mid') return;              // 이미 대도시로 증축한 성은 그 등급을 존중
+      if (!orig[id]) orig[id] = m.type;
+      if (m.type !== 'mid') m.type = 'mid';
+      m.maxSlots = Math.max(Number(m.maxSlots) || 0, slotCount('mid'));
+      const cs = st && st.cities ? st.cities[id] : null;
+      if (!cs) return;
+      ensureSlots(cs, m);
+      /* 중도시 기본 시설 6종 — 빈 칸에만 넣고 이미 지은 시설은 그대로 둔다(중복 방지) */
+      const has = {};
+      (cs.slots || []).forEach((sl) => { if (sl && sl.key) has[sl.key] = 1; });
+      (SLOT_DEFAULT.mid || []).forEach((key, i) => {
+        const sl = cs.slots[i];
+        if (sl && sl.key) return;
+        if (!key || has[key]) return;
+        if (sl) { sl.key = key; sl.lv = Math.max(1, Number(sl.lv) || 0); if (sl.exp == null) sl.exp = 0; }
+        else cs.slots[i] = { key: key, lv: 1, exp: 0, uid: null };
+        has[key] = 1;
+      });
+      if ((Number(cs.pop) || 0) < FLOOR_MID_POP) cs.pop = FLOOR_MID_POP;
+      /* 초기 내정 수치도 중도시 기준으로 — 소도시로 만들어지며 깎였던 농업·상업을 중도시 기본값까지 올린다
+         (영안은 성벽·민심이 높아 Lv.1로 맞추느라 농업이 19까지 내려가 있었다) */
+      if ((Number(cs.agri) || 0) < FLOOR_MID_AGRI) cs.agri = FLOOR_MID_AGRI;
+      if ((Number(cs.comm) || 0) < FLOOR_MID_COMM) cs.comm = FLOOR_MID_COMM;
+      enforceStartLevel(cs, m);                    // 중도시는 Lv.2 에서 시작
+    });
+    return orig;
+  }
+
+  /* 앞 판에서 칠한 보정을 원래 등급으로 되돌린다 (같은 화면에서 다른 세이브를 열 때) */
+  function restoreStartCityFloor() {
+    if (!floorPainted) return 0;
+    (floorPainted.ids || []).forEach((id) => {
+      const m = SK.CITY[id], o = floorPainted.orig ? floorPainted.orig[id] : null;
+      if (!m || !o || m.type === o) return;
+      m.type = o;
+      if (m.maxSlots != null) m.maxSlots = slotCount(o);
+    });
+    floorPainted = null;
+    return 1;
+  }
+  SK.restoreStartCityFloor = restoreStartCityFloor;
+
+  /* 새 판 — newState 끝에서 부른다. 입문(튜토리얼) 판은 진류를 일부러 소도시 6칸으로 쓰므로 건너뛴다. */
+  function startCityFloorApply(st, sc) {
+    if (!st) return 0;
+    if (sc && (Number(sc.id) === 900 || /입문/.test(String(sc.title || '')))) {
+      floorPainted = null;
+      st.cityFloor = null;
+      return 0;
+    }
+    restoreStartCityFloor();                       // 앞 판의 보정을 먼저 걷어 낸다
+    const ids = startCityFloorIds(st);
+    if (!ids.length) { st.cityFloor = null; return 0; }
+    const orig = paintStartCityFloor(st, ids, null);
+    st.cityUpgrade = st.cityUpgrade || {};
+    ids.forEach((id) => { if (!st.cityUpgrade[id]) st.cityUpgrade[id] = 'mid'; });
+    st.cityFloor = { ver: 728, ids: ids.slice(), orig: orig };
+    floorPainted = { ids: ids.slice(), orig: Object.assign({}, orig) };
+    return ids.length;
+  }
+  SK.startCityFloorApply = startCityFloorApply;
+
+  /* 불러오기 — 보정된 판이면 다시 칠하고, 표식이 없는 옛 세이브면 원래 등급으로 되돌린다 */
+  function startCityFloorSync(s) {
+    if (s && s.cityFloor && Array.isArray(s.cityFloor.ids) && s.cityFloor.ids.length) {
+      floorPainted = { ids: s.cityFloor.ids.slice(), orig: Object.assign({}, s.cityFloor.orig || {}) };
+      paintStartCityFloor(s, s.cityFloor.ids, s.cityFloor.orig);
+      return;
+    }
+    restoreStartCityFloor();
+  }
+  SK.startCityFloorSync = startCityFloorSync;
 
   /* ══════════════════════════════════════════════════════════════
      v6.21 — 봉인 대륙의 랜덤 통일 보스
