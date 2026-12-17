@@ -16537,7 +16537,7 @@
             wreckHint = `<div class="dr-gate"><b>함락 뒤 전란 피해</b><span>성을 오래 두드리면 함락해도 성벽·농업·인구가 상합니다 — 정찰하면 예상 피해를 숫자로 보여 드립니다. 행군 길목에서 <b>[요격]</b>해 먼저 꺾으면 이 피해가 없습니다.</span></div>`;
           }
         }
-        riskEl.innerHTML = (badge ? `<b class="dr-badge">${badge}</b>` : '') + `<span>${txt}</span>${extra}${gateHint}${wallHint}${wreckHint}`;
+        riskEl.innerHTML = (badge ? `<b class="dr-badge">${badge}</b>` : '') + `<span>${txt}</span>${extra}${wallHint}${gateHint}${wreckHint}`;
         /* v7.34 — B-1: [포차 추천 편성] — 남은 병력 안에서 포차대 2 + 발석차대 1을 우선 채운다.
            병력이 모자라면 들어갈 만큼만 넣고, 몇 부대를 못 넣었는지 한 줄로 알린다. */
         const siegeRec = riskEl.querySelector('#dp-siege-rec');
