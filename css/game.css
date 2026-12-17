@@ -16844,3 +16844,47 @@ body.ob-first #btn-corps-pill { display: none !important; }
 /* 미니맵을 크게 펼치면 목표 알약이 왼쪽으로 내려와 겹친다 — 그때는 한 줄 내린다 */
 .battle-stage.mm-big .battle-settle { top: 84px; }
 .battle-stage.mm-big.has-compass .battle-settle { top: 104px; }
+
+/* ═══════════════ v7.29 · QA P1·P2·P3 + 추가 QA(N1~N3·A2) ═══════════════ */
+/* P3-① — 출진 목표 카드가 홀수(3장)일 때 마지막 카드가 2열 빈칸 없이 한 줄을 채운다 */
+.pk-list.pk-odd .pk-card:last-child { grid-column: 1 / -1; }
+
+/* A2 — 개전 대사 카드가 아군 첫 줄 타일(y≈668)·안내 토스트를 가리지 않게 오버레이 위쪽에 붙인다 */
+.battle-stage > .battle-overlay.intro-mode { justify-content: flex-start; padding-top: 10px; }
+
+/* N3 — 월정산 첫 화면: 금·군량·병력·명성 4칸 요약 + 병력 변화 1~2줄 + 세부 접기 */
+.mr-sum.cols4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mr-sum.cols4 .mrs b { font-size: 13.5px; }
+.mr-troop-brief {
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 7px 9px; border-radius: 9px; border: 1px solid #cbb383;
+  background: rgba(255, 249, 232, 0.85);
+}
+.mr-troop-brief .mtb-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: 10.5px; color: #4a3d20; line-height: 1.4; }
+.mr-troop-brief .mtb-line > b { flex: 0 0 auto; font-size: 10px; font-weight: 800; letter-spacing: 0.03em; color: #7a6234; }
+.mr-troop-brief .mtb-line span { flex: 1 1 auto; min-width: 0; word-break: keep-all; }
+.mr-troop-brief .mtb-line span b { font-family: var(--serif); font-size: 12px; color: #33280f; }
+.mr-troop-brief .mtb-line.total { border-top: 1px dashed rgba(150, 120, 70, 0.35); padding-top: 3px; }
+.mr-troop-brief .mtb-line.total em { font-style: normal; font-size: 9.5px; color: #6a5230; margin-left: 4px; }
+.mr-troop-brief .mtb-line.total b.val { font-family: var(--serif); font-size: 13px; }
+.mr-troop-brief .mtb-line.total b.plus { color: #2f6d34; }
+.mr-troop-brief .mtb-line.total b.minus { color: #a8443a; }
+.mr-detail { margin-top: 2px; }
+.mr-detail > summary { padding: 9px 10px; }
+.mr-detail > summary span { font-size: 11px; color: #5a4220; letter-spacing: 0.02em; }
+.mr-detail > .mr-fold-body { gap: 6px; padding: 2px 2px 4px; }
+#modal-root .lq-dark .mr-troop-brief { border: 1px solid rgba(201, 162, 85, 0.38); background: rgba(255, 232, 180, 0.06); }
+#modal-root .lq-dark .mr-troop-brief .mtb-line { color: #ddcba6; }
+#modal-root .lq-dark .mr-troop-brief .mtb-line > b { color: #a08d68; }
+#modal-root .lq-dark .mr-troop-brief .mtb-line span b { color: #f5e4b8; }
+#modal-root .lq-dark .mr-troop-brief .mtb-line.total em { color: #9c8a66; }
+#modal-root .lq-dark .mr-troop-brief .mtb-line.total b.plus { color: #8fd6a0; }
+#modal-root .lq-dark .mr-troop-brief .mtb-line.total b.minus { color: #f0917c; }
+#modal-root .lq-dark .mr-detail > summary span { color: #e8cf95; }
+
+/* B1 — 미정찰 출진 목표 카드 위험도 한 줄 */
+.pk-risk { display: block; margin-top: 2px; font-size: 8.5px; font-weight: 800; line-height: 1.3; word-break: keep-all; }
+.pk-risk.danger { color: #ff9f86; }
+.pk-risk.warn { color: #ffd38a; }
+.pk-risk.even { color: #e6d3a6; }
+.pk-risk.good { color: #a9e6b1; }

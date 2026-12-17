@@ -432,8 +432,10 @@
 
     var p = plan(s);
     if (!p) { hide(); finish(s, false); return; }
-    var inModal = !!(p.el && p.el.closest && p.el.closest('#modal-root'));
-    if (modalOpen() && !inModal) { hide(); return; }
+    /* v7.29 — N1: 창(모달·편성 시트)이 열려 있으면 가이드 말풍선은 접는다.
+       전에는 창 안의 요소([출진!] 등)를 가리킬 때 말풍선을 창 안에 띄워 편성 시트의
+       [돌아가기] 단추를 덮고 터치를 막았다(QA N1·치명). 창이 닫히면 다음 paint 에서 돌아온다. */
+    if (modalOpen()) { hide(); return; }
     put(p);
     var sig = [p.n, p.text, scr].join('|');
     if (sig !== lastSig) lastSig = sig;

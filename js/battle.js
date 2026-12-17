@@ -221,6 +221,14 @@
      · skipMode: 관전 없이 빠르게 자동 결산(같은 전투 엔진, 배속만 최대로). */
   let spectateMode = false;
   let skipMode = false;
+  /* v7.29 — A2: 개전 대사 카드가 뜨는 동안 예약된 안내 토스트는 카드가 걷힌 뒤에 띄운다
+     (대사 카드가 아군 첫 줄 타일·안내 토스트를 가리지 않게). */
+  let introToastQ = [];
+  function introAwareToast(msg) {
+    if (!msg) return;
+    if (B && !B.introDone && !skipMode && !headlessMode) { introToastQ.push(msg); return; }
+    SK.toast(msg);
+  }
   /* v5.10 — 전투 배속(처음엔 자동전투에만). ×1 = 기본 속도, ×2·×3·×4 = 그만큼 빠르게.
      v5.51 — 수동 전투에도 똑같이 건다(예전엔 ×1이 0.5배속·×2가 기본이었고, 수동에는 안 걸렸다).
      한 판에서 고른 배속은 세션 동안 다음 전투에도 이어진다. */
@@ -732,6 +740,7 @@
     /* v6.12 — [자동결산]은 격자 전장에 들어가지 않는다. 같은 전투 엔진을 화면 없이
        돌려 승패·피해·포로·점령을 그대로 계산하고 결과 창만 띄운다. */
     headlessMode = !!opts.skip;
+    introToastQ = [];   // v7.29 — A2: 새 전투마다 개전 대사 뒤로 미룬 안내 토스트를 비운다
     /* v6.75 — 자동 결산은 소리를 내지 않는다 (수천 번의 타격음을 만드는 비용도 줄인다) */
     try { SK.__sfxQuiet = headlessMode; } catch (e) { /* ignore */ }
     specPaused = false;
@@ -1188,7 +1197,7 @@
       });
       B.siegeGift = siegeGift;
       SK.state.nextSiegeBonus = null;
-      wait(() => SK.toast('요격전 성과 — 적 군량이 끊겨 성문이 약하고 적 사기가 낮습니다'), 900);
+      wait(() => introAwareToast('요격전 성과 — 적 군량이 끊겨 성문이 약하고 적 사기가 낮습니다'), 900);
     }
     /* v5.32 — 행군 중도 야영(사기 +N)과 강행군 기습(적 사기 −8)을 전장으로 넘긴다 */
     B.units.forEach((u, i) => {
@@ -1403,10 +1412,10 @@
     /* v6.14e — 화면 없이 도는 자동결산이면 지도 위에 진행 배너를 띄운다 */
     if (headlessMode && SK.settleBar) SK.settleBar(true);
     if (supportNames.length) {
-      wait(() => SK.toast(`적 지원군 합류 — ${supportNames.join(' · ')}`), 260);
+      wait(() => introAwareToast(`적 지원군 합류 — ${supportNames.join(' · ')}`), 260);
     }
     if (B.surprise) {
-      wait(() => SK.toast('기습 — 강행군으로 진을 치기 전에 닿았습니다 (적 사기 −8)'), 320);
+      wait(() => introAwareToast('기습 — 강행군으로 진을 치기 전에 닿았습니다 (적 사기 −8)'), 320);
     }
   };
 
@@ -13961,6 +13970,19 @@
     return u.fate === '생포' ? '생포' : '퇴각';
   }
   SK.battleFateOf = fateLabelOf;
+  /* v7.29 — P1-②: 패배 결산에서는 포로 등록(SK.addPrisoner/rollPrisoners)이 없다.
+     전투 중 굴려 둔 '생포' 표기를 그대로 두면, 결과창에 적(또는 아군) 장수가 '생포'로
+     남는다는데 다음 전투엔 멀쩡히 다시 나와 모순된다. 패배하면 모두 '퇴각'으로 정리한다. */
+  function voidCapturesOnDefeat() {
+    if (!B || !Array.isArray(B.units)) return 0;
+    let n = 0;
+    B.units.forEach((u) => {
+      if (!u) return;
+      if (u.fate === '생포') { u.fate = '퇴각'; n += 1; }
+      if (u.side === 'enemy' && !u.alive) u.fate = '퇴각';
+    });
+    return n;
+  }
 
   function applyDamage(a, d, dmg, crit, bond, tag) {
     /* v7.26 — 자동 결산이 끝나 B 가 비워진 뒤 늦게 도착한 타격 콜백이 들어와도
@@ -14849,7 +14871,9 @@
     const kind = attackKind(a, opts);
     let base = effAtk(a) * 10;
     if (a.cls === 'pocha') base *= 2.0;                 // 투석차 — 성문 특화
-    else if (a.cls === 'balseokcha') base *= 1.8;
+    /* v7.29 — P2-②: 발석차는 사거리 7로 원거리에서 일방적으로 성문을 깎아 과강했다(QA: 약 230/턴·받은 피해 0).
+       성문 배율 1.8 → 1.45로 절제한다(포차 2.0은 그대로). */
+    else if (a.cls === 'balseokcha') base *= 1.45;
     else if (kind === 'arrow' || kind === 'bolt') base *= 0.6;
     base *= rnd(0.94, 1.06);
     /* v5.31 — 성문·장애물 파괴 효율 (흑철도끼·거북선포) */
@@ -20520,8 +20544,10 @@
     if (!B || !B.units) return '';
     const list = B.units.filter((u) => u.side === 'ally').map((u) => {
       const s = u.stat || { dealt: 0, taken: 0, heal: 0, kills: 0 };
+      /* v7.29 — P1-②: 결산표의 아군 행에 '생포'가 뜨면(전투 중 15% 추첨) 우리 장수가
+         적에게 잡힌 것처럼 보였다 — 아군 부대의 생포는 포로로 등록되지 않으므로 항상 '퇴각'. */
       return { name: u.name, dealt: Math.round(s.dealt), taken: Math.round(s.taken),
-        heal: Math.round(s.heal), kills: s.kills, alive: u.alive, fate: u.alive ? null : fateLabelOf(u),
+        heal: Math.round(s.heal), kills: s.kills, alive: u.alive, fate: u.alive ? null : '퇴각',
         score: s.dealt * 0.6 + s.taken * 0.18 + s.heal * 0.5 + s.kills * 150 };
     });
     if (!list.length) return '';
@@ -20580,7 +20606,12 @@
      `inv`를 주면 그 성이 군단 관할인지까지 본다(요격전은 corpsId 없이 시작할 수 있다). */
   function delegatedDefenseContext(inv) {
     if (!B) return false;
-    if (B.corpsId || B.spectate || B.skip || headlessMode) return true;
+    /* v7.29 — P1-①: 플레이어가 자기 성의 길목 요격전에서 [자동 결산]·관전을 고른 것
+       (B.skip·B.spectate·headlessMode)은 '군단 위임'이 아니다. 예전에는 그 값 하나로
+       위임으로 판정해, 요격에서 지면 수성전 배치 창 없이 곧바로 자동 수성전 → 패망으로
+       넘어갔다(QA: 요격 전멸 후 수성전 수동 기회 없이 즉시 자동패망).
+       군단 위임 성(총도독)만 위임으로 본다. */
+    if (B.corpsId) return true;
     return !!(inv && inv.target && SK.corpsOfCity && SK.corpsOfCity(inv.target));
   }
 
@@ -20661,6 +20692,7 @@
   }
 
   function invasionInterceptDefeat() {
+    voidCapturesOnDefeat();   // v7.29 — P1-② 패배 결산: '생포' 표기 정리
     if (SK.recBattle) SK.recBattle(false);   // v6.10 — 천하통일 결산 전적
     B.over = true;
     clearBattleProgress();
@@ -20926,6 +20958,7 @@
   }
 
   function interceptDefeat() {
+    voidCapturesOnDefeat();   // v7.29 — P1-② 패배 결산: '생포' 표기 정리
     if (SK.recBattle) SK.recBattle(false);   // v6.10 — 천하통일 결산 전적
     B.over = true;
     clearBattleProgress();
@@ -21965,6 +21998,8 @@
 
   function defeat() {
     if (B.over) return;
+    /* v7.29 — P1-②: 패배 결산에 봐서는 포로 등록이 없으므로 '생포' 표기를 '퇴각'으로 정리 */
+    voidCapturesOnDefeat();
     /* v6.37 — 관리자 AI 전쟁 관전: 공격군 패배도 AI 세력 결과만 반영 */
     if (B.aiWatch) { aiWatchFinish(false); return; }
     /* v6.15 — 열전 패배도 결산만 (병력·금·포로·부상병 없음) */
@@ -22183,6 +22218,7 @@
   }
 
   function defenseDefeat() {
+    voidCapturesOnDefeat();   // v7.29 — P1-② 패배 결산: '생포' 표기 정리
     if (SK.recBattle) SK.recBattle(false);   // v6.10 — 천하통일 결산 전적
     B.over = true;
     clearBattleProgress();
@@ -22258,6 +22294,8 @@
       SK.toast('자동 결산 중입니다 — 결과까지 AI가 진행합니다.');
       return;
     }
+    /* v7.29 — P1-②: 퇴각 결산도 패배와 같이 '생포' 표기를 정리 */
+    voidCapturesOnDefeat();
     /* v5.7 — 수성전에서 물러나면 성을 내주는 것과 같다 */
     if (B.defense) { defenseDefeat(); return; }
     /* v6.13 — 연무장 후퇴 = 연무 패배 (성·병력·금에 아무 영향 없음) */
@@ -22481,6 +22519,11 @@
     /* v5.82 — 첫 아군 턴 시작 특기 */
     B.units.forEach((u) => { if (u.side === 'ally' && u.alive) vpTurnStart(u); });
     banner(spectateMode ? (skipMode ? '자동 결산' : '관전') : '아군 페이즈', 'ally');
+    /* v7.29 — A2: 개전 대사 동안 미뤄 둔 안내 토스트를 대사가 걷힌 뒤 차례로 띄운다 */
+    if (introToastQ.length) {
+      const q = introToastQ.splice(0, introToastQ.length);
+      q.forEach((msg, idx) => { wait(() => SK.toast(msg), 600 + idx * 2600); });
+    }
     const afterVolley = () => {
       if (!B) return;
       if (spectateMode) {
