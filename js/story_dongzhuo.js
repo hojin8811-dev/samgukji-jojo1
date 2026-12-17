@@ -897,7 +897,7 @@
       /* v7.13 — 잠긴 화 스포일러 가림: 아직 열리지 않은 화(앞 화 미클리어)는 일반 유저에게
          제목·기믹·줄거리·클리어 보물·등용 장수를 숨기고 잠금 안내만 보여 준다.
          (사용자 제보: 엄백호전 잠긴 3화 이후의 제목·기믹·줄거리·보물·등용이 그대로 노출) */
-      var masked = playable && !soon && !open && !cleared && !adminOn();
+      var masked = playable && !soon && !open && !cleared;   /* v7.33 — 관리자도 미클리어면 가린다 */
       var tag = cleared ? '<em class="sy-ch-clear">✔ 클리어' + (rec && rec.best ? ' · 최고 ' + rec.best + '턴' : '') + '</em>'
         : (soon ? '<em class="sy-ch-lock">🔒 업데이트 예정</em>'
           : (!playable ? '<em class="sy-ch-lock">준비 중</em>'
@@ -907,8 +907,9 @@
         btn = '<button type="button" class="sy-ch-go" data-ch="' + c.id + '">' + (cleared ? '🔁 다시 출진' : '⚔️ ' + c.label + ' 출진') + '</button>';
       } else if (soon) {
         btn = '<p class="sy-ch-note">다음 업데이트에서 열립니다. 지금까지의 기록·레벨·보물은 그대로 이어집니다.</p>';
-      } else if (playable && !open && adminOn()) {
-        btn = '<button type="button" class="sy-ch-go dev" data-ch="' + c.id + '">🔓 DEV 출진 (앞 화 미클리어)</button>';
+      } else if (playable && !open) {
+        /* v7.33 — 앞 화 미클리어 화로 건너뛰는 DEV 출진 버튼을 없앴다 (미클리어면 그냥 잠김) */
+        btn = '<p class="sy-ch-note">🔒 잠김 — 이전 화를 클리어하면 열립니다.</p>';
       } else if (playable && !open) {
         btn = '<p class="sy-ch-note">앞 화를 먼저 클리어하면 열립니다.</p>';
       } else {
@@ -928,10 +929,9 @@
         + esc(roleName((data.cast || {})[rcCast] || {})) + (joinedOf(rcCast) ? ' <em>합류</em>' : '') + '</p>' : '';
       var coinTxt = rw.coin ? '<span class="sy-ch-coin">💰 ' + (cleared ? '재출진 ' : '') + Math.round(rw.coin * (cleared ? 0.2 : 1)) + '</span>' : '';
       if (masked) {
+        /* v7.33 — 잠긴 화는 정말 한 줄만 — 제목·연도·기믹·본문·보물·등용 전부 가린다 */
         return '<article class="' + cls + ' masked" data-ch="' + c.id + '">'
-          + '<div class="sy-ch-top"><span class="sy-ch-label">' + esc(c.label) + '</span>'
-          + '<b class="sy-ch-title">???</b></div>'
-          + '<p class="sy-ch-note">🔒 앞 화를 먼저 클리어하면 열립니다.</p>'
+          + '<div class="sy-ch-top"><b class="sy-ch-title">🔒 ' + esc(c.label) + ' · 이전 화 클리어 후 공개</b></div>'
           + '</article>';
       }
       return '<article class="' + cls + '" data-ch="' + c.id + '">'
@@ -981,6 +981,40 @@
       };
     });
   }
+
+  /* ═══ v7.33 — ⑤ 아직 도달하지 않은 구간 스포일러 가림 (사용자 지시 2026-12-17) ═══
+     · 화 목록: 미클리어 잠긴 화는 제목·연도·기믹·본문·보물·등용 장수를 모두 가리고
+       '🔒 제N화 · 이전 화 클리어 후 공개' 한 줄만 남긴다 — 관리자(?admin=1)도 미클리어면 같다.
+     · 시대 연표·줄거리: 도달하지 않은 막(부·장)의 제목·연도·부제는 '🔒 제N막 · 미개방'.
+     · 지도: 미개방 거점 핀의 이름도 가린다. */
+  function lockTag(txt) {
+    var m = String(txt || '').match(/제\s*\d+\s*(?:막|부|장)/);
+    return m ? m[0].replace(/\s+/g, '') : '';
+  }
+  function firstUnclearedNo() {
+    var list = (data && data.chapters) || [];
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (!c || !c.stage) continue;
+      if (!clearedOf(c.id)) return Number(c.no) || (i + 1);
+    }
+    return 9999;
+  }
+  function eraReached(e) {
+    if (!e) return true;
+    var chs = ((data && data.chapters) || []).filter(function (c) { return c && c.stage && c.era === e.id; });
+    if (!chs.length) return true;
+    var lim = firstUnclearedNo();
+    return chs.some(function (c) { return clearedOf(c.id) || (Number(c.no) || 0) <= lim; });
+  }
+  function roadReached(r) {
+    var txt = String((r && r.title) || '') + ' ' + String((r && r.note) || '');
+    var m = txt.match(/(\d+)\s*~\s*\d+\s*화/);
+    if (!m) return true;
+    return Number(m[1]) <= firstUnclearedNo();
+  }
+  function lockLine(tag) { return '🔒 ' + (tag || '다음 이야기') + ' · 미개방'; }
+
   function renderRoad() {
     var box = document.getElementById('dz-road');
     if (!box) return;
@@ -994,7 +1028,13 @@
       if (!m) return i === (data.roadmap || []).length - 1;   /* 마지막 세계관 항목만 따로 남긴다 */
       return Number(m[1]) <= openParts;
     });
+    /* v7.33 — 도달하지 않은 부·막은 제목·연도를 가리고 '🔒 제N부 · 미개방'만 */
+    rows = rows.slice();
     var html = rows.map(function (r, i) {
+      if (!roadReached(r)) {
+        return '<li class="sy-rd-lock"><span class="sy-rd-n">🔒</span><div><b>'
+          + esc(lockTag(r.title) ? lockTag(r.title) + ' · 미개방' : '다음 이야기 · 미개방') + '</b><small>이전 부를 클리어하면 열립니다</small></div></li>';
+      }
       return '<li><span class="sy-rd-n">' + (i + 1) + '</span><div><b>' + esc(r.title) + '</b><small>' + esc(r.note) + '</small></div></li>';
     }).join('');
     if (!adminOn()) {
@@ -1020,18 +1060,28 @@
     var era = eraOf(curEra) || list[0];
     if (!era) { box.innerHTML = ''; return; }
     var chips = list.map(function (e) {
-      var locked = !adminOn() && isLockedEra(e.id);
-      return '<button type="button" class="sy-era-chip' + (e.id === era.id ? ' on' : '') + (locked ? ' lock' : '') + '" data-era="' + e.id + '">'
-        + '<em>' + esc(e.act) + (locked ? ' 🔒' : '') + '</em><span>' + esc(e.year.replace('서기 ', '')) + ' · ' + esc(e.title) + '</span></button>';
+      /* v7.33 — 도달하지 않은 막은 연도·제목을 가리고 '🔒 제N막 · 미개방'만 */
+      var locked = !eraReached(e) || (!adminOn() && isLockedEra(e.id));
+      if (locked) {
+        return '<button type="button" class="sy-era-chip lock' + (e.id === era.id ? ' on' : '') + '" data-era="' + e.id + '">'
+          + '<em>' + esc(lockLine(lockTag(e.act) || lockTag(e.label))) + '</em></button>';
+      }
+      return '<button type="button" class="sy-era-chip' + (e.id === era.id ? ' on' : '') + '" data-era="' + e.id + '">'
+        + '<em>' + esc(e.act) + '</em><span>' + esc(e.year.replace('서기 ', '')) + ' · ' + esc(e.title) + '</span></button>';
     }).join('');
-    box.innerHTML = '<div class="sy-era-card" data-era="' + era.id + '">'
-      + '<span class="sy-era-seal" aria-hidden="true">' + esc(era.seal) + '</span>'
+    /* v7.33 — 지금 고른 막이 아직 도달하지 않은 막이면 제목·연도·부제를 가린다 */
+    var eraLocked = !eraReached(era);
+    box.innerHTML = '<div class="sy-era-card' + (eraLocked ? ' lock' : '') + '" data-era="' + era.id + '">'
+      + '<span class="sy-era-seal" aria-hidden="true">' + (eraLocked ? '🔒' : esc(era.seal)) + '</span>'
       + '<div class="sy-era-main">'
-      + '<em class="sy-era-act">' + esc(era.label) + '</em>'
-      + '<p class="sy-era-line"><b class="sy-era-year">' + esc(era.year) + '</b><strong class="sy-era-title">' + esc(era.title) + '</strong></p>'
-      + '<p class="sy-era-sub">' + esc(era.sub) + '</p>'
+      + (eraLocked
+        ? '<em class="sy-era-act">' + esc(lockLine(lockTag(era.act) || lockTag(era.label))) + '</em>'
+          + '<p class="sy-era-sub">이전 막을 클리어하면 열립니다.</p>'
+        : '<em class="sy-era-act">' + esc(era.label) + '</em>'
+          + '<p class="sy-era-line"><b class="sy-era-year">' + esc(era.year) + '</b><strong class="sy-era-title">' + esc(era.title) + '</strong></p>'
+          + '<p class="sy-era-sub">' + esc(era.sub) + '</p>')
       + '</div>'
-      + '<button type="button" class="sy-era-more" data-era="' + era.id + '">연대기<br>▸</button>'
+      + (eraLocked ? '' : '<button type="button" class="sy-era-more" data-era="' + era.id + '">연대기<br>▸</button>')
       + '</div>'
       + '<div class="sy-era-chips" role="tablist" aria-label="시대 연표">' + chips + '</div>';
     box.querySelectorAll('.sy-era-chip').forEach(function (b) {
@@ -1090,9 +1140,9 @@
       var open = (unlockedOf(ch) || devOpen) && chapterOpenToUser(ch);
       var cls = 'sy-pin' + (cleared ? ' cleared' : '') + (open ? '' : ' lock') + (isNow ? ' now' : '');
       return '<button type="button" class="' + cls + '" data-ch="' + p.ch + '" style="left:' + p.x + '%;top:' + p.y + '%" '
-        + 'aria-label="' + esc((ch ? ch.label + ' ' : '') + p.name) + '">'
-        + '<span class="sy-pin-dot">' + (cleared ? '✔' : (ch ? ch.no : i + 1)) + '</span>'
-        + '<span class="sy-pin-lab"><b>' + esc(p.name) + '</b><i>' + esc(p.sub) + '</i></span>'
+        + 'aria-label="' + (open ? esc((ch ? ch.label + ' ' : '') + p.name) : '🔒 미개방 거점') + '">'
+        + '<span class="sy-pin-dot">' + (cleared ? '✔' : (open ? (ch ? ch.no : i + 1) : '🔒')) + '</span>'
+        + '<span class="sy-pin-lab">' + (open ? '<b>' + esc(p.name) + '</b><i>' + esc(p.sub) + '</i>' : '<b>🔒</b><i>미개방</i>') + '</span>'
         + '</button>';
     }).join('');
     box.querySelectorAll('.sy-pin').forEach(function (b) {
@@ -1118,7 +1168,13 @@
     var lab = document.getElementById('dz-map-note');
     var pinData = (data.map.pins || []).filter(function (p) { return p.ch === chId; })[0];
     var ch = chapterOf(chId);
-    if (lab && ch) lab.textContent = (pinData ? pinData.name + ' · ' : '') + ch.where + ' · ' + (ch.turns || 15) + '턴';
+    if (lab && ch) {
+      /* v7.33 — 미개방 거점은 이름·장소를 지도 아래 줄에도 적지 않는다 */
+      var openNow = (unlockedOf(ch) || devOpen) && chapterOpenToUser(ch);
+      lab.textContent = openNow
+        ? ((pinData ? pinData.name + ' · ' : '') + ch.where + ' · ' + (ch.turns || 15) + '턴')
+        : '🔒 미개방 거점 — 이전 화를 클리어하면 열립니다';
+    }
   }
 
   /* ── ③ 거점 무대 (동료 SD 도열 + 상인) ─────────

@@ -16913,3 +16913,80 @@ body.ob-first #btn-corps-pill { display: none !important; }
   font-size: 11px; font-weight: 800; letter-spacing: -0.01em;
 }
 .save-slot .ss-btns .ss-soon { flex: 0 0 auto; }
+
+/* ═══════════════════════════════════════════════════════════════
+   v7.33 — 🏯 성 방어 · 망루 직접 건설 (js/app.js openTowerBuild)
+   · 성 화면 내정 탭의 진입 줄(#btn-tower)과 전장 격자 고르기 창(.tw-*)
+   · 기본 자동 망루를 없앤 대신, 성 안 유효 칸에 개당 금 1,000원으로 세운다
+   ═══════════════════════════════════════════════════════════════ */
+.tower-entry.max { border-color: #6f7f4a; }
+.tower-entry.max .de-tx small { color: #cdd9a8; }
+
+.tw-build .tw-lead {
+  margin: 0 0 8px; font-size: 11px; line-height: 1.5; font-weight: 700;
+  color: #e6d7b4; letter-spacing: -0.01em;
+}
+.tw-build .tw-lead b { color: #ffe6a4; }
+.tw-gridwrap {
+  max-height: 42vh; overflow: auto; -webkit-overflow-scrolling: touch;
+  padding: 4px; border-radius: 10px;
+  border: 1px solid #7a6338;
+  background: radial-gradient(circle at 50% 20%, #2c3524, #171c14 70%);
+}
+.tw-grid {
+  display: grid; gap: 1px; width: max-content;
+}
+.tw-cell {
+  aspect-ratio: 1 / 1; min-width: 0; padding: 0; border: 0; border-radius: 2px;
+  font-size: 9px; line-height: 1; font-weight: 900; color: #1a1408;
+  background: #4c5a3c; display: flex; align-items: center; justify-content: center;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+.tw-cell.ground { background: #55663f; }
+.tw-cell.yard   { background: #7d6b4c; }
+.tw-cell.road   { background: #998c6d; }
+.tw-cell.mount  { background: #4a4534; }
+.tw-cell.water  { background: #2c4f78; }
+.tw-cell.fence  { background: #5e4c32; }
+.tw-cell.wall   { background: #33333c; box-shadow: inset 0 0 0 1px #1b1b22; }
+.tw-cell.gate   { background: #b8912f; color: #2a1d05; }
+.tw-cell.hq     { background: #7a4b2a; }
+.tw-cell.keep   { background: #8b3030; }
+.tw-cell.tt     { background: #3f5568; }
+.tw-cell.ok {
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 190, 0.62);
+}
+.tw-legend {
+  margin: 6px 0 0; font-size: 9.5px; line-height: 1.5; font-weight: 700; color: #b8a988;
+}
+.tw-legend b { color: #ffe6a4; }
+.tw-cell.here { background: #c8912f; font-size: 11px; }
+.tw-cell.sel {
+  box-shadow: 0 0 0 2px #ffe08a, inset 0 0 0 1px #fff3c9;
+  background-image: linear-gradient(180deg, rgba(255, 224, 138, 0.45), rgba(255, 224, 138, 0.12));
+}
+.tw-info { margin-top: 8px; }
+.tw-nums {
+  display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10.5px; font-weight: 800; color: #e3d3ac;
+}
+.tw-nums b { color: #ffe9b0; }
+.tw-tip {
+  margin: 6px 0; font-size: 10.5px; line-height: 1.45; font-weight: 700; color: #cfc2a0;
+}
+.tw-tip b { color: #ffe9b0; }
+.tw-do {
+  width: 100%; margin-top: 2px; padding: 11px 10px; border-radius: 11px;
+  border: 1px solid #d4a64a; background: linear-gradient(180deg, #7a5a24, #4a3312);
+  color: #fff4d8; font-size: 12.5px; font-weight: 900; letter-spacing: -0.01em;
+}
+.tw-do[disabled] {
+  opacity: .55; border-color: #6a5a3a;
+  background: linear-gradient(180deg, #443a26, #2a2316); color: #cdbf9f;
+}
+
+/* v7.33 — 🏯 망루 창 본문은 어두운 목판으로 고정 (한지 크림 본문 규칙보다 뒤에 와서 이긴다) */
+#modal-root .modal.tw-modal .modal-body {
+  background: linear-gradient(180deg, #1f1813 0%, #1a1410 100%);
+  box-shadow: inset 0 0 0 1px rgba(201, 162, 85, 0.22);
+  color: #ecdbb6; line-height: 1.55;
+}

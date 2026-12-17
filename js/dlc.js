@@ -173,14 +173,16 @@
       heroes: ['dlc_01', 'dlc_02', 'dlc_03', 'dlc_04', 'dlc_05', 'dlc_06', 'dlc_07', 'dlc_08', 'dlc_09', 'dlc_10'],
     },
     {
+      /* v7.33 — 여군사 패스 4,900원 · 미소녀 여군사 12인 전원(하연·서령 포함) 영구 해금.
+         기본 무료는 아줌마 군사 참모 '덕순' 한 명이다. */
       productId: 'pass_strategist_pack', kind: 'strategist_pass', ic: '🌸',
-      name: '여군사 패스', price: 2200, tag: '특별 여군사 10인 · 영구',
-      one: '특별 여군사 10명을 한 번에 해금',
+      name: '여군사 패스', price: 4900, tag: '여군사 12인 전원 · 영구',
+      one: '여군사 12명을 한 번에 해금',
       bullets: [
-        '채린·소은·연화·채원·은서·설화·아란·주아·단비·청란 전원 해금',
+        '하연·서령·청란·설화·소은·채린·아란·연화·주아·단비·은서·비연 전원 해금',
         '성 화면 [🌸 여군사]에서 한 명만 임명해 내정·계략을 돕습니다',
-        '기본 2인(하연·서령)은 패스 없이도 그대로 무료',
-        '계정에 영구 적용 · 1인 단품(각 1,900원)과 별개 상품',
+        '기본 참모(아줌마 군사 덕순)는 패스 없이도 무료',
+        '계정에 영구 적용 · 1인 단품(각 2,200원)보다 12명 몫을 아끼는 구성',
       ],
       foot: '계정에 영구 적용 · 여군사 탭에서 바로 임명할 수 있습니다',
     },
@@ -201,13 +203,14 @@
   /* v6.55 — 『여군사 단품』 10종.
      정본은 js/strategists_v653.js 의 명부다(각 특별 여군사가 productId·price 를 들고 있다).
      이 파일은 그것을 상점 상품 모양으로만 바꿔 읽는다 — 가격을 바꾸려면 그 데이터 한 곳만 고친다.
-     상품 ID 규칙: 'strat_' + 여군사 id (예: strat_cheongran) · 기본 2인(하연·서령)은 팔지 않는다. */
+     상품 ID 규칙: 'strat_' + 여군사 id (예: strat_cheongran) · v7.33부터 12인 전부 판다
+     (기본 무료는 아줌마 군사 참모 '덕순' 한 명). */
   function stratList() { return (SK.STRATEGISTS || []).filter(function (s) { return s && !s.free; }); }
   function stratGoods() {
     return stratList().map(function (s) {
       return {
         productId: s.productId || ('strat_' + s.id), kind: 'strategist', ic: '🌸',
-        name: '여군사 · ' + s.name, price: s.price || 1900,
+        name: '여군사 · ' + s.name, price: s.price || 2200,
         tag: '여군사 단품 · ' + s.role + ' · 영구',
         one: s.role + ' — ' + s.fx,
         bullets: (s.lines || []).slice(0, 3).concat(['참모는 전장에 나가지 않고 성에서만 돕니다']),
@@ -713,7 +716,7 @@
       if (SK.paintScenarioList) { try { SK.paintScenarioList(); } catch (e) { /* ignore */ } }
       if (SK.toast && !(opts && opts.silent)) SK.toast('『' + g.name + '』 해금 — [새로 시작] → [한반도 대난투]에서 한국 세력을 고르세요.');
     } else if (g.kind === 'strategist') {
-      /* v6.55 — 여군사 단품: 이 한 명만 열린다 (기본 2인은 원래 무료) */
+      /* v7.33 — 여군사 단품: 이 한 명만 열린다 (기본 무료는 참모 덕순 한 명) */
       if (SK.stratPaintEntry) { try { SK.stratPaintEntry(); } catch (e) { /* ignore */ } }
       if (SK.toast && !(opts && opts.silent)) SK.toast('『' + g.name + '』 해금 — 성 화면 [🌸 여군사]에서 참모로 앉히세요.');
     } else if (g.kind === 'lord_pass') {
@@ -735,9 +738,9 @@
         SK.toast('『' + g.name + '』 해금 — 특전 영웅 ' + got + '명이 본성에 합류했습니다.');
       }
     } else if (g.kind === 'strategist_pass') {
-      /* 여군사 패스 — 특별 10인 전원 해금 (strategists_v653.js 가 이 상품 ID를 함께 본다) */
+      /* v7.33 — 여군사 패스 — 여군사 12인 전원 해금 (strategists_v653.js 가 이 상품 ID를 함께 본다) */
       if (SK.stratPaintEntry) { try { SK.stratPaintEntry(); } catch (e) { /* ignore */ } }
-      if (SK.toast && !(opts && opts.silent)) SK.toast('『' + g.name + '』 해금 — 특별 여군사 10명을 임명할 수 있습니다.');
+      if (SK.toast && !(opts && opts.silent)) SK.toast('『' + g.name + '』 해금 — 여군사 12명을 임명할 수 있습니다.');
     } else if (g.kind === 'starter') {
       /* 첫 구매 입문 팩 — S급 보물 1개만 */
       var sr = SK.grantStarterTreasure ? SK.grantStarterTreasure() : null;
@@ -1137,14 +1140,15 @@
       GOODS.map(goodsCardHTML).join('') +
       '<p class="dlc-foot">결제는 앱(안드로이드)의 Google Play 결제로 열립니다. 웹에서는 카드 아래 <b>테스트 해금</b> 스위치로 먼저 확인할 수 있습니다.</p>';
   }
-  /* v6.55 — 여군사 단품 탭. 기본 2인(하연·서령)은 무료라 여기에 팔지 않고, 특별 10인만 한 명씩 */
+  /* v7.33 — 여군사 단품 탭. 미소녀 여군사 12인(하연·서령 포함)을 한 명씩 2,200원에 팔고,
+     기본 참모(아줌마 군사 덕순)는 무료라 여기에 팔지 않는다. */
   function stratInner() {
     var list = stratGoods();
     var free = (SK.STRATEGISTS || []).filter(function (s) { return s && s.free; });
     return '<div class="dlc-head dlc-head-strat"><b>🌸 여군사 단품</b>' +
-      '<span>특별 여군사 ' + list.length + '인 · 1인 단품 판매 · 기본 ' + free.length + '인 무료</span>' +
-      '<em>참모는 전장에 나가지 않고 성에서 내정·계략만 돕습니다. 한 번에 한 명만 임명할 수 있고, 기본 여군사 ' +
-        esc(free.map(function (s) { return s.name; }).join('·')) + '는 처음부터 무료입니다.</em></div>' +
+      '<span>여군사 ' + list.length + '인 · 1인 단품 2,200원 · 기본 참모 ' + free.length + '인 무료</span>' +
+      '<em>참모는 전장에 나가지 않고 성에서 내정·계략만 돕습니다. 한 번에 한 명만 임명할 수 있고, 기본 참모(' +
+        esc(free.map(function (s) { return s.name; }).join('·')) + ')는 처음부터 무료입니다.</em></div>' +
       (packsOf('pass_strategist_pack') ? goodsCardHTML(packsOf('pass_strategist_pack')) : '') +
       list.map(goodsCardHTML).join('') +
       '<p class="dlc-foot">산 여군사는 성 화면 [🌸 여군사]에서 바로 참모로 앉힙니다. 민심·상업·정찰·수전·탐색·사기·행군·부상병·내정·화계까지 서로 다른 보너스를 줍니다.</p>';

@@ -4196,11 +4196,13 @@
     }
     const parts = Math.max(1, Math.ceil(rel / 5));
     const partTxt = parts === 1 ? '제1부' : `제1~${parts}부`;
+    /* v7.33 — ⑤ 카드 문구: '→ 유장전'·'1~50화 검수 가능' 같은 내부 계획/스포일러를 빼고
+       완결본 기준으로만 적는다 (사용자 지시 2026-12-17). */
     const sub = admin
-      ? `스토리 모드 · 총 ${total}화 · 유비전 1~15화 → 유장전`
+      ? `스토리 모드 · 총 ${total}화 · 유비전 1~${total}화 (완결)`
       : (rel === 0 ? '스토리 모드 · 곧 열립니다' : `스토리 모드 · ${partTxt} 1~${rel}화`);
     const meta = admin
-      ? `클리어 ${clear}/${rel} · 1~${total}화 검수 가능`
+      ? `클리어 ${clear}/${rel} · ${total}화 완결본`
       : (rel === 0 ? '업데이트 예정' : `클리어 ${clear}/${rel} · 지금 ${rel}화까지 열려 있습니다`);
     return `<button class="scbn story" id="sc-story-yubi" data-story="2" type="button" style="--ac:#7a4b1f">
         <span class="scbn-art"><img src="assets/scenarios/scen_208_v706.webp" alt="" /></span>
@@ -4285,7 +4287,7 @@
         <span class="scbn-body">
           <span class="scbn-year">5막</span>
           <span class="scbn-name">🐎 공손강전</span>
-          <span class="scbn-sub">스토리 모드 · 총 ${total}화 · 요동 → 유주 → 하북 → 천하</span>
+          <span class="scbn-sub">스토리 모드 · 총 ${total}화 · 공손강전 1~${total}화 (완결)</span>
           <span class="scbn-meta">클리어 ${clear}/${rel} · ${done ? '50화 완결본' : `${rel + 1}화부터 준비 중`}</span>
         </span>
         ${perkRibbon('gongsun')}
@@ -4388,8 +4390,11 @@
     paintCarryBanner();
     /* v5.81 — 시나리오 화면에서도 난이도(보통/어려움/패왕)를 고른다 */
     renderDiffRow();
+    /* v7.33 — 시나리오 화면 ← 뒤로가기는 진행 중인 판이 있어도 **표지(홈)**로 (사용자 지시 2026-12-17).
+       예전에는 세이브가 있으면 지도(screen-map)로 갔는데, 시나리오는 표지에서 고르는 화면이라
+       돌아갈 곳도 표지다. */
     const back = $('#btn-scenario-back');
-    if (back) back.onclick = () => { if (SK.state) SK.showMap(); else SK.show('screen-title'); };
+    if (back) back.onclick = () => SK.show('screen-title');
   }
   SK.openScenarioPicker = openScenarioPicker;
   /* v6.55 — 시나리오 카드 목록만 다시 그린다. 상점에서 한국 패키지를 해금하면(구매·테스트)
@@ -5755,6 +5760,7 @@
     }
     renderCityNav(id);
     renderCityDev(id);
+    try { paintTowerEntry(id); } catch (e) { /* 망루 줄이 없어도 성 화면은 연다 */ }
     renderCityGuide();
     renderCorpsLock(id);          // v5.88 — 군단 위임 성이면 명령 잠금 안내줄
     renderCitySlots(id);
@@ -23162,6 +23168,209 @@
   SK.startDefense = startDefense;
 
   /* ══════════════════════════════════════════════════════════════
+     v7.33 — 🏯 성 방어 · 망루 직접 건설 (사용자 확정 2026-12-17)
+     · 기본 무료 자동 포격 망루는 없앴다(0대). 이제 **성 안 유효 칸에 개당 금 1,000원**으로
+       플레이어가 직접 세우고, 그 자리가 세이브(s.cities[id].towers)에 남아 수성전마다 서서 쏜다.
+     · 상한: 소도시·관문·요새 2대 · 중도시 3대 · 대도시 4대 (battle.js towerCapFor 와 같은 값)
+     · 전장 격자는 수성전과 **같은 지도**(SK.siegeMapKey(rings))를 그대로 그린다.
+     ══════════════════════════════════════════════════════════════ */
+  const TOWER_COST = 1000;
+  let towerCity = null;            /* 지금 성 화면에 열려 있는 성 — [🏯 성 방어 · 망루] 줄이 연다 */
+  function towerRingsOf(city) {
+    return SK.siegeRingsOfCity ? SK.siegeRingsOfCity(city) : 1;
+  }
+  function towerCapOf(city) {
+    const r = towerRingsOf(city);
+    return r >= 3 ? 4 : (r === 2 ? 3 : 2);
+  }
+  function towersOf(cityId) {
+    const st = SK.state && SK.state.cities && SK.state.cities[cityId];
+    if (!st) return [];
+    if (!Array.isArray(st.towers)) st.towers = [];
+    return st.towers;
+  }
+  function towerRowsOf(city) {
+    const key = SK.siegeMapKey ? SK.siegeMapKey(towerRingsOf(city)) : 'siege';
+    return (SK.MAPS && SK.MAPS[key]) || (SK.MAPS && SK.MAPS.siege) || [];
+  }
+  /* 성 안에서 망루를 세울 수 있는 칸 — 성벽·성문·관아·본성·망루 지형·강·산지·마을 제외,
+     그리고 바깥 성문 줄보다 안쪽(y < gateRow)만 */
+  function towerCellBuildable(rows, x, y, gateRow) {
+    if (!rows || y < 0 || y >= rows.length) return false;
+    /* 지도 테두리 칸은 전장에서도 망루를 세울 수 없다(battle.js towerCellOk 와 같은 규칙) */
+    const cols = (rows[0] || '').length;
+    if (x < 1 || y < 1 || x >= cols - 1 || y >= rows.length - 1) return false;
+    if (gateRow >= 0 && y >= gateRow) return false;
+    const ch = (rows[y] || '')[x];
+    if (!ch) return false;
+    if ('CHGKTWMVAEIQYZN'.indexOf(ch) >= 0) return false;
+    const t = SK.TERRAIN && SK.TERRAIN[ch];
+    if (!t || t.cost >= 99) return false;
+    return true;
+  }
+  /* 성 화면 내정 탭의 진입 줄 — 지금 몇 대 / 상한 */
+  function paintTowerEntry(cityId) {
+    towerCity = cityId || towerCity;
+    const btn = document.getElementById('btn-tower');
+    if (!btn) return;
+    const c = CITY[cityId];
+    const st = SK.state && SK.state.cities && SK.state.cities[cityId];
+    if (!c || !st || st.owner !== PF()) { btn.hidden = true; return; }
+    btn.hidden = false;
+    const cap = towerCapOf(c);
+    const n = towersOf(cityId).length;
+    const t1 = document.getElementById('tower-title');
+    const t2 = document.getElementById('tower-sub');
+    if (t1) t1.textContent = `성 방어 · 망루 ${n}/${cap}대`;
+    if (t2) t2.textContent = n >= cap
+      ? `상한 ${cap}대를 다 세웠습니다 — 개당 금 ${fmt(TOWER_COST)}`
+      : `성 안 원하는 칸에 세우기 · 개당 금 ${fmt(TOWER_COST)}`;
+    btn.classList.toggle('max', n >= cap);
+  }
+  SK.paintTowerEntry = paintTowerEntry;
+
+  function openTowerBuild(cityId) {
+    const s = SK.state;
+    const c = CITY[cityId];
+    const st = s && s.cities && s.cities[cityId];
+    if (!c || !st) return;
+    const cap = towerCapOf(c);
+    const rows = towerRowsOf(c);
+    const cols = rows.length ? rows[0].length : 0;
+    const built = towersOf(cityId).slice();
+    /* 바깥 성문 줄 — 그 위(안쪽)만 세울 수 있다 */
+    let gateRow = -1;
+    rows.forEach((r, y) => { if (String(r).indexOf('G') >= 0) gateRow = Math.max(gateRow, y); });
+    /* 칸 크기 — 390 화면에서 창 본문이 약 310px이라, 성벽 겹수에 맞춰 11~13px로 맞춘다
+       (넘치면 격자만 가로로 스크롤된다) */
+    const cellPx = Math.max(11, Math.floor(308 / Math.max(1, cols)));
+    const y0 = Math.max(0, gateRow - 13);
+    const y1 = Math.min(rows.length - 1, Math.max(gateRow, 0) + 1);
+    let sel = null;
+
+    const cellCls = (ch) => {
+      if (ch === 'C') return 'wall';
+      if (ch === 'G') return 'gate';
+      if (ch === 'H') return 'hq';
+      if (ch === 'K') return 'keep';
+      if (ch === 'T') return 'tt';
+      if (ch === 'W') return 'water';
+      if (ch === 'M') return 'mount';
+      if (ch === 'D') return 'yard';
+      if (ch === 'R') return 'road';
+      if (ch === 'N') return 'fence';
+      return 'ground';
+    };
+    const gridHTML = () => {
+      let html = '';
+      for (let y = y0; y <= y1; y++) {
+        for (let x = 0; x < cols; x++) {
+          const ch = (rows[y] || '')[x] || '';
+          const here = built.some((t) => Math.round(Number(t.x)) === x && Math.round(Number(t.y)) === y);
+          const ok = towerCellBuildable(rows, x, y, gateRow);
+          const on = !!(sel && sel.x === x && sel.y === y);
+          html += `<button type="button" class="tw-cell ${cellCls(ch)}${ok ? ' ok' : ''}${here ? ' here' : ''}${on ? ' sel' : ''}"`
+            + ` data-x="${x}" data-y="${y}" ${ok || here ? '' : 'tabindex="-1" aria-hidden="true"'}`
+            + ` aria-label="${here ? '망루 ' + x + ',' + y : (ok ? '빈 칸 ' + x + ',' + y : '')}">`
+            + (here ? '🏯' : (ch === 'G' ? '문' : ''))
+            + '</button>';
+        }
+      }
+      return html;
+    };
+    const infoHTML = () => {
+      const n = built.length;
+      const gold = Math.round(st.gold || 0);
+      const can = !!sel && towerCellBuildable(rows, sel.x, sel.y, gateRow) && !built.some((t) => t.x === sel.x && t.y === sel.y);
+      return `<div class="tw-info">
+        <div class="tw-nums"><span>세운 망루 <b>${n}/${cap}</b></span><span>성 금고 <b>${fmt(gold)}</b></span><span>개당 <b>금 ${fmt(TOWER_COST)}</b></span></div>
+        <p class="tw-tip">${sel
+          ? (can ? `<b>${sel.x}, ${sel.y}</b> 칸에 세울 수 있습니다` : '이 칸에는 세울 수 없습니다 — 빛나는 빈 칸을 고르세요')
+          : '성 안의 <b>빛나는 빈 칸</b>을 눌러 망루 자리를 고르세요. 세운 망루는 수성전마다 그 자리에서 성 밖을 쏩니다.'}</p>
+        <button type="button" class="tw-do btn primary" id="tw-do" ${can && n < cap && gold >= TOWER_COST ? '' : 'disabled'}>
+          ${n >= cap ? `상한 ${cap}대 — 더 세울 수 없습니다` : (can ? `이 자리에 망루 세우기 · 금 ${fmt(TOWER_COST)}` : '자리를 고르세요')}
+        </button>
+      </div>`;
+    };
+    const m = SK.modal({
+      kicker: `${c.name} · 성 방어`,
+      title: '망루를 어디에 세울까',
+      wide: true, dark: true, cls: 'tw-modal',
+      body: `<div class="tw-build">
+        <p class="tw-lead">기본 망루는 없습니다. <b>개당 금 ${fmt(TOWER_COST)}</b>으로 성 안에 직접 세우면, 수성전마다 그 자리에서 성 밖 적을 쏩니다. (최대 ${cap}대 · ${String(c.name)}은 ${towerRingsOf(c)}중 성벽)</p>
+        <div class="tw-gridwrap"><div class="tw-grid" style="grid-template-columns:repeat(${cols},${cellPx}px)">${gridHTML()}</div></div>
+        <p class="tw-legend"><b>문</b> 성문 · <b>🏯</b> 세운 망루 · <b>빛나는 칸</b> 세울 수 있는 자리 · 아래쪽이 성 밖</p>
+        <div id="tw-info">${infoHTML()}</div>
+      </div>`,
+      help: {
+        kicker: '성 방어 · 망루', title: '망루는 어떻게 쓰나요',
+        body: `<div class="help-item"><b>세우기</b><p>성 안 빛나는 빈 칸을 누르고 [이 자리에 망루 세우기]를 누르면 금 ${fmt(TOWER_COST)}이 나갑니다. 세운 자리는 세이브에 남습니다.</p></div>
+          <div class="help-item"><b>싸울 때</b><p>수성전이 열리면 세워 둔 자리에 그대로 서서, 사거리 4칸 안의 적 부대를 매 턴 쏩니다. 성문을 두드리는 적을 성벽 안에서 견제하는 힘입니다.</p></div>
+          <div class="help-item"><b>부서지면</b><p>망루도 HP가 있어 적에게 부서질 수 있습니다. 세운 자리 기록은 남으니 다음 수성전에는 다시 서 있습니다.</p></div>`,
+      },
+      actions: [{ label: '닫기', primary: true }],
+    });
+    if (!m || !m.el) return;
+    const repaint = () => {
+      const g = m.el.querySelector('.tw-grid');
+      if (g) g.innerHTML = gridHTML();
+      const info = m.el.querySelector('#tw-info');
+      if (info) info.innerHTML = infoHTML();
+      bind();
+    };
+    const bind = () => {
+      m.el.querySelectorAll('.tw-cell').forEach((b) => {
+        b.onclick = () => {
+          const x = Number(b.dataset.x), y = Number(b.dataset.y);
+          if (built.some((t) => t.x === x && t.y === y)) {
+            SK.toast('이미 망루가 서 있는 칸입니다.');
+            return;
+          }
+          if (!towerCellBuildable(rows, x, y, gateRow)) return;
+          sel = { x, y };
+          repaint();
+        };
+      });
+      const go = m.el.querySelector('#tw-do');
+      if (go) go.onclick = () => {
+        if (!sel) return;
+        const list = towersOf(cityId);
+        if (list.length >= cap) { SK.toast(`망루는 ${cap}대까지입니다.`); return; }
+        if (list.some((t) => t.x === sel.x && t.y === sel.y)) { SK.toast('이미 망루가 서 있습니다.'); return; }
+        if (!towerCellBuildable(rows, sel.x, sel.y, gateRow)) { SK.toast('이 칸에는 세울 수 없습니다.'); return; }
+        if (Math.round(st.gold || 0) < TOWER_COST) {
+          SK.toast(`금이 모자랍니다 — 금 ${fmt(TOWER_COST)}이 필요합니다 (지금 ${fmt(Math.round(st.gold || 0))})`);
+          return;
+        }
+        st.gold = Math.round(st.gold || 0) - TOWER_COST;
+        list.push({ x: sel.x, y: sel.y });
+        built.length = 0;
+        list.forEach((t) => built.push(t));
+        try { SK.save(); } catch (e) { /* ignore */ }
+        if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
+        if (SK.sfx) { try { SK.sfx.play('build'); } catch (e) { /* ignore */ } }
+        sel = null;
+        SK.toast(`🏯 망루 ${list.length}대 — ${c.name} 성 안에 세웠습니다 (금 −${fmt(TOWER_COST)})`);
+        paintTowerEntry(cityId);
+        repaint();
+      };
+    };
+    bind();
+  }
+  SK.openTowerBuild = openTowerBuild;
+
+  /* 성 화면 [🏯 성 방어 · 망루] 줄 — 다른 성으로 옮겨 가도 그 성의 자리를 연다 */
+  document.addEventListener('click', function (e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (!t.closest('#btn-tower')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (towerCity) openTowerBuild(towerCity);
+  }, true);
+
+
+  /* ══════════════════════════════════════════════════════════════
      v5.21 — 수성전 배치: 출진 장수를 고르고 각자 설 자리를 정한다.
      · 외성(1중 성벽 안쪽 마당) · 망루(좌·우 망루) · 내성(2중 성벽·본진 앞)
      · v6.29 — 출진 장수 수 제한 없음 · 한 부대 최소 2,000명, 남는 병력은 예비대
@@ -25786,19 +25995,22 @@
     const m = SK.modal({
       kicker: '군령',
       title: '메뉴',
+      /* v7.33 — 지도 ☰ 메뉴 정리 (사용자 지시 2026-12-17)
+         · [처음부터 시작]을 맨 위 1번, [세이브 슬롯]을 2번으로 올렸다.
+         · [⚙ 설정 — 소리 · 진동]은 지도·성 화면 오른쪽 위 ⚙ 과 겹쳐 뺐다.
+         · [⚔️ 명장 3막 캠페인 — 5분 컷 단편]은 표지의 [⚔️ 3막 캠페인]과 겹쳐 뺐다.
+         · 나머지는 '내 기록 → 수집 → 대전 → 안내 → 이벤트' 순으로 다시 늘어놓았다. */
       body: `<div class="menu-list">
+        <button data-m="reset">처음부터 시작</button>
+        <button data-m="slots">세이브 슬롯 (5칸 + 자동)</button>
         <button data-m="hof">🏆 내 전적 — 천통·승률·최애 장수</button>
-        <button data-m="settings">⚙ 설정 — 소리 · 진동</button>
-        <button data-m="guide">📖 입문 가이드 — 자원·건물·출진 1분</button>
         <button data-m="codex">도감 · 인물·보물 수집</button>
-        <button data-m="campaign3">⚔️ 명장 3막 캠페인 — 5분 컷 단편</button>
         <button data-m="roster">장수 명부 · 보물 · 배치</button>
         <button data-m="arena">⚔️ 천하 연무장 (내 덱 코드로 1:1 대전)</button>
-        <button data-m="slots">세이브 슬롯 (5칸 + 자동)</button>
+        <button data-m="guide">📖 입문 가이드 — 자원·건물·출진 1분</button>
+        <button data-m="help">조작법 보기</button>
         <button data-m="coupon">🎟️ 쿠폰 입력 — 손오공 이벤트</button>
         <button data-m="cheer">💬 응원 댓글판 — 댓글 쓰고 손오공 받기</button>
-        <button data-m="help">조작법 보기</button>
-        <button data-m="reset">처음부터 시작</button>
       </div>`,
       actions: [{ label: '닫기' }],
     });
@@ -25807,10 +26019,8 @@
         const k = b.dataset.m;
         m.close();
         if (k === 'hof') { if (SK.openHof) SK.openHof(); }
-        if (k === 'settings') { if (SK.openSettings) SK.openSettings(); }
         if (k === 'guide') SK.openIntroGuide({});
         if (k === 'codex') SK.openCodex();
-        if (k === 'campaign3') { if (SK.CampaignP3) SK.CampaignP3.open(); else SK.toast('캠페인을 아직 불러오지 못했습니다.'); }
         if (k === 'roster') SK.openRoster();
         if (k === 'arena') { if (SK.Arena) SK.Arena.open(); else SK.toast('연무장을 아직 불러오지 못했습니다.'); }
         if (k === 'help') SK.showHelp();

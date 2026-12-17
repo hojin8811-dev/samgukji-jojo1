@@ -1,7 +1,7 @@
 /* =====================================================================
  * 《삼국지-꼬마영웅 난타전》 v6.66 — 🌸 여군사 전신 튜토리얼 (js/strat_tour_v653.js)
  *
- *  하연(기본 여군사)의 **전신 투명 PNG**가 화면 오른쪽에 서서 왼쪽 카드를 가리키며,
+ *  기본 참모(아줌마 군사 **덕순** — v7.33)의 **전신 투명 PNG**가 화면 오른쪽에 서서 왼쪽 카드를 가리키며,
  *  본편 `[새로 시작]` 유저에게 **내정 풀사이클 7단계**를 안내한다.
  *
  *  ── v6.66 (본편 안내를 입문 튜토리얼과 같은 내정 풀사이클로) ─────────────
@@ -49,8 +49,10 @@
   'use strict';
   var SK = g.SK || (g.SK = {});
   var DIR = 'assets/strategists/';
-  /* v6.87 — 하연의 그림도 3동작이다(기본 → 계책 → 환호). 경로는 strategists_v653.js 한 곳에서 만든다. */
-  var HERO_ID = 'hayeon';
+  /* v7.33 — 안내 캐릭터는 **기본 무료 참모(아줌마 군사 덕순)**다.
+     (미소녀 여군사 12인은 전원 유료가 되어, 처음 시작한 유저 곁에 있는 참모로 바꿨다) */
+  var HERO_ID = (SK.STRAT_FREE_ID || 'deoksun');
+  function heroName() { return SK.STRAT_FREE_NAME || '덕순'; }
   function heroUrl(pose) {
     if (SK.stratPoseUrl) { try { return SK.stratPoseUrl(HERO_ID, pose); } catch (e) { /* ignore */ } }
     return DIR + HERO_ID + '_' + pose + '.webp';
@@ -414,12 +416,12 @@
     root.hidden = true;
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'false');
-    root.setAttribute('aria-label', '여군사 하연의 초보 안내');
+    root.setAttribute('aria-label', '참모 ' + heroName() + '의 초보 안내');
     root.innerHTML =
       '<div class="stt-dim" aria-hidden="true"><i class="stt-sh top"></i><i class="stt-sh left"></i><i class="stt-sh right"></i><i class="stt-sh bottom"></i></div>' +
       '<svg class="stt-line" aria-hidden="true"><path d="M0 0 L0 0" /><circle cx="-9" cy="-9" r="3.2" /></svg>' +
       '<div class="stt-ring" aria-hidden="true"><b class="stt-here">지금 여기</b></div>' +
-      '<img class="stt-hero" id="stt-hero" src="' + heroUrl('idle') + '" alt="여군사 하연" />' +
+      '<img class="stt-hero" id="stt-hero" src="' + heroUrl('idle') + '" alt="참모 ' + heroName() + '" />' +
       '<div class="stt-card" role="document">' +
         '<div class="stt-top">' +
           '<span class="stt-kick"></span>' +
@@ -932,7 +934,7 @@
     var src = heroUrl(p);
     if (el.getAttribute('src') === src) return;
     el.setAttribute('src', src);
-    el.setAttribute('alt', '여군사 하연 — ' + (p === 'think' ? '장부를 보는 자세' : (p === 'action' ? '환호하는 자세' : '안내하는 자세')));
+    el.setAttribute('alt', '참모 ' + heroName() + ' — ' + (p === 'think' ? '장부를 보는 자세' : (p === 'action' ? '환호하는 자세' : '안내하는 자세')));
     el.classList.remove('posein');
     void el.offsetWidth;
     el.classList.add('posein');
@@ -1269,7 +1271,7 @@
     b.type = 'button';
     b.className = 'nq-tour';
     b.textContent = '📖 여군사';
-    b.setAttribute('aria-label', '여군사 하연의 초보 안내 다시 보기');
+    b.setAttribute('aria-label', '참모 ' + heroName() + '의 초보 안내 다시 보기');
     b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(true); });
     banner.insertBefore(b, banner.querySelector('.nq-fold'));
   }

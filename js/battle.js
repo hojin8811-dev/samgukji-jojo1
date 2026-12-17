@@ -1029,8 +1029,10 @@
     /* v6.63 — 성문 내구도 하향: 예전에는 성 병력×0.14+500(최소 800)이라 900명짜리 성도
        문 하나가 800~1,200이었고, 바깥 문부터 세 겹을 뚫는 데만 6~10턴이 걸렸다.
        보통 난이도에서 10배 병력(15,000 vs 900)으로도 턴 제한에 걸리던 원인이라
-       기본값을 낮추고 상한도 2,200 → 1,800으로 조였다. (사용자 리뷰 지적) */
-    const gateHpBase = clamp(Math.round(cityTroops * 0.10) + 420, 560, 1800);
+       기본값을 낮추고 상한도 2,200 → 1,800으로 조였다. (사용자 리뷰 지적)
+       v7.33 — 사용자 확정: 기본 무료 망루를 없애는 대신 **성문 HP 2배**
+       (소도시·중도시·대도시 성문 전부 · 겹성벽 안쪽 문도 같은 배율). */
+    const gateHpBase = clamp(Math.round(cityTroops * 0.10) + 420, 560, 1800) * 2;
     const cxMid = Math.floor(COLS / 2);
     const gateList = [];
     gateRows.forEach((gr, bandIdx) => {
@@ -1054,7 +1056,7 @@
     const gates = gateList.map((g) => {
       const ring = g.band + 1;
       const factor = ring === 1 ? 1 : (ring === 2 ? 0.72 : 0.55);
-      const hp = Math.max(420, Math.round(gateHpBase * factor * (g.main ? 1 : 0.7)));
+      const hp = Math.max(840, Math.round(gateHpBase * factor * (g.main ? 1 : 0.7)));
       return { row: g.row, rows: g.rows, tiles: g.tiles, hp, maxHp: hp, ring, main: !!g.main, side: !g.main };
     });
     const gateInit = gates[0] || null;   // B.gate는 가장 바깥에 남은 성문을 가리킨다
@@ -22872,6 +22874,26 @@
   /* 살아 있는 망루만 길을 막는다 (잔해는 밟고 지나갈 수 있다) */
   function towerBlockAt(x, y) { return !!towerAt(x, y); }
 
+  /* v7.33 — 망루 상한(성 등급별): 소도시·관문·요새 2대 · 중도시 3대 · 대도시 4대 */
+  function towerCapFor(rings) {
+    const r = Number(rings) || 1;
+    return r >= 3 ? 4 : (r === 2 ? 3 : 2);
+  }
+  SK.towerCapFor = towerCapFor;
+  /* v7.33 — AI 성이 스스로 가진 망루 수 (밸런스)
+     · 소도시·관문·요새: 언제나 0대
+     · 중도시: 1년차 0 · 2~3년차 1 · 4년차부터 2
+     · 대도시: 1~2년차 1 · 3년차부터 2  */
+  function aiTowerCountFor(rings) {
+    const r = Number(rings) || 1;
+    if (r < 2) return 0;
+    const turn = Number((SK.state && SK.state.turn) || 1);
+    const yr = Math.max(1, Math.ceil(turn / 12));
+    if (r >= 3) return yr >= 3 ? 2 : 1;
+    return yr >= 4 ? 2 : (yr >= 2 ? 1 : 0);
+  }
+  SK.aiTowerCountFor = aiTowerCountFor;
+
   function towerCountFor(rings) {
     const r = Number(rings) || 1;
     return r >= 3 ? 4 : (r === 2 ? 3 : 2);
@@ -22889,24 +22911,74 @@
     if (towerBlockAt(x, y)) return false;
     return true;
   }
+  /* v7.33 — 저장된 망루 자리 판정: 부대가 서 있어도(그 부대는 비켜 세운다) 땅만 본다 */
+  function towerCellOk(x, y) {
+    if (x < 1 || y < 1 || x >= COLS - 1 || y >= ROWS - 1) return false;
+    /* 성 안쪽(바깥 성문 줄보다 위)만 — 화면에서 고를 수 있는 칸과 같은 규칙 */
+    const outer = (B.gates || []).reduce((m, g) => Math.max(m, Number(g.row) || 0), -1);
+    if (outer >= 0 && y >= outer) return false;
+    const row = B.tiles[y];
+    const ch = row ? row[x] : '';
+    if (!ch) return false;
+    if (ch === 'C' || ch === 'H' || ch === 'G' || ch === 'K' || ch === 'T' || ch === 'W' || ch === 'M') return false;
+    if ((B.gates || []).some((g) => (g.tiles || []).some((t) => t.x === x && t.y === y))) return false;
+    if ((B.sites || []).some((s) => s.x === x && s.y === y)) return false;
+    return true;
+  }
+  SK.towerCellOkAt = function (x, y) { try { return towerCellOk(x, y); } catch (e) { return false; } };
 
-  /* 전투를 열 때(B·부대·성문·본진이 모두 자리 잡은 뒤) 한 번 부른다. */
+  /* ── v7.33 — 망루는 이제 '플레이어가 성 안 유효 칸에 세운 것'만 서고, 기본 자동 망루는 0대다.
+     · 수성전(B.defense): 내 성의 세이브(city.towers)에 저장된 좌표에 그대로 세운다.
+     · 공성전(적 성): AI 성 규모·연차로 정한 0~2대를 성문 앞 빈 칸에 세운다.
+     · 그래도 성문 HP가 2배가 되어 수성전 난이도는 유지된다. */
   function initTowers() {
     if (!B) return;
     B.towers = [];
+    B.towerFired = null;
     if (!SK.isSiegeType(B.type)) return;
     const gates = (B.gates || []).slice().sort((a, b) => (b.row || 0) - (a.row || 0));
     if (!gates.length) return;
-    const n = towerCountFor(B.rings || 1);
+    const cap = towerCapFor(B.rings || 1);
     const side = towerOwnerSide();
-    /* 성문마다 좌·우 한 대씩, 안쪽(성 안) 가까운 칸부터 후보를 모은다 */
+    const mk = (x, y, gateIdx) => ({
+      id: 'tw' + (B.towers.length + 1), x, y,
+      hp: TOWER.HP, maxHp: TOWER.HP, side, rng: TOWER.RNG,
+      alive: true, gateIdx: gateIdx || 0,
+    });
+
+    /* ① 내 성(수성전): 플레이어가 세워 둔 자리에 그대로 — 칸만 유효한지 본다 */
+    if (B.defense) {
+      const cs = (SK.state && SK.state.cities) ? SK.state.cities[B.targetId] : null;
+      const built = (cs && Array.isArray(cs.towers)) ? cs.towers : [];
+      built.slice(0, cap).forEach((t) => {
+        const x = Math.round(Number(t && t.x)), y = Math.round(Number(t && t.y));
+        if (!isFinite(x) || !isFinite(y)) return;
+        if (!towerCellOk(x, y)) return;
+        if (towerAt(x, y)) return;
+        /* 이 칸에 아군이 서 있으면 가장 가까운 빈 칸으로 비켜 세운다 */
+        const onIt = B.units.filter((u) => u.alive && u.x === x && u.y === y);
+        onIt.forEach((u) => {
+          const alt = findFree(B.tiles, x, y, null);
+          if (alt && alt.x != null) {
+            u.x = alt.x; u.y = alt.y; u.rx = alt.x; u.ry = alt.y;
+            u.turnStartX = alt.x; u.turnStartY = alt.y;
+          }
+        });
+        const gi = gates.findIndex((g) => (g.tiles || []).some((tt) => tt.y === y));
+        B.towers.push(mk(x, y, gi < 0 ? 0 : gi));
+      });
+      return;
+    }
+
+    /* ② 적 성(공성전): AI가 가진 0~2대 — 성문 좌·우 안쪽 빈 칸부터 */
+    const n = Math.min(cap, aiTowerCountFor(B.rings || 1));
+    if (!n) return;
     const slots = gates.map((g) => {
       const xs = (g.tiles || []).map((t) => t.x);
       const ys = (g.tiles || []).map((t) => t.y);
       if (!xs.length) return [];
       const leftX = Math.min.apply(null, xs), rightX = Math.max.apply(null, xs);
       const innerY = Math.min.apply(null, ys) - 1;
-      /* 성문 좌·우에서 안쪽으로 한 칸 더 들어간 자리부터 — 성문 누각 그림에 가리지 않게 */
       const spots = [];
       [1, 0, 2, 3].forEach((dy) => {
         [1, 2, 3, 4].forEach((off) => {
@@ -22916,21 +22988,15 @@
       });
       return spots.filter((s) => towerSpotFree(s.x, s.y));
     });
-    /* 성문을 돌아가며 한 대씩 — 가장 바깥 성문부터 */
     let round = 0;
     while (B.towers.length < n && round < 8) {
       for (let gi = 0; gi < gates.length && B.towers.length < n; gi++) {
         const s = slots[gi].shift();
         if (!s) continue;
-        B.towers.push({
-          id: 'tw' + (B.towers.length + 1), x: s.x, y: s.y,
-          hp: TOWER.HP, maxHp: TOWER.HP, side: side, rng: TOWER.RNG,
-          alive: true, gateIdx: gi,
-        });
+        B.towers.push(mk(s.x, s.y, gi));
       }
       round += 1;
     }
-    B.towerFired = null;
   }
   SK.initTowers = initTowers;   // 훅(검수·재배치용)
 

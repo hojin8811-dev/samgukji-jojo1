@@ -157,7 +157,8 @@
       return 'sub';
     }
     if (scr === 'screen-scenario') {
-      if (!press('#btn-scenario-back')) SK.show(SK.state ? 'screen-map' : 'screen-title');
+      /* v7.33 — 안드로이드 뒤로가기도 진행 중인 판이 있어도 표지로 (버튼과 같은 동작) */
+      if (!press('#btn-scenario-back')) SK.show('screen-title');
       return 'sub';
     }
     /* v5.68 — 원정 전투 중 뒤로가기는 전투만 닫고 대기실로 돌아간다 (본편으로 나가지 않게) */

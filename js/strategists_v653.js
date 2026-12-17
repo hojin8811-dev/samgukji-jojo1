@@ -4,10 +4,12 @@
  *  성에 상주하는 **여군사(참모)** 한 명을 임명해 내정·계략을 돕게 한다.
  *  · 903명 장수 풀(SK.GENERALS)과 완전히 별도다 — 출진·주점·적 AI 어디에도 나오지 않고
  *    전장에 서지도 않는다. 오직 '성의 참모 자리' 하나만 쓴다.
- *  · 기본 2인은 처음부터 열려 있다: 하연(세금·군량 +5%) · 서령(징병·훈련 +5%)
- *  · 특별 10인은 **1인 단품 판매**(v6.55 — 묶음 『여군사 패스』를 거두고 단품으로 바꿈).
- *    상품 ID 'strat_<id>' (예: strat_cheongran) · 가격은 아래 UNIT_PRICE 한 곳에서 정한다.
- *    관리자 모드에서는 전원 해금.
+ *  · v7.33 (사용자 확정 2026-12-17) — **기본 무료 참모는 아줌마 군사 '덕순' 한 명**이고,
+ *    미소녀 여군사 12인(하연·서령 포함)은 **전원 유료**다.
+ *      · 덕순 — 안살림 참모(찐빵 바구니·주판) · 세금·군량·징병 기본 보너스 · 처음부터 무료
+ *      · 여군사 12인 — 1인 단품 'strat_<id>' 각 2,200원 · 『여군사 패스(pass_strategist_pack)』 4,900원
+ *    가격은 아래 UNIT_PRICE(=2,200) 한 곳에서 정한다. 관리자 모드에서는 전원 해금.
+ *    옛 세이브(하연 임명으로 기록된 판)는 **덕순 임명**으로 읽는다 — 하연이 유료가 되었기 때문이다.
  *
  *  수치가 실제로 도는 자리(모두 이 파일의 SK.stratPct 하나를 읽는다):
  *    gold        — js/app.js cityTaxOf (세수) · citySlotMul(시장·공방)
@@ -26,8 +28,8 @@
  *    spy         — js/app.js cityHasIntel → 적 성 첩보
  *    morale/ji/naval/magic — js/battle.js 전장이 열릴 때 SK.stratBattleAura
  *
- *  세이브: s.strategists = { active: 'hayeon', tour: 0 }. 이 필드가 없는 옛 세이브는
- *  하연을 임명한 것으로 읽는다(수치·구조 그대로 — 이관 코드 없음).
+ *  세이브: s.strategists = { active: 'deoksun', tour: 0 }. 이 필드가 없는 옛 세이브는
+ *  기본 참모(덕순)를 임명한 것으로 읽는다(수치·구조 그대로 — version 5 그대로, 이관 코드 없음).
  *
  *  ── v6.58 (전신 넘기기 창) ──────────────────────────────────────────
  *   사용자: "사진들이 다 깨지네.. 전신으로 넘기면서 보게 하는게 좋을듯"
@@ -51,7 +53,7 @@
   var POSE_LABEL = { idle: '기본', think: '계책', action: '환호' };
   /* v6.87 — 그림 파일을 덮어썼을 때 폰 캐시가 옛 그림을 들고 있지 않도록 경로에 판 번호를 붙인다
      ({id}.webp 작은 초상도 청란·단비는 새 그림으로 바뀌었다). */
-  var ASSET_Q = '?v=302';   /* v7.32 — 서령·청란·단비 3동작 + 얼굴을 새 화풍으로 덮어써 302 로 올렸다 */
+  var ASSET_Q = '?v=303';   /* v7.33 — 기본 참모 덕순(3동작 + 얼굴)을 새로 넣어 303 으로 올렸다 */
   /* 발끝 정렬 — 포즈마다 그림이 세로 860px 안에서 차지하는 비율이 달라, 점프·양팔 벌림
      포즈는 같은 높이에서 인물이 조금 작아 보인다(README 가 짚은 세 장). 무대가
      `object-fit: contain; object-position: bottom center` 로 발끝을 바닥에 맞춰 주므로
@@ -64,18 +66,30 @@
   }
   SK.stratPoseUrl = poseUrl;
   /* 작은 초상(256px 얼굴) — 상점·세력 화면·성 화면 진입 줄이 함께 쓴다 */
-  SK.stratFaceUrl = function (id) { return DIR + String(id || 'hayeon') + '.webp' + ASSET_Q; };
+  SK.stratFaceUrl = function (id) { return DIR + String(id || FREE_ID) + '.webp' + ASSET_Q; };
   SK.stratPoseLabel = function (pose) { return POSE_LABEL[pose] || POSE_LABEL.idle; };
   SK.stratPoseZoom = function (id, pose) { return POSE_ZOOM[String(id) + '_' + (pose || 'idle')] || 1; };
   var PASS_ID = 'pass_strategist';   /* v6.55 — 더 이상 팔지 않는다. 테스트 기간에 묶음 패스를 해금했던
                                           기기 기록만 전원 해금으로 인정한다(옛 검수 데이터 보호) */
-  var UNIT_PRICE = 1900;             /* v6.55 — 특별 여군사 1인 단품 가격 정본 (여기 한 곳만 고치면 상점·결제가 함께 바뀜) */
+  var UNIT_PRICE = 2200;             /* v7.33 — 여군사 1인 단품 가격 정본 (2,200원 · 여기 한 곳만 고치면 상점·결제가 함께 바뀜) */
+  var FREE_ID = 'deoksun';           /* v7.33 — 기본 무료 참모(아줌마 군사). 이 한 명만 처음부터 열려 있다 */
 
   /* ───────────── 명부 ─────────────
      keys — 위 머리말의 키와 값(퍼센트 포인트). desc 는 상세 창에 줄 단위로 적는다. */
   var LIST = [
+    /* ── v7.33 — 기본 무료 참모: 아줌마 군사 '덕순' ──
+       승인 시안 preview/strat_fix/ajumma_1_warm.png(찐빵 바구니·주판 든 푸근한 살림꾼).
+       미소녀 여군사 12인은 전원 유료이고, 이 한 명만 처음부터 열려 있다. */
     {
-      id: 'hayeon', name: '하연', hanja: '夏娟', role: '백성 서기', tier: '기본', free: true,
+      id: 'deoksun', name: '덕순', hanja: '德順', role: '안살림 참모', tier: '기본', free: true, ajumma: true,
+      keys: { gold: 4, food: 4, conscript: 4 },
+      fx: '세금·군량·징병 +4%',
+      lines: ['세금(금 수입) +4%', '군량 수확·농원 생산 +4%', '징병량 +4%'],
+      desc: '읍의 살림을 도맡아 온 아줌마 군사. 찐빵 바구니와 주판 하나로 장부·곡식·사람까지 척척 셈한다. 새로 부임한 군주 곁에서 처음부터 함께한다.',
+      quote: '“어른이 밥은 먹고 싸워야지. 장부는 내가 볼 테니 군주님은 사람이나 챙겨요.”',
+    },
+    {
+      id: 'hayeon', name: '하연', hanja: '夏娟', role: '백성 서기', tier: '특별',
       keys: { gold: 5, food: 5 },
       fx: '세금·군량 +5%',
       lines: ['세금(금 수입) +5%', '군량 수확·농원 생산 +5%'],
@@ -83,7 +97,7 @@
       quote: '“장부는 거짓말을 하지 않아요. 그러니 장부부터 봐요, 군주님.”',
     },
     {
-      id: 'seoryeong', name: '서령', hanja: '瑞靈', role: '병부 기록관', tier: '기본', free: true,
+      id: 'seoryeong', name: '서령', hanja: '瑞靈', role: '병부 기록관', tier: '특별',
       keys: { conscript: 5, train: 5 },
       fx: '징병·훈련 +5%',
       lines: ['징병량 +5%', '병사 훈련도 +5%'],
@@ -176,7 +190,7 @@
   var BY_ID = {};
   LIST.forEach(function (s) {
     BY_ID[s.id] = s;
-    /* v6.55 — 특별 10인은 1인 단품 상품을 갖는다 (기본 2인은 무료라 상품 없음) */
+    /* v7.33 — 여군사 12인 전부 1인 단품 상품을 갖는다 (무료는 기본 참모 덕순 한 명뿐) */
     if (!s.free) {
       s.productId = s.productId || ('strat_' + s.id);
       if (s.price == null) s.price = UNIT_PRICE;
@@ -186,6 +200,11 @@
   SK.STRATEGIST_BY_ID = BY_ID;
   SK.STRATEGIST_PASS = PASS_ID;
   SK.STRATEGIST_PRICE = UNIT_PRICE;
+  SK.STRAT_FREE_ID = FREE_ID;                       /* v7.33 — 기본 무료 참모(덕순) id */
+  SK.STRAT_FREE_NAME = (BY_ID[FREE_ID] || {}).name || '덕순';
+  SK.stratFreeId = function () { return FREE_ID; };
+  /* 화면 문구용 — 아줌마 군사는 '참모', 미소녀 12인은 '여군사' */
+  SK.stratLabel = function (d) { return (d && d.ajumma) ? '참모' : '여군사'; };
   SK.stratProductId = function (id) { var s = BY_ID[id]; return s && !s.free ? s.productId : null; };
   SK.stratPrice = function (id) { var s = BY_ID[id]; return s && !s.free ? s.price : 0; };
 
@@ -201,7 +220,7 @@
       if (SK.DLC && typeof SK.DLC.isUnlocked === 'function') {
         if (SK.DLC.isUnlocked(d.productId || ('strat_' + id))) return true;
         if (SK.DLC.isUnlocked(PASS_ID)) return true;      /* 옛 묶음 패스 기록(테스트 기기) */
-        /* v7.09 — 『여군사 패스』(v7.15 — 2,200원 · 특별 10인 묶음)를 사면 전원 열린다 */
+        /* v7.33 — 『여군사 패스』(4,900원 · 여군사 12인)를 사면 전원 열린다 */
         if (SK.DLC.isUnlocked('pass_strategist_pack')) return true;
       }
     } catch (e) { /* 상점이 아직 안 떴으면 잠금으로 본다 */ }
@@ -224,12 +243,14 @@
     if (!s) return null;
     var o = s.strategists;
     if (!o || typeof o !== 'object') {
-      /* 옛 세이브 — 하연을 임명한 것으로 읽는다 */
-      o = { active: 'hayeon', tour: 0 };
+      /* v7.33 — 옛 세이브는 '기본 참모(덕순) 임명'으로 읽는다.
+         (하연이 유료가 되어 그대로 두면 참모가 비고, 옛 이용자가 보너스를 잃는다) */
+      o = { active: FREE_ID, tour: 0 };
       s.strategists = o;
     }
-    if (o.active && !BY_ID[o.active]) o.active = null;
-    if (o.active && !unlocked(BY_ID[o.active])) o.active = null;
+    if (o.active && !BY_ID[o.active]) o.active = FREE_ID;
+    /* v7.33 — 유료로 바뀐 하연·서령을 임명해 둔 옛 세이브는 기본 참모로 옮긴다 */
+    if (o.active && !unlocked(BY_ID[o.active])) o.active = FREE_ID;   // 기본 무료 참모
     if (o.tour == null) o.tour = 0;
     return o;
   }
@@ -258,7 +279,7 @@
     return '<div class="strat-win-strip" data-strat="' + d.id + '">' +
         '<img class="sws-pic" src="' + poseUrl(d.id, 'action') + '" alt="' + d.name + ' 환호" loading="lazy" ' +
           'data-pose="action" onerror="this.style.visibility=\'hidden\'">' +
-        '<div class="sws-tx"><b>🌸 여군사 ' + d.name + ' — 승전을 함께 기뻐합니다</b>' +
+        '<div class="sws-tx"><b>🌸 ' + SK.stratLabel(d) + ' ' + d.name + ' — 승전을 함께 기뻐합니다</b>' +
           '<span>' + d.role + ' · ' + d.fx + '</span></div>' +
       '</div>';
   };
@@ -297,10 +318,10 @@
     if (!unlocked(d)) {
       var pid = d.productId || ('strat_' + d.id);
       if (!storeOpen()) {
-        if (SK.toast) SK.toast('『' + d.name + '』는 출시 준비 중입니다 — 특별 여군사 단품은 상점이 열릴 때 판매합니다.');
+        if (SK.toast) SK.toast('『' + d.name + '』는 출시 준비 중입니다 — 여군사 단품은 상점이 열릴 때 판매합니다.');
         return false;
       }
-      if (SK.toast) SK.toast('『' + d.name + '』는 ' + (d.price || 1900).toLocaleString('ko-KR') + '원 단품입니다 — 상점 [🌸 여군사]에서 구매하세요.');
+      if (SK.toast) SK.toast('『' + d.name + '』는 ' + (d.price || UNIT_PRICE).toLocaleString('ko-KR') + '원 단품입니다 — 상점 [🌸 여군사]에서 구매하세요.');
       if (SK.DlcBilling && SK.DlcBilling.purchase) {
         var r = SK.DlcBilling.purchase(pid);
         if (r === 'unavailable' && SK.DLC && SK.DLC.openShop) { try { SK.DLC.openShop('strat'); } catch (e) { /* ignore */ } }
@@ -339,10 +360,10 @@
     var nm = document.getElementById('strat-name');
     var fx = document.getElementById('strat-fx');
     var face = document.getElementById('strat-face');
-    if (nm) nm.textContent = d ? '여군사 · ' + d.name : '여군사 · 참모 없음';
+    if (nm) nm.textContent = d ? (SK.stratLabel(d) + ' · ' + d.name) : '참모 · 없음';
     if (fx) fx.textContent = d ? (d.role + ' · ' + d.fx) : '참모를 임명하면 내정·계략이 강해집니다';
     if (face) {
-      var src = SK.stratFaceUrl(d ? d.id : 'hayeon');
+      var src = SK.stratFaceUrl(d ? d.id : FREE_ID);
       if (face.getAttribute('src') !== src) face.setAttribute('src', src);
     }
     btn.classList.toggle('off', !d);
@@ -365,7 +386,7 @@
        — 넘겨 보기만 하고, 마음에 드는 사람이 나왔을 때 한 번 누르면 된다. */
   var carIdx = 0;
   var carPose = 'idle';               /* v6.87 — 지금 보고 있는 동작(기본/계책/환호) */
-  function badgeOf(d) { return storeOpen() ? ((d.price || 1900).toLocaleString('ko-KR') + '원') : '준비 중'; }
+  function badgeOf(d) { return storeOpen() ? ((d.price || UNIT_PRICE).toLocaleString('ko-KR') + '원') : '준비 중'; }
   function idxOf(id) { for (var i = 0; i < LIST.length; i++) if (LIST[i].id === id) return i; return -1; }
   function clampIdx(i) { i = Number(i) || 0; return Math.max(0, Math.min(LIST.length - 1, i)); }
   /* v6.87 — 지금 보이는 동작 외의 두 장을 미리 받아 둔다(사람당 최대 2장 · 한 번만).
@@ -511,7 +532,7 @@
     }
     /* 잠긴 여군사 — 상점이 열려 있으면 그 자리에서 단품 구매 흐름으로 */
     if (!storeOpen()) {
-      if (SK.toast) SK.toast('특별 여군사 단품은 상점이 열릴 때 판매합니다.');
+      if (SK.toast) SK.toast('여군사 단품은 상점이 열릴 때 판매합니다.');
       return;
     }
     var pid = d.productId || ('strat_' + d.id);
@@ -534,7 +555,7 @@
     }
     carIdx = clampIdx(carIdx);
     var m = SK.modal({
-      kicker: '🌸 여군사', title: '누구를 참모로 앉힐까', body: carHtml(), wide: true, dark: true,
+      kicker: '🌸 참모', title: '누구를 참모로 앉힐까', body: carHtml(), wide: true, dark: true,
       cls: 'strat-modal',
       actions: [
         { label: '참모로 임명하기', primary: true, keepOpen: true, onClick: function () { actCurrent(m); } },
@@ -620,7 +641,7 @@
       if (fx.ji) bits.push('계략 +' + Math.round(fx.ji * 100) + '%');
       if (fx.naval && (type === 'naval' || type === 'ford')) bits.push('수전 방어 +' + Math.round(fx.naval * 100) + '%');
       if (fx.magic) bits.push('화계 +' + Math.round(fx.magic * 100) + '%');
-      setTimeout(function () { try { SK.toast('🌸 여군사 ' + d.name + ' — ' + bits.join(' · ')); } catch (e) { /* ignore */ } }, 1200);
+      setTimeout(function () { try { SK.toast('🌸 ' + SK.stratLabel(d) + ' ' + d.name + ' — ' + bits.join(' · ')); } catch (e) { /* ignore */ } }, 1200);
     }
     return fx;
   };
