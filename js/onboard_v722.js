@@ -291,6 +291,31 @@
   }
 
   /* ───────────── 잠금 ───────────── */
+  /* v7.30 — ② 안내(여군사 7단계 · 초보 배너)가 **지금 가리키는 메뉴**는 잠그지 않는다.
+     실플레이 제보: 1년차 1월(턴 1)에 여군사 안내 6/7 '탐색'이 [인사·탐색 🔒 2턴] 단추를
+     링으로 짚어, 초보가 안내를 따라가도 잠긴 단추만 눌러 진행이 막혔다.
+     잠금 규칙(2·3·4턴)은 그대로 두고, 안내가 그 메뉴를 필요로 하는 동안만 열어 준다
+     (안내가 다음 단계로 넘어가면 다시 잠긴다 — 4개월째부터는 구조적으로 전부 열린다). */
+  function guideNeeds(grp, s) {
+    try {
+      if (SK.stratTour && SK.stratTour.isOpen && SK.stratTour.isOpen()) {
+        var n = Number(SK.stratTour.step ? SK.stratTour.step() : 0) || 0;
+        if (n === 6 && grp === 'talent') return true;
+        if ((n === 4 || n === 5) && grp === 'military') return true;
+        if ((n === 1 || n === 3) && grp === 'facility') return true;
+      }
+      if (SK.noviceQuestView) {
+        var v = SK.noviceQuestView(s);
+        if (v && v.step) {
+          if (v.step === 6 && grp === 'talent') return true;
+          if ((v.step === 4 || v.step === 5) && grp === 'military') return true;
+          if ((v.step === 1 || v.step === 3) && grp === 'facility') return true;
+        }
+      }
+    } catch (e) { /* ignore */ }
+    return false;
+  }
+
   function lockState(s) {
     var o = onb(s);
     var out = {};
@@ -331,7 +356,8 @@
     var bs = document.querySelectorAll('.city-commands .cmd[data-grp]');
     Array.prototype.forEach.call(bs, function (b) {
       var grp = b.getAttribute('data-grp');
-      var L = st[grp] || null;
+      /* v7.30 — 안내가 그 메뉴를 필요로 하면 잠그지 않는다 */
+      var L = guideNeeds(grp, s) ? null : (st[grp] || null);
       var sm = b.querySelector('small');
       if (!L) {
         if (b.classList.contains('ob-lock')) {

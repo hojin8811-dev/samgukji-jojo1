@@ -2267,6 +2267,11 @@
       s.invasionWarns = (s.invasionWarns || []).filter((w) => w && s.cities && s.cities[w.target]);
       s.invasionWarn = null;
       if (s.pendingInvasion && (!s.cities[s.pendingInvasion.target] || s.cities[s.pendingInvasion.target].owner !== s.playerFaction)) s.pendingInvasion = null;
+      /* v7.30 — ⑥ P0-①: 시작 도시 중도시 보정(s.cityFloor)을 **성별 ensureSlots 보다 먼저** 칠한다.
+         예전에는 정적 등급(소도시 6칸)으로 먼저 잘라 7·8번 슬롯 시설이 사라졌다 → 새로고침(이어하기)
+         때마다 플레이어가 지은 시설이 증발하고 그 상태가 세이브에 덮여 썼다.
+         startCityFloorSync 는 빈 칸만 채우므로 두 번 불러도 안전하다(아래 v7.28 자리도 그대로 둔다). */
+      if (SK.startCityFloorSync) { try { SK.startCityFloorSync(s); } catch (e) { /* ignore */ } }
       // v4.2 저장 이관 — 훈련도·태수·군사·자동 내정 자리 만들기
       SK.CITY_LIST.forEach((c) => {
         const cs = s.cities && s.cities[c.id];
@@ -2362,6 +2367,9 @@
          표식이 없는 옛 세이브면 SK.CITY 등급을 원래 값으로 되돌린다 */
       if (SK.startCityFloorSync) { try { SK.startCityFloorSync(s); } catch (e) { /* ignore */ } }
       s.rp = s.rp || 0;
+      /* v7.30 — ⑭ 열전 특전 1회 표식 이관 — 이미 지급한 옛 세이브(s.storyGift)는
+         s.perkGranted 로 옮겨 적어 새로고침·이어하기에도 다시 지급되지 않게 한다 */
+      if (SK.perkFlagsOf) { try { SK.perkFlagsOf(s); } catch (e) { /* ignore */ } }
       s.marches = s.marches || [];
       s.recruitFail = s.recruitFail || {};
       if (s.autoBestDuty == null) s.autoBestDuty = false;
@@ -2638,9 +2646,21 @@
   }
   SK.unlockSaveSlot = unlockSaveSlot;
   /* 슬롯 해금 구매/안내 (웹에서는 테스트 해금) */
+  /* v7.30 — ⑧ P0-③: 출시 전(DLC_PUBLIC=false)에는 다른 유료 상품과 같게 '출시 후 열림'만 알린다.
+     예전에는 일반 유저에게도 세이브 슬롯 2~5에 '1,900원 해금' 버튼이 보였고, 눌러도
+     '결제는 앱에서 열립니다' 안내만 나오는 앞뒤 안 맞는 화면이었다. */
+  function dlcOpenNow() {
+    try { return !!(window.SK && SK.DLC && SK.DLC.isOpen && SK.DLC.isOpen()); } catch (e) { return false; }
+  }
   function buySaveSlot(i) {
     const pid = slotProductId(i);
     const price = SAVE_SLOT_PRICE.toLocaleString('ko-KR');
+    if (!dlcOpenNow()) {
+      /* 잠금 기간 — 결제 시도 없이 안내만 */
+      if (SK.sfx) { try { SK.sfx.play('deny'); } catch (e) { /* ignore */ } }
+      SK.toast(`세이브 슬롯 ${i}번은 출시 후 열립니다 — 지금은 슬롯 1번과 자동 저장을 쓸 수 있습니다.`);
+      return;
+    }
     const testable = !!(window.SK && SK.DLC && SK.DLC.isOpen && SK.DLC.isOpen());
     const r = (window.SK && SK.DlcBilling) ? SK.DlcBilling.purchase(pid) : 'unavailable';
     if (r === 'already') { unlockSaveSlot(i); return; }
@@ -2672,13 +2692,21 @@
     const has = !!info;
     const locked = !isAuto && !has && !slotUnlocked(idx);
     if (locked) {
+      /* v7.30 — ⑧ 출시 전에는 가격 버튼 대신 '출시 후 열림'만 (다른 유료 상품과 같은 잠금 표기) */
+      const opened = dlcOpenNow();
       return `<div class="save-slot locked">
         <div class="ss-top">
           <span class="ss-no">${label}</span>
           <span class="ss-pt empty lock">🔒</span>
-          <div class="ss-main"><b>잠긴 슬롯</b><span>슬롯당 ${SAVE_SLOT_PRICE.toLocaleString('ko-KR')}원 · 1번 슬롯은 무료</span><em>구매하면 이 계정에서 영구히 쓸 수 있습니다</em></div>
+          <div class="ss-main"><b>잠긴 슬롯</b><span>${opened
+            ? `슬롯당 ${SAVE_SLOT_PRICE.toLocaleString('ko-KR')}원 · 1번 슬롯은 무료`
+            : '출시 후 열립니다 · 지금은 1번 슬롯과 자동 저장'}</span><em>${opened
+            ? '구매하면 이 계정에서 영구히 쓸 수 있습니다'
+            : '세이브 슬롯 2~5번은 정식 출시와 함께 열립니다'}</em></div>
         </div>
-        <div class="ss-btns"><button class="ss-buy" data-buy="${idx}" title="슬롯 해금">${SAVE_SLOT_PRICE.toLocaleString('ko-KR')}원 해금</button></div>
+        <div class="ss-btns">${opened
+          ? `<button class="ss-buy" data-buy="${idx}" title="슬롯 해금">${SAVE_SLOT_PRICE.toLocaleString('ko-KR')}원 해금</button>`
+          : `<button class="ss-soon" data-soon-slot="${idx}" title="출시 후 열림">🔒 출시 후 열림</button>`}</div>
       </div>`;
     }
     return `<div class="save-slot ${has ? 'on' : ''} ${isAuto ? 'auto' : ''}">
@@ -2701,14 +2729,24 @@
   SK.openSaveSlots = function (mode) {
     const auto = SK.autoSlotInfo();
     const ownN = [2, 3, 4, 5].filter((i) => slotPurchased(i)).length;
+    const opened = dlcOpenNow();
     const body = `<div class="save-wrap">
-      <p class="talent-note">수동 슬롯 5개와 자동 저장 1개를 따로 둡니다. <b>1번 슬롯은 무료</b>, <b>2~5번은 슬롯당 ${SAVE_SLOT_PRICE.toLocaleString('ko-KR')}원</b>(영구)입니다 — 지금 해금한 유료 슬롯 <b>${ownN}/4</b>.</p>
+      <p class="talent-note">수동 슬롯 5개와 자동 저장 1개를 따로 둡니다. <b>1번 슬롯은 무료</b>${opened
+        ? `, <b>2~5번은 슬롯당 ${SAVE_SLOT_PRICE.toLocaleString('ko-KR')}원</b>(영구)입니다 — 지금 해금한 유료 슬롯 <b>${ownN}/4</b>.`
+        : `이고, <b>2~5번은 출시 후 열립니다</b>(지금은 슬롯 1번과 자동 저장을 쓰세요).`}</p>
       ${[1, 2, 3, 4, 5].map((i) => slotRow(`슬롯 ${i}`, slotInfo(i), i, false)).join('')}
       ${slotRow('자동', auto, 0, true)}
     </div>`;
     const m = SK.modal({ kicker: '세이브 · 불러오기', title: mode === 'load' ? '어느 저장으로 돌아갈까' : '세이브 슬롯', body, wide: true, actions: [{ label: '닫기' }] });
     m.el.querySelectorAll('[data-buy]').forEach((b) => {
       b.onclick = () => buySaveSlot(Number(b.dataset.buy));
+    });
+    m.el.querySelectorAll('[data-soon-slot]').forEach((b) => {
+      b.onclick = () => {
+        const i = Number(b.dataset.soonSlot);
+        if (SK.sfx) { try { SK.sfx.play('deny'); } catch (e) { /* ignore */ } }
+        SK.toast(`세이브 슬롯 ${i}번은 출시 후 열립니다 — 지금은 슬롯 1번과 자동 저장을 쓸 수 있습니다.`);
+      };
     });
     m.el.querySelectorAll('[data-save]').forEach((b) => {
       b.onclick = () => {
@@ -4038,6 +4076,21 @@
        playable 0 을 || 기본값이 삼키지 않게 null 검사로 읽는다. */
     const rel = (prog && prog.playable != null) ? prog.playable : 5;
     const admin = !!(SK.isAdmin && SK.isAdmin());
+    /* v7.30 — ① 3막 유비전도 4·5막처럼 **확실한 잠금 카드**(🚧 준비 중 · 🔒 · 비활성)로 둔다.
+       예전에는 일반 유저에게 NEW 배지 + 열린 카드 모양으로 그려져, 4·5막(🚧 · 🔒)과
+       생김새가 달라 '열린 줄 알고 누르는' 혼동이 있었다(탭하면 토스트만). */
+    if (rel === 0 && !admin) {
+      return `<button class="scbn soon" id="sc-story-yubi" data-story="2" data-soon="3막" type="button" style="--ac:#7a4b1f" aria-disabled="true">
+        <span class="scbn-art"><img src="assets/scenarios/scen_208_v706.webp" alt="" /></span>
+        <span class="scbn-soon-tag" aria-hidden="true">🚧 준비 중</span>
+        <span class="scbn-body">
+          <span class="scbn-year">3막</span>
+          <span class="scbn-name">🌾 유비전</span>
+          <span class="scbn-sub">곧 열립니다 — 의를 세우는 자, 유비</span>
+        </span>
+        <span class="scbn-lock" aria-hidden="true">🔒</span>
+      </button>`;
+    }
     const parts = Math.max(1, Math.ceil(rel / 5));
     const partTxt = parts === 1 ? '제1부' : `제1~${parts}부`;
     const sub = admin
@@ -5179,7 +5232,15 @@
     SK.refreshHud();
     SK.sfx.play('ui');
     SK.toast(`${josa(spy.name, 'eul')} 첩자로 보냈습니다 — ${CITY[id].name} ${months}개월간 훔쳐봅니다. (${price === 0 ? '첫 정찰 무료' : '금 −' + fmt(price)})`);
-    if (document.querySelector('#screen-map.active')) SK.openCitySheet(id);
+    /* v7.30 — ⑨ B1: 편성 창의 [정찰 먼저]로 들어온 정찰이면 반드시 편성 창으로 돌아간다.
+       예전에는 성 화면으로 빠지거나(스크린이 성일 때) 지도 시트가 열린 채 예약이 사라져
+       편성 창이 다시 열리지 않았다 — 수치를 본 뒤 매번 [군사→출진→성]을 다시 눌러야 했다.
+       지도 화면이면 정찰 결과 시트를 띄워 수치를 보여 주고(시트를 닫으면 편성 창 재개방),
+       지도가 아닌 화면이면 시트가 안 보이므로 바로 편성 창을 다시 연다. */
+    const backToDeploy = !!SK._deployAfterScout;
+    if (backToDeploy && document.querySelector('#screen-map.active')) SK.openCitySheet(id);
+    else if (backToDeploy) reopenDeployAfterScout(260);
+    else if (document.querySelector('#screen-map.active')) SK.openCitySheet(id);
     else if (document.querySelector('#screen-city.active')) SK.openCity(from);
     else reopenDeployAfterScout(240);   // v7.29 — A1: 지도 시트가 없는 화면이어도 편성 창을 다시 연다
     return true;
@@ -7001,7 +7062,15 @@
       const i = cs.slots.length;
       cs.slots.push({ key: defs[i] || null, lv: defs[i] ? 1 : 0, uid: null });
     }
-    if (cs.slots.length > n) cs.slots.length = n;
+    /* v7.30 — ⑥ 뒤쪽 '빈 칸'만 지운다. 시설이 들어 있는 칸(key)은 자르지 않는다.
+       (v7.28 시작 도시 보정 성에서 정적 등급으로 먼저 잘리던 7·8번 시설이 새로고침 때 사라지던 P0) */
+    if (cs.slots.length > n) {
+      for (let i = cs.slots.length - 1; i >= n; i--) {
+        const sl0 = cs.slots[i];
+        if (sl0 && sl0.key) continue;              // 지어 둔 시설은 남긴다
+        cs.slots.splice(i, 1);
+      }
+    }
     cs.slots.forEach((sl) => {
       if (sl.lv == null) sl.lv = sl.key ? 1 : 0;
       if (sl.uid === undefined) sl.uid = null;
@@ -15267,62 +15336,102 @@
   }
   SK.announceStoryGift = announceStoryGift;
   /* 특전 지급 — 이미 받았으면 null. 받은 것이 있으면 요약을 돌려준다 */
+  /* v7.30 — ⑭ 열전 특전(금·군량 +3,000) **판당 1회** 표식.
+     제보: 새 판에서 열전 특전이 새로고침/이어할 때마다 다시 들어온다.
+     · 예전에는 사본마저 계정 지급 대장(grantLedger)으로 막았지만, 대장에 걸린 경우에는 표식을
+       세이브에 **저장하지 않고 return** 해(아래 got.length === 0) 표식이 영원히 비어 있었고,
+       브라우저 데이터 정리·다른 기기처럼 대장이 비면 다시 지급됐다.
+     · 이제 **세이브 안의 명시적 표식 `s.perkGranted.story5 / story10`** 을 정본으로 두고,
+       지급 **전에 먼저 찍고 저장**한다(도중에 새로고침해도 두 번 들어가지 않는다).
+       옛 세이브의 `s.storyGift` 표식은 그대로 `perkGranted` 로 옮겨 읽는다. */
+  function perkFlagsOf(s) {
+    s = s || SK.state;
+    if (!s) return null;
+    const sg = (s.storyGift && typeof s.storyGift === 'object') ? s.storyGift : null;
+    if (!s.perkGranted || typeof s.perkGranted !== 'object') s.perkGranted = { ver: 730, story5: 0, story10: 0 };
+    const pf = s.perkGranted;
+    if (!pf.story5 && sg && sg.five) pf.story5 = sg.five;
+    if (!pf.story10 && sg && sg.ten) pf.story10 = sg.ten;
+    return pf;
+  }
+  SK.perkFlagsOf = perkFlagsOf;
+  /* 한 페이지 안에서 새 게임 시작·지도 진입이 겹쳐 두 번 들어가는 것도 막는다 */
+  let storyGiftBusy = false;
   function grantStoryGift(opts) {
     const s = SK.state;
-    if (!s) return null;
+    if (!s || storyGiftBusy) return null;
     const f = storyGiftFlags();
     if (!f.five && !f.ten) return null;
-    s.storyGift = (s.storyGift && typeof s.storyGift === 'object') ? s.storyGift : {};
-    const sig = saveSigOf(s);
-    const got = [];
-    const pushTreasure = (id) => {
-      const t = (SK.TREASURE_BY_ID && SK.TREASURE_BY_ID[id]) || (SK.TREASURES || []).find((x) => x.id === id) || null;
-      if (!t) return null;
-      s.treasures = Array.isArray(s.treasures) ? s.treasures : [];
-      if (s.treasures.indexOf(id) < 0) s.treasures.push(id);
-      if (SK.codexTreasure) { try { SK.codexTreasure(id); } catch (e) { /* ignore */ } }
-      return t;
-    };
-    if (f.five && !s.storyGift.five) {
-      /* v7.07 — 표식이 없는 옛 사본(세이브 슬롯·직전 저장)을 다시 불러와도 재지급하지 않는다 */
-      if (grantLedgerHas('story5', sig)) {
-        s.storyGift.five = Date.now();
-      } else {
-        const t = pushTreasure(STORY_GIFT_FIVE);
-        s.storyGift.five = Date.now();
-        grantLedgerMark('story5', sig);
-        got.push({ level: 5, label: '5화 완주 특전', treasure: t ? t.name : '호피망토', effect: t ? t.effect : '' });
-      }
-    }
-    if (f.ten && !s.storyGift.ten) {
-      if (grantLedgerHas('story10', sig)) {
-        s.storyGift.ten = Date.now();
-      } else {
-        const t = pushTreasure(STORY_GIFT_TEN);
-        /* 엄백호 특전 — 본성 금고에 금·군량 (전투력·확률을 파는 것이 아니라 시작 자금) */
-        let cityName = null;
-        const capId = (s.playerCapital && s.cities[s.playerCapital] && s.cities[s.playerCapital].owner === PF()) ? s.playerCapital
-          : (SK.CITY_LIST.find((c) => s.cities[c.id] && s.cities[c.id].owner === PF()) || {}).id;
-        if (capId) {
-          const cs = s.cities[capId];
-          cs.gold = Math.round(Number(cs.gold) || 0) + STORY_GIFT_GOLD;
-          cs.food = Math.round(Number(cs.food) || 0) + STORY_GIFT_FOOD;
-          cityName = (SK.CITY && SK.CITY[capId] && SK.CITY[capId].name) || '본성';
+    storyGiftBusy = true;
+    try {
+      s.storyGift = (s.storyGift && typeof s.storyGift === 'object') ? s.storyGift : {};
+      const pf = perkFlagsOf(s);
+      const sig = saveSigOf(s);
+      const got = [];
+      const pushTreasure = (id) => {
+        const t = (SK.TREASURE_BY_ID && SK.TREASURE_BY_ID[id]) || (SK.TREASURES || []).find((x) => x.id === id) || null;
+        if (!t) return null;
+        s.treasures = Array.isArray(s.treasures) ? s.treasures : [];
+        if (s.treasures.indexOf(id) < 0) s.treasures.push(id);
+        if (SK.codexTreasure) { try { SK.codexTreasure(id); } catch (e) { /* ignore */ } }
+        return t;
+      };
+      /* v7.30 — 지급 표식을 **먼저** 세우고 저장 — 재지급 사슬을 끊는다 */
+      const markGift = (kind) => {
+        const at = Date.now();
+        pf[kind] = at;
+        s.storyGift[kind === 'story5' ? 'five' : 'ten'] = at;
+      };
+      if (f.five && !pf.story5) {
+        /* v7.07 — 표식이 없는 옛 사본(세이브 슬롯·직전 저장)을 다시 불러와도 재지급하지 않는다 */
+        if (grantLedgerHas('story5', sig)) {
+          markGift('story5');
+        } else {
+          markGift('story5');
+          grantLedgerMark('story5', sig);
+          if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
+          const t = pushTreasure(STORY_GIFT_FIVE);
+          got.push({ level: 5, label: '5화 완주 특전', treasure: t ? t.name : '호피망토', effect: t ? t.effect : '' });
         }
-        s.storyGift.ten = Date.now();
-        grantLedgerMark('story10', sig);
-        got.push({ level: 10, label: '1부(1~10화) 완료 특전', treasure: t ? t.name : '옥새', effect: t ? t.effect : '',
-          gold: STORY_GIFT_GOLD, food: STORY_GIFT_FOOD, city: cityName });
       }
+      if (f.ten && !pf.story10) {
+        if (grantLedgerHas('story10', sig)) {
+          markGift('story10');
+        } else {
+          markGift('story10');
+          grantLedgerMark('story10', sig);
+          /* 금·군량을 건드리기 전에 표식을 저장 — 도중 새로고침에도 한 번만 */
+          if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
+          const t = pushTreasure(STORY_GIFT_TEN);
+          /* 엄백호 특전 — 본성 금고에 금·군량 (전투력·확률을 파는 것이 아니라 시작 자금) */
+          let cityName = null;
+          const capId = (s.playerCapital && s.cities[s.playerCapital] && s.cities[s.playerCapital].owner === PF()) ? s.playerCapital
+            : (SK.CITY_LIST.find((c) => s.cities[c.id] && s.cities[c.id].owner === PF()) || {}).id;
+          if (capId) {
+            const cs = s.cities[capId];
+            cs.gold = Math.round(Number(cs.gold) || 0) + STORY_GIFT_GOLD;
+            cs.food = Math.round(Number(cs.food) || 0) + STORY_GIFT_FOOD;
+            cityName = (SK.CITY && SK.CITY[capId] && SK.CITY[capId].name) || '본성';
+          }
+          got.push({ level: 10, label: '1부(1~10화) 완료 특전', treasure: t ? t.name : '옥새', effect: t ? t.effect : '',
+            gold: STORY_GIFT_GOLD, food: STORY_GIFT_FOOD, city: cityName });
+        }
+      }
+      if (!got.length) {
+        /* 대장에 걸려 표식만 찍은 경우에도 **표식을 세이브에 남긴다**(예전엔 저장하지 않아 사라졌다) */
+        if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
+        return null;
+      }
+      if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
+      if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
+      /* 새 게임 개전 창 등이 먼저 떠 있으면 그 창이 닫힌 뒤에 안내한다 */
+      storyGiftPending = storyGiftPending.concat(got);
+      if (opts && opts.silent) setTimeout(announceStoryGift, 600);
+      else announceStoryGift();
+      return got;
+    } finally {
+      storyGiftBusy = false;
     }
-    if (!got.length) return null;
-    if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
-    if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
-    /* 새 게임 개전 창 등이 먼저 떠 있으면 그 창이 닫힌 뒤에 안내한다 */
-    storyGiftPending = storyGiftPending.concat(got);
-    if (opts && opts.silent) setTimeout(announceStoryGift, 600);
-    else announceStoryGift();
-    return got;
   }
   SK.grantStoryGift = grantStoryGift;
   /* 지도에 들어올 때마다 확인 (열전을 먼저 깨고 본편을 이어하는 경우) */
@@ -15830,19 +15939,20 @@
       } else if (known && (ratio > 1 && weakest && weakest.id === id || ratio >= 1.2)) {
         tagTone = 'bad'; tag = `⚠ 적이 우리의 ${ratioTxt(ratio)}배`;
       }
-      /* v7.29 — B1: 정찰하지 않은 성도 아군 출진 예정 전력 vs 성 기본/예상 규모(도시 등급 평균)로
-         위험도를 색 구분 한 줄로 알린다 — 실제 수비병 숫자는 드러내지 않는다. */
+      /* v7.30 — ⑦ P0-②: 정찰하지 않은 성의 위험도는 **그 성의 실제 수비 규모**로 추정한다.
+         예전에는 도시 등급 평균(대도시 14,500 · 중도시 10,100 …)으로만 재서, 실제 2,900인
+         강릉이 '⚠ 열세 1.9배'로 뜨고 정찰하면 '우리 4.1배 우세' — 정반대 안내가 나갔다.
+         이제 전장 적 전력(enemyFieldForecast)을 그대로 쓰되 **숫자는 드러내지 않는다**: 배수 대신
+         두 배 이상 / 열세 / 호각 / 우세 네 단계만 적는다(정찰 전 수치 비공개 규칙 유지). */
       const EST_FOE = { capital: 14500, mid: 10100, town: 8500, pass: 10000, fortress: 10000 };
-      const EST_RING = { capital: 3, mid: 2, town: 1, pass: 1, fortress: 1 };
       let risk = '', riskTone = '';
       if (!known) {
-        const est = EST_FOE[c2.type] || 8500;
+        const est = foePow > 0 ? foePow : (EST_FOE[c2.type] || 8500);
         const rr = est / Math.max(1, ourDeploy);
-        const ringTxt = (EST_RING[c2.type] || 1) >= 2 ? ` · 성벽 ${EST_RING[c2.type]}겹` : '';
-        if (rr >= 2) { riskTone = 'danger'; risk = `⚠ 전멸 위험 높음 — 추정 ${ratioTxt(rr)}배${ringTxt} · 정찰 먼저`; }
-        else if (rr >= 1.25) { riskTone = 'warn'; risk = `⚠ 열세 예상 — 추정 ${ratioTxt(rr)}배${ringTxt} · 정찰 권장`; }
-        else if (rr <= 0.8) { riskTone = 'good'; risk = `우세 예상 — 추정의 ${(1 / rr).toFixed(1)}배${ringTxt}`; }
-        else { riskTone = 'even'; risk = `호각 예상 — 추정 ${ratioTxt(rr)}배${ringTxt} · 정찰해 확인`; }
+        if (rr >= 2) { riskTone = 'danger'; risk = '⚠ 전멸 위험 높음 — 적이 두 배 이상 · 정찰 먼저'; }
+        else if (rr >= 1.25) { riskTone = 'warn'; risk = '⚠ 열세 예상 · 정찰 권장'; }
+        else if (rr <= 0.8) { riskTone = 'good'; risk = '우세 예상 · 정찰해 확인'; }
+        else { riskTone = 'even'; risk = '호각 예상 · 정찰해 확인'; }
       }
       return {
         id,
@@ -22753,6 +22863,12 @@
       setTimeout(() => { if (SK.openDefenseDeploy) SK.openDefenseDeploy(inv); }, 140);
       return;
     }
+    /* v7.30 — ⑫ B8: 새로고침 전에 수성전 배치를 잡아 두었으면 선택 창·요격 주사위를 다시 굴리지 않고
+       같은 배치 창으로 바로 돌아간다(배치 수치까지 그대로). */
+    if (inv.deploy && Array.isArray(inv.deploy.pick)) {
+      setTimeout(() => { if (SK.openDefenseDeploy) SK.openDefenseDeploy(inv); }, 160);
+      return;
+    }
     /* v5.80 — 맞공격: 우리 군이 이미 그 적 성으로 가고 있으면, 성 공방전 대신 길목 야전 */
     const clashMarch = (s.marches || []).find((mm) => mm && mm.origin === inv.target && mm.target === inv.from
       && (mm.units || []).length && !mm.clash);
@@ -22963,6 +23079,22 @@
       }
       if (!pick.length && pool.length) pick = [pool[0].uid];
     })();
+    /* v7.30 — ⑫ B8: 수성전 배치(자리·출진 토글)를 진행 중에 저장한다.
+       새로고침해도 같은 배치로 배치 창이 다시 열리고, 침공 선택 창부터 다시 고를 필요가 없다. */
+    const savedPrep = (inv && inv.deploy && Array.isArray(inv.deploy.pick)) ? inv.deploy : null;
+    if (savedPrep) {
+      const valid = savedPrep.pick.filter((uid) => pool.some((h) => h.uid === uid));
+      if (valid.length || !pool.length) pick = valid;
+      pool.forEach((h) => {
+        const z = savedPrep.zones && savedPrep.zones[h.uid];
+        if (z && DEF_ZONES.some((zz) => zz.key === z)) zones[h.uid] = z;
+      });
+    }
+    const persistPrep = () => {
+      if (!inv) return;
+      inv.deploy = { pick: pick.slice(), zones: Object.assign({}, zones), at: Number(s.turn) || 1 };
+      try { if (SK.save) SK.save(); } catch (e) { /* ignore */ }
+    };
     const rfgTroops = rfg ? rfg.units.reduce((a, u) => a + (u.troops || 0), 0) : 0;
     const rfgGens = rfg ? rfg.units.filter((u) => u.uid).length : 0;
 
@@ -23048,6 +23180,7 @@
               return;
             }
             zones[uid] = b.dataset.z;
+            persistPrep();
             paint();
           };
         });
@@ -23059,11 +23192,12 @@
           else {
             if (pick.length >= MAXH) { SK.toast(`출진 장수는 ${MAXH}명까지입니다.`); return; }
             pick.push(uid);
-          }          paint();
+          }          persistPrep(); paint();
         };
       });
     };
     bind();
+    persistPrep();   // v7.30 — ⑫ 배치 창을 연 순간의 배치도 저장(이어하기 복원용)
   }
   SK.openDefenseDeploy = openDefenseDeploy;
 

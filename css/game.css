@@ -16888,3 +16888,28 @@ body.ob-first #btn-corps-pill { display: none !important; }
 .pk-risk.warn { color: #ffd38a; }
 .pk-risk.even { color: #e6d3a6; }
 .pk-risk.good { color: #a9e6b1; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   v7.30 — ⚔️ P0·실플레이 배치 정리
+   ① 머리줄 음소거(🔊) 제거 → 설정(⚙)이 그 자리 (index.html, 여기 규칙 없음)
+   ② [×배속] 칩 위 6px '패스' 배지가 턴 명판을 덮던 문제 (QA B4)
+      · 칩 오른쪽 위 모서리에 걸쳐 턴 명판(왼쪽 이웃)을 가렸다 → 칩 **아래 오른쪽**으로 내리고
+        글자를 8px 로 키웠다. 칩 밖으로 나가므로 턴 명판·도움말 단추를 덮지 않는다.
+   ══════════════════════════════════════════════════════════════════════ */
+.battle-speed.need-pass::after {
+  content: '패스';
+  top: auto; bottom: -7px; right: -2px;
+  font-size: 8px; line-height: 1.25; padding: 0 3px; border-radius: 4px;
+  letter-spacing: 0;
+  z-index: 2;
+}
+/* 아래로 내린 배지가 병력 비율 줄을 덮지 않게 머리줄 아래 여백을 2px 준다 */
+.battle-top { padding-bottom: 9px; }
+
+/* v7.30 — ⑧ 세이브 슬롯 2~5: 출시 전 '🔒 출시 후 열림' 안내 버튼 (가격 버튼 대신) */
+.save-slot .ss-soon, .ss-soon {
+  padding: 5px 9px; border-radius: 8px; border: 1px dashed #b9a98a;
+  background: rgba(255, 246, 224, 0.10); color: #efe2c6;
+  font-size: 11px; font-weight: 800; letter-spacing: -0.01em;
+}
+.save-slot .ss-btns .ss-soon { flex: 0 0 auto; }

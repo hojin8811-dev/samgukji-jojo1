@@ -707,8 +707,13 @@
     if (mp3st.failed.fanfare) return false;
     const t = mp3Track('fanfare');
     if (!t || t.failed || !t.ready || !t.el) return false;
+    /* v7.30 — ④ 이미 흐르는 팡파르는 **처음부터 다시 틀지 않는다**.
+       예전에는 결과 창에서 같은 요청이 한 번 더 들어오면 `currentTime = 0` 으로 되감아
+       승리 카드의 BGM 이 매번 처음부터 다시 났다. 이제 흐르는 중이면 그대로 이어 간다
+       (끝났거나 멈춘 상태에서 새 승리가 났을 때만 처음부터). */
+    if (mp3st.cur === 'fanfare' && !t.el.paused && !t.el.ended) return true;
     if (mp3st.cur && mp3st.cur !== 'fanfare') mp3Duck(0.35);
-    try { t.el.currentTime = 0; } catch (e) { /* ignore */ }
+    if (t.el.ended || t.el.paused) { try { t.el.currentTime = 0; } catch (e) { /* ignore */ } }
     t.el.loop = false;
     return mp3Start('fanfare', 0.18);
   }
@@ -1255,6 +1260,18 @@
     ensure();
     if (!hub.ctx) return;
     if (currentTheme === themeName && (chans.length || rendering[themeName] || mp3Live(themeName))) return;
+    /* v7.30 — ④ 같은 화면·같은 트랙을 다시 요청받았을 때(승리 결과 창을 닫고 지도로 등)
+       음원이 일시정지 상태로 남아 있으면 **처음부터 다시 틀지 않고 그 자리에서 이어 튼다**.
+       (startTheme/playSynth 로 내려가면 합성 BGM 이 처음부터 다시 났다) */
+    const trSame = TRACK_OF[themeName];
+    if (currentTheme === themeName && trSame) {
+      const t0 = mp3s[trSame];
+      if (t0 && t0.el && !t0.failed && t0.ready) {
+        playing = true;
+        mp3Start(trSame, 0.25);
+        return;
+      }
+    }
     const prev = currentTheme;
     currentTheme = themeName;
     playing = true;

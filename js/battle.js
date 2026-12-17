@@ -8671,8 +8671,9 @@
        누르면 그 부대가 집힌다 (칸 위쪽을 살짝 빚나가 누를 때 헛탭이 났다). */
     u._hit = {
       x0: bx - TILE * 0.62, x1: bx + TILE * 0.62,
-      /* v6.12 — 그림 위로 살짝 여유(머리 위 0.22칸)를 두어 머리끝을 눌러도 집힌다 */
-      y0: topY - TILE * 0.22, y1: by + TILE * 0.16,
+      /* v6.12 — 그림 위로 살짝 여유(머리 위 0.22칸)를 두어 머리끝을 눌러도 집힌다
+         v7.30 — 머리 위 여유를 0.30칸으로 조금 더, 발밑은 0.22칸으로 넓혔다(라벨·그림자 끝 포함). */
+      y0: topY - TILE * 0.30, y1: by + TILE * 0.22,
     };
     /* v6.52b — 머리끝·발끝 높이를 남긴다. 손가락이 '내 머리 위(바로 위 칸)'를 눌렀는지
        (공격 모드의 바로 위 적·이동 모드의 바로 위 칸) 판단하는 데 쓴다. */
@@ -14330,6 +14331,21 @@
       const key = sameTile * 1e9 + uy + Math.abs(w.y - (r.y0 + r.y1) / 2) * 0.001 + Math.abs(w.x - (r.x0 + r.x1) / 2) * 0.000001;
       if (key > bestKey) { bestKey = key; best = u; }
     });
+    /* v7.30 — P1: 몇 px 빗나가도 드래그로 새지 않게 — 첫 판정이 비면
+       상자를 화면 기준 9px(배율로 환산)만큼 넓혀 다시 보고, 그 중 중심이 가장 가까운 부대를 고른다. */
+    if (!best) {
+      const pad = Math.max(4, 9 / Math.max(0.28, cam.s));
+      let bd = Infinity;
+      B.units.forEach((u) => {
+        if (!u.alive || !u._hit) return;
+        const r = u._hit;
+        if (w.x < r.x0 - pad || w.x > r.x1 + pad || w.y < r.y0 - pad || w.y > r.y1 + pad) return;
+        const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+        let d = Math.hypot(cx - w.x, cy - w.y);
+        if (tx != null && u.x === tx && u.y === ty) d *= 0.35;   // 누른 칸의 부대 우선
+        if (d < bd) { bd = d; best = u; }
+      });
+    }
     return best;
   }
 
@@ -17606,6 +17622,15 @@
     return 0;
   }
 
+  /* v7.30 — ③ 회복 계열 책략을 가진 부대인가 (풍수사·도사·책사) */
+  function hasHealSkill(u) {
+    if (!u || !u.skills || !u.skills.length) return false;
+    for (let i = 0; i < u.skills.length; i++) {
+      const s = SK.SKILLS[u.skills[i]];
+      if (s && (s.kind === 'heal' || s.kind === 'healArea')) return true;
+    }
+    return false;
+  }
   function planSupportSkill(u) {
     const skills = skillListOf(u);
     if (!skills.length) return null;
@@ -18636,7 +18661,14 @@
     const endgame = !!(isGateAttacker(u) && turnsLeftNow <= 8 && B && B.gates && B.gates.length
       && !B.story && !B.arena);
     const sup = planSupportSkill(u);
-    if (sup && sup.mode === 'heal' && sup.score > (endgame ? 130 : 45)) return sup;
+    /* v7.30 — ③ 풍수사·도사·책사가 '다친 아군이 있는데도' 잡병을 찌르던 문제.
+       예전에는 회복 점수 45(마무리 130)를 넘겨야만 먼저 썼고, 그 아래면 뒤의 공격(best)이 이겼다.
+       이제 회복 계열 기술을 가진 부대가 **70% 이하로 다친 아군**을 치료할 수 있으면 먼저 회복한다.
+       피해·회복량·회복 상한(한 전투 최대 병력 100%) 규칙은 그대로 — 행동 순서만 바뀈다. */
+    const isHealer = hasHealSkill(u);
+    const healPl = (sup && sup.mode === 'heal') ? sup : null;
+    const healHurtR = (healPl && healPl.target) ? (healPl.target.hp / Math.max(1, healPl.target.maxHp)) : 1;
+    if (healPl && (healPl.score > (endgame ? 130 : 45) || (isHealer && healHurtR <= 0.70))) return aiNote(u, healPl);
     const rng = effRng(u);
     const minR = u.minRng || 1;
     /* v5.14 — 성문 공략은 문을 부수는 진영만 고른다. 수비측은 적 부대 요격·망루 수사에 집중 */
@@ -18883,6 +18915,9 @@
     /* v6.26 — 검수용: 마지막 선점 후보 (null이면 후보 없음) */
     B._lastCapPick = capPick ? { x: capPick.x, y: capPick.y, cap: capPick.cap } : null;
     if (best && capPick && best.kind === 'hit' && !best.lethal && best.score < 92) return aiNote(u, capPick);
+    /* v7.30 — ③ 힐러는 잡병 한 대보다 회복이 낫다.
+       확실한 처치(lethal)나 성문 돌파 압박(siegePush)이 아니면 다친 아군을 먼저 살린다. */
+    if (healPl && isHealer && !siegePush && (!best || best.kind !== 'hit' || !best.lethal)) return aiNote(u, healPl);
     /* v6.95 — 마무리 국면에서 문이 유일한 길이면(안쪽 문 뒤에 남은 적) 적 타격보다 문을 먼저 친다.
        (전에는 마지막 문 401/557 을 남기고 46턴이 끝나 퇴각했다) */
     if (endgame && mustBreakGate && bestGate) return aiNote(u, bestGate);
