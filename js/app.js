@@ -5652,7 +5652,7 @@
           <span>${typeName(c.type)} · 병력 ${fmt(it.cs.troops)}/${fmt(cityCap(it.cs))} · 민심 ${Math.round(it.cs.loyalty)} · 장수 ${it.gens}명</span>
           ${it.need.length ? `<span class="cp-need">${it.need.join(' · ')}</span>` : ''}</span>
         <span class="cp-cap">${it.built}시설</span>
-        <span class="cp-go">▸</span>
+        <span class="cp-go">이동</span>
       </button>`;
       }).join('');
       const box = m.el.querySelector('#cp-list');
@@ -11051,6 +11051,23 @@
       title: '어디로 보낼까',
       hint: `이 성의 병력 ${fmt(src.troops)} / ${fmt(cityCap(src))} · 금 ${fmt(s.gold)} · 군량 ${fmt(s.food)}. 내 성 중 하나를 누르면 병력·금·군량과 전출 장수를 정합니다.${corpsN ? '&nbsp;<b>⚑</b> 는 총도독이 맡은 성입니다 — 그곳에도 수송할 수 있습니다(도착분은 총도독이 이어서 관리).' : ''}`,
       origin: cityId, ids, chips,
+      /* v7.34 — B-5: 지도 핀을 정확히 찍지 않아도 되게, 고를 수 있는 성을 목록 카드로도 보여 준다.
+         (출진·항복 권고는 이미 카드 목록이 있는데 수송만 지도 핀뿐이라 한 번에 고를 수 없었다) */
+      items: dests.map((c) => {
+        const st = s.cities[c.id];
+        const room = Math.max(0, cityCap(st) - (st.troops || 0));
+        const inCorps = !!(SK.corpsLockOf && SK.corpsLockOf(c.id));
+        const turns = transitTurns(cityId, c.id);
+        return {
+          id: c.id,
+          name: c.name || c.id,
+          tag: inCorps ? '⚑ 총도독' : '',
+          chip: `빈자리 ${shortNum(room)}`,
+          sub: `병력 ${fmt(st.troops)} / ${fmt(cityCap(st))} · ${turns}개월 · ${typeName(c.type)}`,
+          title: `${c.name || c.id} — 빈자리 ${fmt(room)} · ${turns}개월 뒤 도착`,
+          hot: room >= 5000,
+        };
+      }),
       block: '내 성으로만 수송할 수 있습니다.',
       onPick: (id) => openTransportAmount(cityId, id),
     });
@@ -16492,6 +16509,17 @@
             ? `<div class="dr-gate good"><b>성문 돌파 유리</b><span>포차·발석 ${siegeN}부대 — ${defTxt}문 ${ringN}겹을 두 배 속도로 침니다. 한 문에 집중!</span></div>`
             : `<div class="dr-gate bad"><b>성문 돌파 불리 — 포차대 없음</b><span>${defTxt}문 ${ringN}겹 — 근접만으로는 턴 제한 퇴각 위험. [병종 부대]의 <b>포차대·발석차대</b> 1~2부대면 문이 두 배 빨리 열립니다.</span></div>`;
         }
+        /* v7.34 — B-1: 성벽 60 이상이면 '공성 병기 권장' 1줄 + [포차 추천 편성] 단추.
+           포차대·발석차대 없이 성벽 높은 성을 치면 문이 늦게 열려 턴 제한으로 퇴각한다(QA 실측:
+           강릉 성벽 88에 근접만으로 나가 전멸 · 포차 2 + 발석 1로는 전원 생존 승리).
+           미정찰 성은 성벽 수치를 드러내지 않는 규칙(v6.92)대로 안내하지 않는다. */
+        let wallHint = '';
+        if (gateAble && scouted && Math.round(ts.def) >= 60) {
+          const wallN = Math.round(ts.def);
+          wallHint = `<div class="dr-gate wall"><b>성벽 ${wallN} — 공성 병기(포차·발석차) 권장</b><span>${siegeN
+            ? `지금 포차·발석 ${siegeN}부대 편성됨`
+            : ''}<button type="button" class="dp-scout-first dp-siege-rec" id="dp-siege-rec">포차 추천 편성<em>포차 2 · 발석 1</em></button></span></div>`;
+        }
         riskEl.className = 'deploy-risk ' + cls;
         riskEl.hidden = false;
         /* v7.11 — 함락 뒤 전란 피해를 출진 전에 미리 알린다 (키링 QA: 이기고도 성이 상한 것을 결과 창에서야 알았다).
@@ -16509,7 +16537,35 @@
             wreckHint = `<div class="dr-gate"><b>함락 뒤 전란 피해</b><span>성을 오래 두드리면 함락해도 성벽·농업·인구가 상합니다 — 정찰하면 예상 피해를 숫자로 보여 드립니다. 행군 길목에서 <b>[요격]</b>해 먼저 꺾으면 이 피해가 없습니다.</span></div>`;
           }
         }
-        riskEl.innerHTML = (badge ? `<b class="dr-badge">${badge}</b>` : '') + `<span>${txt}</span>${extra}${gateHint}${wreckHint}`;
+        riskEl.innerHTML = (badge ? `<b class="dr-badge">${badge}</b>` : '') + `<span>${txt}</span>${extra}${gateHint}${wallHint}${wreckHint}`;
+        /* v7.34 — B-1: [포차 추천 편성] — 남은 병력 안에서 포차대 2 + 발석차대 1을 우선 채운다.
+           병력이 모자라면 들어갈 만큼만 넣고, 몇 부대를 못 넣었는지 한 줄로 알린다. */
+        const siegeRec = riskEl.querySelector('#dp-siege-rec');
+        if (siegeRec) {
+          siegeRec.onclick = (ev) => {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            const costOfReg = (rc) => { const r = SK.REGIMENTS.find((x) => x.cls === rc); return r ? r.cost : 0; };
+            regs.pocha = 0; regs.balseokcha = 0;
+            let made = 0, want = 0;
+            [['pocha', 2], ['balseokcha', 1]].forEach((pair) => {
+              const cls2 = pair[0], n2 = pair[1];
+              const cost = costOfReg(cls2);
+              if (!cost) return;
+              want += n2;
+              const can = Math.floor(Math.max(0, avail - totalCost()) / cost);
+              regs[cls2] = Math.max(0, Math.min(n2, can));
+              made += regs[cls2];
+            });
+            refresh();
+            if (made) {
+              SK.sfx.play('ui');
+              SK.toast(`공성 병기 ${made}부대 편성 — 포차 ${regs.pocha} · 발석 ${regs.balseokcha}${made < want ? ` (병력이 모자라 ${want - made}부대는 못 넣었습니다)` : ''}`);
+            } else {
+              SK.sfx.play('deny');
+              SK.toast('공성 병기를 넣을 병력이 없습니다 — 장수 병력을 줄이거나 징병으로 채우세요.');
+            }
+          };
+        }
         const scoutFirst = riskEl.querySelector('#dp-scout-first');
         if (scoutFirst) {
           scoutFirst.onclick = (ev) => {
@@ -25980,10 +26036,27 @@
       return;
     }
     /* v6.11 — 전투 중이면 멸망 속보·월정산을 전투가 끝난 뒤로 미룬다 */
-    if (falls.length && SK.showFallBanners && SK.battleLive()) {
-      if (SK.queuePopup) SK.queuePopup(() => SK.showFallBanners(falls, showReport));
-    } else if (falls.length && SK.showFallBanners) SK.showFallBanners(falls, showReport);
-    else showReport();
+    /* v7.34 — B-3: 멸망 속보 창과 월정산 창이 겹쳐 뜨던 문제(modal x2).
+       앞 창이 실제로 닫힌 뒤에 다음 창을 연다 — 순차 표시.
+       (예전에는 속보 닫힘 애니메이션·큐 풀림과 다음 창 열기가 겹치면 두 겹으로 쌓였다.
+        오래 막혀 있으면 popupQueue 로 넘겨 창이 닫힐 때 이어서 열게 한다.) */
+    const openWhenClear = (fn) => {
+      let tries = 0;
+      const tick = () => {
+        if (SK.battleLive()) { if (SK.queuePopup) SK.queuePopup(fn); return; }
+        if (document.querySelector('#modal-root .modal-layer:not(.out)')) {
+          tries += 1;
+          if (tries < 60) { setTimeout(tick, 100); return; }
+          if (SK.queuePopup) SK.queuePopup(fn);
+          return;
+        }
+        try { fn(); } catch (e) { /* ignore */ }
+      };
+      setTimeout(tick, 200);
+    };
+    if (falls.length && SK.showFallBanners) {
+      openWhenClear(() => SK.showFallBanners(falls, () => openWhenClear(showReport)));
+    } else openWhenClear(showReport);
     /* v5.25 — 월정산이 어떤 이유로든 일찍 닫혀도 행군·침공 사건을 다시 띄운다 */
     if (s.pendingMarch || s.pendingInvasion) armPendingWatch();
     /* v6.29 — 이번 달에 온 외교 사자도 월정산 뒤에 반드시 뜨게 다시 확인한다 */

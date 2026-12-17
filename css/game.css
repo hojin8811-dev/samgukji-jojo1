@@ -11716,6 +11716,13 @@ body:has(.sy-eracut:not([hidden])) .adm-fab { display: none; }
   box-shadow: 0 2px 0 #260906, inset 0 1px 0 rgba(255, 243, 204, 0.2);
 }
 .cp-go:active { transform: translateY(1px); box-shadow: 0 1px 0 #260906; }
+/* v7.34 — B-4: 거점 목록 우측 빨간 단추에 라벨('이동')이 보이게.
+   예전에는 ▸ 한 글자만 들어 있어 70×44 빨간 상자 왼쪽 위에 작은 화살표만 붙었다(라벨 없음). */
+.city-pick-row .cp-go {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 56px; padding: 0 9px;
+  font-family: var(--sans); font-size: 12.5px; font-weight: 900; letter-spacing: 0.02em;
+}
 .cp-msg { font-size: 12.5px; line-height: 1.5; padding: 8px 10px; border-radius: 9px; word-break: keep-all; }
 .cp-msg.bad { background: #fbe7e0; border: 1px solid #d9a18f; color: #8d2b13; }
 .cp-tips { margin: 0; padding-left: 15px; font-size: 11.5px; line-height: 1.65; color: #6a5330; word-break: keep-all; }
@@ -16765,6 +16772,9 @@ body.ob-first #btn-corps-pill { display: none !important; }
   cursor: pointer; vertical-align: middle; white-space: nowrap;
 }
 .deploy-risk .dp-scout-first em { font-style: normal; font-size: 9.5px; font-weight: 800; color: #6a4409; }
+/* v7.34 — B-1: '지금 N부대 편성됨' 글자가 단추에 붙지 않게 */
+.deploy-risk .dp-siege-rec { margin-left: 5px; }
+.deploy-risk .dp-siege-rec em { margin-left: 4px; }
 .deploy-risk .dp-scout-first:active { transform: translateY(1px); }
 .mr-row.mr-food-sub { margin: -1px 0 0 8px; padding-left: 10px; border-left: 2px solid rgba(184, 134, 47, .35); }
 #screen-map.pick-far .marker.pickable:not(.pick-origin) .m-badge { display: none; }
