@@ -26052,7 +26052,8 @@
         }
         try { fn(); } catch (e) { /* ignore */ }
       };
-      setTimeout(tick, 200);
+      /* 지금 비어 있으면 곧바로 연다(예전과 같은 속도) — 다른 창이 떠 있을 때만 기다렸다 이어 연다 */
+      tick();
     };
     if (falls.length && SK.showFallBanners) {
       openWhenClear(() => SK.showFallBanners(falls, () => openWhenClear(showReport)));
