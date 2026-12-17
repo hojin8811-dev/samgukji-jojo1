@@ -51,13 +51,13 @@
   var POSE_LABEL = { idle: '기본', think: '계책', action: '환호' };
   /* v6.87 — 그림 파일을 덮어썼을 때 폰 캐시가 옛 그림을 들고 있지 않도록 경로에 판 번호를 붙인다
      ({id}.webp 작은 초상도 청란·단비는 새 그림으로 바뀌었다). */
-  var ASSET_Q = '?v=270';
+  var ASSET_Q = '?v=302';   /* v7.32 — 서령·청란·단비 3동작 + 얼굴을 새 화풍으로 덮어써 302 로 올렸다 */
   /* 발끝 정렬 — 포즈마다 그림이 세로 860px 안에서 차지하는 비율이 달라, 점프·양팔 벌림
      포즈는 같은 높이에서 인물이 조금 작아 보인다(README 가 짚은 세 장). 무대가
      `object-fit: contain; object-position: bottom center` 로 발끝을 바닥에 맞춰 주므로
      넘치는 확대는 쓰지 않는다(확대하면 머리·손이 무대 위에서 잘인다 — 실측).
      앉은 자세(danbi_think)만 몸이 커 보여 살짝 줄인다(줄이는 쪽은 잘리지 않는다). */
-  var POSE_ZOOM = { danbi_think: 0.90 };
+  var POSE_ZOOM = {};   /* v7.32 — 단비 계책 자세가 앉은 자세 → 선 자세로 바뀌어 0.90 축소를 뺀다 */
   function poseUrl(id, pose) {
     if (POSES.indexOf(pose) < 0) pose = 'idle';
     return DIR + id + '_' + pose + '.webp' + ASSET_Q;

@@ -4413,7 +4413,13 @@
     /* v6.57 — 3막은 《유비전》 카드, 4막만 '새 컨텐츠 준비중'으로 남긴다 */
     list.innerHTML = act1 + koreaPackCardHtml() + storyCard() + storyYubiCard() + storyDongzhuoCard() + storyGongsunCard();
     const btn = list.querySelector('.scbn[data-sc]');
-    if (btn) btn.onclick = () => openFactionPicker(open);
+    /* v7.32 — 1막을 **처음 시작**할 때는 오프닝 4컷이 먼저 뜨고, 닫으면 곧바로 군주 선택으로 넘어간다
+       (옛날엔 표지에 들어오자마자 저절로 떴다 — 표지 자동 재생은 없앴다). 이미 본 기기는 바로 군주 선택. */
+    if (btn) btn.onclick = () => {
+      const goPick = () => openFactionPicker(open);
+      if (SK.opening && SK.opening.startFirst && SK.opening.startFirst(goPick)) return;
+      goPick();
+    };
     const pkBtn = list.querySelector('#sc-pack-korea');
     if (pkBtn) pkBtn.onclick = () => openKoreaCampaign();
     /* v6.25 — 2막 카드 = 열전 《엄백호전》 입구 (스토리 대기실) */

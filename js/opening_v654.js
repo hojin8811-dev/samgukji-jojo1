@@ -15,9 +15,14 @@
  *  · **처음 한 번만 저절로** 뜬다(localStorage `samgukji-jojo-opening-v1`).
  *    다시 보기는 [⚙ 설정]과 [📖 입문 가이드] 안의 [🎬 오프닝 다시 보기] — 언제든.
  *    QA·점검용으로 주소에 `?noopening=1` 을 붙이면 저절로 뜨지 않는다.
+ *  · **v7.32 — 저절로 뜨는 자리를 표지 → 1막 시작으로 옮겼다**(사용자 지시 2026-12-17).
+ *    표지에 들어오자마자 0.9초 뒤 덮던 자동 재생을 없애고, 시나리오 화면에서
+ *    **`1막 · 천하제일 대난투`를 처음 시작할 때**(`SK.opening.startFirst(cb)`) 4컷이 먼저 뜬 뒤,
+ *    닫으면(건너뛰기·마지막 컷 완료·뒤로가기 어느 쪽이든) 곧바로 1막 군주 선택으로 넘어간다.
+ *    한 번 본 뒤에는 종전처럼 `samgukji-jojo-opening-v1` 때문에 다시 뜨지 않는다.
  *  · 초보 안내(js/novice_v639.js · js/strat_tour_v653.js)와 겹치지 않는다:
- *    오프닝은 표지 위에서만 저절로 뜨고, 재생 중 여군사 안내가 떠 있으면 잠깐 접었다가
- *    닫을 때 되돌린다. 안드로이드 뒤로가기는 오프닝만 닫는다(모달 스택에 등록).
+ *    재생 중 여군사 안내가 떠 있으면 잠깐 접었다가 닫을 때 되돌린다.
+ *    안드로이드 뒤로가기는 오프닝만 닫는다(모달 스택에 등록).
  *  · 모양·색은 css/game.css 끝 v6.54 블록(#opening · .op-*).
  * ===================================================================== */
 'use strict';
@@ -54,6 +59,7 @@
 
   var root = null, idx = 0, opened = false, autoDone = false, autoTimer = null;
   var tourWasOpen = false, stackEntry = null;
+  var afterClose = null;   /* v7.32 — 오프닝을 닫은 뒤에 이어 할 일(1막 군주 선택) */
 
   function $(sel, el) { return (el || document).querySelector(sel); }
   function esc(s) {
@@ -167,6 +173,7 @@
   function open(opts) {
     opts = opts || {};
     build();
+    afterClose = typeof opts.after === 'function' ? opts.after : null;
     if (isOpen()) return true;
     /* 여군사 초보 안내가 떠 있으면 잠깐 접어 두고, 닫을 때 되돌린다 */
     tourWasOpen = !!(SK.stratTour && SK.stratTour.isOpen && SK.stratTour.isOpen());
@@ -200,9 +207,24 @@
       tourWasOpen = false;
       try { SK.stratTour.open(true); } catch (e) { /* ignore */ }
     }
+    /* v7.32 — 닫은 뒤 이어 할 일을 한 번만 부른다(1막 군주 선택). */
+    var nx = afterClose;
+    afterClose = null;
+    if (typeof nx === 'function') { try { nx(); } catch (e) { /* ignore */ } }
   }
 
-  /* ───────────── 처음 한 번 저절로 ───────────── */
+  /* ───────────── v7.32 — 1막을 처음 시작할 때 한 번 ─────────────
+     startFirst(cb): 아직 안 봤으면 오프닝을 띄우고 true, cb 는 닫을 때 부른다.
+     이미 봤거나 ?noopening=1 이면 아무것도 하지 않고 false — 부르는 쪽이 바로 1막으로 간다. */
+  function startFirst(cb) {
+    if (isOpen()) return false;
+    if (seen() || noAutoByQuery()) return false;
+    if (SK && SK.__storyRecoverPending) return false;
+    autoDone = true;
+    open({ auto: true, after: cb });
+    return true;
+  }
+  /* ───────────── (옛) 처음 한 번 저절로 — v7.32부터 부르지 않는다 ───────────── */
   function noAutoByQuery() {
     try { return /(^|[?&])noopening=1(&|$)/.test(location.search || ''); } catch (e) { return false; }
   }
@@ -243,6 +265,7 @@
   SK.opening = {
     open: open,
     close: close,
+    startFirst: startFirst,
     isOpen: isOpen,
     cancelAuto: cancelAuto,
     seen: seen,
@@ -326,7 +349,7 @@
     };
   })();
 
-  /* ───────────── 시작 ───────────── */
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', maybeAuto);
-  else maybeAuto();
+  /* ───────────── 시작 ─────────────
+     v7.32 — 표지 자동 재생을 없앴다. 오프닝은 시나리오 화면의 1막 카드가 startFirst 로 띄운다
+     (js/app.js paintScenarioList). 옛 자동 타이머(maybeAuto)는 부르지 않는다. */
 })(window);
