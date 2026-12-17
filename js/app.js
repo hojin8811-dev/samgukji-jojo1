@@ -20620,6 +20620,7 @@
   function showFallBanner(item, onNext) {
     const it = item || {};
     const s = SK.state || {};
+    let bannerAdvanced = false;   // v7.34 — B-3: 배너 하나는 다음 창으로 한 번만 넘어간다
     const short = fallShortName(it);
     const army = /군$/.test(short) ? short : `${short}군`;
     const base = SK.FACTIONS[it.id] || {};
@@ -20673,7 +20674,12 @@
       actions: [{
         label: byPlayer && n ? `포로 ${n}명 처리하러 가기 →` : '확인',
         primary: true,
-        onClick: () => { setTimeout(() => { if (typeof onNext === 'function') onNext(); }, 280); },
+        /* v7.34 — B-3: 두 번 눌러도 다음 창으로 두 번 넘어가지 않게 1회만 */
+        onClick: () => {
+          if (bannerAdvanced) return;
+          bannerAdvanced = true;
+          setTimeout(() => { if (typeof onNext === 'function') onNext(); }, 280);
+        },
       }],
     });
     SK.sfx.play('drum');
@@ -25888,8 +25894,10 @@
       const foodBasis = `수입 +${fmt(foodIn)} · 유지 −${fmt(upkeep)}` + (foodOtherAll ? ` · 기타 ${foodOtherAll >= 0 ? '+' : '−'}${fmt(Math.abs(foodOtherAll))}` : '');
       return SK.modal({
       /* v6.80 — QA C-3: 900ms 뒤에 뜨던 월정산 창을 420ms로 당기고,
-         그동안 하단 명령줄은 body.month-busy 로 흐리게 잠근다(누른 터치가 삼켜지지 않게). */
-      delay: 420,
+         그동안 하단 명령줄은 body.month-busy 로 흐리게 잠근다(누른 터치가 삼켜지지 않게).
+         v7.34 — B-3: 창 안의 delay 대신 **부르는 쪽(openWhenClear)이 420ms 기다린 뒤
+         앞 창이 닫혔는지 확인하고** 연다 — delay 로 늦게 열리면 그 사이 다른 창(외교 사자 등)이
+         먼저 떠 두 겹으로 쌓였다. */
       dismissible: false,   // v5.25 — 바깥을 잘못 눌러 월정산이 닫혀도 뒤이을 사건(요격·침공·선택지)이 사라지지 않게
       scrollHint: true,     // v6.8a — 아래에 더 있다는 것을 그라데이션·화살표로 바로 알린다
       kicker: SK.dateLabel(s.eraYear || (195 + s.year), s.month),
@@ -26040,9 +26048,11 @@
        앞 창이 실제로 닫힌 뒤에 다음 창을 연다 — 순차 표시.
        (예전에는 속보 닫힘 애니메이션·큐 풀림과 다음 창 열기가 겹치면 두 겹으로 쌓였다.
         오래 막혀 있으면 popupQueue 로 넘겨 창이 닫힐 때 이어서 열게 한다.) */
-    const openWhenClear = (fn) => {
+    const openWhenClear = (fn, wait) => {
       let tries = 0;
+      let opened = false;   // v7.34 — B-3: 같은 창을 두 번 열지 않는다
       const tick = () => {
+        if (opened) return;
         if (SK.battleLive()) { if (SK.queuePopup) SK.queuePopup(fn); return; }
         if (document.querySelector('#modal-root .modal-layer:not(.out)')) {
           tries += 1;
@@ -26050,14 +26060,16 @@
           if (SK.queuePopup) SK.queuePopup(fn);
           return;
         }
+        opened = true;
         try { fn(); } catch (e) { /* ignore */ }
       };
-      /* 지금 비어 있으면 곧바로 연다(예전과 같은 속도) — 다른 창이 떠 있을 때만 기다렸다 이어 연다 */
-      tick();
+      /* 월정산은 예전과 같이 420ms 뒤에 — 단, 그 사이 다른 창이 떴으면 닫힐 때까지 기다린다 */
+      const start = () => tick();
+      if (wait) setTimeout(start, wait); else start();
     };
     if (falls.length && SK.showFallBanners) {
-      openWhenClear(() => SK.showFallBanners(falls, () => openWhenClear(showReport)));
-    } else openWhenClear(showReport);
+      openWhenClear(() => SK.showFallBanners(falls, () => openWhenClear(showReport, 420)));
+    } else openWhenClear(showReport, 420);
     /* v5.25 — 월정산이 어떤 이유로든 일찍 닫혀도 행군·침공 사건을 다시 띄운다 */
     if (s.pendingMarch || s.pendingInvasion) armPendingWatch();
     /* v6.29 — 이번 달에 온 외교 사자도 월정산 뒤에 반드시 뜨게 다시 확인한다 */
