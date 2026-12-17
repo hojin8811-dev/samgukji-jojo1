@@ -257,15 +257,52 @@
   SK.REGIMENT_CAP = SK.ENEMY_CAP_UNIT || 3600;
   /* 한 전장에 세우는 부대 수 상한 (장수 부대 + 일반 부대 합계) */
   SK.MAX_FIELD_UNITS = 8;
+  /* v7.31 — 총도독(군단) 새 창설 최소 성 수 (지도 배지·설명과 같은 4성 기준) */
+  SK.CORPS_MIN_CITIES = 4;
   /* v6.24a — 밸런스 3번: 공백지(중립·산적) 수호병은 성 크기에 맞춘다.
      예전엔 도시 등급과 무관하게 1,500~2,500명뿐이라 평양(상한 5.6만) 같은 대도시도
      한 번에 휘어 잡혀 스노우볼이 심했다. 이제 **인구 상한의 10%**(최소 1,500)로 두고,
      시작·옛 세이브 이관·매달 회복이 모두 이 한 함수를 쓴다. */
-  function neutralGarrisonOf(cs) {
+  function neutralGarrisonOf(cs, cityId) {
     const cap = Math.max(1500, Math.floor(((cs && cs.pop) || 10000) * CAP_RATE));
-    return Math.max(1500, Math.round(cap * 0.10));
+    const base = Math.max(1500, Math.round(cap * 0.10));
+    /* v7.31 — 등급별 수비 상한(재야 성도 같은 상한) */
+    const id = cityId || (cs && cs.id) || null;
+    const ceil = id ? garrisonCeilOf(id) : 0;
+    return ceil ? Math.min(base, ceil) : base;
   }
   SK.neutralGarrisonOf = neutralGarrisonOf;
+
+  /* ══════════════════════════════════════════════════════════════
+     v7.31 — 성 등급별 AI·재야 수비 상한 (사용자 승인).
+     2년차 AI 수비병이 성당 20,000~27,000까지 불어나, 공격 편성 상한(~12,000~)으로는
+     공성이 뚫리지 않던 후반 교착을 없엔다.
+       · 소도시 8,000 · 중도시 12,000 · 대도시 16,000 · 관문 8,000 · 요새 10,000
+       · **플레이어 성은 제한하지 않는다** — 플레이어 쪽은 유지비(v7.31 상향)가 자연 상한이다.
+       · 한국 세력(SK.KOREAN_FACTIONS)은 천통 후 보스라 기존 병력·성장을 그대로 둔다.
+     ══════════════════════════════════════════════════════════════ */
+  const GARRISON_CAP = { capital: 16000, mid: 12000, town: 8000, pass: 8000, fortress: 10000 };
+  SK.GARRISON_CAP = GARRISON_CAP;
+  function garrisonCeilOf(cityId) {
+    const c = (SK.CITY && SK.CITY[cityId]) || null;
+    const t = (c && c.type) || 'town';
+    return GARRISON_CAP[t] || GARRISON_CAP.town;
+  }
+  SK.garrisonCeilOf = garrisonCeilOf;
+  function isKoreanFaction(fid) {
+    return !!(SK.KOREAN_FACTIONS && SK.KOREAN_FACTIONS.indexOf(fid) >= 0);
+  }
+  SK.isKoreanFaction = isKoreanFaction;
+  /* AI·재야 성이 채울 수 있는 병력 상한 = min(fillCap(인구), 등급 상한) */
+  function aiFillCap(cityId, cs) {
+    const c = cs || (SK.state && SK.state.cities ? SK.state.cities[cityId] : null);
+    const base = fillCap(c || {});
+    if (!c || !cityId) return base;
+    if (c.owner === PF()) return base;                 // 플레이어 성은 그대로
+    if (isKoreanFaction(c.owner)) return base;         // 한국 보스 세력은 그대로
+    return Math.min(base, garrisonCeilOf(cityId));
+  }
+  SK.aiFillCap = aiFillCap;
 
   /* 시작 등급 — 대도시·중도시는 Lv.2, 소도시·관문·요새는 Lv.1 */
   function enforceStartLevel(cs, c) {
@@ -370,6 +407,13 @@
      · 10월: 농업도·민심·농원 Lv·기술을 합산한 🌾 가을 대수확 한 번
      ══════════════════════════════════════════════════════════════ */
   const ECON = {
+    /* v7.31 — ⚖️ 후반 밸런스 패스 (사용자 승인 2026-12-17).
+       · 병력 유지비 1,000명당 13 → **60**(병 100당 6.0): 병력이 사실상 무비용이라
+         2성에서 병 42,953까지 불어나던 것을 현실화한다. 시작 군량은 유지비 × 18개월로
+         함께 늘어나므로 1턴 신규 유저의 첫 전투는 그대로 가능하다.
+       · 10월 대수확 기준 0.33 → **0.198**(약 −40%): 쌀이 90개월분씩 쌓이던 것을 줄인다.
+       · 징병은 1명당 금(ACT_COST.recruitPerGold)이 들고, 매달 자동 징집·병영 충원도
+         1명당 금(ACT_COST.draftPerGold)을 성 금고에서 낸다 — 병력을 공짜로 못 불린다. */
     /* v6.67 — 🌾 경제 밸런스 (사용자 확정 2026-12-08: 금 인하 · 쌀 인상 · 병력 인하).
        · 금: 세수식 계수(c.gold/24 · 민심×0.95)와 시장·공방 수입을 약 12% 낮춰 5년차 금 인플레를 누른다.
          초반 1~2성은 세수 자체가 작아 건설·등용이 막히지 않는다(유비 영안 월 금 +290 안팎 유지).
@@ -377,11 +421,11 @@
          유비(영안)가 6개월 만에 쌀 0·민심 1로 무너지던 절벽을 없애고 10~12개월 이상 버티게 한다.
        · 병력: 징병 1회 1,200 → 1,000, 병영 월 징집 140+100Lv → 110+80Lv, 자동 징집 160 → 130,
          그리고 성 병력 충원 상한을 인구 17%의 88%(TROOP_FILL)까지만 채운다(기존 세이브 병력은 깎지 않는다). */
-    upkeepPer1000: 13,            // v6.67 — 19→13 (32% 완화): 초반 군량 절벽 해소
+    upkeepPer1000: 60,            // v7.31 — 13→60 (병 100당 6.0): 병력 무제한 공짜 증식 차단
     recruitBase: 1000,            // v6.73 — 징병 1회 기본치 (징병 실행·군사 조언 문구가 같은 값을 쓴다)
     startFoodMonths: 18.0,        // v6.67 — 13→18: 유지비를 13으로 낮춘 만큼 시작 군량 개월치를 올려 시작 창고(유비 2,100 안팎)를 그대로 둔다
     harvestMonth: 9,              // 0-indexed 10월
-    harvestBase: 0.33,            // v6.67 — 0.30→0.33: 10월 대수확 +10%
+    harvestBase: 0.198,           // v7.31 — 0.33 → 0.198 (약 −40%): 대수확 하향
     harvestFarm: 0.09,            // 농원 Lv × 담당 배율 → 대수확 추가 배율
     farmTrickle: 60,              // v6.67 — 30→60: 농원 Lv.1당 매달 비축 군량 (담당 배율 전). 주 수입은 10월 대수확
     marketGold: [0, 80, 130, 195, 275, 370],    // v6.85 — 금 축소: 105/175/270/385/535 → 약 −28%
@@ -401,12 +445,27 @@
   const ACT_COST = {
     farmGold: 100,      // 개간 (농업 +) · 금 100
     tradeFood: 80,      // 상업 (상업 +, 금 +) · 군량 80
-    recruitGold: 150,   // 징병 · 금 150
+    recruitGold: 150,   // 징병 · 금 150 (기본)
     recruitFood: 75,    // 징병 · 군량 75
+    /* v7.31 — 징병 1명당 금. 기본 150 + 0.35/명 → 1,000명이면 금 500.
+       매달 자동 징집·병영 충원은 0.20/명(성 금고에서) — 병력은 더 이상 공짜가 아니다. */
+    recruitPerGold: 0.35,
+    draftPerGold: 0.20,
     trainGold: 80,      // 훈련 · 금 80
     repairGold: 120,    // 성벽 보수 · 금 120
   };
   SK.ACT_COST = ACT_COST;
+  /* v7.31 — 징병 금(기본 + 1명당). 미리보기·실행·AI가 같은 식을 쓴다 */
+  function recruitGoldOf(heads) {
+    const n = Math.max(0, Math.round(Number(heads) || 0));
+    return ACT_COST.recruitGold + Math.ceil(n * ACT_COST.recruitPerGold);
+  }
+  SK.recruitGoldOf = recruitGoldOf;
+  /* v7.31 — 매달 자동 징집·병영 충원이 병력 1명당 내는 금 */
+  function draftGoldOf(heads) {
+    return Math.ceil(Math.max(0, Math.round(Number(heads) || 0)) * ACT_COST.draftPerGold);
+  }
+  SK.draftGoldOf = draftGoldOf;
   /* 징병이 민심을 깎는 양 — 매력이 높을수록 적게 (플레이어 징병·AI 징병 공용) */
   function recruitLoyaltyDrop(cha) {
     return clamp(5 - Math.round(((Number(cha) || 60) - 60) * 0.04), 2, 7);
@@ -583,9 +642,14 @@
 
   /* 장수 한 명의 매달 금 봉급 — 등급 + 레벨. 군주는 조금 더 든다 */
   /* v6.85 — 봉급식 하나로 통일: 플레이어 장수·적 장수·군단 장수가 **같은 표**를 쓴다 */
+  /* v7.31 — 봉급 레벨 연동: 레벨 1당 +3% → **+8%** (Lv.10 ×1.72 · Lv.20 ×2.52 · Lv.30 ×3.32).
+     후반에 장수가 30~40명·Lv.10~20이 되면 월 봉급이 2,000금을 넘어 금고가 무한히 쌓이지 않는다.
+     Lv.1은 종전과 같아 초반(1~3턴) 체감은 그대로다. */
+  const SALARY_LV_STEP = 0.08;
+  SK.SALARY_LV_STEP = SALARY_LV_STEP;
   function salaryFor(tier, lv, isLord, office) {
     const base = ECON.salary[tier] || ECON.salary.B;
-    return Math.round((base + (isLord ? ECON.lordExtra : 0) + (Number(office) || 0)) * (1 + Math.max(0, (Number(lv) || 1) - 1) * 0.03));
+    return Math.round((base + (isLord ? ECON.lordExtra : 0) + (Number(office) || 0)) * (1 + Math.max(0, (Number(lv) || 1) - 1) * SALARY_LV_STEP));
   }
   SK.salaryFor = salaryFor;
   function heroSalary(h) {
@@ -594,7 +658,7 @@
     const extra = (lord && h.name === lord) ? ECON.lordExtra : 0;
     /* v5.8 — 관직 봉급이 더해진다 */
     const office = SK.officeSalary ? SK.officeSalary(h) : 0;
-    return Math.round(((ECON.salary[h.tier] || ECON.salary.B) + extra + office) * (1 + Math.max(0, (h.lv || 1) - 1) * 0.03));
+    return Math.round(((ECON.salary[h.tier] || ECON.salary.B) + extra + office) * (1 + Math.max(0, (h.lv || 1) - 1) * SALARY_LV_STEP));
   }
   SK.heroSalary = heroSalary;
   function payrollOf(s) {
@@ -819,6 +883,13 @@
     });
     return t;
   }
+  /* v7.31 — 적 AI 성의 군량 유지비는 절반(AI_UPKEEP_MUL)만 낸다.
+     플레이어는 60/1000으로 병력 무제한 증식을 막지만, AI까지 같은 값을 물리면
+     성의 정적 수확량이 유지비를 받치지 못해 해마다 굶어 병력이 사라진다(AI 세계가 스스로 무너진다).
+     AI는 시나리오가 굴리는 살림이라 같은 상수의 절반만 물린다 — 수비 상한(GARRISON_CAP)과
+     함께 AI 병력이 안정적으로 유지된다. */
+  const AI_UPKEEP_MUL = 0.5;
+  SK.AI_UPKEEP_MUL = AI_UPKEEP_MUL;
   function cityUpkeepSettled(c, cs, slot, fid) {
     const s = SK.state;
     const mine = !fid || fid === ((s && s.playerFaction) || PF());
@@ -831,7 +902,7 @@
     const foodCut = mine ? Math.min(0.4, cityTfx(c.id, 'supply', 40) / 100) : 0;
     /* v7.25 — 행군 중 병력도 출발 성이 먹인다 (advanceMonth foodRows 의 marchUpBy 와 같은 식) */
     const marchT = cityMarchTroops(s, c.id);
-    return Math.ceil((afterDraft + barracks + marchT) / 1000 * ECON.upkeepPer1000 * (1 - foodCut));
+    return Math.ceil((afterDraft + barracks + marchT) / 1000 * ECON.upkeepPer1000 * (mine ? 1 : AI_UPKEEP_MUL) * (1 - foodCut));
   }
   SK.cityUpkeepSettled = cityUpkeepSettled;
 
@@ -1173,7 +1244,7 @@
       if (cs.owner !== 'neutral') return;
       const h = hashStr(c.id);
       /* v6.24a — 중립 공백지 수호병 = 인구 상한의 10% (성 크기에 맞는 저항력, 최소 1,500) */
-      cs.troops = neutralGarrisonOf(cs);
+      cs.troops = neutralGarrisonOf(cs, c.id);
       cs.def = Math.max(40, Math.min(cs.def, 62));
       cs.loyalty = 40 + (h % 15);
       cs.genIds = [];
@@ -1256,6 +1327,8 @@
     /* v7.28 — 🏯 시작 도시 '중도시 하한' 보정 (1안 · 호진 확정 2026-12-17).
        소도시·관문·요새로 시작하는 세력의 수도만 중도시로 올린다(새 판에서만 · 옛 세이브는 그대로). */
     try { startCityFloorApply(st, sc); } catch (e) { /* 새 판 시작을 막지 않는다 */ }
+    /* v7.31 — 새 판도 성 등급별 AI·재야 수비 상한을 바로 맞춘다(낙양 29,709 같은 시작 병력 포함) */
+    try { trimAiGarrisonsV731(st); } catch (e) { /* 새 판 시작을 막지 않는다 */ }
     /* v6.39 — 🌱 초보 3단계 퀘스트의 기준값(인원·병력·성 수)을 새 판 시작 시점에 찍어 둔다.
        판정·보상은 js/novice_v638.js 한 곳이 맡는다(입문·열전 판에서는 배너가 뜨지 않는다). */
     if (SK.noviceQuestInit) { try { SK.noviceQuestInit(st); } catch (e) { /* 새 판 시작을 막지 않는다 */ } }
@@ -1945,8 +2018,34 @@
     return h.merit;
   };
 
+  /* ══════════════════════════════════════════════════════════════
+     v7.31 — 경험치 분배 (사용자 승인).
+     · 군주는 얻는 경험치의 65%만 받는다 — 21개월 만에 Lv.30 무100 통100으로 폭주하던 것을 누른다.
+     · 같은 성에 있는 다른 장수(최대 5명)가 그 경험치의 30%를 나눠 받는다 —
+       군주만 크고 부하가 Lv.2~7에 멈춰 있던 것을 함께 성장하게 한다.
+     ══════════════════════════════════════════════════════════════ */
+  const LORD_EXP_CUT = 0.65;
+  const EXP_SHARE_RATE = 0.30;
+  const EXP_SHARE_MAX = 5;
+  let expSharing = false;
+  SK.LORD_EXP_CUT = LORD_EXP_CUT;
+  SK.EXP_SHARE_RATE = EXP_SHARE_RATE;
+  function shareExpToCity(h, amount) {
+    const s = SK.state;
+    if (!s || !s.heroes || !h || !h.city) return;
+    const n = Number(amount) || 0;
+    if (n < 10) return;
+    const mates = s.heroes.filter((x) => x && x !== h && !x.captured && !x.marchId && x.city === h.city);
+    if (!mates.length) return;
+    const list = mates.slice(0, EXP_SHARE_MAX);
+    const each = Math.max(1, Math.round(n * EXP_SHARE_RATE / list.length));
+    expSharing = true;
+    try { list.forEach((x) => SK.gainExp(x, each, 0)); } finally { expSharing = false; }
+  }
   SK.gainExp = function (h, amount, merit) {
     if (!h) return [];
+    /* v7.31 — 군주 독주 하항 (같은 양을 받아도 레벨이 느리게 오른다) */
+    if (SK.isLordHero && SK.isLordHero(h, SK.state)) amount = Math.max(1, Math.round((Number(amount) || 0) * LORD_EXP_CUT));
     /* v5.29 — 보물 '부대 경험치 획득량 +N%' (삼략육도 등) */
     const expFx = (SK.heroTreasureFx ? SK.heroTreasureFx(h).exp : 0) || 0;
     if (expFx) amount = Math.round((Number(amount) || 0) * (1 + Math.max(-0.6, Math.min(1.0, expFx / 100))));
@@ -1976,6 +2075,8 @@
       if (after !== before && SK.isPromoLv(h.lv)) SK.queuePromotion(h, h.lv);
     }
     if (h.lv >= 30) h.exp = Math.min(h.exp, SK.expNeed(30));
+    /* v7.31 — 같은 성 장수에게 경험치 공유 (재귀 방지) */
+    if (!expSharing) { try { shareExpToCity(h, amount); } catch (e) { /* 공유가 판을 막지 않는다 */ } }
     return ups;
   };
 
@@ -2296,7 +2397,7 @@
         const pop = basePop(c);
         const cs = {
           owner: 'neutral',
-          troops: neutralGarrisonOf({ pop }),
+          troops: neutralGarrisonOf({ pop }, c.id),
           def: Math.max(40, Math.min(c.defense + (c.type === 'pass' ? 8 : c.type === 'fortress' ? 6 : 0), 62)),
           loyalty: 40 + (h % 15),
           order: 55,
@@ -2534,6 +2635,8 @@
       /* v6.24d — 한국 캠페인 봉인 배치 이관: 요동은 길목(재야), 진양은 중원 보스 땅.
          v6.24a 이전에 시작한 진행 중 세이브를 이어해도 새 배치로 바로 맞춘다. */
       try { migrateKoreaSealLayout(s); } catch (e) { /* 이관이 실패해도 저장은 연다 */ }
+      /* v7.31 — 성 등급별 AI·재야 수비 상한 이관(세이브당 1회) */
+      try { trimAiGarrisonsV731(s); } catch (e) { /* ignore */ }
       /* v5.82 — 저장을 열어도 중복 장수(같은 genId·같은 이름)는 1명만 남긴다 */
       try { const dup = dedupeHeroes(s); if (dup) console.info('[v5.82] 중복 장수', dup, '명 정리'); } catch (e) { /* ignore */ }
       /* v5.28 — 옛 저장에 남은 0성 유령 세력을 정리 */
@@ -8462,8 +8565,20 @@
       if (food) cs.food = (cs.food || 0) + food;
       if (troops) {
         /* v6.67 — 병영·시설 충원은 fillCap 까지만. 이미 넘은 옛 세이브 병력은 깎지 않는다 */
-        const fc = fillCap(cs);
-        if ((cs.troops || 0) < fc) cs.troops = clamp(cs.troops + troops, 0, fc);
+        /* v7.31 — AI·재야 성은 등급별 수비 상한까지(aiFillCap), 충원 1명당 금(draftGoldOf)을
+           그 성 금고에서 낸다 — 금이 모자라면 금이 닿는 만큼만 채운다 */
+        const fc = aiFillCap(c.id, cs);
+        if ((cs.troops || 0) < fc) {
+          let roomN = Math.min(troops, fc - (cs.troops || 0));
+          const per = ACT_COST.draftPerGold || 0;
+          if (per > 0) {
+            const purse = Math.max(0, Math.round(Number(cs.gold) || 0));
+            const afford = Math.floor(purse / per);
+            if (roomN > afford) roomN = Math.max(0, afford);
+            if (roomN > 0) cs.gold = Math.max(0, Math.round((Number(cs.gold) || 0) - draftGoldOf(roomN)));
+          }
+          if (roomN > 0) cs.troops = clamp((cs.troops || 0) + roomN, 0, fc);
+        }
       }
       if (train) cs.train = clamp((cs.train == null ? 50 : cs.train) + train, 0, 100);
       if (loyalty) cs.loyalty = clamp(cs.loyalty + loyalty, 0, 100);
@@ -9342,13 +9457,13 @@
           <span>${SK.CLASSES[g.cls].name} · Lv.${g.lv}${dutyTail(cityId, g)}</span></div>
         <div class="tc-troops"><span>통솔 ${g.tong} · 매력 ${g.cha || 60}</span>${noRoom
           ? '<b class="tc-none">징병 불가</b><em class="tc-train-down flat">인구·상한 여유가 없습니다</em>'
-          : `<b>+${fmt(want)}명 · 민심 -${drop}</b>`}
+          : `<b>+${fmt(want)}명 · 금 ${fmt(recruitGoldOf(want))}</b> · 민심 -${drop}`}
           ${noRoom ? '' : (tch.down ? `<em class="tc-train-down">훈련도 ${tch.before}→${tch.after} (−${tch.down})</em>` : `<em class="tc-train-down flat">훈련도 ${tch.before} 유지</em>`)}${noRoom ? '' : luckTxt}</div>
         <span class="tc-go">▸</span></button>`;
     }).join('');
     const m = SK.modal({
       kicker: `${CITY[cityId].name} 징병`, title: '누구를 보낼까',
-      body: `<p class="talent-note">금 ${ACT_COST.recruitGold} · 군량 ${ACT_COST.recruitFood}이 들고, 보낸 장수의 이번 달 행동을 씁니다. 통솔·매력이 높을수록 더 많이 뽑고 민심 타격도 적습니다. <b>새로 뽑은 신병은 훈련도 ${RECRUIT_TRAIN}</b>이라, 많이 뽑을수록 성의 평균 훈련도(지금 ${Math.round(st.train == null ? 50 : st.train)})가 내려갑니다 — 전장 공·방 보정(지금 <b>${trainPctTxt(st.train)}</b>)도 그만큼 줄어듭니다. 뽑은 뒤 [병영 → 훈련]으로 다시 올리세요. 건물 담당 중인 장수를 고르면 그 배속은 지금 풀립니다.</p>
+      body: `<p class="talent-note">금 ${ACT_COST.recruitGold} + <b>1명당 ${ACT_COST.recruitPerGold}</b>(카드에 적힌 금) · 군량 ${ACT_COST.recruitFood}이 들고, 보낸 장수의 이번 달 행동을 씁니다. 통솔·매력이 높을수록 더 많이 뽑고 민심 타격도 적습니다. <b>새로 뽑은 신병은 훈련도 ${RECRUIT_TRAIN}</b>이라, 많이 뽑을수록 성의 평균 훈련도(지금 ${Math.round(st.train == null ? 50 : st.train)})가 내려갑니다 — 전장 공·방 보정(지금 <b>${trainPctTxt(st.train)}</b>)도 그만큼 줄어듭니다. 뽑은 뒤 [병영 → 훈련]으로 다시 올리세요. 건물 담당 중인 장수를 고르면 그 배속은 지금 풀립니다.</p>
         <div class="target-list">${rows}</div>`,
       wide: true, actions: [{ label: '취소' }],
     });
@@ -9730,9 +9845,9 @@
         { key: 'sortie', label: '출진 — 이웃 적성 공략', desc: '부대를 편성해 전장으로 나갑니다' },
         { key: 'transport', label: '수송 — 병력·군량·장수 전출', desc: '후방 성에서 전방 성으로 병력·금·군량을 보내고 장수도 옮깁니다' },
         { key: 'train', label: '훈련 — 지휘관을 골라 병법 훈련', desc: '금 80 · 병사 훈련도(+7~11)와 장수 경험치가 함께 오릅니다' },
-        { key: 'recruit', label: '징병 — 장수를 골라 병력 모으기', desc: `금 ${ACT_COST.recruitGold} · 군량 ${ACT_COST.recruitFood} · 통솔·매력이 높은 장수가 더 많이 뽑습니다` },
+        { key: 'recruit', label: '징병 — 장수를 골라 병력 모으기', desc: `금 ${ACT_COST.recruitGold} + 1명당 ${ACT_COST.recruitPerGold} · 군량 ${ACT_COST.recruitFood} · 통솔·매력이 높은 장수가 더 많이 뽑습니다` },
         /* v5.87b — 총도독 개방 완화 */
-        { key: 'corps', label: '총도독(군단) — 성 1곳부터 위임', desc: '수도 밖 성 1곳만 있어도 총도독에게 맡겨 내정·수송·공략을 스스로 하게 합니다' },
+        { key: 'corps', label: `총도독(군단) — 내 성 ${SK.CORPS_MIN_CITIES}곳부터`, desc: `수도 밖 성 1곳을 총도독에게 맡겨 내정·수송·공략을 스스로 하게 합니다 (내 성 ${SK.CORPS_MIN_CITIES}곳 이상일 때 창설)` },
       ],
     },
   };
@@ -12464,18 +12579,22 @@
       /* v6.74 — 미리보기와 **같은 헬퍼**(recruitPlanOf)로 계산한다.
          관아 통솔 가산·성 특기까지 미리보기에 그대로 들어가 숫자가 1명도 어긋나지 않는다. */
       const plan = recruitPlanOf(cityId, actor, { luck: roll(0.2) });
-      const want = plan.want;
-      if (!Number.isFinite(want) || want < 300) return fail('징병할 수 있는 인구가 부족합니다.');
+      /* v7.31 — 징병 1명당 금: 금이 닿는 만큼만 뽑는다 (기본 150 + 0.35/명) */
+      let want = plan.want;
+      const perR = ACT_COST.recruitPerGold || 0;
+      if (perR > 0) want = Math.min(want, Math.floor(Math.max(0, s.gold - ACT_COST.recruitGold) / perR));
+      if (!Number.isFinite(want) || want < 100) return fail(`금이 모자랍니다 — 징병에 금 ${fmt(recruitGoldOf(300))} 이상이 듭니다. (지금 금 ${fmt(Math.round(s.gold))})`);
       const drop = recruitLoyaltyDrop(actor ? actor.cha : 60);
       const banT = Math.round(Number(st.troops) || 0);
-      s.gold -= ACT_COST.recruitGold; s.food -= ACT_COST.recruitFood;
+      const recGold = recruitGoldOf(want);
+      s.gold -= recGold; s.food -= ACT_COST.recruitFood;
       /* v6.56 — 신병이 섞여 훈련도가 내려간다 (병력 비례 가중 평균) */
       const tch = recruitTrainAfter(st, want);
       st.troops = banT + want;
       const gained = Math.round(st.troops) - banT;
       /* v6.80 — 실제로 늘어난 병력이 0이면 금·군량을 돌려주고 실패로 알린다 (QA C-4) */
       if (!(gained > 0)) {
-        s.gold += ACT_COST.recruitGold; s.food += ACT_COST.recruitFood;
+        s.gold += recGold; s.food += ACT_COST.recruitFood;
         return fail('병력이 늘지 않았습니다 — 인구 대비 병력 상한과 인구를 확인하세요.');
       }
       st.train = tch.after;
@@ -14347,7 +14466,10 @@
        위로할 돈이 남지 않았고, 민심 15짜리 성이 그대로 폭동까지 갔다. */
     if (cs.loyalty < 40 && s.gold >= 100 && once('comfort')) return 'comfort';
     /* 민심 40 미만이면 징병은 미룬다 — 징병 자체가 민심을 더 깎고, 폭동 직전에는 병사가 새어 나간다 */
-    if (cs.loyalty >= 40 && cs.troops < cap * 0.7 && s.gold >= 150 && s.food >= 120 && cs.pop > 12000 && once('recruit')) return 'recruit';
+    /* v7.31 — 유지비 상향: 군량이 유지비 6개월치에 못 미치면 위임 내정도 징병을 미룬다
+       (자동 내정이 스스로 굶주림을 만든던 것을 막는다) */
+    const foodMonthsD = upkeepOf(s) > 0 ? (Number(s.food) || 0) / upkeepOf(s) : 99;
+    if (cs.loyalty >= 40 && cs.troops < cap * 0.7 && s.gold >= 150 && s.food >= 120 && foodMonthsD >= 6 && cs.pop > 12000 && once('recruit')) return 'recruit';
     /* v5.56 — 징병으로 훈련도가 내려갔거나 72 아래면 훈련을 먼저 챙긴다 */
     if ((cs.trainAlert || trNow < 72) && s.gold >= 80 && once('train')) return 'train';
     /* v6.14b — 시설 상한에 닿은 내정(개간·상업·보수)은 고르지 않는다 */
@@ -14386,7 +14508,8 @@
     const lowFood = s.food < upkeepOf(s) * 5;
     const poor = s.gold < 5000;
     const thin = cs.troops < cap * 0.75;
-    const canRecruit = s.gold >= 150 && s.food >= 120 && cs.pop > 12000 && cs.troops < cap * 0.98;
+    /* v7.31 — 군량이 유지비 6개월치 아래면 태수도 징병을 미룬다 (유지비 상향에 맞춘 안전장치) */
+    const canRecruit = s.gold >= 150 && s.food >= 120 && (upkeepOf(s) <= 0 || s.food / upkeepOf(s) >= 6) && cs.pop > 12000 && cs.troops < cap * 0.98;
     /* v5.56 — 징병 직후(trainAlert) 또는 훈련도 72 미만이면 태수가 훈련을 먼저 챙긴다 */
     const trainNow = Math.round(cs.train == null ? 50 : cs.train);
     const lowTrain = trainNow < 72 || !!cs.trainAlert;
@@ -15814,7 +15937,10 @@
     /* v7.29 — 기본 편성은 한 부대 2,000명을 기준으로 부대 수를 잡는다(최소 단위가 1,000으로
        내려가도 10,000명군이 1,000명씩 8부대로 쪼개지지 않게) */
     const nCap = Math.max(1, Math.floor(usable / (MIN_T * 2)));
-    const nPick = Math.min(all.length, Math.max(Math.min(4, all.length), nCap));
+    /* v7.31 — 기본 출진 편성을 4부대에서 **6부대(최대 7)** 까지 넓힌다.
+       병력이 넉넉한 성에서 장수 상한까지 채워 4부대(~12,000)가 아니라 6~7부대(~18,000)가
+       한 번에 나가 성벽 앞에서 막히지 않는다. (장수가 모자라면 있는 만큼) */
+    const nPick = Math.min(all.length, 7, Math.max(Math.min(6, all.length), nCap));
     const list = all.slice(0, nPick);
     const caps = list.map((h) => Math.max(MIN_T, capOf(h)));
     const want = caps.reduce((a, b) => a + b, 0);
@@ -15944,7 +16070,8 @@
          강릉이 '⚠ 열세 1.9배'로 뜨고 정찰하면 '우리 4.1배 우세' — 정반대 안내가 나갔다.
          이제 전장 적 전력(enemyFieldForecast)을 그대로 쓰되 **숫자는 드러내지 않는다**: 배수 대신
          두 배 이상 / 열세 / 호각 / 우세 네 단계만 적는다(정찰 전 수치 비공개 규칙 유지). */
-      const EST_FOE = { capital: 14500, mid: 10100, town: 8500, pass: 10000, fortress: 10000 };
+      /* v7.31 — 성 등급별 수비 상한(GARRISON_CAP)에 맞춰 정찰 전 어림값도 함께 내린다 */
+      const EST_FOE = { capital: 16000, mid: 12000, town: 8000, pass: 8000, fortress: 10000 };
       let risk = '', riskTone = '';
       if (!known) {
         const est = foePow > 0 ? foePow : (EST_FOE[c2.type] || 8500);
@@ -17558,7 +17685,7 @@
       const pop = Number(ld.pop) || basePop(c) || 150000;
       ld.owner = 'neutral';
       ld.bandit = true; ld.auto = true; ld.wounded = 0; ld.scoutedUntil = 0;
-      ld.troops = neutralGarrisonOf({ pop: pop });          // 새 판·다른 옛 세이브와 같은 공백지 규칙
+      ld.troops = neutralGarrisonOf({ pop: pop }, 'liaodong');          // 새 판·다른 옛 세이브와 같은 공백지 규칙
       ld.def = Math.max(40, Math.min((c.defense || 45) + (c.type === 'pass' ? 8 : c.type === 'fortress' ? 6 : 0), 62));
       ld.loyalty = 40 + (h % 15);
       ld.order = 55;
@@ -19651,8 +19778,9 @@
      · 그대로 진군: 아무 일 없이 다음 달 도착
      군량은 출발 성(함락됐으면 가장 가까운 우리 성) 창고에서 나간다.
      ══════════════════════════════════════════════════════════════ */
-  /* 야영 군량 = 원정 병력 한 달치 유지비(1,000명당 20) — '군량 일부를 내고 쉰다'가 실제로 값이 되게 */
-  function marchCampCost(troops) { return Math.max(40, Math.ceil((Number(troops) || 0) / 1000 * 20)); }
+  /* 야영 군량 = 원정 병력 한 달치 유지비의 절반 — '군량 일부를 내고 쉰다'가 실제로 값이 되게.
+     v7.31 — 유지비 상향(1,000명당 60)에 맞춰 40%로 다시 잡는다(한 달치를 다 내면 행군이 손해). */
+  function marchCampCost(troops) { return Math.max(80, Math.ceil((Number(troops) || 0) / 1000 * ECON.upkeepPer1000 * 0.4)); }
   function openMarchCamp(m, troops, originNote) {
     const s = SK.state;
     const tc = SK.CITY[m.target];
@@ -21004,7 +21132,7 @@
     as.troops = Math.min(cityCap(as), (as.troops || 0) + back);
     /* v5.12 — 실패한 공격으로 재야 수비병이 300명까지 깎여 거저먹기 표적이 되지 않게
        중립 성은 기지의 40%(최소 600명) 아래로는 내려가지 않는다. */
-    const floor = ts.owner === 'neutral' ? Math.round(neutralGarrisonOf(ts) * 0.4) : 300;
+    const floor = ts.owner === 'neutral' ? Math.round(neutralGarrisonOf(ts, plan && plan.target) * 0.4) : 300;
     ts.troops = Math.max(floor, (ts.troops || 0) - Math.round(commit * 0.35));
     return { win: false, from: plan.from, target: plan.target, faction: fid };
   }
@@ -21462,7 +21590,7 @@
       aiNewsAdd(s, { kind: 'capture', city: B.targetId, text: `${SK.josa(facNm, 'i')} ${SK.josa(cityNm, 'eul')} 차지했습니다` });
     } else {
       as.troops = Math.min(cityCap(as), Math.round((as.troops || 0) + (w.commit || 0) * 0.45));
-      const floor = ts.owner === 'neutral' ? Math.round(neutralGarrisonOf(ts) * 0.4) : 300;
+      const floor = ts.owner === 'neutral' ? Math.round(neutralGarrisonOf(ts, B && B.targetId) * 0.4) : 300;
       ts.troops = Math.max(floor, Math.round((ts.troops || 0) - (w.commit || 0) * 0.35));
       line = `${facNm}의 공격을 ${SK.josa(cityNm, 'i')} 막아냈습니다 — 공격군은 ${fmt(Math.round((w.commit || 0) * 0.55))}을 잃고 물러났습니다.`;
       aiNewsAdd(s, { kind: 'repelled', city: B.targetId, text: `${facNm}의 공격을 ${SK.josa(cityNm, 'i')} 막아냈습니다` });
@@ -21610,9 +21738,18 @@
     cs.pop = Math.max(6000, Math.min(cityPopCap(c), (Number(cs.pop) || 10000) + growing));
     /* 매달 자동 징집 130 × 도시 배율 × 관아 통솔 (플레이어와 같은 식·같은 상한 fillCap) */
     const ob = officeBonusOf(c.id);
-    const draftGain = Math.round(130 * econMul(c) * (1 + ob.tong) * (1 + (mine ? cityAdminPct(c.id, 'conscript') : 0)));
-    const fc = fillCap(cs);
-    if ((cs.troops || 0) < fc) cs.troops = clamp((cs.troops || 0) + draftGain, 0, fc);
+    let draftGain = Math.round(130 * econMul(c) * (1 + ob.tong) * (1 + (mine ? cityAdminPct(c.id, 'conscript') : 0)));
+    /* v7.31 — AI 성은 등급별 수비 상한까지, 징집 1명당 금은 그 성 금고에서 */
+    const fc = aiFillCap(c.id, cs);
+    if ((cs.troops || 0) < fc) {
+      const per = ACT_COST.draftPerGold || 0;
+      if (per > 0) {
+        const afford = Math.floor(Math.max(0, Math.round(Number(cs.gold) || 0)) / per);
+        if (draftGain > afford) draftGain = Math.max(0, afford);
+        if (draftGain > 0) cs.gold = Math.max(0, Math.round((Number(cs.gold) || 0) - draftGoldOf(draftGain)));
+      }
+      if (draftGain > 0) cs.troops = clamp((cs.troops || 0) + draftGain, 0, fc);
+    }
     /* 성벽·농업·상업의 자연 성장 (같은 확률·같은 상한 domCapOf) */
     if (cs.def < Math.min(100, domCapOf(cs, 'def')) && Math.random() < 0.25) cs.def = domGrow(cs.def, 1, domCapOf(cs, 'def'));
     if (cs.agri < Math.min(45, domCapOf(cs, 'agri')) && Math.random() < 0.3) cs.agri = domGrow(cs.agri, 1, domCapOf(cs, 'agri'));
@@ -21799,14 +21936,18 @@
     if (kind === 'recruit') {
       /* CMDS.recruit — 금 150 · 군량 75 · 인구 −0.8/명 · 민심 −2~7 · 훈련도 25 섞임 · fillCap 까지 */
       if (gold() < ACT_COST.recruitGold || food() < ACT_COST.recruitFood) return null;
-      const cap = fillCap(cs);
+      /* v7.31 — AI 성은 등급별 수비 상한까지 (fillCap 대신 aiFillCap) */
+      const cap = aiFillCap(cityId, cs);
       if ((cs.troops || 0) >= cap) return null;
       if ((cs.pop || 0) < 9000) return null;
       const plan = recruitPlanOf(cityId, actor, { luck: roll(0.2) });
-      const want = plan.want;
+      /* v7.31 — 징병 1명당 금: 금이 닿는 만큼만 뽑는다 */
+      let want = plan.want;
+      const per = ACT_COST.recruitPerGold || 0;
+      if (per > 0) want = Math.min(want, Math.floor(Math.max(0, gold() - ACT_COST.recruitGold) / per));
       if (!Number.isFinite(want) || want < 300) return null;
       const banT = Math.round(Number(cs.troops) || 0);
-      cs.gold = gold() - ACT_COST.recruitGold;
+      cs.gold = gold() - recruitGoldOf(want);
       cs.food = food() - ACT_COST.recruitFood;
       cs.troops = banT + want;
       const gained = Math.round(cs.troops) - banT;
@@ -21861,7 +22002,7 @@
     ensureCityPurse(cs, c);
     const gold = () => Math.round(Number(cs.gold) || 0);
     const food = () => Math.round(Number(cs.food) || 0);
-    const fc = fillCap(cs);
+    const fc = aiFillCap(cityId, cs);
     const yields = citySlotYields(c, cs, cs.owner);
     const upkeep = cityUpkeepSettled(c, cs, yields, cs.owner);
     const netFood = (yields.food || 0) - upkeep;
@@ -21967,7 +22108,7 @@
       if (!from || !to || from === to) return;
       const keepT = Math.max(SUPPLY_KEEP.troopMin, Math.floor(cityCap(from) * SUPPLY_KEEP.troopRate));
       const spare = Math.floor((Number(from.troops) || 0) - keepT);
-      const room = Math.max(0, fillCap(to) - (Number(to.troops) || 0));
+      const room = Math.max(0, aiFillCap(toId, to) - (Number(to.troops) || 0));
       const sendT = Math.max(0, Math.min(spare, room));
       if (sendT >= 150) {
         from.troops = Math.round((Number(from.troops) || 0) - sendT);
@@ -22036,6 +22177,28 @@
   /* v6.85 — 옛 세이브 한 번 보정: 그 전에는 적 성 금·군량이 '화면용 숫자'(금 240~660 · 군량 380~1,000)뿐이었다.
      이제 진짜 살림을 하나, 성 규모·병력에 맞는 창고가 없으면 첫 달에 굵어 죽는다.
      판(세이브)마다 **한 번만** 돌린다 (aiPurseV) — 이후에 가난해진 성을 다시 채우지 않는다. */
+  /* ══════════════════════════════════════════════════════════════
+     v7.31 — 성 등급별 AI·재야 수비 상한 이관 (세이브당 1회).
+     이미 20,000~27,000까지 불어난 성은 성장만 막아서는 줄지 않으므로, 한 번만
+     등급 상한까지 내린다. **플레이어 성·한국 보스 세력은 그대로** 둔다.
+     ══════════════════════════════════════════════════════════════ */
+  function trimAiGarrisonsV731(s) {
+    if (!s || s.garrisonCapV === 731) return 0;
+    let n = 0, cut = 0;
+    SK.CITY_LIST.forEach((c) => {
+      const cs = s.cities && s.cities[c.id];
+      if (!cs) return;
+      if (cs.owner === s.playerFaction) return;
+      if (isKoreanFaction(cs.owner)) return;
+      const ceil = garrisonCeilOf(c.id);
+      const now = Math.round(Number(cs.troops) || 0);
+      if (now > ceil) { cs.troops = ceil; cut += now - ceil; n += 1; }
+    });
+    s.garrisonCapV = 731;
+    return n ? { cities: n, cut: cut } : 0;
+  }
+  SK.trimAiGarrisonsV731 = trimAiGarrisonsV731;
+
   function migrateAiPurseV685(s) {
     if (!s || s.aiPurseV === 685) return 0;
     let n = 0;
@@ -23746,6 +23909,10 @@
      군단 여러 개를 합쳐 20성까지 맡길 수 있고(합산 상한), 넘으면 편성에서 막는다. */
   const CORPS_CITY_MAX = 20;
   const CORPS_TOTAL_MAX = 20;
+  /* v7.31 — 총도독 창설 최소 성 수. 지도 배지·설명은 '내 성 4개 이상'이었는데
+     군사 메뉴(성 1곳부터 위임)와 실제 창설 검사가 2~3성에서도 열려 있었다.
+     이제 **새 군단 창설은 내 성 4곳 이상**일 때만 된다(이미 만든 군단은 그대로 유지·수정 가능). */
+  const CORPS_MIN_CITIES = SK.CORPS_MIN_CITIES || 4;
   SK.CORPS_CITY_MAX = CORPS_CITY_MAX;
   SK.CORPS_TOTAL_MAX = CORPS_TOTAL_MAX;
   /* 지금 군단에 맡긴 성 수 (모든 군단 합산) */
@@ -23941,7 +24108,9 @@
          v6.24a(버그 3) — 버튼은 '성을 1성 이상 선택했을 때'만 활성이다.
          예전엔 맡길 수 있는 성이 하나라도 있으면 0성에서도 [군단 창설]이 눌렸다. */
       const hasPickable = cities.filter((c) => c.id !== cap).length >= 1;
-      const canCreate = hasPickable && draft.cityIds.length >= 1;
+      /* v7.31 — 창설은 내 성 4곳 이상 (수정은 기존 군단이라 조건 없음) */
+      const canCreate = hasPickable && draft.cityIds.length >= 1
+        && (!!editingId || cities.length >= CORPS_MIN_CITIES);
       const corpsHtml = s.corps.length ? s.corps.map((cp) => {
         const gov = (s.heroes || []).find((h) => h.uid === cp.governorId) || null;
         const chips = (cp.cityIds || []).map((id) => {
@@ -23964,7 +24133,7 @@
             <button class="btn btn-paper cp-disband" data-cp="${cp.id}" type="button">군단 해산(직할 회수)</button>
           </div>
         </div>`;
-      }).join('') : '<p class="cp-empty">아직 군단이 없습니다. <b>수도(직할) 말고 성이 하나만 있어도</b> 그 성을 총도독에게 맡길 수 있습니다.</p>';
+      }).join('') : `<p class="cp-empty">아직 군단이 없습니다. <b>내 성이 ${CORPS_MIN_CITIES}곳 이상</b>이면 수도(직할) 말고 성 1곳부터 총도독에게 맡길 수 있습니다.</p>`;
       const pickable = cities.filter((c) => c.id !== cap && (!inCorps.has(c.id) || draft.cityIds.indexOf(c.id) >= 0));
       const cityBoxes = pickable.map((c) => {
         const cs = s.cities[c.id];
@@ -23975,17 +24144,19 @@
       const body = m.el.querySelector('#corps-body');
       body.innerHTML = `
         <div class="cp-sum"><span>보유 성 <b>${cities.length}</b></span><span>군단 <b>${corpN}</b></span><span>직할 <b>${direct.length}</b> <em>(수도 포함)</em></span></div>
-        <p class="talent-note">총도독을 세운 군단은 달이 바뀔 때 <b>스스로 내정·징병</b>하고, 후방 성의 병력·금·군량을 <b>전방 성으로 보내며</b>, 전력이 모이면 이웃 적성을 <b>직접 공략</b>합니다. 결과는 월정산에 보고됩니다. 수도는 군단에 넣을 수 없습니다(직할 1곳 보장). <b>군주는 총도독이 될 수 없습니다.</b></p>
+        <p class="talent-note"><b>새 군단은 내 성 ${CORPS_MIN_CITIES}곳 이상일 때 편성할 수 있습니다</b> — 이미 세운 군단은 그대로 움직입니다(수정·해산 가능). 총도독을 세운 군단은 달이 바뀔 때 <b>스스로 내정·징병</b>하고, 후방 성의 병력·금·군량을 <b>전방 성으로 보내며</b>, 전력이 모이면 이웃 적성을 <b>직접 공략</b>합니다. 결과는 월정산에 보고됩니다. 수도는 군단에 넣을 수 없습니다(직할 1곳 보장). <b>군주는 총도독이 될 수 없습니다.</b></p>
         <div class="cp-list">${corpsHtml}</div>
         <div class="cp-form">
-          <div class="cp-form-head"><b>${editingId ? '군단 수정' : '새 군단 편성'}</b><em>${draft.cityIds.length} / ${CORPS_CITY_MAX}성 선택 · 1성 이상</em></div>
+          <div class="cp-form-head"><b>${editingId ? '군단 수정' : '새 군단 편성'}</b><em>${draft.cityIds.length} / ${CORPS_CITY_MAX}성 선택 · 1성 이상${(!editingId && cities.length < CORPS_MIN_CITIES) ? ` · 창설은 내 성 ${CORPS_MIN_CITIES}곳부터(지금 ${cities.length}곳)` : ''}</em></div>
           <div class="cp-row"><label>군단명<input id="cp-name" type="text" maxlength="12" value="${draft.name.replace(/"/g, '')}" placeholder="예: 전군"></label>
           <label>방침<select id="cp-policy"><option value="attack" ${draft.policy === 'attack' ? 'selected' : ''}>적극 공세 (수송·자동 출진)</option><option value="grow" ${draft.policy === 'grow' ? 'selected' : ''}>내정·수비 (징병·전방 보급)</option></select></label></div>
           <label class="cp-gov">총도독<select id="cp-gov">${govOpts}</select></label>
           <div class="cp-cities">${cityBoxes || '<p class="cp-empty">군단에 넣을 수 있는 성이 없습니다 — 수도는 직할로 남습니다.</p>'}</div>
           <div class="cp-form-foot"><span class="cp-need${canCreate ? ' ok' : ''}">${canCreate
             ? `✔ ${draft.cityIds.length}성 선택됨 — ${editingId ? '저장' : '창설'}할 수 있습니다`
-            : (hasPickable ? '☐ 위 성 목록에서 1곳 이상 체크하세요' : '수도 말고 성이 하나 더 있어야 합니다')}</span>${editingId ? `<button class="btn btn-paper" id="cp-cancel" type="button">편집 취소</button>` : ''}<button class="btn btn-primary" id="cp-save" type="button" ${canCreate ? '' : 'disabled'}>${editingId ? '군단 저장' : '군단 창설'}</button></div>
+            : (!editingId && cities.length < CORPS_MIN_CITIES)
+              ? `☐ 총도독은 내 성이 ${CORPS_MIN_CITIES}곳 이상일 때 세울 수 있습니다 (지금 ${cities.length}곳)`
+              : (hasPickable ? '☐ 위 성 목록에서 1곳 이상 체크하세요' : '수도 말고 성이 하나 더 있어야 합니다')}</span>${editingId ? `<button class="btn btn-paper" id="cp-cancel" type="button">편집 취소</button>` : ''}<button class="btn btn-primary" id="cp-save" type="button" ${canCreate ? '' : 'disabled'}>${editingId ? '군단 저장' : '군단 창설'}</button></div>
         </div>`;
 
       body.querySelector('#cp-name').oninput = (e) => { draft.name = e.target.value; };
@@ -24124,7 +24295,7 @@
     const c = CITY[item.target];
     if (!as || !tcs || !c || as.owner !== PF() || tcs.owner === PF()) return false;
     const gens = cityGens(item.from).slice(0, Math.max(1, Math.floor(Math.max(0, Math.round(item.troops || 0)) / (SK.MIN_UNIT_TROOPS || 2000))));
-    if (!gens.length) return false;
+    if (!gens.length) { SK.toast(`${SK.CITY[item.from].name}에 출진할 장수가 없어 군단 출진을 취소했습니다.`); return false; }
     /* v6.29 — 보내는 병력 = max(2,000, strength × 0.8) — 적 AI와 같은 식.
        성에는 AI_CITY_RESERVE(900)를 남기고, 부대는 장수 1명당 2,000명 이상 */
     const strengthNow = Math.max(0, Math.round((as.troops || 0)) - AI_CITY_RESERVE);
@@ -24147,7 +24318,16 @@
       rest -= t;
     }
     const total = units.reduce((a, u) => a + u.troops, 0);
-    if (total < UNIT_MIN) return false;
+    if (total < UNIT_MIN) { SK.toast('출진 병력이 모자라 이번 출진은 취소되었습니다.'); return false; }
+    /* v7.31 — 약세 돌격 금지: 실제 세우는 병력의 전력비가 목표 성 수비 전력의 0.8배 미만이면
+       출진을 취소하고 성을 지킨다 (예약 뒤 성 병력이 줄어든 경우를 실행 시점에 다시 잡는다). */
+    const setB2 = (SK.treasureSetBonus ? SK.treasureSetBonus() : { atk: 0 });
+    const atkPower = total * (1 + (setB2.atk || 0)) * 0.92;
+    const needPower = corpsTargetPower(s, tcs, item.target) * CORPS_MIN_ATTACK_RATIO;
+    if (atkPower < needPower) {
+      SK.toast(`${item.corpsName || '총도독'} 출진 취소 — 우리 ${fmt(total)}이 적 수비 전력의 ${CORPS_MIN_ATTACK_RATIO}배(약 ${fmt(Math.round(needPower))})에 못 미쳐 성을 지킵니다.`);
+      return false;
+    }
     as.troops = Math.max(0, Math.round((as.troops || 0) - total));
     SK.save();
     SK.startBattle({
@@ -24188,11 +24368,11 @@
       actions: [
         { label: '자동결산 (결과만)', onClick: () => {
           s.corpsBattleQueue.shift(); SK.save();
-          setTimeout(() => { if (!startCorpsBattle(item, { skip: true })) SK.toast('출진 병력이 모자라 이번 출진은 취소되었습니다.'); }, 90);
+          setTimeout(() => { startCorpsBattle(item, { skip: true }); }, 90);
         } },
         { label: '관전하기', primary: true, onClick: () => {
           s.corpsBattleQueue.shift(); SK.save();
-          setTimeout(() => { if (!startCorpsBattle(item, { spectate: true })) SK.toast('출진 병력이 모자라 이번 출진은 취소되었습니다.'); }, 90);
+          setTimeout(() => { startCorpsBattle(item, { spectate: true }); }, 90);
         } },
       ],
       dismissible: false,
@@ -24202,6 +24382,13 @@
   SK.openCorpsBattle = openCorpsBattle;
 
   /* 달마다 군단이 스스로 움직인다 — 내정·징병 → 수송 → 출진·점령 */
+  /* v7.31 — 총도독 출진·수비 판단 하한.
+     · 출진: 실제 편성 병력(보정 포함)의 전력비가 목표 성 수비 전력의 **0.8배 미만**이면 나가지 않는다.
+     · 수비: 내 성 전력이 이웃 최강 적성 전력의 **0.8배 미만**이면 공세를 접고 성을 지킨다. */
+  const CORPS_MIN_ATTACK_RATIO = 0.8;
+  const CORPS_DEFEND_RATIO = 0.8;
+  SK.CORPS_MIN_ATTACK_RATIO = CORPS_MIN_ATTACK_RATIO;
+
   function runCorpsTurn(s) {
     const lines = [];
     const news = [];
@@ -24310,6 +24497,16 @@
           if ((cs.train == null ? 50 : cs.train) < AI_MIN_TRAIN) {
             if (!holdNote) {
               acts.push(`공세 보류 — ${SK.CITY[id].name} 훈련도 ${Math.round(cs.train == null ? 50 : cs.train)} < ${AI_MIN_TRAIN}. 훈련·병력을 먼저 쌓습니다`);
+              holdNote = true;
+            }
+            continue;
+          }
+          /* v7.31 — 수비 판단: 내 성 전력이 이웃 최강 적성의 0.8배 미만이면 공세를 접는다 */
+          const myPower = corpsTargetPower(s, cs, id);
+          const threat = enemyNeighborsOf(id).reduce((m, tid) => Math.max(m, corpsTargetPower(s, s.cities[tid], tid)), 0);
+          if (threat > 0 && myPower < threat * CORPS_DEFEND_RATIO) {
+            if (!holdNote) {
+              acts.push(`수비 우선 — 이웃 최강 ${fmt(Math.round(threat))}에 견줘 ${SK.CITY[id].name} 전력 ${fmt(Math.round(myPower))}이 0.8배 미만이라 성을 지킵니다`);
               holdNote = true;
             }
             continue;
@@ -25013,11 +25210,20 @@
          월정산 숫자와 병력 유지가 매달 35명씩 어긋났다. */
       /* v5.48 — 관아 머리의 통솔 → 매달 자동 징집량 (최대 +6%)
          v5.81 — 모병 특기(adm.conscript) → +N% */
-      const draftGain = Math.round(130 * base * (1 + officeBonusOf(c.id).tong) * (1 + cityAdminPct(c.id, 'conscript')));   // v6.67 — 160→130
+      let draftGain = Math.round(130 * base * (1 + officeBonusOf(c.id).tong) * (1 + cityAdminPct(c.id, 'conscript')));   // v6.67 — 160→130
       const troopsBefore = st.troops;
-      /* v6.67 — 자동 징집도 fillCap 까지만(옛 세이브 병력은 깎지 않는다) */
+      /* v6.67 — 자동 징병도 fillCap 까지만(옛 세이브 병력은 깎지 않는다) */
+      /* v7.31 — 매달 자동 징집도 병력 1명당 금을 성 금고에서 낸다(금이 닿는 만큼만) */
       const fc = fillCap(st);
-      if (st.troops < fc) st.troops = clamp(st.troops + draftGain, 0, fc);
+      if (st.troops < fc) {
+        const perD = ACT_COST.draftPerGold || 0;
+        if (perD > 0) {
+          const afford = Math.floor(Math.max(0, Math.round(Number(st.gold) || 0)) / perD);
+          if (draftGain > afford) draftGain = Math.max(0, afford);
+          if (draftGain > 0) st.gold = Math.max(0, Math.round((Number(st.gold) || 0) - draftGoldOf(draftGain)));
+        }
+        if (draftGain > 0) st.troops = clamp(st.troops + draftGain, 0, fc);
+      }
       pop += Math.max(0, Math.round(st.troops - troopsBefore));
       st.pop = Math.min(cityPopCap(c), st.pop);
       if ((st.def < Math.min(100, domCapOf(st, 'def'))) && Math.random() < 0.25) st.def = domGrow(st.def, 1, domCapOf(st, 'def'));
@@ -25073,7 +25279,7 @@
     SK.CITY_LIST.forEach((c) => {
       const st = s.cities[c.id];
       if (!st || st.owner !== 'neutral') return;
-      const base = neutralGarrisonOf(st);
+      const base = neutralGarrisonOf(st, c.id);
       if (st.troops < base) st.troops = Math.min(base, Math.round((st.troops || 0) + Math.max(60, base * 0.1)));
     });
     s.fame += 3;
