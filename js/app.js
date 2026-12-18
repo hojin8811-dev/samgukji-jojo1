@@ -5345,8 +5345,10 @@
     if (price === 0) s.scoutFreeUsed = Math.max(1, Number(s.turn) || 1);
     consumeDispatch(from, spy);
     SK.gainExp(spy, 10);
-    const eye = ((spy.ji || 60) * 0.6 + (spy.cha || 60) * 0.4) - 60;
-    const months = 3 + (eye >= 20 ? 2 : eye >= 6 ? 1 : 0) + (Math.random() < 0.3 ? 1 : 0);
+    /* v7.38 — F2: 장수 선택 목록의 개월 수(scoutMonths — 지력·매력 + 감지 보물)를
+       실제 적용 기간과 같은 값으로 쓴다. 예전엔 여기서만 30% 확률로 +1을 더해
+       목록 5개월 → 토스트 6개월간 훔쳐봅니다 로 어긋났다. */
+    const months = scoutMonths(spy);
     st.scoutedUntil = s.turn + months;
     st.scoutedFrom = from;
     st.scoutedBy = spy.uid;
@@ -16509,10 +16511,15 @@
         const heroSiege = Object.keys(pick).map((uid) => heroOf(uid)).filter((h) => h && (h.cls === 'pocha' || h.cls === 'balseokcha')).length;
         const regSiege = (regs.pocha || 0) + (regs.balseokcha || 0);
         const siegeN = heroSiege + regSiege;
+        /* v7.38 — F4: 성벽 60 이상 정찰 성은 아래 wallHint(권장 + [포차 추천 편성])가
+           안내를 맡는다. 병기가 아직 없을 때 '성문 돌파 불리 — 포차대 없음'을 바로 아래에
+           겹쳐 띄우면 같은 말을 반대로 두 번 하는 모순이었다 → 그 줄은 숨기고,
+           병기가 편성됐을 때만 '성문 돌파 유리'를 보여 준다. */
+        const wallRec = gateAble && scouted && Math.round(ts.def) >= 60;
         let gateHint = '';
         /* v6.92 — 미정찰이면 성벽 수치를 적지 않고 겹 수·병기 유무만 알린다 */
         const defTxt = scouted ? `성벽 ${Math.round(ts.def)} · ` : '';
-        if (gateAble) {
+        if (gateAble && (!wallRec || siegeN)) {
           gateHint = siegeN
             ? `<div class="dr-gate good"><b>성문 돌파 유리</b><span>포차·발석 ${siegeN}부대 — ${defTxt}문 ${ringN}겹을 두 배 속도로 침니다. 한 문에 집중!</span></div>`
             : `<div class="dr-gate bad"><b>성문 돌파 불리 — 포차대 없음</b><span>${defTxt}문 ${ringN}겹 — 근접만으로는 턴 제한 퇴각 위험. [병종 부대]의 <b>포차대·발석차대</b> 1~2부대면 문이 두 배 빨리 열립니다.</span></div>`;
@@ -16522,11 +16529,11 @@
            강릉 성벽 88에 근접만으로 나가 전멸 · 포차 2 + 발석 1로는 전원 생존 승리).
            미정찰 성은 성벽 수치를 드러내지 않는 규칙(v6.92)대로 안내하지 않는다. */
         let wallHint = '';
-        if (gateAble && scouted && Math.round(ts.def) >= 60) {
+        if (wallRec) {
           const wallN = Math.round(ts.def);
           wallHint = `<div class="dr-gate wall"><b>성벽 ${wallN} — 공성 병기(포차·발석차) 권장</b><span>${siegeN
-            ? `지금 포차·발석 ${siegeN}부대 편성됨`
-            : ''}<button type="button" class="dp-scout-first dp-siege-rec" id="dp-siege-rec">포차 추천 편성<em>포차 2 · 발석 1</em></button></span></div>`;
+            ? `지금 포차·발석 ${siegeN}부대 편성됨 `
+            : `문 ${ringN}겹 — 근접만으로는 턴 제한 퇴각 위험 `}<button type="button" class="dp-scout-first dp-siege-rec" id="dp-siege-rec">포차 추천 편성<em>포차 2 · 발석 1</em></button></span></div>`;
         }
         riskEl.className = 'deploy-risk ' + cls;
         riskEl.hidden = false;
@@ -16554,20 +16561,48 @@
             if (ev && ev.stopPropagation) ev.stopPropagation();
             const costOfReg = (rc) => { const r = SK.REGIMENTS.find((x) => x.cls === rc); return r ? r.cost : 0; };
             regs.pocha = 0; regs.balseokcha = 0;
-            let made = 0, want = 0;
+            /* v7.38 — F1: 장수들이 기본 편성으로 가용 병력을 꽉 채워 남은 병력이 없어도,
+               장수 부대를 최소 단위(MIN_T)까지 줄여 가용 한도 안에서 포차 2 + 발석 1을
+               실제로 채워 넣는다. 다 못 넣으면 줄일 수 있는 데까지 줄여 가능한 최대만큼만.
+               (예전엔 room 이 0이면 '병력을 넣을 병력이 없습니다' 토스트만 뜨고 끝났다) */
+            const roomOf = () => Math.max(0, avail - totalCost());
+            const reducibleOf = () => Object.keys(pick).reduce((a, uid) => a + Math.max(0, (pick[uid] || 0) - MIN_T), 0);
+            const freeFromHeroes = (need) => {
+              let freed = 0;
+              while (freed < need) {
+                let best = null;
+                Object.keys(pick).forEach((uid) => {
+                  const cur = pick[uid] || 0;
+                  if (cur > MIN_T && (best == null || cur > (pick[best] || 0))) best = uid;
+                });
+                if (best == null) break;
+                const take = Math.min((pick[best] || 0) - MIN_T, need - freed);
+                pick[best] = (pick[best] || 0) - take;
+                freed += take;
+              }
+              return freed;
+            };
+            let made = 0, want = 0, trimmed = 0;
             [['pocha', 2], ['balseokcha', 1]].forEach((pair) => {
               const cls2 = pair[0], n2 = pair[1];
               const cost = costOfReg(cls2);
               if (!cost) return;
               want += n2;
-              const can = Math.floor(Math.max(0, avail - totalCost()) / cost);
-              regs[cls2] = Math.max(0, Math.min(n2, can));
-              made += regs[cls2];
+              for (let i = 0; i < n2; i += 1) {
+                const short = cost - roomOf();
+                if (short > 0) {
+                  /* 장수를 최소까지 줄여도 자리가 안 나오면 이 병종은 여기까지 */
+                  if (reducibleOf() < short) break;
+                  trimmed += freeFromHeroes(short);
+                }
+                regs[cls2] = (regs[cls2] || 0) + 1;
+                made += 1;
+              }
             });
             refresh();
             if (made) {
               SK.sfx.play('ui');
-              SK.toast(`공성 병기 ${made}부대 편성 — 포차 ${regs.pocha} · 발석 ${regs.balseokcha}${made < want ? ` (병력이 모자라 ${want - made}부대는 못 넣었습니다)` : ''}`);
+              SK.toast(`공성 병기 ${made}부대 편성 — 포차 ${regs.pocha} · 발석 ${regs.balseokcha}${trimmed ? ' (장수 병력을 줄여 자리를 만들었습니다)' : ''}${made < want ? ` · 병력이 모자라 ${want - made}부대는 못 넣었습니다` : ''}`);
             } else {
               SK.sfx.play('deny');
               SK.toast('공성 병기를 넣을 병력이 없습니다 — 장수 병력을 줄이거나 징병으로 채우세요.');
@@ -23367,7 +23402,7 @@
       title: '망루를 어디에 세울까',
       wide: true, dark: true, cls: 'tw-modal',
       body: `<div class="tw-build">
-        <p class="tw-lead">기본 망루는 없습니다. <b>개당 금 ${fmt(TOWER_COST)}</b>으로 성 안에 직접 세우면, 수성전마다 그 자리에서 성 밖 적을 쏩니다. (최대 ${cap}대 · ${String(c.name)}은 ${towerRingsOf(c)}중 성벽)</p>
+        <p class="tw-lead">기본 망루는 없습니다. <b>개당 금 ${fmt(TOWER_COST)}</b>으로 성 안에 직접 세우면, 수성전마다 그 자리에서 성 밖 적을 쏩니다. (최대 ${cap}대 · ${josa(String(c.name), 'eun')} ${towerRingsOf(c)}중 성벽)</p>
         <div class="tw-gridwrap"><div class="tw-grid" style="grid-template-columns:repeat(${cols},${cellPx}px)">${gridHTML()}</div></div>
         <p class="tw-legend"><b>문</b> 성문 · <b>🏯</b> 세운 망루 · <b>빛나는 칸</b> 세울 수 있는 자리 · 아래쪽이 성 밖</p>
         <div id="tw-info">${infoHTML()}</div>
