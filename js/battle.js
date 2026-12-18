@@ -192,6 +192,7 @@
   let autoOn = false;           // v5.2 — 아군 턴 자동 진행
   let autoTimer = null;
   let autoPending = null;
+  let resumedThisBattle = false;   /* v7.35 — [이어하기]로 되살린 전장인가 (finishIntro 가 읽는다) */
   /* v7.20 — 🎬 연출 잠금(scene lock). 열전 대사·컷신 창이 떠 있는 동안 [자동] 행군과
      적군 행동 루프가 다음 수를 밟지 않게 멈춘다.
      · 예전(v6.21 큐)은 대사 창을 하나씩 열기만 했고, 창 뒤에서 자동·적군이 계속 움직여
@@ -1033,8 +1034,9 @@
        v7.33 — 사용자 확정: 기본 무료 망루를 없애는 대신 **성문 HP 2배**
        (소도시·중도시·대도시 성문 전부 · 겹성벽 안쪽 문도 같은 배율).
        v7.34 — 사용자 확정: v7.33 성문 HP에서 **30% 하향(현재값 × 0.7)**.
-       소도시·중도시·대도시·관문·요새 성문 전부 이 한 식을 쓰고, 최소값도 840 → 588(×0.7). */
-    const gateHpBase = clamp(Math.round(cityTroops * 0.10) + 420, 560, 1800) * 2 * 0.7;
+       v7.35 — 사용자 지시: v7.34 값에서 **10% 상향(현재값 × 1.1)** = × 2 × 0.7 × 1.1(= × 1.54).
+       소도시·중도시·대도시·관문·요새 성문 전부 이 한 식을 쓰고, 최소값도 588 → 647(×1.1). */
+    const gateHpBase = clamp(Math.round(cityTroops * 0.10) + 420, 560, 1800) * 2 * 0.7 * 1.1;
     const cxMid = Math.floor(COLS / 2);
     const gateList = [];
     gateRows.forEach((gr, bandIdx) => {
@@ -1058,7 +1060,7 @@
     const gates = gateList.map((g) => {
       const ring = g.band + 1;
       const factor = ring === 1 ? 1 : (ring === 2 ? 0.72 : 0.55);
-      const hp = Math.max(588, Math.round(gateHpBase * factor * (g.main ? 1 : 0.7)));
+      const hp = Math.max(647, Math.round(gateHpBase * factor * (g.main ? 1 : 0.7)));
       return { row: g.row, rows: g.rows, tiles: g.tiles, hp, maxHp: hp, ring, main: !!g.main, side: !g.main };
     });
     const gateInit = gates[0] || null;   // B.gate는 가장 바깥에 남은 성문을 가리킨다
@@ -1401,6 +1403,7 @@
       } finally { restoringStory = false; }
     }
     const resumed = opts.snap ? applySnap(opts.snap) : false;
+    resumedThisBattle = resumed;
     if (opts.snap) { try { clearSnap(); } catch (e) { /* ignore */ } }
     if (resumed) {
       B.introDone = true;
@@ -1657,7 +1660,7 @@
     if (!h) return null;
     u.expGain = (u.expGain || 0) + n;
     const lv0 = h.lv;
-    const ups = SK.gainExp(h, n) || [];
+    const ups = SK.gainExp(h, n, null, true) || [];   /* v7.35 — 참전 중 군주는 배율 컷 없이(1.0) */
     if (h.lv > lv0) {
       recalcAlly(u, h);
       const promo = ups.length && ups[ups.length - 1].promote ? ` · ${ups[ups.length - 1].title}` : '';
@@ -19229,7 +19232,14 @@
     if (autoPending) {
       const p = autoPending;
       autoPending = null;
-      const u = B.units.find((v) => v.uid === p.uid && v.alive);
+      /* v7.35 — P1 수성전 [자동 결산] 멈춤 수정: 예전에는 부대를 u.uid(장수 id)로 찾았는데,
+         수성전 수비병 같은 일반 부대는 uid 가 null 이라 여러 부대가 모두 같은 null 로 잡혀
+         **엉뚱한 첫 번째 수비병**을 찾았다. 그러면 방금 이동한 부대는 acted 가 되지 않고
+         같은 부대만 계속 이동·재계획을 반복해 턴이 영원히 넘어가지 않았다(예: 15/46턴 정지).
+         부대마다 하나뿐인 u.id('a1'·'r3' …)로 찾는다(p.id 가 없던 예약은 p.uid 로 되짚는다). */
+      const u = p.id != null
+        ? B.units.find((v) => v.id === p.id && v.alive)
+        : B.units.find((v) => v.uid === p.uid && v.alive);
       if (u && !u.acted) {
         if (p.ult) {
           const usp = ultOf(u);
@@ -19262,7 +19272,7 @@
       const uspec = ultOf(u);
       if (uspec) {
         if (uplan.x !== u.x || uplan.y !== u.y) {
-          autoPending = { uid: u.uid, ult: true, tx: uplan.tx, ty: uplan.ty };
+          autoPending = { id: u.id, uid: u.uid, ult: true, tx: uplan.tx, ty: uplan.ty };
           moveUnit(u, uplan.x, uplan.y);
           autoTimer = wait(autoStep, 150);
           return;
@@ -19281,7 +19291,7 @@
     }
     if (plan && plan.kind === 'skill') {
       if (plan.x !== u.x || plan.y !== u.y) {
-        autoPending = { uid: u.uid, skill: plan.key, x: plan.x, y: plan.y, sx: plan.tx, sy: plan.ty };
+        autoPending = { id: u.id, uid: u.uid, skill: plan.key, x: plan.x, y: plan.y, sx: plan.tx, sy: plan.ty };
         moveUnit(u, plan.x, plan.y);
         autoTimer = wait(autoStep, 150);
         return;
@@ -19303,7 +19313,7 @@
         if (p2 && (p2.x !== u.x || p2.y !== u.y)
           && !B.units.some((o) => o.alive && o !== u && o.x === p2.x && o.y === p2.y)
           && findPath(u, p2.x, p2.y).length) {
-          autoPending = { uid: u.uid, target: p2.kind === 'hit' ? p2.target : null, gate: p2.kind === 'gate' ? p2.gate : null,
+          autoPending = { id: u.id, uid: u.uid, target: p2.kind === 'hit' ? p2.target : null, gate: p2.kind === 'gate' ? p2.gate : null,
             tower: p2.kind === 'tower' ? p2.tower : null };
           moveUnit(u, p2.x, p2.y);
           autoTimer = wait(autoStep, 150);
@@ -19313,7 +19323,7 @@
         autoTimer = wait(autoStep, 140);
         return;
       }
-      autoPending = { uid: u.uid, target: plan.kind === 'hit' ? plan.target : null, gate: plan.kind === 'gate' ? plan.gate : null,
+      autoPending = { id: u.id, uid: u.uid, target: plan.kind === 'hit' ? plan.target : null, gate: plan.kind === 'gate' ? plan.gate : null,
         tower: plan.kind === 'tower' ? plan.tower : null };
       moveUnit(u, plan.x, plan.y);
       autoTimer = wait(autoStep, 150);
@@ -20673,7 +20683,7 @@
       h.actedThisMonth = true;   // v5.80 — 요격 출진으로 이번 달을 썼다
       if (inv.target) h.city = inv.target;
       h.hp = Math.max(1, Math.round(SK.maxHpOf(h.cls, h.lv) * (u.alive ? Math.max(0.35, u.hp / Math.max(1, u.maxHp)) : 0.2)));
-      if (u.alive) SK.gainExp(h, 70, 16);
+      if (u.alive) SK.gainExp(h, 70, 16, true);
     });
     /* 적 잔여 병력은 출발 성으로 쫓아낸다 (전멸하지 않은 부대 + 후방에 남아 있던 병력 일부) */
     const foeLeft = Math.round(B.units.filter((u) => u.side === 'enemy' && u.alive).reduce((sum, u) => sum + Math.max(0, u.hp), 0));
@@ -20823,7 +20833,7 @@
     survivors.forEach((u) => {
       if (!u.uid) return;
       const h = s.heroes.find((x) => x.uid === u.uid);
-      if (h) { h.hp = Math.max(1, Math.round((u.hp / u.maxHp) * SK.maxHpOf(h.cls, h.lv))); SK.gainExp(h, 45, 12); }
+      if (h) { h.hp = Math.max(1, Math.round((u.hp / u.maxHp) * SK.maxHpOf(h.cls, h.lv))); SK.gainExp(h, 45, 12, true); }
     });
     if (s.cities[B.origin] && s.cities[B.origin].owner === SK.playerFaction()) s.purseCity = B.origin;
     s.gold += B.rewards.gold;
@@ -21487,7 +21497,7 @@
       if (bu) {
         h.actedThisMonth = true;   // v5.80 — 원군으로 이번 달을 썼다
         h.hp = Math.max(1, Math.round((Math.max(0, bu.hp) / bu.maxHp) * SK.maxHpOf(h.cls, h.lv)));
-        if (bu.alive) SK.gainExp(h, 40);
+        if (bu.alive) SK.gainExp(h, 40, null, true);
       }
       gensBack += 1;
     });
@@ -21917,7 +21927,7 @@
         const gain = (u.alive ? 70 : 30) + (B.def.name === '공성전' ? 15 : 0);
         /* v5.10 — 승리·참전·격파의 공훈치 */
         const merit = 10 + defeatedNames.length * 3 + (u.alive ? 6 : 0);
-        const ups = SK.gainExp(h, gain, merit);
+        const ups = SK.gainExp(h, gain, merit, true);
         if (ups.length) levelUps.push({ name: h.name, lv: h.lv, title: SK.classTitle(h.cls, h.lv), promote: ups.some((x) => x.promote) });
       }
     });
@@ -22210,7 +22220,7 @@
       h.actedThisMonth = true;   // v5.80 — 수성전으로 이번 달 행동을 썼다 (같은 달 재출진 방지)
       h.hp = Math.max(1, Math.round((u.hp / u.maxHp) * SK.maxHpOf(h.cls, h.lv)));
       if (u.alive) {
-        const ups = SK.gainExp(h, 70);
+        const ups = SK.gainExp(h, 70, null, true);
         if (ups.length) levelUps.push({ name: h.name, lv: h.lv, title: SK.classTitle(h.cls, h.lv), promote: ups.some((x) => x.promote) });
       } else h.hp = 1;
     });
@@ -22570,6 +22580,12 @@
         if (first) selectUnit(first);
       }
       if (spectateMode || skipMode) startSpectating();
+      /* v7.35 — [이어하기]로 되살린 아군 턴: 아직 행동할 부대가 있으면 그 부대를 골라 주고,
+         전원 행동을 마친 스냅샷(턴 종료 직전 저장분)이면 곧바로 적군 차례로 넘긴다.
+         예전에는 모두 acted=true 인 채 아무것도 고르지 않아 [턴 종료]를 눌러야만 진행됐다. */
+      if (resumedThisBattle && !spectateMode && !skipMode && B.phase === 'ally') {
+        try { nextUnitOrWait(); } catch (e) { /* 복구 실패가 전투를 막지 않는다 */ }
+      }
     };
     /* v5.91 — 수성전 첫 아군 턴(수비 측)도 망루가 먼저 쏜다 */
     if (!towerTurnFire('ally', afterVolley)) afterVolley();
@@ -22844,16 +22860,17 @@
      v5.91 — 공성 자동 포격 망루 (수성 측 성문 좌우)
      · 공성전(siege)·수성전(defense)에서 성 규모(rings)에 맞춰 2 · 3 · 4대를
        가장 바깥 성문부터 성문 좌우 안쪽 칸에 세운다 (가운데 통로는 비워 둔다).
-     · 수비 측 턴이 시작되면 살아 있는 망루가 사거리 3칸 안의 가장 가까운
-       공격 측 부대에 화살을 쏜다 (130~180 − 방어×0.6, 최소 40).
+     · 수비 측 턴이 시작되면 살아 있는 망루가 사거리 5칸(v7.35) 안의 가장 가까운
+       공격 측 부대에 화살을 쏜다 (150~200 − 방어×0.6, 최소 45).
      · 공격 측 부대는 사거리 안의 망루를 눌러 공략할 수 있다 (포차·발석차 ×1.5).
        수비 측 부대는 자기편 망루를 치지 못한다. 공격 측 AI도 같은 규칙을 쓴다.
      · 기존 망루(T) 지형 효과(방어 +45% · 사거리 +1 · 회복)는 그대로 둔다.
      ════════════════════════════════════════════════════════════════════════ */
   const TOWER = {
     /* v5.96 — 초반 공성전 보강: 성문 좌우 망루의 사거리 3→4칸, 화살 150~200(최소 45).
-       성문을 두드리는 동안 성벽 안쪽에서 계속 포격이 들어와 4턴 일방전이 줄어든다. */
-    HP: 500, RNG: 4,
+       성문을 두드리는 동안 성벽 안쪽에서 계속 포격이 들어와 4턴 일방전이 줄어든다.
+       v7.35 — 사용자 지시: 망루 사거리 4 → 5칸 (수성전에서 직접 세운 망루 포함). */
+    HP: 500, RNG: 5,
     DMG_MIN: 150, DMG_MAX: 200, DMG_FLOOR: 45, DEF_CUT: 0.6,
     SIEGE_MUL: 1.5, SIEGE_CLS: { pocha: 1, balseokcha: 1 },
     ATK_K: 5.0,                 // 공격 측 부대가 망루에 주는 피해 계수
@@ -23040,7 +23057,7 @@
     }
     SKBattle.refreshUI();
   }
-  /* 수비 측 턴 시작 — 살아 있는 망루가 사거리 3칸 안 가장 가까운 적 부대를 쏜다.
+  /* 수비 측 턴 시작 — 살아 있는 망루가 사거리 5칸(v7.35) 안 가장 가까운 적 부대를 쏜다.
      실제로 쏠 망루가 있으면 true(비동기로 done을 부른다), 없으면 false. */
   function towerTurnFire(side, done) {
     const cb = typeof done === 'function' ? done : function () { };
@@ -23084,7 +23101,7 @@
     wait(step, 380);
     return true;
   }
-  /* 망루가 노릴 부대 — 사거리 3칸 안 공격 측 부대 중 가장 가까운(동률이면 병력이 적은) 부대 */
+  /* 망루가 노릴 부대 — 사거리 5칸(v7.35) 안 공격 측 부대 중 가장 가까운(동률이면 병력이 적은) 부대 */
   function towerPickTarget(t) {
     if (!B || !t || !t.alive) return null;
     let best = null, bd = Infinity;
@@ -23214,7 +23231,7 @@
       body: `<div class="atk-preview">
         <div class="ap-row"><span>망루 피해</span><b>${res.dmg}</b><em>${res.kind === 'rock' ? '포격 특화' : res.kind === 'melee' ? '근접' : '사격'}${mul}</em></div>
         <div class="ap-row"><span>망루 내구도</span><b>${t.hp.toLocaleString('ko-KR')}</b><em>/ ${t.maxHp.toLocaleString('ko-KR')}</em></div>
-        <p class="ap-note">망루는 수비 측 턴이 시작될 때마다 사거리 3칸 안의 부대에 화살을 쏩니다. 부수면 그 포격이 멈춥니다.</p>
+        <p class="ap-note">망루는 수비 측 턴이 시작될 때마다 사거리 5칸 안의 부대에 화살을 쏩니다. 부수면 그 포격이 멈춥니다.</p>
       </div>`,
       actions: [{ label: '취소' }, { label: '공격!', primary: true, onClick: () => doTowerAttack(u, t, res.dmg) }],
     });

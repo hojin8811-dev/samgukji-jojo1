@@ -2023,8 +2023,12 @@
      · 군주는 얻는 경험치의 65%만 받는다 — 21개월 만에 Lv.30 무100 통100으로 폭주하던 것을 누른다.
      · 같은 성에 있는 다른 장수(최대 5명)가 그 경험치의 30%를 나눠 받는다 —
        군주만 크고 부하가 Lv.2~7에 멈춰 있던 것을 함께 성장하게 한다.
+     v7.35 — 사용자 지시: 군주 경험치 과교정 해소.
+     · 21개월 뒤 부하가 Lv.3~4인데 군주는 Lv.1에 머무르던 것(0.65 컷 과교정) → 기본 컷 **0.85**.
+     · 군주가 직접 전투에 참전한 경험치(SK.gainExp 4번째 인자 full=true, battle.js 가 넘김)는 컷 없이 **1.0**.
+     · 부하 분배(같은 성 최대 5명 · 30% 나눔)는 그대로다.
      ══════════════════════════════════════════════════════════════ */
-  const LORD_EXP_CUT = 0.65;
+  const LORD_EXP_CUT = 0.85;
   const EXP_SHARE_RATE = 0.30;
   const EXP_SHARE_MAX = 5;
   let expSharing = false;
@@ -2042,10 +2046,11 @@
     expSharing = true;
     try { list.forEach((x) => SK.gainExp(x, each, 0)); } finally { expSharing = false; }
   }
-  SK.gainExp = function (h, amount, merit) {
+  SK.gainExp = function (h, amount, merit, full) {
     if (!h) return [];
-    /* v7.31 — 군주 독주 하항 (같은 양을 받아도 레벨이 느리게 오른다) */
-    if (SK.isLordHero && SK.isLordHero(h, SK.state)) amount = Math.max(1, Math.round((Number(amount) || 0) * LORD_EXP_CUT));
+    /* v7.31 — 군주 독주 하항 (같은 양을 받아도 레벨이 느리게 오른다)
+       v7.35 — 과교정 해소: 기본 0.85 · 참전 경험치(full=true)는 1.0 (컷 없음) */
+    if (!full && SK.isLordHero && SK.isLordHero(h, SK.state)) amount = Math.max(1, Math.round((Number(amount) || 0) * LORD_EXP_CUT));
     /* v5.29 — 보물 '부대 경험치 획득량 +N%' (삼략육도 등) */
     const expFx = (SK.heroTreasureFx ? SK.heroTreasureFx(h).exp : 0) || 0;
     if (expFx) amount = Math.round((Number(amount) || 0) * (1 + Math.max(-0.6, Math.min(1.0, expFx / 100))));
@@ -23367,7 +23372,7 @@
       help: {
         kicker: '성 방어 · 망루', title: '망루는 어떻게 쓰나요',
         body: `<div class="help-item"><b>세우기</b><p>성 안 빛나는 빈 칸을 누르고 [이 자리에 망루 세우기]를 누르면 금 ${fmt(TOWER_COST)}이 나갑니다. 세운 자리는 세이브에 남습니다.</p></div>
-          <div class="help-item"><b>싸울 때</b><p>수성전이 열리면 세워 둔 자리에 그대로 서서, 사거리 4칸 안의 적 부대를 매 턴 쏩니다. 성문을 두드리는 적을 성벽 안에서 견제하는 힘입니다.</p></div>
+          <div class="help-item"><b>싸울 때</b><p>수성전이 열리면 세워 둔 자리에 그대로 서서, 사거리 5칸 안의 적 부대를 매 턴 쏩니다. 성문을 두드리는 적을 성벽 안에서 견제하는 힘입니다.</p></div>
           <div class="help-item"><b>부서지면</b><p>망루도 HP가 있어 적에게 부서질 수 있습니다. 세운 자리 기록은 남으니 다음 수성전에는 다시 서 있습니다.</p></div>`,
       },
       actions: [{ label: '닫기', primary: true }],
