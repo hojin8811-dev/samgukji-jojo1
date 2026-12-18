@@ -2366,9 +2366,14 @@
        작으면 여백 안에서 가운데로 둔다. */
     const iw = Math.max(40, w - CAM_PAD_L - CAM_PAD_R);
     const ih = Math.max(40, h - CAM_PAD_T - CAM_PAD_B);
-    if (sw <= iw) cam.x = CAM_PAD_L + (iw - sw) / 2;
+    /* v7.36 — 전장이 캔버스 안에 다 들어오면(⤢ 전체 보기 등) 좌우 72px·위 56px·아래 84px
+       HUD 여백 상자 대신 캔버스 한가운데에 둔다. 예전에는 390×844 세로 화면에서
+       정사각 전장이 위 178px·아래 207px 로 치우쳐 비었다. */
+    if (sw <= w) cam.x = (w - sw) / 2;
+    else if (sw <= iw) cam.x = CAM_PAD_L + (iw - sw) / 2;
     else cam.x = clamp(cam.x, (w - CAM_PAD_R) - sw, CAM_PAD_L);
-    if (sh <= ih) cam.y = CAM_PAD_T + (ih - sh) / 2;
+    if (sh <= h) cam.y = (h - sh) / 2;
+    else if (sh <= ih) cam.y = CAM_PAD_T + (ih - sh) / 2;
     else cam.y = clamp(cam.y, (h - CAM_PAD_B) - sh, CAM_PAD_T);
   }
 
@@ -2701,8 +2706,12 @@
   function viewFit() {
     if (!stage) return 1;
     const sz = stageSize();
-    const iw = Math.max(40, sz.w - CAM_PAD_L - CAM_PAD_R);
-    const ih = Math.max(40, sz.h - CAM_PAD_T - CAM_PAD_B);
+    /* v7.36 — ⤢ 전체 보기: 좌우 72px·위 56px·아래 84px HUD 여백을 빼고 계산하던 탓에
+       390×844 세로 화면(캔버스 390×630)에서 정사각 전장이 245px 로 줄고 위아래 178/207px 이 비었다.
+       캔버스 자체(가장자리 4px 여유)에 맞춰 가장 크게 그린다 — 390×630 이면 약 382×382,
+       남는 공간은 camClamp 이 위아래 같은 폭으로 나센다. */
+    const iw = Math.max(40, sz.w - 8);
+    const ih = Math.max(40, sz.h - 8);
     return Math.min(iw / WORLD_W, ih / WORLD_H);
   }
   function zoomAt(ns, fx2, fy2) {

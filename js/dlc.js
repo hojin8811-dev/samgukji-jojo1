@@ -5,8 +5,9 @@
      SK.GEN_BY_ID)에 그대로 등록하고, 상점 UI·해금·Google Play Billing 연결점을 맡는다.
    · 본편 주점(recruit)·탐색·도감 풀과는 완전히 분리된다:
      특전 영웅은 SK.GENERALS(명부)에 들어가지 않으므로 재야·주점·AI 세력에 절대 나오지 않는다.
-   · 2026-11-27 지시: 출시 전까지 상점은 비공개. 주소에 ?dlc=1 이 있거나
-     localStorage 'dlcTestMode'='1' 인 테스트 기기에서만 보인다. (DLC_PUBLIC = false)
+   · v7.36 (2026-12-18): 상점 공개(DLC_PUBLIC = true). 일반 유저에게 상점·상품이 보이고,
+     Play Billing 브리지(AndroidBilling)가 없는 동안 구매 버튼은 '정식 결제 연동 중' 안내만
+     띄운다(무료 해금·지급 없음). 테스트 해금 스위치는 관리자 모드 전용.
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -22,12 +23,10 @@
   var LORD_MS = LORD_DAYS * 24 * 60 * 60 * 1000;
   /* 이 상품들이 열려 있는 동안 대신 열리는 영구 단품들 */
   var LORD_COVER = { 'pass_auto_city': 1, 'pass_ad_remove': 1, 'save_slot_2': 1 };        // v7.09 — **실제 결제**로 산 상품 ID (쿠폰·응원 무료 지급과 구분)
-  var DLC_PUBLIC = false;               // 출시 후 true 로 바꾸면 전체 공개
-  /* v6.55 — **테스트 기간 노출 제어** (사용자 확정 2026-12-05).
-     상점은 DLC_PUBLIC 이 true 이거나 **관리자 모드(SK.adminMode — 표지 버전 5연타 또는 ?admin=1)**
-     일 때만 열린다. 일반 유저에게는 상점 단추·상품·메뉴 줄이 하나도 보이지 않는다.
-     예전에는 ?dlc=1 · localStorage 'dlcTestMode' 로도 열렸는데, 그 두 길은 일반 접속에서도
-     주소만 알면 상점이 보이는 구멍이라 게이트에서 뺐다(테스트 해금 스위치는 관리자 상점 안에서만 쓴다). */
+  var DLC_PUBLIC = true;                // v7.36 — 상점 전체 공개(2026-12-18 지시). 결제 브리지가 붙기 전에는 구매 버튼이 '정식 결제 연동 중' 안내만 띄우고 해금·지급하지 않는다(paySoon).
+  /* v6.55 — **상점 게이트**: DLC_PUBLIC 이 true 이거나 관리자 모드(SK.adminMode — 표지 버전 5연타
+     또는 ?admin=1)이면 열린다. v7.36부터 DLC_PUBLIC = true 라 일반 유저도 상점을 본다.
+     테스트 해금 스위치·해금 스위치는 관리자 모드에서만 보이고 동작한다. */
   var GEN_ID_BASE = 81000;
 
   /* v6.9a — 상점 2번째 탭 『편의·후원』 상품 2종.
@@ -922,6 +921,9 @@
           return 'error';
         }
       }
+      /* v7.36 — Play Billing 브리지(AndroidBilling)도, 이미 열린 Digital Goods 서비스도 없으면
+         결제를 시도하지 않고 'unavailable' 로 돌려보낸다. 화면은 '정식 결제 연동 중' 안내만 띄운다. */
+      if (!dg.service) return 'unavailable';
       /* TWA — Digital Goods + PaymentRequest.
          v6.67 — 실기 방어: ① Digital Goods 서비스는 비동기로 열리므로 **열린 뒤에** 결제 창을 연다
          ② canMakePayment() 통과 시 PaymentRequest.show() 를 실제로 띄우고, 결제 응답이 오면
@@ -1057,7 +1059,8 @@
           (owned
             ? '<button class="dlc-buy ok" data-act="detail">출진 준비 완료 · 상세</button>'
             : '<button class="dlc-buy" data-act="buy" data-prod="' + h.productId + '">' + price + '원 구매</button>') +
-          '<label class="dlc-sw" title="웹 테스트용 — 이 기기에서만 해금"><input type="checkbox" data-act="test" data-prod="' + h.productId + '"' + (owned ? ' checked' : '') + '><i></i><span>테스트 해금</span></label>' +
+          /* v7.36 — 테스트 해금 스위치는 관리자 모드에서만 보인다(일반 유저에게 무료 해금 구멍을 내지 않는다) */
+          (adminOn() ? '<label class="dlc-sw" title="웹 테스트용 — 이 기기에서만 해금"><input type="checkbox" data-act="test" data-prod="' + h.productId + '"' + (owned ? ' checked' : '') + '><i></i><span>테스트 해금</span></label>' : '') +
         '</div>' +
       '</div></div>';
   }
@@ -1116,7 +1119,7 @@
         '<ul class="goods-list">' + g.bullets.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' +
         lordWarn + lordAdmin +
         '<div class="dlc-acts">' + btn +
-          '<label class="dlc-sw" title="관리자 테스트용 — 이 기기에서만 해금"><input type="checkbox" data-act="test" data-prod="' + g.productId + '"' + (owned ? ' checked' : '') + '><i></i><span>테스트 해금</span></label>' +
+          (adminOn() ? '<label class="dlc-sw" title="관리자 테스트용 — 이 기기에서만 해금"><input type="checkbox" data-act="test" data-prod="' + g.productId + '"' + (owned ? ' checked' : '') + '><i></i><span>테스트 해금</span></label>' : '') +
         '</div>' +
         '<p class="goods-foot">' + esc(g.foot) + ' · Billing ID <code>' + esc(g.productId) + '</code></p>' +
       '</div></div>';
@@ -1138,7 +1141,9 @@
       '<span>한 번 결제 · 계정에 바로 적용</span>' +
       '<em>게임을 편하게 만드는 편의 상품과 개발자를 응원하는 후원 상품입니다. 특전 영웅과 같이 Google Play Billing 상품 ID로 연결되어 있으며, 본편 밸런스(능력치·전투)는 건드리지 않습니다.</em></div>' +
       GOODS.map(goodsCardHTML).join('') +
-      '<p class="dlc-foot">결제는 앱(안드로이드)의 Google Play 결제로 열립니다. 웹에서는 카드 아래 <b>테스트 해금</b> 스위치로 먼저 확인할 수 있습니다.</p>';
+      (adminOn()
+        ? '<p class="dlc-foot">결제는 앱(안드로이드)의 Google Play 결제로 열립니다. 웹에서는 카드 아래 <b>테스트 해금</b> 스위치로 먼저 확인할 수 있습니다.</p>'
+        : '<p class="dlc-foot">결제는 앱(안드로이드)의 Google Play 결제로 열립니다. <b>스토어 앱 정식 결제 연동 중입니다 (출시 후 결제 가능)</b>.</p>');
   }
   /* v7.33 — 여군사 단품 탭. 미소녀 여군사 12인(하연·서령 포함)을 한 명씩 2,200원에 팔고,
      기본 참모(아줌마 군사 덕순)는 무료라 여기에 팔지 않는다. */
@@ -1270,7 +1275,7 @@
       '<div class="dlc-acts">' +
         (owned ? '<button class="dlc-buy ok" data-act="join">본성에 합류</button>'
           : '<button class="dlc-buy" data-act="buy" data-prod="' + h.productId + '">' + (h.price || 2900).toLocaleString('ko-KR') + '원 구매</button>') +
-        '<label class="dlc-sw"><input type="checkbox" data-act="test" data-prod="' + h.productId + '"' + (owned ? ' checked' : '') + '><i></i><span>테스트 해금</span></label>' +
+        (adminOn() ? '<label class="dlc-sw"><input type="checkbox" data-act="test" data-prod="' + h.productId + '"' + (owned ? ' checked' : '') + '><i></i><span>테스트 해금</span></label>' : '') +
       '</div></div>';
   }
   function bindCardActions(root, modal) {
@@ -1278,6 +1283,7 @@
       var act = el.getAttribute('data-act');
       if (act === 'test') {
         el.onchange = function () {
+          if (!adminOn()) { el.checked = false; return; }   /* v7.36 — 테스트 해금은 관리자 모드 전용 */
           var pid = el.getAttribute('data-prod');
           setTestMode(true);
           if (byProduct[pid]) {
@@ -1294,14 +1300,8 @@
         el.onclick = function () {
           var pid = el.getAttribute('data-prod');
           var r = Billing.purchase(pid);
-          if (r === 'unavailable') {
-            SK.modal({
-              kicker: '결제 안내', title: '지금은 테스트 해금으로 확인하세요',
-              body: '<p class="modal-p">Google Play 결제는 앱(안드로이드)에서만 열립니다. 상품 ID <b>' + esc(pid) + '</b> 는 이미 연결되어 있어, 스토어에 올리면 그대로 결제됩니다.</p>' +
-                '<p class="modal-sub">웹 테스트에서는 카드 오른쪽 <b>테스트 해금</b> 스위치로 켜고 출진·전투·필살기를 확인할 수 있습니다.</p>',
-              actions: [{ label: '닫기' }],
-            });
-          }
+          /* v7.36 — 결제 통로가 없으면 '정식 결제 연동 중' 안내만. 어떤 해금·지급도 없다. */
+          if (r === 'unavailable') paySoon(pid);
         };
       } else if (act === 'detail') {
         el.onclick = function () {
@@ -1370,6 +1370,32 @@
     });
     bindCardActions(root, modal);
   }
+  /* v7.36 — 상점 공개 후, Play Billing 브리지(AndroidBilling)가 아직 없는 빌드에서
+     구매 버튼을 누르면 뜨는 안내. 상점 모달 위(z-index 상단)에 또렷한 창으로 띄우고
+     어떤 해금·지급도 하지 않는다. */
+  function paySoon(pid) {
+    var h = byProduct[pid];
+    var g = goodsOf(pid);
+    var nm = (h && h.name) || (g && g.name) || '';
+    var price = (h && h.price) || (g && g.price) || 0;
+    var line = nm ? (esc(nm) + (price ? ' · ' + price.toLocaleString('ko-KR') + '원' : '')) : '';
+    if (SK.sfx) { try { SK.sfx.play('deny'); } catch (e) { /* ignore */ } }
+    if (!SK.modal) { if (SK.toast) SK.toast('스토어 앱 정식 결제 연동 중입니다 (출시 후 결제 가능)'); return null; }
+    var m = SK.modal({
+      kicker: '결제 안내',
+      title: '정식 결제 연동 중입니다',
+      cls: 'dlc-paysoon',
+      body: '<div class="dlc-paysoon-box">' +
+        '<p class="dlc-paysoon-lead">스토어 앱 정식 결제 연동 중입니다 (출시 후 결제 가능)</p>' +
+        (line ? '<p class="dlc-paysoon-item">' + line + '</p>' : '') +
+        '<p class="modal-sub">지금은 결제가 진행되지 않으며, 이 상품은 해금·지급되지 않습니다. 출시 후 Google Play 결제로 구매할 수 있습니다.</p>' +
+      '</div>',
+      actions: [{ label: '확인', primary: true }],
+    });
+    /* 상점 모달(같은 #modal-root 안의 앞 레이어)보다 위에 그린다 */
+    if (m && m.el) { m.el.style.zIndex = '30'; m.el.classList.add('dlc-paysoon-layer'); }
+    return m;
+  }
   function openDetail(h) {
     var m = SK.modal({
       kicker: h.name + ' · ' + h.title,
@@ -1386,6 +1412,7 @@
         var act = el.getAttribute('data-act');
         if (act === 'test') {
           el.onchange = function () {
+            if (!adminOn()) { el.checked = false; return; }   /* v7.36 — 테스트 해금은 관리자 모드 전용 */
             var pid = el.getAttribute('data-prod');
             setTestMode(true);
             if (el.checked) unlock(pid); else lock(pid);
@@ -1394,7 +1421,11 @@
           };
           el.onclick = function (e) { e.stopPropagation(); };
         } else if (act === 'buy') {
-          el.onclick = function () { Billing.purchase(el.getAttribute('data-prod')); };
+          el.onclick = function () {
+            var pid = el.getAttribute('data-prod');
+            var r = Billing.purchase(pid);
+            if (r === 'unavailable') paySoon(pid);
+          };
         } else if (act === 'join') {
           el.onclick = function () { if (!findHero(h.id)) unlock(h.productId, { silent: true }); join(h.id); m.close(); };
         }
@@ -1545,6 +1576,7 @@
     ensureRegistered: ensureRegistered,
     open: openShop,
     openShop: openShop,
+    paySoon: paySoon,
     priceOf: function (pid) { return Billing.priceLabel(pid); },
     /* v6.9a — 편의·후원 */
     GOODS: GOODS,

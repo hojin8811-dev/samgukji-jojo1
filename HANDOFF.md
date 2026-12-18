@@ -3,6 +3,14 @@
 > 📚 **공용 게임개발 스킬 가이드 (이 게임을 맡은 모든 AI 작업자 공통 참고 — 주담당·보조·QA·기획·홍보·총괄 전원)**: https://github.com/hojin8811-dev/al-office/blob/main/gamedev-skills/README.md
 > UI·AI·물리·손맛·세이브·밸런스 등 작업 전에 위 README에서 해당 스킬 문서를 먼저 확인하고, 워크플로·수치·체크리스트를 지시서와 검수에 활용할 것.
 
+> 기준 **v7.36 · 2026-12-18 · 라이브 `?v=306`(v7.36)** · 일기토 `duel.html` **`?v=5`** (최신 커밋 해시는 `git log -1 --oneline`)
+> ※ v7.36은 **🛒 상점 공개 + P0 1건·P1 3건** (2026-12-18 — `js/dlc.js`·`js/app.js`·`js/strategists_v653.js`·`js/map.js`·`js/battle.js`·`css/game.css`·`js/data.js`·`index.html`·`sw.js`, `?v=306`).
+> ① **[P0] 상점 공개** — `DLC_PUBLIC = true`. 일반 유저(관리자 모드 없이)에게 지도 `✨ 특전 0` pill · ☰ 메뉴 `✨ 이세계 상점` · 세 탭(특전 영웅 0/30 · 여군사 0/12 · 편의·후원 0/10) 노출. Play Billing 브리지(`AndroidBilling`)가 없는 동안 구매 버튼은 **“스토어 앱 정식 결제 연동 중입니다 (출시 후 결제 가능)”** 안내(`SK.DLC.paySoon`, 상점 레이어 위 z-index 30)만 띄우고 **해금·지급하지 않는다**(`Billing.purchase()` → `unavailable`, `unlockedDlc` 무변). 테스트 해금 스위치·세이브 슬롯 `테스트 해금` 버튼은 `SK.adminMode === true` 에서만 렌더·동작. 세이브 슬롯 2~5 는 `1,900원 해금` 버튼 → 누르면 같은 안내.
+> ② **[P1-1] 가독성** — 지도 `.m-label` `clamp(8.4 + s×2.7, 11, 14.6)` (390×844 첫 화면 9.7px → **11px**) · 전장 `.uc-stats` 9px → **11px**(줄바꿈 허용, 390px 한 줄 298px).
+> ③ **[P1-2] 전장 ⤢ 전체 보기** — `viewFit()` 이 좌우 72px·위 56px·아래 84px 여백을 빼던 것을 캔버스 자체 기준(가장자리 4px)으로 → 390×630 캔버스에서 **382×382**, 위아래 여백 **124/124** 균등(`camClamp` 이 캔버스 안에 다 들어온 전장을 가운데 정렬).
+> ④ **[P1-3] ×배속 배지** — `.battle-speed.need-pass::after` 내용 `패스` → **`×3·×4 패스`**.
+> ⑤ **검수(390×844 · 로컬 + 라이브)** — `work/v736/` · 스크린샷 `downloads/qa-2026-12-18/samgukji-v736/`. 콘솔 0 · pageerror 0 · 4xx/5xx 0.
+>
 > 기준 **v7.35 · 2026-12-18 · 라이브 `?v=305`(v7.35)** · 일기토 `duel.html` **`?v=5`** (최신 커밋 해시는 `git log -1 --oneline`)
 > ※ v7.35는 **🏹 망루 사거리 5 · 성문 HP 10% 상향 · 수성전 자동 결산 멈춤 수정 · 군주 경험치 0.85** (사용자 지시 2026-12-18 — `js/battle.js`·`js/app.js`·`js/data.js`·`js/strategists_v653.js`·`index.html`·`sw.js`, `?v=305`). **세이브 구조(`version: 5`)·확정 명부·유료 상품 가격·`?admin=1` 잠금·`DLC_PUBLIC` 무변경** — 수치 2건·경험치 배율·버그 수정뿐이다.
 > ① **망루 사거리 4 → 5칸** — `TOWER.RNG: 4 → 5`(`js/battle.js`). 성벽 위 망루(T) 지형의 '사거리 +1' 과는 별개인 **자동 포격 망루**의 사거리로, 공성전 적 망루와 수성전에서 직접 세운 아군 망루(`s.cities[id].towers`)가 모두 `t.rng`(5)를 쓴다(`towerPickTarget`). 문구도 성 방어·망루 도움말 '사거리 4칸 → **5칸**', 망루 공략 창 '사거리 3칸 → **5칸**'.

@@ -238,7 +238,7 @@ b { font-weight: 700; }
 .marker.lv-hi .m-flag { background: linear-gradient(180deg, var(--fc, #8d8d8d) 40%, #f3d477); }
 .marker .m-label {
   position: absolute; left: 0; top: 0; white-space: nowrap; font-family: var(--serif); font-weight: 800;
-  font-size: var(--fs); line-height: 1.1; color: #fffaee; letter-spacing: -0.01em;
+  font-size: var(--fs); line-height: 1.16; color: #fffaee; letter-spacing: -0.01em;
   padding: 0; background: none; border: 0;
   text-shadow:
     -1.1px -1.1px 0 #2a1e0c, 1.1px -1.1px 0 #2a1e0c, -1.1px 1.1px 0 #2a1e0c, 1.1px 1.1px 0 #2a1e0c,
@@ -779,7 +779,7 @@ b { font-weight: 700; }
 .expbar em { position: absolute; inset: 0; display: grid; place-items: center; font-size: 7px; font-weight: 800; color: #2a1d06; letter-spacing: 0.02em; }
 .uc-meta { display: flex; gap: 8px; font-size: 9px; color: #6a5732; margin: 1px 0 1px; }
 .uc-meta b { color: #3b2e13; font-variant-numeric: tabular-nums; }
-.uc-stats { display: flex; gap: 8px; font-size: 9px; color: #6a5732; }
+.uc-stats { display: flex; flex-wrap: wrap; gap: 2px 6px; font-size: 11px; line-height: 1.25; color: #6a5732; }   /* v7.36 — 9px → 11px 읽기 */
 /* v5.0.3 — 전투 중 적용된 강화·약화 표시 (방패벽·지휘·요술 등) */
 .uc-buffs { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; min-height: 0; }
 .uc-buffs:empty { display: none; }
@@ -8550,7 +8550,7 @@ body.tut-on #screen-city .city-commands { position: relative; z-index: 41; }
 .expbar em { font-size: 9.5px; font-weight: 900; line-height: 1; color: #33240a; }
 .uc-meta { font-size: 9px; color: #6a5732; gap: 9px; }
 .uc-meta b { color: #2f2408; }
-.uc-stats { font-size: 9px; color: #6a5732; gap: 7px; }
+.uc-stats { font-size: 11px; line-height: 1.25; color: #6a5732; gap: 2px 6px; }   /* v7.36 — 9px → 11px (390×844 하단 부대 카드) */
 .uc-stats b { color: #2f2408; }
 /* 강화·약화 알약 — 비단 바탕에서도 읽히게 진한 글씨로 */
 .uc-buffs .bf { font-size: 8.5px; color: #1f4a78; background: rgba(86, 140, 196, 0.18); border: 1px solid rgba(60, 110, 170, 0.45); }
@@ -16907,10 +16907,11 @@ body.ob-first #btn-corps-pill { display: none !important; }
         글자를 8px 로 키웠다. 칩 밖으로 나가므로 턴 명판·도움말 단추를 덮지 않는다.
    ══════════════════════════════════════════════════════════════════════ */
 .battle-speed.need-pass::after {
-  content: '패스';
-  top: auto; bottom: -7px; right: -2px;
+  /* v7.36 — '패스' 만 적으면 ×1 아래에서 ×1이 유료처럼 읽혔다 → 잠금 대상(×3·×4)을 바로 적는다 */
+  content: '×3·×4 패스';
+  top: auto; bottom: -7px; right: -3px;
   font-size: 8px; line-height: 1.25; padding: 0 3px; border-radius: 4px;
-  letter-spacing: 0;
+  letter-spacing: 0; white-space: nowrap;
   z-index: 2;
 }
 /* 아래로 내린 배지가 병력 비율 줄을 덮지 않게 머리줄 아래 여백을 2px 준다 */
@@ -17000,3 +17001,20 @@ body.ob-first #btn-corps-pill { display: none !important; }
   box-shadow: inset 0 0 0 1px rgba(201, 162, 85, 0.22);
   color: #ecdbb6; line-height: 1.55;
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   v7.36 — 🛒 상점 공개 · '스토어 앱 정식 결제 연동 중' 안내 창 (js/dlc.js paySoon)
+   · 상점 모달 위에 뜨는 강조 안내. 결제·해금·지급은 없다.
+   ═══════════════════════════════════════════════════════════════ */
+.modal-layer.dlc-paysoon-layer { z-index: 30; }
+#modal-root .modal.dlc-paysoon { border: 2px solid #c8861e; background: linear-gradient(180deg, #fff6dc, #f3e0b4); }
+#modal-root .modal.dlc-paysoon h3 { font-size: 19px; color: #5a2f06; }
+.dlc-paysoon-box { text-align: center; padding: 2px 0; }
+.dlc-paysoon-lead {
+  margin: 6px 0 8px; padding: 10px; border-radius: 10px;
+  border: 1px solid #d2a044; background: #fffaf0;
+  font-size: 15px; font-weight: 900; line-height: 1.45; color: #6b3d08;
+  word-break: keep-all;
+}
+.dlc-paysoon-item { margin: 0 0 6px; font-size: 12px; font-weight: 800; color: #7d5a24; }
+.dlc-paysoon-box .modal-sub { margin: 0; font-size: 11.5px; line-height: 1.5; color: #6a5230; word-break: keep-all; }

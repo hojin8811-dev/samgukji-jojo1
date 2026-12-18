@@ -2769,10 +2769,13 @@
       SK.toast(`세이브 슬롯 ${i}번은 출시 후 열립니다 — 지금은 슬롯 1번과 자동 저장을 쓸 수 있습니다.`);
       return;
     }
-    const testable = !!(window.SK && SK.DLC && SK.DLC.isOpen && SK.DLC.isOpen());
+    /* v7.36 — 테스트 해금 버튼은 관리자 모드 전용(상점 공개 뒤 일반 유저에게 무료 해금 구멍을 내지 않는다) */
+    const testable = !!(window.SK && SK.adminMode === true);
     const r = (window.SK && SK.DlcBilling) ? SK.DlcBilling.purchase(pid) : 'unavailable';
     if (r === 'already') { unlockSaveSlot(i); return; }
     if (r === 'pending') return;
+    /* v7.36 — 결제 브리지가 없으면 상점과 같은 '정식 결제 연동 중' 안내를 모달 위에 띄운다 */
+    if (r === 'unavailable' && window.SK && SK.DLC && SK.DLC.paySoon) { SK.DLC.paySoon(pid); return; }
     SK.modal({
       kicker: `세이브 슬롯 ${i}`, title: `슬롯 ${i} 해금 — ${price}원`,
       body: `<div class="ss-buy-note">

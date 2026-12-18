@@ -1302,7 +1302,9 @@
   function placeMarks() {
     if (!marks.length) return;
     const s = cam.s;
-    const fs = clamp(7.2 + s * 2.6, 7.2, 13.4);
+    /* v7.36 — 가독성: 390×844 첫 화면(배율 ~0.96)에서 9.7px 이던 거점 이름을 11px 이상으로.
+       7.2 + s×2.6 → 8.4 + s×2.7, 하한 7.2 → 11, 상한 13.4 → 14.6 (확대하면 지금처럼 더 커진다) */
+    const fs = clamp(8.4 + s * 2.7, 11, 14.6);
     markersEl.style.setProperty('--fs', fs.toFixed(1) + 'px');
     if (labelAnchorDirty || Math.abs(s - labelScale) / (labelScale || 1) > 0.02) {
       layoutAnchors(fs, s);

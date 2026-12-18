@@ -53,7 +53,7 @@
   var POSE_LABEL = { idle: '기본', think: '계책', action: '환호' };
   /* v6.87 — 그림 파일을 덮어썼을 때 폰 캐시가 옛 그림을 들고 있지 않도록 경로에 판 번호를 붙인다
      ({id}.webp 작은 초상도 청란·단비는 새 그림으로 바뀌었다). */
-  var ASSET_Q = '?v=305';   /* v7.35 — 304 → 305 (참모 얼굴 교체 없음, 등록 쿼리만 올림) */
+  var ASSET_Q = '?v=306';   /* v7.36 — 305 → 306 (등록 쿼리만 올림) */
   /* 발끝 정렬 — 포즈마다 그림이 세로 860px 안에서 차지하는 비율이 달라, 점프·양팔 벌림
      포즈는 같은 높이에서 인물이 조금 작아 보인다(README 가 짚은 세 장). 무대가
      `object-fit: contain; object-position: bottom center` 로 발끝을 바닥에 맞춰 주므로
@@ -324,7 +324,8 @@
       if (SK.toast) SK.toast('『' + d.name + '』는 ' + (d.price || UNIT_PRICE).toLocaleString('ko-KR') + '원 단품입니다 — 상점 [🌸 여군사]에서 구매하세요.');
       if (SK.DlcBilling && SK.DlcBilling.purchase) {
         var r = SK.DlcBilling.purchase(pid);
-        if (r === 'unavailable' && SK.DLC && SK.DLC.openShop) { try { SK.DLC.openShop('strat'); } catch (e) { /* ignore */ } }
+        /* v7.36 — 결제 브리지가 없으면 '정식 결제 연동 중' 안내만 (해금·지급 없음) */
+        if (r === 'unavailable' && SK.DLC && SK.DLC.paySoon) { try { SK.DLC.paySoon(pid); } catch (e) { /* ignore */ } }
       }
       return false;
     }
@@ -538,8 +539,9 @@
     var pid = d.productId || ('strat_' + d.id);
     var r = (SK.DlcBilling && SK.DlcBilling.purchase) ? SK.DlcBilling.purchase(pid) : 'unavailable';
     if (r === 'unavailable') {
-      if (SK.toast) SK.toast('웹에서는 바로 결제할 수 없습니다 — 상점 [🌸 여군사]의 테스트 해금으로 확인하세요.');
-      if (SK.DLC && SK.DLC.openShop) { try { SK.DLC.openShop('strat'); } catch (e) { /* ignore */ } }
+      /* v7.36 — 상점이 공개되어도 결제 브리지가 없으면 구매 버튼과 같은 '정식 결제 연동 중' 안내만 띄운다 */
+      if (SK.DLC && SK.DLC.paySoon) { try { SK.DLC.paySoon(pid); paintCar(m); return; } catch (e) { /* 아래 안내로 */ } }
+      if (SK.toast) SK.toast('스토어 앱 정식 결제 연동 중입니다 (출시 후 결제 가능)');
     }
     paintCar(m);
   }
