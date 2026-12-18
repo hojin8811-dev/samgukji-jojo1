@@ -4275,7 +4275,7 @@
     if (!admin) {
       return `<button class="scbn soon" data-soon="5막" style="--ac:#2b4b6b" aria-disabled="true">
         <span class="scbn-art"><img src="assets/scenarios/scen_gongsun_v706.webp" alt="" /></span>
-        <span class="scbn-soon-tag" aria-hidden="true">🚧 준비중</span>
+        <span class="scbn-soon-tag" aria-hidden="true">🚧 준비 중</span>
         <span class="scbn-body">
           <span class="scbn-year">5막</span>
           <span class="scbn-name">🐎 공손강전</span>
@@ -4446,7 +4446,7 @@
     if (ybBtn) ybBtn.onclick = () => {
       /* v7.09 — 4·5막과 같은 입구 차단. 일반 유저는 대기실 목록에 들어가지 못하고 곧 열립니다 안내만
          (관리자 모드는 ?admin=1 로 전 화 검수). */
-      if (!(SK.isAdmin && SK.isAdmin())) { SK.toast('3막은 새 컨텐츠 준비중입니다. 곧 업데이트됩니다!'); return; }
+      if (!(SK.isAdmin && SK.isAdmin())) { SK.toast('3막은 새 컨텐츠 준비 중입니다. 곧 업데이트됩니다!'); return; }
       if (SK.StoryYubi && SK.StoryYubi.open) SK.StoryYubi.open();
       else SK.toast('유비전을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
     };
@@ -4459,12 +4459,12 @@
     /* 제5막 카드 = 열전 《공손강전》 입구 (관리자 모드에서만 카드가 열린다) */
     const gsBtn = list.querySelector('#sc-story-gongsun');
     if (gsBtn) gsBtn.onclick = () => {
-      if (!(SK.isAdmin && SK.isAdmin())) { SK.toast('5막은 새 컨텐츠 준비중입니다. 곧 업데이트됩니다!'); return; }
+      if (!(SK.isAdmin && SK.isAdmin())) { SK.toast('5막은 새 컨텐츠 준비 중입니다. 곧 업데이트됩니다!'); return; }
       if (SK.StoryGongsun && SK.StoryGongsun.open) SK.StoryGongsun.open();
       else SK.toast('공손강전을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
     };
     list.querySelectorAll('.scbn[data-soon]').forEach((b) => {
-      b.onclick = () => SK.toast(`${b.dataset.soon}은 새 컨텐츠 준비중입니다. 곧 업데이트됩니다!`);
+      b.onclick = () => SK.toast(`${b.dataset.soon}은 새 컨텐츠 준비 중입니다. 곧 업데이트됩니다!`);
     });
     /* v6.59 — 유비전 데이터를 미리 받아 3막 카드의 '클리어 x/10' 이 처음부터 맞게 (story_yubi.js preload) */
     if (SK.StoryYubi && SK.StoryYubi.preload) { try { SK.StoryYubi.preload(); } catch (e) { /* ignore */ } }
@@ -9822,7 +9822,7 @@
     facility: {
       name: '시설 관리', sub: '건설·증축·민심',
       items: [
-        { key: 'build', label: '내성 시설 보기 · 건설/증축', desc: '공터에 시장·농원·병영·연병장·순찰소 등을 짓고 Lv.1~5로 키웁니다' },
+        { key: 'build', label: '내성 시설 보기 · 건설/증축', desc: '공터에 시장·농원·병영·주점·연병장·순찰소 등을 짓고 Lv.1~5로 키웁니다' },
         /* v5.87b — 성 증축 */
         { key: 'upgrade', label: '성 증축 — 소도시→중도시→대도시', desc: '금 10,000 · 인구·발전도를 채우면 시설 칸·인구 상한·수입 배율이 올라갑니다' },
         { key: 'rice', label: '군량 상인 — 쌀 사고팔기', desc: '이번 달 시세로 금과 군량을 바꿉니다 (금 100에 쌀 80~160)' },
@@ -26310,7 +26310,7 @@
       body: `<div class="help-body">
         <div class="help-item"><b>지도</b><p>두 손가락으로 확대·축소하고, 한 손가락으로 끌어 이동합니다. 우리 성을 누르면 내정, 적성을 누르면 공격 정보가 열립니다. 아래 [내 본성 ▶]을 누르면 언제든 내 수도로 돌아갑니다.</p></div>
         <div class="help-item"><b>태수·군사와 자동 내정</b><p>관아에서 태수(정치·통솔)와 군사(지력·매력)를 앉힙니다. 태수가 앉은 성은 [다음 달]을 누를 때 대기 장수로 개간·징병·보수·민심·훈련을 스스로 마치고 월정산에 보고합니다. 본성과 태수가 없는 성은 자동으로 움직이지 않으며, 관아에서 자동 내정을 끄거나 언제든 직접 지시할 수 있습니다.</p></div>
-        <div class="help-item"><b>내성 시설과 담당 장수</b><p>성 안의 공터에 시장·농원·병영·연병장·순찰소·성벽·첩보소·공방을 직접 지을 수 있습니다(소도시 ${SK.SLOT_MAX.town}칸 · 중도시 ${SK.SLOT_MAX.mid}칸 · 대도시 ${SK.SLOT_MAX.capital}칸 · 관문 ${SK.SLOT_MAX.pass}칸 · 요새 ${SK.SLOT_MAX.fortress}칸). 관문·요새는 병영·성벽·수련관·연병장 4칸이 <b>고정 시설</b>(철거 불가)이고 마지막 1칸만 자유롭게 지을 수 있으며, 성벽 방어가 <b>×2</b>로 버팁니다. 담당 장수가 없어도 효과의 절반은 돌고, 정치·통솔·매력이 높은 장수를 앉히면 100~150%까지 오릅니다. 건물을 눌러 Lv.1→5로 증축하면 외형과 효과가 함께 자랍니다. 같은 건물을 한 채 더 지을 때는 확인 창이 뜹니다.</p></div>
+        <div class="help-item"><b>내성 시설과 담당 장수</b><p>성 안의 공터에 시장·농원·병영·주점·연병장·순찰소·성벽·첩보소·공방을 직접 지을 수 있습니다(소도시 ${SK.SLOT_MAX.town}칸 · 중도시 ${SK.SLOT_MAX.mid}칸 · 대도시 ${SK.SLOT_MAX.capital}칸 · 관문 ${SK.SLOT_MAX.pass}칸 · 요새 ${SK.SLOT_MAX.fortress}칸). 관문·요새는 병영·성벽·수련관·연병장 4칸이 <b>고정 시설</b>(철거 불가)이고 마지막 1칸만 자유롭게 지을 수 있으며, 성벽 방어가 <b>×2</b>로 버팁니다. 담당 장수가 없어도 효과의 절반은 돌고, 정치·통솔·매력이 높은 장수를 앉히면 100~150%까지 오릅니다. 건물을 눌러 Lv.1→5로 증축하면 외형과 효과가 함께 자랍니다. 같은 건물을 한 채 더 지을 때는 확인 창이 뜹니다.</p></div>
         <div class="help-item"><b>공방 — 6개월에 보물 1개</b><p>공방에 담당 장수를 앉히면 매달 제작 게이지가 <b>1/6 → … → 6/6</b>으로 차고, 6개월째에 <b>보물 1개</b>가 완성됩니다(보관함). 공방 Lv과 담당의 정치·지력이 높을수록 희귀·영웅 등급이 잘 나오고 전설은 극히 드뭅니다. 담당이 없으면 제작이 멈춥니다. 진행도는 시설 카드와 상세 창, 월정산 <b>[공방 제작]</b>에 나옵니다.</p></div>
         <div class="help-item"><b>성벽 + 치안 — 적 첩보·계략 차단</b><p>성벽 시설 Lv과 담당 통솔이 높을수록 적의 첩보·이간·유언비어가 성문에서 막힙니다(성벽 <b>최대 55%</b>). 여기에 <b>치안</b>이 더해집니다 — 치안 50에서 100까지 <b>최대 +25%</b>. 둘을 합쳐도 <b>80%에서 막혀</b> 아무리 높여도 100% 차단은 없습니다. 막아 낸 달은 월정산 <b>[계략 방어]</b>에 성벽·치안 몫과 함께 한 줄로 보고됩니다. 성벽 카드·상세 창에 지금 차단률이 표시됩니다.</p></div>
         <div class="help-item"><b>치안 — 도적과 계략</b><p>치안은 순찰소 담당 배속으로 오릅니다(배속이 없으면 달마다 조금씩 풀립니다). <b>40 아래</b>면 계략 방어가 0%가 되고 도적이 들어 금·병력이 새어 나가며, 인구도 덜 늘어납니다. <b>50부터</b> 계략 방어가 붙기 시작해 100이면 +25%입니다.</p></div>

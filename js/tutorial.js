@@ -548,13 +548,23 @@
       if (!s || !s.cities) return;
       /* v6.91 — 단계 판정은 stepReqDone 한 곳에서 본다. 3~5단계를 명령 하나씩 나눴으므로
          '지금 단계가 이미 참'이면 곧바로 다음 단계로 밀어 올린다(순서를 벌려 해 둔 경우도
-         그 단계에 오는 즉시 자동 통과). 한 틱에 여러 단계를 건너뛸 수 있다. */
+         그 단계에 오는 즉시 자동 통과). 한 틱에 여러 단계를 건너뛸 수 있다.
+         v7.39 — [P2] while 문은 6→7까지만 올린다. 7단계는 아래에서 주점 등용 결과 창을
+         먼저 보여 주고, 그 창의 [출진 준비]를 누를 때 8단계로 넘어간다.
+         (예전에는 while 문이 stepReqDone(7)=turn>=2 를 보고 7→8을 먼저 올려버려
+          주점 등용 결과 창이 한 번도 뜨지 않았다) */
       var guard = 0;
-      while (T.step >= 1 && T.step <= 7 && stepReqDone(T.step) && T.step < 8 && guard++ < 8) {
+      while (T.step >= 1 && T.step <= 6 && stepReqDone(T.step) && guard++ < 8) {
         var done = T.step;
         setStep(done + 1, ADV_NOTE[done]);
       }
       if (T.step === 7) {
+        if (T.monthDone) {
+          /* 결과 창을 다른 방법으로 닫았을 때를 대비한 안전장치 — 창이 없으면 8단계로 */
+          if (!document.querySelector('#modal-root .modal-layer:not(.out)')) setStep(8, ADV_NOTE[7]);
+          render();
+          return;
+        }
         /* 달을 넘기면 월정산·사건 창이 줄줄이 뜬다 — 창이 모두 닫힌 뒤에 등용 결과를 보여 준다 */
         if ((s.turn || 1) >= 2) {
           if (document.querySelector('#modal-root .month-report')) T.monthSeen = true;
@@ -563,9 +573,8 @@
           /* 월정산 창을 못 보고 지나쳤어도(설정 등) 3틱(≈1.3초) 뒤에는 결과로 넘어간다 */
           T.waitTicks = (T.waitTicks || 0) + 1;
           if (T.monthSeen || T.waitTicks >= 3) showTavernResult();
-        } else {
-          render();
         }
+        render();
         return;
       }
       if (T.step === 8) {
@@ -653,6 +662,24 @@
     if (!j || !j.tutorial || !j.cities || !j.cities[HOME] || !Array.isArray(j.heroes)) return null;
     return j;
   }
+  /* v7.39 — [P1] 입문 공성전 도중 새로고침으로 전장이 닫히면 출진하며 성에서 빠져나간 병력을
+     그대로 되돌려 놓는다. 입문 전투는 본편 이탈 복구 스냅샷을 쓰지 않아, 예전에는 병력만 사라진 채
+     8단계에 남아 다시 출진할수록 줄어들다 최소 편성(1,000명) 미달로 막혔다.
+     출진 전 병력(back)을 돌려주고, 되돌린 뒤의 총병력을 반환한다(되돌릴 것이 없으면 0). */
+  function restoreBattleBackup(saved) {
+    if (!saved) return 0;
+    var bk = saved.tutBattleBackup;
+    if (!bk || typeof bk !== 'object') return 0;
+    var cs = saved.cities && saved.cities[bk.origin || HOME];
+    try { delete saved.tutBattleBackup; } catch (e) { saved.tutBattleBackup = null; }
+    saved.battleInProgress = null;
+    if (!cs) return 0;
+    var cur = Math.max(0, Math.round(Number(cs.troops) || 0));
+    var back = Math.round(Number(bk.troops) || 0);
+    if (back <= cur) return 0;
+    cs.troops = back;
+    return back;
+  }
   function resume(saved) {
     /* 진류 성 규모를 다시 소도시 6칸으로 (나갈 때 되돌린다) */
     var c0 = SK.CITY[HOME];
@@ -663,16 +690,39 @@
     T.active = true; T.sub = ''; T.won = false; T.inBattle = false;
     T.done = { comfort: false, recruit: false, train: false, explore: false };
     T.step = Math.max(1, Math.min(TOTAL_STEPS, Number(saved.tutorialStep) || 1));
-    T.tavern = null; T.monthSeen = (Number(saved.turn) || 1) >= 2; T.monthDone = false;
+    T.tavern = Array.isArray(saved.tutTavern) ? saved.tutTavern.slice() : null;
+    T.monthSeen = (Number(saved.turn) || 1) >= 2; T.monthDone = false; T.waitTicks = 0;
     T.before5 = null;
     document.body.classList.add('tut-on');
     document.body.classList.remove('tut-battle');
     try { syncDone(); } catch (e) { /* ignore */ }
+    var restoredTo = 0;
+    try { restoredTo = restoreBattleBackup(saved); } catch (e) { restoredTo = 0; }
+    if (restoredTo > 0) {
+      /* 출진 때 자동 해제됐던 건물 담당을 빈 자리에 다시 앉힌다 */
+      if (SK.autoAssignDuty) { try { SK.autoAssignDuty(HOME, { silent: true }); } catch (e) { /* ignore */ } }
+      try { SK.save(); } catch (e) { /* ignore */ }
+    }
     if (SK.refreshHud) { try { SK.refreshHud(); } catch (e) { /* ignore */ } }
     if (!T.timer) T.timer = setInterval(tick, 420);
     goCity(T.step >= 2 ? 'facility' : 'domestic');
     render();
-    if (SK.toast) SK.toast('입문 진행을 이어서 합니다 — ' + T.step + '/8단계');
+    /* 출진 전 상태로 되돌린 경우는 아래 안내 창이 설명하므로 토스트를 겹쳐 띄우지 않는다 */
+    if (SK.toast && !(restoredTo > 0)) SK.toast('입문 진행을 이어서 합니다 — ' + T.step + '/8단계');
+    if (restoredTo > 0) {
+      setTimeout(function () {
+        if (!T.active) return;
+        SK.modal({
+          battleOk: true, wide: true,
+          kicker: '전투 중 이탈 · 입문',
+          title: '출진 전 상태로 되돌렸습니다',
+          body: '<div class="tut-done"><p class="modal-p">허창 공성전 도중 앱을 닫거나 새로고침해서 전장이 닫혔습니다. ' +
+            '입문에서는 잃은 병력 없이 <b>출진 전 병력 ' + Number(restoredTo).toLocaleString('ko-KR') + '명</b> 그대로 다시 도전할 수 있습니다.</p>' +
+            '<p class="modal-sub">[군사] → [출진]으로 허창에 다시 도전해 보세요.</p></div>',
+          actions: [{ label: '확인', primary: true }],
+        });
+      }, 420);
+    }
     setTimeout(function () { if (T.active) goCity(T.step >= 2 ? 'facility' : 'domestic'); }, 460);
   }
   function start() {
@@ -803,7 +853,20 @@
     var units = (o && o.units) || [];
     T.inBattle = true;
     T.step = 8;
-    if (s) { s.tutorialStep = 8; s.lastCity = HOME; s.purseCity = HOME; }
+    if (s) {
+      s.tutorialStep = 8; s.lastCity = HOME; s.purseCity = HOME;
+      /* v7.39 — [P1] 새로고침으로 전투가 끊겼을 때 되돌릴 출진 전 병력을 적어 둔다.
+         app.js 가 이 호출 직전에 성 병력을 (보유 − 출진)으로 줄여 놓았으므로,
+         지금 성 병력 + 내보낸 부대 병력 = 출진 전 병력이다. */
+      var org = (o && o.origin) || HOME;
+      var cs = s.cities && s.cities[org];
+      if (cs) {
+        var sent = 0;
+        units.forEach(function (u) { sent += Math.max(0, Number(u && u.troops) || 0); });
+        s.tutBattleBackup = { origin: org, troops: Math.max(0, Math.round(Number(cs.troops) || 0)) + sent, at: Date.now() };
+      }
+      try { SK.save(); } catch (e) { /* ignore */ }
+    }
     document.body.classList.add('tut-battle');
     render();
     try {
@@ -838,7 +901,7 @@
         '남은 인원으로 병력을 키운 뒤 달을 넘겨 <b>주점 등용</b>까지 확인하고, 그 힘으로 성을 하나 늘렸습니다.</p>' +
         '<div class="tut-final">이렇게 내정을 다스리고 군사를 늘려<br>영지를 늘리세요</div>' +
         '<ul class="tut-sl done">' +
-        '<li><span class="tlx"><b>시설</b> 공터에 지은 건물은 담당이 없어도 효과의 절반이 돌고, 장수를 앉히면 100~150%가 됩니다</span></li>' +
+        '<li><span class="tlx"><b>시설</b> 공터에 지은 기본 건물(시장·농원·병영·주점·연병장·순찰소)은 담당이 없어도 효과의 절반이 돌고, 장수를 앉히면 100~150%가 됩니다</span></li>' +
         '<li><span class="tlx"><b>인원</b> 한 달에 장수 한 명은 <b>건물 담당</b>이거나 <b>명령 한 번</b> — 남는 인원을 어디에 쓸지가 내정의 핵심입니다</span></li>' +
         '<li><span class="tlx"><b>주점</b> 배속해 두면 <b>다음 달</b>에 반값 등용을 자동으로 협상합니다</span></li>' +
         '<li><span class="tlx"><b>전장</b> 고지대는 사거리·명중, 갈대밭은 엄폐, 성문을 부수면 함락입니다</span></li>' +
@@ -860,6 +923,9 @@
       SK.state.tutorialStep = 8;
       if (SK.state.cities[FOE]) SK.state.cities[FOE].troops = FOE_TROOPS;
       if (cs && cs.troops < 3000) cs.troops = 4000;   /* 재도전할 수 있게 최소 병력은 되돌려 준다 */
+      /* v7.39 — 패배로 전투가 끝났으니 출진 전 병력 백업은 지운다 */
+      if (SK.state.tutBattleBackup) { try { delete SK.state.tutBattleBackup; } catch (e) { SK.state.tutBattleBackup = null; } }
+      try { SK.save(); } catch (e) { /* ignore */ }
     }
     render();
     setTimeout(function () {
@@ -902,6 +968,8 @@
     if (!T.active) return;
     if (!Array.isArray(log)) return;
     T.tavern = log.slice();
+    /* v7.39 — [P2] 등용 결과 창을 보기 전에 새로고침해도 결과를 다시 보여 줄 수 있게 세이브에도 남긴다 */
+    try { if (SK.state) SK.state.tutTavern = T.tavern.slice(0, 20); } catch (e) { /* ignore */ }
   }
 
   /* v6.19c — 본편 쪽(app.js)이 '지금 입문 판인가'를 물어볼 수 있게 열어 둔다. */
