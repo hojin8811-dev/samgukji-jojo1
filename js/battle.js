@@ -1031,8 +1031,10 @@
        보통 난이도에서 10배 병력(15,000 vs 900)으로도 턴 제한에 걸리던 원인이라
        기본값을 낮추고 상한도 2,200 → 1,800으로 조였다. (사용자 리뷰 지적)
        v7.33 — 사용자 확정: 기본 무료 망루를 없애는 대신 **성문 HP 2배**
-       (소도시·중도시·대도시 성문 전부 · 겹성벽 안쪽 문도 같은 배율). */
-    const gateHpBase = clamp(Math.round(cityTroops * 0.10) + 420, 560, 1800) * 2;
+       (소도시·중도시·대도시 성문 전부 · 겹성벽 안쪽 문도 같은 배율).
+       v7.34 — 사용자 확정: v7.33 성문 HP에서 **30% 하향(현재값 × 0.7)**.
+       소도시·중도시·대도시·관문·요새 성문 전부 이 한 식을 쓰고, 최소값도 840 → 588(×0.7). */
+    const gateHpBase = clamp(Math.round(cityTroops * 0.10) + 420, 560, 1800) * 2 * 0.7;
     const cxMid = Math.floor(COLS / 2);
     const gateList = [];
     gateRows.forEach((gr, bandIdx) => {
@@ -1056,7 +1058,7 @@
     const gates = gateList.map((g) => {
       const ring = g.band + 1;
       const factor = ring === 1 ? 1 : (ring === 2 ? 0.72 : 0.55);
-      const hp = Math.max(840, Math.round(gateHpBase * factor * (g.main ? 1 : 0.7)));
+      const hp = Math.max(588, Math.round(gateHpBase * factor * (g.main ? 1 : 0.7)));
       return { row: g.row, rows: g.rows, tiles: g.tiles, hp, maxHp: hp, ring, main: !!g.main, side: !g.main };
     });
     const gateInit = gates[0] || null;   // B.gate는 가장 바깥에 남은 성문을 가리킨다
@@ -22930,7 +22932,7 @@
   /* ── v7.33 — 망루는 이제 '플레이어가 성 안 유효 칸에 세운 것'만 서고, 기본 자동 망루는 0대다.
      · 수성전(B.defense): 내 성의 세이브(city.towers)에 저장된 좌표에 그대로 세운다.
      · 공성전(적 성): AI 성 규모·연차로 정한 0~2대를 성문 앞 빈 칸에 세운다.
-     · 그래도 성문 HP가 2배가 되어 수성전 난이도는 유지된다. */
+     · 성문 HP는 v7.33에 2배가 됐다가 v7.34에 30% 하향(×0.7)됐다. */
   function initTowers() {
     if (!B) return;
     B.towers = [];
