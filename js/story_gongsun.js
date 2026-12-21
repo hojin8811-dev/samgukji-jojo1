@@ -1982,6 +1982,7 @@
     if (!stageState) return null;
     return {
       chapter: stageState.chapter || null,
+      plan: planPick[stageState.chapter] || null,   /* v7.40 — 고른 작전(planId) 복원 */
       joinDone: !!stageState.joinDone, bossDone: !!stageState.bossDone,
       rivalDone: !!stageState.rivalDone, goalDone: !!stageState.goalDone,
       reinforced: !!stageState.reinforced, reinforceBlocked: !!stageState.reinforceBlocked,
@@ -1992,6 +1993,8 @@
   }
   function applySnapState(o) {
     if (!stageState || !o) return;
+    /* v7.40 — 이탈·복원 뒤에도 브리핑에서 고른 작전이 유지되게 */
+    if (o.plan) planPick[o.chapter || stageState.chapter] = o.plan;
     ['joinDone', 'bossDone', 'rivalDone', 'goalDone', 'reinforced', 'reinforceBlocked'].forEach(function (k) {
       if (o[k] != null) stageState[k] = !!o[k];
     });
@@ -2026,6 +2029,8 @@
     bopt = bopt || {};
     /* v6.76 — 이탈 복구: 스냅샷과 함께 다시 열면 보급을 또 쓰지 않고, 그 판의 화 이벤트 진행 상태를 되살린다 */
     var snap = bopt.snap || null;
+    /* v7.40 — 스냅샷의 작전을 planOf 보다 먼저 되살린다 */
+    if (snap && snap.storyState && snap.storyState.plan) planPick[snap.storyState.chapter || ch.id] = snap.storyState.plan;
     var stage = (data.stage || {})[ch.stage] || {};
     if (!SK.startBattle) { if (SK.toast) SK.toast('전장을 열 수 없습니다.'); return; }
     /* v6.19 — 출진 편성: 무대 고정 인원 + 등용 동료(편성에서 뺀 사람 제외) */

@@ -2400,7 +2400,9 @@
         if (bottom > 0) padT = clamp(bottom + 6, 30, Math.round(h * 0.34));
       }
     } catch (e) { /* ignore */ }
-    const padL = 4, padR = 4, padB = 26;
+    /* v7.40 — P1-1: 우측 줌 버튼(1:1·＋·−·⤢)이 기본 배율에서 출진 우측 부대를 가리지 않게
+       오른쪽 여백을 버튼 폭만큼 확보한다(390px 화면에서 약 48px). */
+    const padL = 4, padR = 48, padB = 26;
     return { x: padL, y: padT, w: Math.max(60, w - padL - padR), h: Math.max(60, h - padT - padB) };
   }
   function frameStartView() {
@@ -14052,6 +14054,54 @@
     const t = clamp(eff / base, 0.35, 8);
     return Math.pow(t, 0.4);
   }
+  /* ══════════════════════════════════════════════════════════════
+     v7.40 — 일반 전술 배치 보너스 (전 부대 공통 · 보물/특기 전용 아님)
+     · 협공: 대상의 상하좌우 인접 칸에 다른 아군 부대가 붙어 있으면 1부대당 피해 +8% (최대 +20%), 명중 +3%p (최대 +6%p)
+     · 포위: 대상의 상하좌우 중 2면 이상이 아군·벽으로 막혀 있으면 방어 관통 + 추가 피해 + 대상 사기 −
+     · 배후 기습: 대상이 바라보는 쪽(face)의 반대에서 근접 공격하면 피해 +15%, 그 반격 피해 −25%
+     예고 창과 실제 계산이 이 함수 하나를 같이 쓴다. 반격(counterHit)에는 붙지 않는다. */
+  function behindOf(att, tgt) {
+    if (!att || !tgt) return false;
+    if (att.x === tgt.x) return false;
+    return (tgt.face > 0) ? (att.x < tgt.x) : (att.x > tgt.x);
+  }
+  function tacOf(a, d, opts) {
+    const out = { pincer: 0, surround: 0, back: 0, dmg: 0, hit: 0, pierce: 0, morale: 0 };
+    if (!B || !a || !d || a.side === d.side) return out;
+    if (opts && (opts.counterHit || opts.noTac)) return out;
+    const kind = attackKind(a, opts);
+    /* 협공 — 대상 인접 칸(상하좌우)의 다른 아군 부대 */
+    let adj = 0;
+    for (let i = 0; i < B.units.length; i++) {
+      const u = B.units[i];
+      if (!u.alive || u === a || u === d || u.side !== a.side) continue;
+      if (manh(u.x, u.y, d.x, d.y) === 1) adj += 1;
+    }
+    out.pincer = Math.min(3, adj);
+    const pincerDmg = Math.min(0.20, 0.08 * out.pincer);
+    out.hit = Math.min(0.06, 0.03 * out.pincer);
+    /* 포위 — 대상의 상하좌우가 아군 또는 벽(C·H)으로 막힌 면 수 */
+    let blocked = 0;
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let i = 0; i < dirs.length; i++) {
+      const nx = d.x + dirs[i][0], ny = d.y + dirs[i][1];
+      if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) { blocked += 1; continue; }
+      const ch = B.tiles[ny] && B.tiles[ny][nx];
+      if (ch === 'C' || ch === 'H') { blocked += 1; continue; }
+      if (B.units.some((u) => u.alive && u.side === a.side && u.x === nx && u.y === ny)) blocked += 1;
+    }
+    if (blocked >= 2) {
+      out.surround = blocked >= 3 ? 2 : 1;
+      out.pierce = blocked >= 3 ? 0.25 : 0.15;
+      out.morale = blocked >= 3 ? 6 : 4;
+    }
+    const surroundDmg = blocked >= 3 ? 0.10 : (blocked >= 2 ? 0.06 : 0);
+    /* 배후 기습 — 근접만 */
+    if (kind === 'melee' && behindOf(a, d)) out.back = 1;
+    out.dmg = Math.min(0.45, pincerDmg + surroundDmg + (out.back ? 0.15 : 0));
+    return out;
+  }
+  SK.tacOf = tacOf;
   function calcDamage(a, d, opts) {
     const atk = effAtk(a);
     /* v6.36 — 열전은 개인 체력 눈금(HP ÷10)이라 피해도 ÷10 (아래 k) */
@@ -14062,9 +14112,12 @@
        이제 기술 피해는 평타 대비 딱 그 배율(1.28배면 1.28배)이다. */
     const mult = (opts && opts.mult) ? opts.mult : 1;
     /* v5.30 — 신검지휘도: 연격의 두 번째 타격은 대상 방어력을 무시한다 */
+    const tac = tacOf(a, d, opts);
     let defNow = (opts && opts.ignoreTerrain) ? d.def : effDef(d);
     /* v5.58 — '방어력 N% 관통' 책략(천마돌파·파천격·집중노사) */
     if (opts && opts.defPierce) defNow *= Math.max(0, 1 - opts.defPierce);
+    /* v7.40 — 포위: 방어 관통 */
+    if (tac.pierce) defNow *= Math.max(0, 1 - tac.pierce);
     /* v5.81 — 갑옷 파쇄(고유 특기): 언제나 대상 방어력을 N% 무시한다 */
     const pPen = pasFx(a, 'pierce') + (vpid(a) === 'siege' ? vpv(a, 'pierce') : 0);
     if (pPen) defNow *= Math.max(0, 1 - pPen);
@@ -14080,6 +14133,8 @@
     /* v6.30 — 배율은 방어 감쇄 뒤에 곱한다 (위 calcDamage 머리말 참고) */
     base *= mult;
     base *= tri.mul;
+    /* v7.40 — 협공·포위·배후 기습 피해 보너스 */
+    if (tac.dmg) base *= 1 + tac.dmg;
     /* v5.58 — 대상 병과를 콕 집는 보물(대부도끼·청강검): 검병·등갑병(방패 병과)·중갑에게 주는 피해 */
     const vg = fxPct(a, 'vsGeom');
     if (vg && (d.cls === 'geombyung' || d.cls === 'deunggabyung')) base *= 1 + vg;
@@ -14163,7 +14218,7 @@
        평타 대비 배율이 하한에서도 그대로 유지된다. */
     let floor = Math.max(Math.max(1, Math.round(4 * k)), Math.round(atk * 1.83 * mult * sizeScale(d) * k * (kind === 'rock' ? 0.55 : 1)));
     if (bond && bond.relation === '숙적') floor = Math.round(floor * 1.2);
-    return { dmg: Math.max(floor, Math.round(base * k)), crit, bond, tri };
+    return { dmg: Math.max(floor, Math.round(base * k)), crit, bond, tri, tac };
   }
 
   function rxOf(u) { return u.rx == null ? u.x : u.rx; }
@@ -14776,7 +14831,7 @@
     /* v5.86 — 민첩 명중/회피: 일반 물리 공격만 굴린다 (책략·필살기는 이 함수를 쓰지 않는다).
        회피율은 병과·장수·민첩·보물을 모두 더한 값이고 상한은 40%(0.40)다.
        …예전 v5.29의 '보물 회피'도 이 한 번의 판정에 합쳤다(주사위를 두 번 굴리지 않는다). */
-    const hitP = hitRateOf(a, d);
+    const hitP = hitRateOf(a, d, opts);
     const dodged = !(opts && opts.noDodge) && Math.random() > hitP;
     /* v5.29 — 선제 타격: 그 전투에서 이 부대의 첫 공격에만 붙는다 */
     if (!(opts && opts.noStrike) && !a.struckOnce) {
@@ -14823,6 +14878,8 @@
       if (B && !B.over) { oilReaction(a, d); if (d.alive) burnObjReaction(a, d, opts && opts.skill); }
       /* v5.31 — 보물의 적중 시 상태이상·사기 저하 */
       if (d.alive) onHitAil(a, d, kind, opts);
+      /* v7.40 — 포위: 피격 대상 사기 소폭 감소 */
+      if (d.alive && res.tac && res.tac.morale) moraleShift(d, -res.tac.morale, '포위');
       /* v5.82 — 고유 특기 적중 효과 (독공·화공·위압·쾌검) */
       if (d.alive) vpOnHit(a, d, res.crit, opts);
       impactAt(d, bond ? '255,140,110' : '255,214,120', a, res.crit, !!(d.maxHp && res.dmg >= d.maxHp * 0.12), res.dmg);
@@ -14889,7 +14946,9 @@
   function counter(a, d) {
     // a = 반격하는 방어자, d = 공격자
     if (!canCounterAt(a, d)) return;
-    const mul = counterMulOf(a);
+    /* v7.40 — 배후 기습을 맞은 쪽의 반격은 위력 −25% */
+    const backCut = (attackKind(d, {}) === 'melee' && behindOf(d, a)) ? 0.25 : 0;
+    const mul = counterMulOf(a) * (1 - backCut);
     wait(() => {
       if (!B || !a.alive || !d.alive || B.over) return;   // v5.16 — 전투가 닫힌 뒤(B=null) 콜백 보호
       const before = d.hp;
@@ -14921,9 +14980,11 @@
       const u = list[i];
       const r = u._tap;
       if (w.x < r.x0 || w.x > r.x1 || w.y < r.y0 || w.y > r.y1) continue;
-      /* v6.52 — 라벨 상자가 겹칠 때: 누른 칸의 부대 → 라벨 중심이 가까운 부대 순 */
+      /* v6.52 — 라벨 상자가 겹칠 때: 누른 칸의 부대 → 가까운 부대 순
+         v7.40 — P1-8: 축소 배율(0.40~0.45)에서는 라벨 상자가 세로로 겹쳐, 라벨 중심이 아니라
+         **부대가 선 칸의 중심**이 누른 지점에 가까운 쪽을 고른다. */
       const sameTile = (tx != null && u.x === tx && u.y === ty) ? 0 : 1;
-      const d = Math.abs(w.x - (r.x0 + r.x1) / 2) + Math.abs(w.y - (r.y0 + r.y1) / 2);
+      const d = Math.abs(w.x - (u.x + 0.5) * TILE) + Math.abs(w.y - (u.y + 0.5) * TILE);
       const key = sameTile * 1e6 + d;
       if (key < bestKey) { bestKey = key; hit = u; }
     }
@@ -14940,14 +15001,19 @@
     if (!B) return null;
     const w = screenToWorld(px, py);
     let best = null, bestKey = -Infinity;
+    /* v7.40 — P1-8: 축소 배율(0.40~0.45)에서는 위아래로 붙은 두 부대의 그림 상자가 크게 겹친다.
+       예전에는 '아래(나중에 그린) 부대'가 무조건 이겨 위 부대를 눌러도 아래 부대가 잡혔다.
+       이제 누른 칸의 부대를 먼저 보고, 그다음 **부대가 선 칸 중심이 누른 지점에 가까운 쪽**을 고른다. */
+    const zoomSmall = cam.s <= 0.5;
     B.units.forEach((u) => {
       if (!u.alive || !u._hit) return;
       const r = u._hit;
       if (w.x < r.x0 || w.x > r.x1 || w.y < r.y0 || w.y > r.y1) return;
-      /* v6.52 — 같은 칸의 부대를 가장 먼저, 그다음 v6.12의 '앞(아래) 부대' 규칙 */
       const sameTile = (tx != null && u.x === tx && u.y === ty) ? 1 : 0;
-      const uy = (u.ry == null ? u.y : u.ry) * 10000;
-      const key = sameTile * 1e9 + uy + Math.abs(w.y - (r.y0 + r.y1) / 2) * 0.001 + Math.abs(w.x - (r.x0 + r.x1) / 2) * 0.000001;
+      const cx = (u.x + 0.5) * TILE, cy = (u.y + 0.5) * TILE;
+      const dTile = Math.hypot(w.x - cx, w.y - cy);
+      const uy = (u.ry == null ? u.y : u.ry) * 0.01;
+      const key = sameTile * 1e9 - dTile * 1000 + (zoomSmall ? 0 : uy) + Math.abs(w.y - (r.y0 + r.y1) / 2) * 0.0001;
       if (key > bestKey) { bestKey = key; best = u; }
     });
     /* v7.30 — P1: 몇 px 빗나가도 드래그로 새지 않게 — 첫 판정이 비면
@@ -15383,10 +15449,12 @@
     return clamp(raw, 0, EVADE_CAP);
   }
   /* 최종 명중률 (회피까지 곱한 값, 60%~99%) */
-  function hitRateOf(a, d) {
+  function hitRateOf(a, d, opts) {
     if (!a || !d) return 1;
     const base = HIT_BASE + (agiOf(a) - agiOf(d)) * HIT_AGI_W;
-    return clamp(clamp(base, 0.60, 0.99) * (1 - evadeRateOf(d)), 0.60, 0.99);
+    /* v7.40 — 협공 명중 보너스(인접 아군 1부대 +3%p, 최대 +6%p) */
+    const tac = tacOf(a, d, opts);
+    return clamp(clamp(base, 0.60, 0.99) * (1 - evadeRateOf(d)) + tac.hit, 0.60, 0.99);
   }
   SK.agiOf = agiOf;
   SK.hitRateOf = hitRateOf;
@@ -15412,8 +15480,11 @@
     const bond = SK.bondBetween ? SK.bondBetween(a.name, d.name) : null;
     /* v5.15 — 반격은 방어자의 최소 사거리 안쪽이면 불가, 피해는 75%(검병 90%) */
     const canCounter = canCounterAt(d, a);
-    const cntMul = counterMulOf(d);
-    const cnt = canCounter ? calcDamage(d, a, { mult: cntMul, noCrit: true }) : null;
+    /* v7.40 — 배후 기습을 맞은 쪽의 반격은 위력 −25% (실제 counter() 와 같은 식) */
+    const backCut = (attackKind(a, {}) === 'melee' && behindOf(a, d)) ? 0.25 : 0;
+    const cntMul = counterMulOf(d) * (1 - backCut);
+    const cnt = canCounter ? calcDamage(d, a, { mult: cntMul, noCrit: true, counterHit: true }) : null;
+    const tac = atk.tac || tacOf(a, d, {});
     const tri = SK.triangleMul ? SK.triangleMul(a.cls, d.cls) : { mul: 1, label: '' };
     const triBack = SK.triangleMul ? SK.triangleMul(d.cls, a.cls) : { mul: 1, label: '' };
     const tr = SK.TERRAIN[B.tiles[d.y][d.x]] || SK.TERRAIN.P;
@@ -15459,8 +15530,14 @@
       tri.mul > 1 ? `<span class="ap3 up">상성 ▲ +${triPct}%</span>`
         : tri.mul < 1 ? `<span class="ap3 down">상성 ▼ −${Math.abs(triPct)}%</span>`
           : '<span class="ap3 flat">상성 —</span>',
-      `<span class="ap3 ${terrPct > 0 ? 'up' : terrPct < 0 ? 'down' : 'flat'}">지형 ${terrPct > 0 ? '+' : (terrPct < 0 ? '−' : '')}${Math.abs(terrPct)}%</span>`,
+      /* v7.40 — P1-2: 대상이 선 지형의 방어(예: 성문 +35%)는 공격자에게 불리하다 → 붉은 down + '적 지형 방어' */
+      terrPct > 0 ? `<span class="ap3 down">적 지형 방어 +${terrPct}%</span>`
+        : `<span class="ap3 ${terrPct < 0 ? 'up' : 'flat'}">지형 ${terrPct < 0 ? '+' : '−'}${Math.abs(terrPct)}%</span>`,
       `<span class="ap3 dmg">예상 피해 <b>${atk.dmg}</b></span>`,
+      /* v7.40 — 협공·포위·배후 보너스(발동 중인 것만) */
+      tac.pincer ? `<span class="ap3 up">협공 ×${tac.pincer} +${Math.round(Math.min(0.20, 0.08 * tac.pincer) * 100)}%</span>` : '',
+      tac.surround ? `<span class="ap3 up">포위 ${tac.surround >= 2 ? '3면' : '2면'} 관통 ${Math.round(tac.pierce * 100)}%</span>` : '',
+      tac.back ? `<span class="ap3 up">배후 +15%</span>` : '',
     ].join('');
     const m = battleModal({
       kicker: '전투 예고',
@@ -15473,7 +15550,7 @@
         <div class="ap-row"><span>명중</span><b>${hitPct}%</b><em>민첩 ${agiA} vs ${agiD} · 상대 회피 ${evadePct}%</em></div>
         ${triHtml}
         ${canCounter
-          ? `<div class="ap-row counter"><span>반격 피해</span><b>${cnt.dmg}</b><em>${d.name}의 반격 ${Math.round(cntMul * 100)}%${triBack.mul > 1 ? ` · ${triBack.label}` : ''}</em></div>`
+          ? `<div class="ap-row counter"><span>반격 피해</span><b>${cnt.dmg}</b><em>${d.name}의 반격 ${Math.round(cntMul * 100)}%${backCut ? ' (배후 −25%)' : ''}${triBack.mul > 1 ? ` · ${triBack.label}` : ''}</em></div>`
           : `<div class="ap-row"><span>반격</span><b>없음</b><em>${dMin > 1 ? `${SK.josa(d.name, 'eun')} ${dMin}칸 안쪽을 못 쏩니다` : '사거리 밖'}</em></div>`}
         <div class="ap-row"><span>지형</span><b>${tr.name}</b><em>방어 ${tr.def >= 0 ? '+' : ''}${Math.round(tr.def * 100)}%</em></div>
         ${(() => {
@@ -15485,6 +15562,12 @@
           if (mods.length) {
             rows.push(`<div class="ap-row mods"><span>공격 보정</span><b>${mods.slice(0, 3).map((x) => `${x.t} ${x.v > 0 ? '+' : '−'}${Math.round(Math.abs(x.v) * 100)}%`).join(' · ')}</b><em>${mods.length > 3 ? `${mods.length - 3}개 더` : '합산 적용'}</em></div>`);
           }
+          /* v7.40 — 협공·포위·배후 수치를 자세히에 명시 */
+          const tacBits = [];
+          if (tac.pincer) tacBits.push(`협공 ${tac.pincer}부대 피해 +${Math.round(Math.min(0.20, 0.08 * tac.pincer) * 100)}%·명중 +${Math.round(tac.hit * 100)}%p`);
+          if (tac.surround) tacBits.push(`포위 ${tac.surround >= 2 ? '3면' : '2면'} 관통 ${Math.round(tac.pierce * 100)}%·피해 +${tac.surround >= 2 ? 10 : 6}%·사기 −${tac.morale}`);
+          if (tac.back) tacBits.push('배후 기습 피해 +15%·반격 −25%');
+          if (tacBits.length) rows.push(`<div class="ap-row tac"><span>전술</span><b>${tacBits.join(' · ')}</b><em>배치 보너스</em></div>`);
           rows.push(`<div class="ap-row"><span>사기</span><b>${mv}</b><em>공·방 ${mPct >= 0 ? '+' : ''}${mPct}%${a.whyLast && a.whyLast.t ? ` · 최근 ${a.whyLast.t} ${a.whyLast.d > 0 ? '+' : '−'}${Math.abs(a.whyLast.d)}` : ''}</em></div>`);
           return rows.join('');
         })()}
@@ -15542,6 +15625,7 @@
         <div class="ap-row"><span>성문 피해</span><b>${res.dmg}</b><em>${res.kind === 'rock' ? '포격 특화' : res.kind === 'melee' ? '근접' : '사격'}</em></div>
         <div class="ap-row"><span>성문 내구도</span><b>${Math.round(gate.hp).toLocaleString('ko-KR')}</b><em>/ ${Math.round(gate.maxHp).toLocaleString('ko-KR')}</em></div>
         <p class="ap-note">성문을 부수면 근접 부대가 성안으로 들어갈 수 있습니다. 겹성벽은 바깥 문부터 차례로 부숴야 합니다. 투석차·발석차가 가장 빠릅니다.</p>
+        <p class="ap-note gate-rule">성문은 방어 +35% — 포차 2배·발석차 1.45배, 화계·책략은 방어 무시</p>
       </div>`,
       actions: [{ label: '취소' }, { label: '공격!', primary: true, onClick: () => doGateAttack(a, g, res.dmg) }],
     });
@@ -16600,6 +16684,22 @@
         addFx({ kind: 'fire', x: (x + 0.5) * TILE, y: (y + 0.55) * TILE, life: 720 });
         addFx({ kind: 'burst', x: (x + 0.5) * TILE, y: (y + 0.5) * TILE, life: 520, color: '255,150,80' });
         if (target.hp <= 0) { downUnit(target); creditKill(target, u); }
+        /* v7.40 — 단일 책략(magic)도 상태이상·방어 약화·사기·자기 강화를 건다
+           (화선 기절·포박공격 이동불가·저주부적 방어↓ — classes.json 이 적은 그대로) */
+        if (target.alive) {
+          skillAilApply(u, target, sk);
+          if (sk.defDown && sk.defDown.amount) {
+            target.buffs.def = { v: sk.defDown.amount, t: sk.defDown.turns || 2 };
+            addFloat((rxOf(target) + 0.5) * TILE, (ryOf(target) + 0.22) * TILE, '방어↓', '#d8c08a');
+          }
+          if (sk.morale < 0) moraleShift(target, Math.max(-20, Number(sk.morale) || 0), `계략 「${sk.name}」`);
+        }
+        if (sk.selfBuff && B && !B.over) {
+          const tS = sk.selfBuff.turns || 2;
+          if (sk.selfBuff.atk) u.buffs.atk = { v: sk.selfBuff.atk, t: tS };
+          if (sk.selfBuff.def) u.buffs.def = { v: sk.selfBuff.def, t: tS };
+        }
+        if (sk.morale > 0 && B && !B.over) moraleShift(u, sk.morale);
         SK.sfx.play('hit');
         finishCheck();
         finish(520);
@@ -18551,11 +18651,27 @@
   /* v6.26 — 수성 교착 판정: 아군이 마지막으로 적을 때린 뒤 지난 턴 수.
      단, 적이 성 아래(gateRow+2 안)까지 붙은 뒤부터 센다 — 적이 아직 멀 때
      '한 대도 못 때렸다'는 것은 교착이 아니라 접근 중이기 때문이다. */
+  /* v7.40 — P1-6: 적이 성문에 '닿는 거리'까지 왔는지. 예전에는 y <= gateRow+2 만 봐서
+     포차·발석차·궁수·책사가 성문에서 4~6칸 떨어져 일방적으로 성문만 깎을 때는
+     pressed 가 영영 false → 교착 출격이 안 걸려 36턴 제한 패배로 끝났다. */
+  function defenseGatePressed(home, foes) {
+    const h = home || defenseHome();
+    if (!B || !h) return false;
+    const list = foes || B.units.filter((o) => o.alive && o.side !== 'ally');
+    const g = activeGate();
+    const tiles = (g && g.tiles) || [];
+    return list.some((f) => {
+      if (f.y <= (h.gateRow || 0) + 2) return true;
+      const r = Math.max(1, effRng(f));
+      if (tiles.length) return tiles.some((t) => manh(f.x, f.y, t.x, t.y) <= r + 1);
+      return f.y <= (h.gateRow || 0) + r + 2;
+    });
+  }
   function defenseQuietTurns(home) {
     if (!B) return 0;
     const h = home || defenseHome();
     const foes = B.units.filter((o) => o.alive && o.side !== 'ally');
-    const pressed = !!(h && foes.some((f) => f.y <= (h.gateRow || 0) + 2));
+    const pressed = defenseGatePressed(h, foes);
     const hit = B.allyHits || 0;
     if (B._defQuietHit !== hit || !pressed) { B._defQuietHit = hit; B._defQuietFrom = B.turn || 1; }
     if (B._defQuietFrom == null) B._defQuietFrom = B.turn || 1;
@@ -18572,8 +18688,8 @@
     const foes = B.units.filter((o) => o.alive && o.side !== 'ally');
     if (!foes.length) return false;
     if (outerGateBroken()) return true;
-    /* 적이 성 아래까지 붙기 전에는 문을 열지 않는다 */
-    const pressed = foes.some((f) => f.y <= (home.gateRow || 0) + 2);
+    /* 적이 성 아래까지 붙기 전에는 문을 열지 않는다 (v7.40 — 사거리 안 포격도 '붙은 것'으로 본다) */
+    const pressed = defenseGatePressed(home, foes);
     if (!pressed) return false;
     if (defenseQuietTurns(home) < 2) return false;
     const rangedCls = { pocha: 1, balseokcha: 1, gungsu: 1, gunggi: 1, yeonnobyung: 1, chaeksa: 1, dosa: 1 };

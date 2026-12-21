@@ -173,7 +173,7 @@
       var cap = s.playerCapital || s.lastCity;
       var mk = cap ? document.querySelector('#city-markers .marker[data-id="' + cap + '"]') : null;
       var txt = n === 1 ? '지도에서 <b>내 성</b>을 눌러 시작하세요'
-        : n === 2 ? '내 성을 눌러 <b>[군사 → 출진]</b>으로 가세요'
+        : n === 2 ? '내 성을 눌러 <b>[시설]</b> 탭의 <b>[＋ 빈 자리 자동 배치]</b>로 장수를 앉히고 <b>[군사 → 출진]</b>으로 가세요'
           : '내 성을 눌러 <b>[다음 달]</b>을 누르세요';
       return { n: n, el: mk || document.getElementById('go-capital'), text: txt };
     }
@@ -183,6 +183,18 @@
         text: '먼저 <b>[시설 관리]</b>를 눌러 성을 키워 보세요' };
     }
     if (n === 2) {
+      /* v7.40 — P1-5: 2/3 안내에 [시설] 탭 → '빈 자리 자동 배치'를 먼저 쓰도록 보완 */
+      var tabF = document.querySelector('#city-tabs .ct-tab[data-tab="facility"]');
+      var autoD = document.getElementById('btn-fill-empty');
+      var inFac = tabF && (tabF.getAttribute('aria-selected') === 'true' || tabF.classList.contains('active') || tabF.classList.contains('on'));
+      if (!inFac && tabF) {
+        return { n: n, el: tabF,
+          text: '<b>[시설]</b> 탭에서 <b>[＋ 빈 자리 자동 배치]</b>로 장수를 앉힌 뒤 <b>[군사 → 출진]</b>으로 나가 보세요' };
+      }
+      if (autoD && visible(autoD)) {
+        return { n: n, el: autoD,
+          text: '<b>[＋ 빈 자리 자동 배치]</b>를 누르면 빈 건물에 장수가 한 번에 앉습니다' };
+      }
       return { n: n, el: document.querySelector('#screen-city .city-commands .cmd[data-grp="military"]'),
         text: '이제 <b>[군사 → 출진]</b>으로 첫 전투에 나서 보세요' };
     }

@@ -1108,6 +1108,11 @@
     autoDone = true;
     active = true;
     root.classList.add('on');
+    /* v7.40 — P1-5: 🚀 첫 5분 가이드가 도는 동안 [📖 입문]으로 열면 한 줄 띠로만 접어 둔다 */
+    if (SK.onb && SK.onb.isActive && SK.onb.isActive()) {
+      root.classList.add('mini');
+      root.dataset.miniAuto = '1';
+    }
     root.classList.remove('final');
     root.querySelector('.stt-card').classList.remove('final');
     /* 열려 있던 게임 창을 닫고 깨끗한 화면에서 시작 (겹침 0) */

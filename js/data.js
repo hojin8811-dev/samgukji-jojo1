@@ -62,43 +62,43 @@ SK.TACT_SECRET_CLS = { gibi: 1, gunggi: 1, yasubyung: 1, mudoga: 1, sujeok: 1, s
 /* ───────────── 병과 (16종) ───────────── */
 SK.CLASSES = {
   gunwoong: { name: '군주', hanja: '君主', role: '지휘·균형', atk: 31, def: 21, mov: 4, rng: 1, agi: 60, mp: 46,
-    skills: ['jihwi'], weapon: 'sword', desc: '군 전체를 이끄는 군주. 지휘로 아군을 강화한다.' },
+    skills: ['jihwi', 'f_gunwoong'], weapon: 'sword', desc: '군 전체를 이끄는 군주. 지휘로 아군을 강화한다.' },
   gibi: { name: '기병', hanja: '騎兵', role: '돌격·기동', atk: 34, def: 17, mov: 6, rng: 1, agi: 66, mp: 20,
-    skills: ['dolpa'], weapon: 'spear', mount: true, desc: '이동 6의 돌격 병과. 평지·도로에서 공격 +15%, 보병에게 +18%, 산지 통행 불가.' },
+    skills: ['dolpa', 'f_gibi'], weapon: 'spear', mount: true, desc: '이동 6의 돌격 병과. 평지·도로에서 공격 +15%, 보병에게 +18%, 산지 통행 불가.' },
   gunggi: { name: '궁기', hanja: '弓騎', role: '원거리·기동', atk: 29, def: 14, mov: 5, rng: 3, agi: 74, mp: 26,
-    skills: ['jipsajung'], weapon: 'bow', mount: true, desc: '이동 5의 말탄 궁수. 3칸(◇ 마름모) 사격, 산이나 성 위에서 사거리 +1.' },
+    skills: ['jipsajung', 'f_gunggi'], weapon: 'bow', mount: true, desc: '이동 5의 말탄 궁수. 3칸(◇ 마름모) 사격, 산이나 성 위에서 사거리 +1.' },
   changbyung: { name: '창병', hanja: '槍兵', role: '대기병·성문', atk: 28, def: 21, mov: 4, rng: 2, agi: 62, mp: 18,
-    skills: ['gwantung'], weapon: 'spear', desc: '긴 창으로 2칸(◇ 마름모, 대각선 포함)을 찌른다. 기병·야수에게 +35%, 성문에서 방어 +20%.' },
+    skills: ['gwantung', 'f_changbyung'], weapon: 'spear', desc: '긴 창으로 2칸(◇ 마름모, 대각선 포함)을 찌른다. 기병·야수에게 +35%, 성문에서 방어 +20%.' },
   geombyung: { name: '검병', hanja: '劍兵', role: '방어·근접', atk: 30, def: 24, mov: 4, rng: 1, agi: 64, mp: 16,
-    skills: ['bangpae'], weapon: 'sword', desc: '튼튼한 방패 검병. 궁병에게 +20%, 성문·마당에서 방어 +20%. 반격 피해 90%로 방패 맞다이에 강하다.' },
+    skills: ['bangpae', 'f_geombyung'], weapon: 'sword', desc: '튼튼한 방패 검병. 궁병에게 +20%, 성문·마당에서 방어 +20%. 반격 피해 90%로 방패 맞다이에 강하다.' },
   sanjeok: { name: '산적', hanja: '山賊', role: '산지·숲 특화', atk: 34, def: 14, mov: 5, rng: 1, agi: 88, mp: 16,
-    skills: ['sangang'], weapon: 'axe', desc: '산지·숲에서 공격 +30%. 산전의 주인공.' },
+    skills: ['sangang', 'f_sanjeok'], weapon: 'axe', desc: '산지·숲에서 공격 +30%. 산전의 주인공.' },
   sujeok: { name: '수적', hanja: '水賊', role: '수전 특화', atk: 31, def: 17, mov: 5, rng: 1, agi: 68, mp: 20,
-    skills: ['suryu'], weapon: 'trident', desc: '물 위를 걸어 다닌다. 물에서 공격 +25%, 방어 +15%.' },
+    skills: ['suryu', 'f_sujeok'], weapon: 'trident', desc: '물 위를 걸어 다닌다. 물에서 공격 +25%, 방어 +15%.' },
   chaeksa: { name: '책사', hanja: '策士', role: '책략', atk: 16, def: 11, mov: 4, rng: 3, agi: 57, mp: 60,
-    skills: ['hwagye', 'pungsu'], weapon: 'fan', desc: '화계로 방어를 무시하는 피해, 풍수로 적 방어를 깎는다.' },
+    skills: ['hwagye', 'f_chaeksa', 'pungsu'], weapon: 'fan', desc: '화계로 방어를 무시하는 피해, 풍수로 적 방어를 깎는다.' },
   pungsusa: { name: '풍수사', hanja: '風水師', role: '회복·보조', atk: 15, def: 12, mov: 4, rng: 3, agi: 58, mp: 70,
-    skills: ['sobogeup', 'daebogeup', 'gomu', 'pungsu'], weapon: 'staff', desc: '보급으로 아군을 살리고 고무로 공격을 올린다.' },
+    skills: ['sobogeup', 'f_pungsusa', 'daebogeup', 'gomu', 'pungsu'], weapon: 'staff', desc: '보급으로 아군을 살리고 고무로 공격을 올린다.' },
   dosa: { name: '도사', hanja: '道士', role: '저주·회복', atk: 18, def: 12, mov: 4, rng: 3, agi: 58, mp: 64,
-    skills: ['yosul', 'sobogeup'], weapon: 'staff', desc: '요술로 적의 공격을 약화시키고 부상병을 회복한다.' },
+    skills: ['yosul', 'f_dosa', 'sobogeup'], weapon: 'staff', desc: '요술로 적의 공격을 약화시키고 부상병을 회복한다.' },
   gungsu: { name: '궁수', hanja: '弓手', role: '원거리', atk: 25, def: 13, mov: 4, rng: 3, agi: 74, minRng: 2, mp: 16,
-    skills: ['jipsajung'], weapon: 'bow', desc: '2칸 밖에서 3칸(◇ 마름모)까지 일방적으로 사격. 기병·책략계에 +18%, 창병에 +20%. 산·성 위에서 사거리 +1.' },
+    skills: ['jipsajung', 'f_gungsu'], weapon: 'bow', desc: '2칸 밖에서 3칸(◇ 마름모)까지 일방적으로 사격. 기병·책략계에 +18%, 창병에 +20%. 산·성 위에서 사거리 +1.' },
   mudoga: { name: '무도가', hanja: '武道家', role: '연격·기동', atk: 33, def: 15, mov: 5, rng: 1, agi: 90, mp: 20,
-    skills: ['yeongyeok'], weapon: 'fist', desc: '맨몸의 연격으로 두 번 때린다. 평지에서 공격 +10%, 궁병에게 +20%로 파고든다.' },
+    skills: ['yeongyeok', 'f_mudoga'], weapon: 'fist', desc: '맨몸의 연격으로 두 번 때린다. 평지에서 공격 +10%, 궁병에게 +20%로 파고든다.' },
   yasubyung: { name: '야수병', hanja: '野獸兵', role: '숲·산 추격', atk: 36, def: 16, mov: 5, rng: 1, agi: 85, mp: 18,
-    skills: ['yaseup'], weapon: 'claw', desc: '호랑이 부대. 보병에게 +18%, 숲·산지에서 공격 +20%, 숲·산에서는 이동력 +1(6급)에 진입 비용 1.' },
+    skills: ['yaseup', 'f_yasubyung'], weapon: 'claw', desc: '호랑이 부대. 보병에게 +18%, 숲·산지에서 공격 +20%, 숲·산에서는 이동력 +1(6급)에 진입 비용 1.' },
   muhui: { name: '무희', hanja: '舞姬', role: '유혹·교란', atk: 20, def: 10, mov: 5, rng: 2, agi: 62, mp: 48,
-    skills: ['yuhok'], weapon: 'ribbon', desc: '춤으로 적의 공격을 크게 떨어뜨린다. 사거리 2(◇ 마름모).' },
+    skills: ['yuhok', 'f_muhui'], weapon: 'ribbon', desc: '춤으로 적의 공격을 크게 떨어뜨린다. 사거리 2(◇ 마름모).' },
   yeonnobyung: { name: '연노병', hanja: '連弩兵', role: '연사·원거리', atk: 27, def: 15, mov: 3, rng: 4, agi: 72, minRng: 2, mp: 18,
-    skills: ['yeonno'], weapon: 'crossbow', desc: '연발 쇠뇌로 2~4칸(◇ 마름모)을 두 번 쏜다. 기병·책략계에 +18%, 창병에 +20%. 느리지만 화력이 뛰어나다.' },
+    skills: ['yeonno', 'f_yeonnobyung'], weapon: 'crossbow', desc: '연발 쇠뇌로 2~4칸(◇ 마름모)을 두 번 쏜다. 기병·책략계에 +18%, 창병에 +20%. 느리지만 화력이 뛰어나다.' },
   deunggabyung: { name: '등갑병', hanja: '藤甲兵', role: '철벽 방어', atk: 28, def: 31, mov: 3, rng: 1, agi: 40, mp: 12,
-    skills: ['bangpae'], weapon: 'sword', desc: '등나무 갑옷의 중장 보병. 궁병에게 +20%, 느리지만 좀처럼 뚫리지 않는다.' },
+    skills: ['bangpae', 'f_deunggabyung'], weapon: 'sword', desc: '등나무 갑옷의 중장 보병. 궁병에게 +20%, 느리지만 좀처럼 뚫리지 않는다.' },
   gunakdae: { name: '군악대', hanja: '軍樂隊', role: '사기·지원', atk: 12, def: 12, mov: 4, rng: 2, agi: 58, mp: 60,
-    skills: ['gomu', 'jihwi'], weapon: 'drum', desc: '북과 나팔로 아군의 사기를 올린다. 직접 싸움은 약하다.' },
+    skills: ['gomu', 'f_gunakdae', 'jihwi'], weapon: 'drum', desc: '북과 나팔로 아군의 사기를 올린다. 직접 싸움은 약하다.' },
   pocha: { name: '포차', hanja: '砲車', role: '공성 병기', atk: 46, def: 26, mov: 2, rng: 5, agi: 38, minRng: 2, mp: 10,
-    skills: ['pogyeok'], weapon: 'ram', siege: true, desc: '2~5칸(◇ 마름모) 사거리. 성문·성벽에 2배 피해. 붙으면 못 쏘고 이동이 느리다.' },
+    skills: ['pogyeok', 'f_pocha'], weapon: 'ram', siege: true, desc: '2~5칸(◇ 마름모) 사거리. 성문·성벽에 2배 피해. 붙으면 못 쏘고 이동이 느리다.' },
   balseokcha: { name: '발석차', hanja: '發石車', role: '투석 병기', atk: 56, def: 18, mov: 1, rng: 7, agi: 36, minRng: 3, mp: 10,
-    skills: ['tuseok'], weapon: 'catapult', siege: true, desc: '3~7칸(◇ 마름모) 먼 곳을 범위로 때리는 투석기. 성문 공략의 결정타.' },
+    skills: ['tuseok', 'f_balseokcha'], weapon: 'catapult', siege: true, desc: '3~7칸(◇ 마름모) 먼 곳을 범위로 때리는 투석기. 성문 공략의 결정타.' },
 };
 
 /* ───────────── v5.86 — 민첩(agi)·운(매력) 숨은 스탯 ─────────────
@@ -215,6 +215,26 @@ SK.SKILLS = {
     desc: '6칸 앞 성문에 연달아 포탄을 퍼붓는다 (185%)' },
   hwayeom: { name: '화염투석', hanja: '火焰投石', mp: 20, kind: 'magicArea', range: 6, minRange: 3, radius: 2, power: 340,
     desc: '6칸 앞에 불붙은 돌을 던져 2칸 범위를 불바다로 만든다' },
+  /* v7.40 — 병과 Lv.1 두 번째 책략(폴백: classes.json 을 못 읽었을 때만 쓴다) */
+  f_gunwoong: { name: '군주의 검', mp: 8, kind: 'power', range: 1, power: 1.30, morale: 5, desc: '1칸 적에게 130% 피해 · 자신 사기 +5' },
+  f_gibi: { name: '관통돌격', mp: 9, kind: 'power', range: 1, power: 1.26, defPierce: 0.25, desc: '1칸 적에게 126% 피해 · 방어 25% 관통' },
+  f_gunggi: { name: '유인사격', mp: 8, kind: 'power', range: 3, power: 1.15, slow: 1, desc: '3칸 안 적에게 115% 피해 · 이동력 -1' },
+  f_changbyung: { name: '창끝제압', mp: 9, kind: 'power', range: 2, power: 1.18, root: 30, vsMount: 0.2, desc: '2칸 적에게 118% 피해 · 30% 확률 이동불가 · 기병 +20%' },
+  f_geombyung: { name: '견제베기', mp: 7, kind: 'power', range: 1, power: 1.12, slow: 1, desc: '1칸 적에게 112% 피해 · 이동력 -1' },
+  f_sanjeok: { name: '엄습', mp: 8, kind: 'power', range: 1, power: 1.28, crit: 15, desc: '1칸 적에게 128% 피해 · 치명 +15%' },
+  f_sujeok: { name: '물살휘감기', mp: 8, kind: 'power', range: 1, power: 1.18, slow: 1, waterBonus: true, desc: '1칸 적에게 118% 피해 · 이동력 -1 · 물 위에서 +15%' },
+  f_chaeksa: { name: '화선', mp: 9, kind: 'magic', range: 3, power: 210, stun: 15, desc: '3칸 안 적에게 책략 피해 · 15% 확률 기절' },
+  f_pungsusa: { name: '포박공격', mp: 9, kind: 'magic', range: 3, power: 200, root: 60, desc: '3칸 안 적에게 책략 피해 · 60% 확률 이동불가' },
+  f_dosa: { name: '저주부적', mp: 9, kind: 'magic', range: 3, power: 200, defDown: { amount: -0.15, turns: 2 }, desc: '3칸 안 적에게 책략 피해 · 적 방어 -15% (2턴)' },
+  f_gungsu: { name: '저지사격', mp: 8, kind: 'power', range: 3, minRange: 2, power: 1.12, slow: 1, desc: '2~3칸 적에게 112% 사격 · 이동력 -1' },
+  f_mudoga: { name: '발목걸기', mp: 8, kind: 'power', range: 1, power: 1.05, root: 40, desc: '1칸 적에게 105% 피해 · 40% 확률 이동불가' },
+  f_yasubyung: { name: '핏빛발톱', mp: 8, kind: 'power', range: 1, power: 1.26, crit: 10, desc: '1칸 적에게 126% 피해 · 치명 +10%' },
+  f_muhui: { name: '현혹의 손짓', mp: 8, kind: 'debuffAtk', range: 2, radius: 1, amount: -0.15, turns: 2, desc: '2칸 앞 1칸 범위 적 공격 -15% (2턴)' },
+  f_pocha: { name: '산탄투석', mp: 10, kind: 'powerArea', range: 5, minRange: 2, radius: 1, power: 0.85, desc: '2~5칸 지점 1칸 범위에 85% 피해' },
+  f_balseokcha: { name: '중석투척', mp: 10, kind: 'power', range: 7, minRange: 3, power: 1.35, desc: '3~7칸 적 하나에게 135% 피해' },
+  f_yeonnobyung: { name: '저지연사', mp: 8, kind: 'power', range: 4, minRange: 2, power: 1.05, slow: 1, desc: '2~4칸 적에게 105% 피해 · 이동력 -1' },
+  f_deunggabyung: { name: '방패압박', mp: 7, kind: 'power', range: 1, power: 1.10, slow: 1, desc: '1칸 적에게 110% 피해 · 이동력 -1' },
+  f_gunakdae: { name: '격려의 북', mp: 8, kind: 'buffAlly', range: 2, atk: 0.15, turns: 2, morale: 8, desc: '2칸 안 아군 1명 공격 +15% (2턴) · 사기 +8' },
 };
 
 /* 병과 → SD 유닛/초상화 */
@@ -1078,7 +1098,7 @@ SK.JOB_CLASS = {
   '군주': 'gunwoong', '기병': 'gibi', '궁기': 'gunggi', '창병': 'changbyung', '검병': 'geombyung',
   '산적': 'sanjeok', '수적': 'sujeok', '책사': 'chaeksa', '풍수사': 'pungsusa', '도사': 'dosa',
   '궁수': 'gungsu', '무도가': 'mudoga', '야수병': 'yasubyung', '무희': 'muhui', '포차': 'pocha',
-  '연노병': 'yeonnobyung', '등갑병': 'deunggabyung', '군악대': 'gunakdae',
+  '연노병': 'yeonnobyung', '등갑병': 'deunggabyung', '군악대': 'gunakdae', '발석차': 'balseokcha',
 };
 SK.FACTION_OF = { '위': 'wei', '촉': 'shu', '오': 'wu', '군웅': 'warlord', '한국': 'han' };
 SK.TIER_LV = { S: 5, A: 4, B: 3, C: 2 };
@@ -1488,7 +1508,7 @@ SK.refreshArtPortraits = function (s) {
   });
   return n;
 };
-SK.ASSET_V = '309';   /* v7.39 — 308 → 309 · 초상 파일을 덮어써도 폰이 옛 그림을 들고 있지 않게 — 파일 경로에도 붙인다 */
+SK.ASSET_V = '310';   /* v7.40 — 309 → 310 · 초상 파일을 덮어써도 폰이 옛 그림을 들고 있지 않게 — 파일 경로에도 붙인다 */
 SK.ptSrc = function (p) {
   if (!p) return 'assets/portraits/v2/gen_bobyung.webp?v=' + SK.ASSET_V;
   /* v5.89b — 전용 초상(v579·a_rank 등)도 같은 파일명으로 덮어썼으므로 경로 끝에 ?v= 를 붙여

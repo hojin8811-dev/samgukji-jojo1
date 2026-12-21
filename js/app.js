@@ -16265,6 +16265,8 @@
       ${aiSup.length ? `<p class="enemy-support">⚠ 인접 ${aiSup.map((x) => x.name).join(' · ')}에 원군 병력 — 수성전에 <b>적 지원군</b>이 합류할 수 있습니다</p>` : ''}
       <!-- v6.81 — 전력 비교(우세/열세 배지 + 성문 돌파력)를 편성 첫 화면에서 바로 보게 위로 올렸다 -->
       <div class="deploy-risk" id="dp-risk" hidden></div>
+      <!-- v7.40 — P1-4: 성에 남는 병력과 그 이유를 편성 상단에 고정 표기 -->
+      <div class="deploy-keep" id="dp-keep">성에 남는 병력 <b id="dp-keep-n">${fmt(left())}</b> — <span id="dp-keep-why">출진 뒤 성을 지킬 수비대(보유의 20%, 최소 900명)</span></div>
       <div class="troop-ledger">
         <div><span>보유 병력</span><b id="dp-avail">${fmt(avail)}</b></div>
         <div><span>출진 병력</span><b id="dp-cost" class="hot">0</b></div>
@@ -16444,6 +16446,17 @@
       m.el.querySelector('#dp-cost2').textContent = fmt(totalCost());
       m.el.querySelector('#dp-left').textContent = fmt(left());
       m.el.querySelector('#dp-left').classList.toggle('bad', left() < 0);
+      /* v7.40 — P1-4: 성에 남는 병력 + 이유 고정 표기 */
+      const keepN = m.el.querySelector('#dp-keep-n');
+      if (keepN) {
+        const lv = left();
+        keepN.textContent = fmt(Math.max(0, lv));
+        keepN.classList.toggle('bad', lv <= 0);
+        const why = m.el.querySelector('#dp-keep-why');
+        if (why) why.textContent = lv <= 0 ? '성이 빕니다 — 남는 병력이 없습니다'
+          : (lv < 1200 ? '수비대가 거의 없습니다 — 적 침공이 오면 수성전이 어렵습니다'
+            : '출진 뒤 성을 지킬 수비대(기본 편성은 보유의 20%, 최소 900명을 남깁니다)');
+      }
       /* v7.25 ③ — 실제 차감과 같은 식(병참 수송로 특기 할인 포함). 예전 표시는 할인 전 값이었다 */
       const sup = Math.ceil(totalCost() / 1000 * 5 * (1 - cityAdminPct(origin, 'supply')));
       const supEl = m.el.querySelector('#dp-supply');

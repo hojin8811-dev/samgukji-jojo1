@@ -160,8 +160,9 @@
       if (busy()) return;
       maybeStartTrial(s, o);
       if (s.turn > o.evTurn) {
+        var dTurn = Math.max(1, Math.min(12, s.turn - o.evTurn));
         o.evTurn = s.turn;
-        tickTrial(o);
+        for (var ti = 0; ti < dTurn; ti++) tickTrial(o);
         o.evPending = 1; /* 다른 창이 떠 있으면 닫힐 때까지 기다렸다가 띄운다 */
         try { SK.save && SK.save(); } catch (e) { /* ignore */ }
       }
@@ -248,12 +249,13 @@
     if (root && g.MutationObserver) {
       new g.MutationObserver(function () {
         try {
-          var bars = root.querySelectorAll('.cdx-prog');
+          var bars = root.querySelectorAll('.p3h-bars, .cdx-prog');
           if (!bars.length || root.querySelector('.v741-cdx')) return;
           css();
           var p = codexPct(), t = codexTier(), html = '';
           CODEX.slice().reverse().forEach(function (x) { html += (p >= x[0] ? '✅ ' : '⬜ ') + x[0] + '% — 시작 금 +' + x[1].toLocaleString('ko-KR') + ' · 「' + x[2] + '」<br>'; });
-          bars[bars.length - 1].insertAdjacentHTML('afterend', '<div class="v741-cdx"><b>📖 수집 특전 (새 판 시작 때 지급)</b><br>' + html + '<span style="opacity:.7">지금 수집률 ' + p.toFixed(1) + '% (인물·보물 평균)</span></div>');
+          var _tgt = bars[bars.length - 1]; if (_tgt.classList && _tgt.classList.contains('cdx-prog') && _tgt.parentNode && _tgt.parentNode.querySelector('.p3h-bars')) return;
+          _tgt.insertAdjacentHTML('afterend', '<div class="v741-cdx"><b>📖 수집 특전 (새 판 시작 때 지급)</b><br>' + html + '<span style="opacity:.7">지금 수집률 ' + p.toFixed(1) + '% (인물·보물 평균)</span></div>');
         } catch (e) { /* ignore */ }
       }).observe(root, { childList: true, subtree: true });
     }

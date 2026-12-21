@@ -141,11 +141,11 @@
     if (s.tutorial || s.story || (SK.isTutorial && SK.isTutorial())) return null;
     if (s.over) return null;
     if (autoPlaying()) return null;
-    /* 여군사 카드가 떠 있는 동안에는 같은 내용을 두 번 보이지 않는다 (카드가 정본) */
-    if (SK.stratTour && SK.stratTour.isOpen && SK.stratTour.isOpen()) return null;
-    /* v7.22 — 🚀 첫 5분 1분 가이드가 도는 동안에는 같은 내용을 두 번 보이지 않는다
-       (가이드가 끝나거나 건너뛰면 이 배너가 원래대로 돌아온다) */
-    if (SK.onb && SK.onb.isActive && SK.onb.isActive()) return null;
+    /* v7.40 — P1-5: 안내 3종(첫 5분 가이드 · 여군사 카드 · 초보 배너)이 한꺼번에 펼쳐지지 않는다.
+       우선순위가 높은 안내가 떠 있으면 이 배너는 숨기지 않고 한 줄 배지(접힘)로만 남긴다. */
+    var higher = false;
+    if (SK.stratTour && SK.stratTour.isOpen && SK.stratTour.isOpen()) higher = true;
+    if (SK.onb && SK.onb.isActive && SK.onb.isActive()) higher = true;
     var st = shared(s);
     if (!st) return null;
     if (st.finished || q.step > STEP_COUNT) return null;
@@ -162,7 +162,8 @@
     }
     return {
       step: n,
-      hidden: !!q.hidden,
+      hidden: !!q.hidden || (higher && !q.manual),
+      foldedByOther: higher && !q.manual,
       kicker: '🌱 초보 ' + n + '/' + STEP_COUNT + ' · ' + stepName(n),
       text: txt + (TIP[n] || ''),
       claim: false,
@@ -286,7 +287,7 @@
     if (inCity) {
       if (step === 1) pushAll(out, '#screen-city .city-commands .cmd[data-grp="facility"]');
       if (step === 2) {
-        pushAll(out, '#btn-auto-duty');
+        pushAll(out, '#btn-fill-empty');
         pushAll(out, '#city-tabs .ct-tab[data-tab="facility"]');
       }
       if (step === 3) pushAll(out, '#screen-city .city-commands .cmd[data-grp="facility"]');
@@ -296,7 +297,7 @@
     }
     /* ③ 열린 선택창 안의 줄 */
     if (step === 1) { pushAll(out, '.grp-row[data-k="build"]'); pushAll(out, '.build-row.rec'); }
-    if (step === 2) { pushAll(out, '#btn-auto-duty'); }
+    if (step === 2) { pushAll(out, '#btn-fill-empty'); }
     if (step === 3) pushAll(out, '.grp-row[data-k="comfort"]');
     if (step === 4) pushAll(out, '.grp-row[data-k="recruit"]');
     if (step === 5) pushAll(out, '.grp-row[data-k="train"]');
@@ -323,7 +324,10 @@
   function toggleFold() {
     var q = ensure(SK.state);
     if (!q) return;
-    q.hidden = !q.hidden;
+    /* v7.40 — 다른 안내 때문에 배지로 접혀 있을 때 [펼치기]를 누르면 사용자가 펼친 것으로 기억한다 */
+    if (q.manual) q.manual = 0;
+    else if (view(SK.state) && view(SK.state).foldedByOther) q.manual = 1;
+    else q.hidden = !q.hidden;
     if (SK.save) { try { SK.save(); } catch (e) { /* ignore */ } }
     paint();
   }
