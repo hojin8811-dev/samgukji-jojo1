@@ -182,8 +182,11 @@
     writeCount(c.n);
     if (c.n % EVERY !== 0) { log('판 ' + c.n + ' — 다음 광고까지 ' + (EVERY - (c.n % EVERY)) + '판'); return 'count'; }
     log('판 ' + c.n + ' — 전면 광고 차례');
+    /* v7.41 — 브리지도 테스트 모드도 없으면 광고는 뜨지 않는다. 그때는 'shown' 이 아니라 'deferred' 를 돌려줘서
+       결과 창에 '이 5초, 다시 안 보기 — 광고 제거 패스' 줄이 붙지 않게 한다(광고가 없는데 제거를 파는 문구 방지). */
+    var canShow = !!bridge() || webTestMode();
     setTimeout(function () { show(); }, 600);
-    return 'shown';
+    return canShow ? 'shown' : 'deferred';
   }
 
   /* =====================================================================
@@ -278,6 +281,13 @@
       } catch (e) {
         log('보상형 브리지 실패 — ' + ((e && e.message) || e));
       }
+    }
+    /* v7.41 — 실제 보상형 광고(브리지)도 테스트 모드도 없으면 가짜 5초 광고 창을 띄우지 않는다.
+       광고망이 붙기 전에는 보상을 바로 준다(다시 섞기 무료). */
+    if (!(webTestMode() || opts.forceWeb)) {
+      log('보상형 광고 없음 — 브리지·테스트 모드 없음(' + envName() + '), 보상 바로 지급');
+      if (opts.onRewarded) opts.onRewarded();
+      return 'free';
     }
     webRewarded(opts);
     return 'web';

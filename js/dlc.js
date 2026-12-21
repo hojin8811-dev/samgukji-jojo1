@@ -102,10 +102,9 @@
     {
       productId: 'pass_lord_30d', kind: 'lord_pass', ic: '🗡',
       name: '군주 패스 (30일)', price: 4900, tag: '기간제 · 30일',
-      one: '30일 동안 자동 내정·광고 제거·세이브 슬롯 2번을 함께',
+      one: '30일 동안 자동 내정·고속 배속·세이브 슬롯 2번을 함께',
       bullets: [
         '⚡ 자동 내정 + 전투 배속 ×3·×4 (30일)',
-        '🚫 전투 3판마다 뜨던 5초 전면 광고 제거 (30일)',
         '💾 세이브 슬롯 2번 한 칸 사용 (30일 · 만료 뒤에도 저장된 데이터는 그대로 열립니다)',
         '30일이 지나면 자동으로 끝나고, 영구 단품은 따로 살 수 있습니다',
       ],
@@ -176,10 +175,10 @@
          기본 무료는 아줌마 군사 참모 '덕순' 한 명이다. */
       productId: 'pass_strategist_pack', kind: 'strategist_pass', ic: '🌸',
       name: '여군사 패스', price: 4900, tag: '여군사 12인 전원 · 영구',
-      one: '여군사 12명을 한 번에 해금',
+      one: '12명 전원 해금 — 한 명씩 사면 26,400원, 패스는 4,900원',
       bullets: [
         '하연·서령·청란·설화·소은·채린·아란·연화·주아·단비·은서·비연 전원 해금',
-        '성 화면 [🌸 여군사]에서 한 명만 임명해 내정·계략을 돕습니다',
+        '한 명만 임명 — 매달 그 사람만의 선택 사건, 전투 시작 때 컷인 대사',
         '기본 참모(아줌마 군사 덕순)는 패스 없이도 무료',
         '계정에 영구 적용 · 1인 단품(각 2,200원)보다 12명 몫을 아끼는 구성',
       ],
@@ -190,6 +189,10 @@
     for (var i = 0; i < PACKS.length; i++) if (PACKS[i].productId === String(pid)) return PACKS[i];
     return null;
   }
+  /* v7.41 — 실제 광고 브리지(window.AndroidAds)가 없는 동안에는 '광고 제거 패스'를 팔지 않는다.
+     광고가 없는 앱에서 광고 제거를 파는 모양을 막는다. AdMob 을 붙이면 이 줄만 지운다. */
+  var ADS_LIVE = !!(window.AndroidAds && typeof window.AndroidAds.showInterstitial === 'function');
+  if (!ADS_LIVE) GOODS = GOODS.filter(function (g) { return g.productId !== 'pass_ad_remove'; });
   function goodsOf(pid) {
     for (var i = 0; i < GOODS.length; i++) if (GOODS[i].productId === String(pid)) return GOODS[i];
     var pk = packsOf(pid);
@@ -212,7 +215,7 @@
         name: '여군사 · ' + s.name, price: s.price || 2200,
         tag: '여군사 단품 · ' + s.role + ' · 영구',
         one: s.role + ' — ' + s.fx,
-        bullets: (s.lines || []).slice(0, 3).concat(['참모는 전장에 나가지 않고 성에서만 돕니다']),
+        bullets: (s.lines || []).slice(0, 3).concat(['매달 이 참모만의 선택 사건 1건 · 전투 시작 때 컷인 대사']),
         foot: '계정에 영구 적용 · 참모는 한 번에 한 명',
         stratId: s.id, portrait: (SK.stratFaceUrl ? SK.stratFaceUrl(s.id) : ('assets/strategists/' + s.id + '.webp')),
       };
@@ -723,7 +726,7 @@
       if (SK.syncAutoPill) { try { SK.syncAutoPill(); } catch (e) { /* ignore */ } }
       syncLordBanner();
       if (SK.toast && !(opts && opts.silent)) {
-        SK.toast('『' + g.name + '』 시작 — 30일 동안 자동 내정·광고 제거·슬롯 2번이 열립니다 (남은 ' + lordDaysLeft() + '일).');
+        SK.toast('『' + g.name + '』 시작 — 30일 동안 자동 내정·고속 배속·슬롯 2번이 열립니다 (남은 ' + lordDaysLeft() + '일).');
       }
     } else if (g.kind === 'hero_pack') {
       /* 특전 영웅 묶음 — 각 영웅 상품을 하나씩 해금한다(이미 산 영웅은 그대로) */
@@ -1092,7 +1095,7 @@
       else if (g.kind === 'pack') btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · 한반도 대난투</button>';
       else if (g.kind === 'strategist') btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · 임명 가능</button>';
       else if (g.kind === 'hero_pack') btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · 특전 영웅 10인</button>';
-      else if (g.kind === 'strategist_pass') btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · 여군사 10인</button>';
+      else if (g.kind === 'strategist_pass') btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · 여군사 12인</button>';
       else if (g.kind === 'starter') btn = '<button class="dlc-buy done" type="button" disabled>받았습니다!</button>';
       else if (g.kind === 'lord_pass') btn = '<button class="dlc-buy" type="button" data-act="buy" data-prod="' + g.productId + '">30일 연장 · ' + price + '원</button>';
       else if (g.productId === 'pass_ad_remove') btn = '<button class="dlc-buy ok" type="button" disabled>보유 중 · 광고 없음</button>';
