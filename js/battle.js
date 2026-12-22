@@ -8205,6 +8205,9 @@
       && (moveCellBlocked(u, nx, y, opt) || moveCellBlocked(u, x, ny, opt));
   }
 
+  /* v7.43 — 망루(T 칸)에 새로 오를 수 있는 병과: 궁수 계열(궁수·궁기·연노병)만. 발석차·포차 등 공성 병기는 제외 */
+  const TOWER_BOARD_CLS = { gungsu: 1, gunggi: 1, yeonnobyung: 1 };
+  function canBoardTower(u) { return !!(u && TOWER_BOARD_CLS[u.cls]); }
   function reachSet(u) {
     if (!u) return new Set();
     const seen = new Map();
@@ -8228,6 +8231,7 @@
         if (cost >= 90) continue;
         if (foeBlockAt(u, nx, ny)) continue;         // v6.75 — 적 부대만 통과 불가 (아군 칸은 지나갈 수 있다)
         if (towerBlockAt(nx, ny)) continue;          // v5.91 — 살아 있는 망루 칸은 지나갈 수 없다
+        if (ch === 'T' && !canBoardTower(u)) continue;  // v7.43 — 망루는 궁수 계열만 새로 오른다
         const nc = c + cost;
         if (nc > cap) continue;
         const k = key(nx, ny);
@@ -9022,7 +9026,9 @@
     const ux = u.rx == null ? u.x : u.rx;
     const uy = u.ry == null ? u.y : u.ry;
     const bx = (ux + 0.5) * TILE;
-    const by = (uy + 1) * TILE - 4;
+    let by = (uy + 1) * TILE - 4;
+  /* v7.43 — 궁계가 망루(T 칸) 위에 서 있으면 난간 위에 선 것처럼 살짝 올려 그린다 (판정 좌표는 그대로) */
+  if (B && B.tiles && B.tiles[u.y] && B.tiles[u.y][u.x] === 'T' && canBoardTower(u)) by -= TILE * 0.2;
     /* v6.49 — 대기 호흡 + 공격·시전 자세 (발밑 고정) */
     const mot = unitMotionOf(u);
     const img = unitImgFor(u);
@@ -15192,6 +15198,8 @@
       return;
     }
     if (!t && towerRubbleAt(x, y)) { SK.toast('부서진 망루의 잔해입니다.'); return; }
+    /* v7.43 — 비궁계 부대가 살아 있는 망루 칸을 고르면 안내만 하고 이동 명령은 내지 않는다 */
+    if (!t && u && u.side === 'ally' && B.tiles[y] && B.tiles[y][x] === 'T' && !canBoardTower(u)) { SK.toast('망루는 궁수만 오를 수 있습니다.'); return; }
 
     /* v6.78 — 전략 오브젝트(기름통·함정·군량고·무기고·봉화대) 칸을 누르면 그 칸의 정보를 띄운다.
        사용자 제보: 기름통이 놓인 칸을 눌러도 '빈 칸입니다'만 나와 무엇인지, 어떻게 터지는지 알 수 없었다. */
