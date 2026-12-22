@@ -5092,10 +5092,10 @@
      · 함정·기름통은 밑에 깔린 바닥(o.under — 없으면 주변 추론)을 먼저 칠한 뒤 그림을
        얹으므로, 도로(R)·풀밭(P)·판석(D) 어디에 놓여도 네모 바탕이 남지 않는다. */
   const OBJ_ART = {
-    granary: { src: 'assets/battle/granary.webp?v=313', h: 1.34, by: 0.98 },
-    armory: { src: 'assets/battle/armory.webp?v=313', h: 1.34, by: 0.98 },
-    trap: { src: 'assets/battle/trap.webp?v=313', h: 0.80, by: 0.86 },
-    oil: { src: 'assets/battle/oil.webp?v=313', h: 0.84, by: 0.84 },
+    granary: { src: 'assets/battle/granary.webp?v=313', h: 1.24, by: 0.96 },
+    armory: { src: 'assets/battle/armory.webp?v=313', h: 1.24, by: 0.96 },
+    trap: { src: 'assets/battle/trap.webp?v=313', h: 0.76, by: 0.80 },
+    oil: { src: 'assets/battle/oil.webp?v=313', h: 0.80, by: 0.80 },
   };
   /* 그림이 늦게 도착해도 한 번 다시 굽게 한다 (덧칠 레이어는 캐시라서) */
   function objArtImg(key) {
