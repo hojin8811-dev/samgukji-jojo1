@@ -113,13 +113,15 @@
     if (o.trialUsed || o.trial) return;
     var wins = (s.rec && s.rec.wins) || 0;
     if (wins < 1) return;
+    /* v7.42 — 침공·외교·다른 창이 떠 있거나 대기 중이면 띄우지 않고 다음 틱에 다시 본다 */
+    if (modalOpen() || s.pendingInvasion || (s.invasionQueue && s.invasionQueue.length) || s.pendingMarch) return;
     if (SK.stratUnlocked && SK.stratUnlocked(TRIAL_ID)) { o.trialUsed = 1; return; }
     o.trialUsed = 1; o.trial = { id: TRIAL_ID, left: TRIAL_MONTHS };
     o.active = TRIAL_ID;
     try { SK.save && SK.save(); } catch (e) { /* ignore */ }
     var def = (SK.STRATEGIST_BY_ID || {})[TRIAL_ID] || {};
     if (SK.modal) SK.modal({ kicker: '🌸 첫 승전 선물', title: '하연이 ' + TRIAL_MONTHS + '개월 도와드려요',
-      body: '<div class="v741-ev"><img class="v741-face" src="' + faceUrl(TRIAL_ID) + '" alt="" onerror="this.style.display=\'none\'"><p>“첫 승전 축하드려요. ' + TRIAL_MONTHS + '개월 동안 제가 장부를 봐 드릴게요. 맘에 들면 나중에 또 불러 주세요.”</p><p class="v741-sub">세금·군량 +5% · 매달 장부 사건 1건 · 기간이 끝나면 덕순으로 돌아갑니다</p></div>',
+      body: '<div class="v741-ev"><img class="v741-face" style="width:auto;height:auto;max-width:34vw;max-height:20vh" src="' + faceUrl(TRIAL_ID) + '" alt="" onerror="this.style.display=\'none\'"><p>“첫 승전 축하드려요. ' + TRIAL_MONTHS + '개월 동안 제가 장부를 봐 드릴게요. 맘에 들면 나중에 또 불러 주세요.”</p><p class="v741-sub">세금·군량 +5% · 매달 장부 사건 1건 · 기간이 끝나면 덕순으로 돌아갑니다</p></div>',
       actions: [{ label: '좋아요', primary: true }] });
   }
   function tickTrial(o) {
