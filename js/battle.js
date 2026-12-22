@@ -349,6 +349,22 @@
     imgs[src] = im;
     return im;
   }
+  /* v7.43-bg — ?bgdemo=1 : 탑다운 강동 전장 배경 실험. 쿼리가 없으면 아래 분기는 모두 건너뛴다 */
+  const BGDEMO_Q = (function () { try { return new URLSearchParams(location.search).get('bgdemo') || ''; } catch (e) { return ''; } })();
+  const BG_DEMO_SRC = 'assets/battle/bg_jiangdong_demo.png';
+  function bgDemoImgReady() {
+    if (BGDEMO_Q !== '1' && BGDEMO_Q !== '2') return null;
+    const im = loadImg(BG_DEMO_SRC);
+    return (im.complete && im.naturalWidth) ? im : null;
+  }
+  function drawBgDemo(im) {
+    const sc = Math.max(WORLD_W / im.naturalWidth, WORLD_H / im.naturalHeight);
+    const w = im.naturalWidth * sc, h = im.naturalHeight * sc;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, WORLD_W, WORLD_H); ctx.clip();
+    ctx.drawImage(im, (WORLD_W - w) / 2, (WORLD_H - h) / 2, w, h);
+    ctx.restore();
+  }
   /* ══════════════════════════════════════════════════════════════
      v6.49 — 병과별 공격·시전 포즈 스프라이트 자리 (확장 훅)
      · 사용자가 ChatGPT 로 병과별 공격 포즈 SD 를 뽑아 오면 **코드를 고치지 않고** 바로 쓴다.
@@ -3385,19 +3401,23 @@
     } else {
       // v5.17 — 모든 전장이 칸 수에 맞는 그림을 쓴다 (공성·수성은 겹성벽 그림)
       // v6.94 — 배경 그림은 한 번만 '고전 톤'으로 눌러 구워 두고 그것을 깐다
+      const bgdImg = bgDemoImgReady();
+      if (bgdImg) drawBgDemo(bgdImg);
+      else {
       const bg = bgToned();
       if (bg) ctx.drawImage(bg, 0, 0);
       else { ctx.fillStyle = (SK.isSiegeType(B.type)) ? '#b3a888' : '#6e7743'; ctx.fillRect(0, 0, WORLD_W, WORLD_H); }
       /* v6.1 — 통이미지 위에 지형 질감·물가 오토타일링·입체 그림자·전략 지형을
          한 장으로 구워 얹는다 (매 프레임 다시 그리지 않는다) */
       drawDetailLayer();
+      }
     }
 
     drawTerrainTint();
     /* v6.1 — 전략 지형은 drawDetailLayer 안에서 함께 구워졌다 (drawStrategyTiles 는 호환용) */
     drawObjMarkers();         // v6.0 — 군량고·무기고 표식(점령 진영 색)
     drawStoryGoal();          // v7.10 — 열전 목표 칸(성문 안쪽 마당 등) 표시
-    drawWaterWaves();
+    if (!bgDemoImgReady() || BGDEMO_Q === '2') drawWaterWaves();
     drawBattleProps();
     drawBrokenGates();
     drawKeyProps();
@@ -6977,7 +6997,7 @@
     const zf = act ? 1 : clamp((cam.s - 0.16) / 0.62, 0.34, 1);
     ctx.save();
     /* ① 어두운 선 — 평소 0.075×zf, 하이라이트 중 0.24 */
-    ctx.strokeStyle = `rgba(38,30,18,${(act ? 0.24 : 0.075 * zf).toFixed(3)})`;
+    ctx.strokeStyle = `rgba(38,30,18,${(bgDemoImgReady() ? 0.22 : (act ? 0.24 : 0.075 * zf)).toFixed(3)})`;
     ctx.lineWidth = (act ? 1.3 : 1) / s;
     ctx.beginPath();
     for (let i = 0; i <= COLS; i++) { ctx.moveTo(i * TILE, 0); ctx.lineTo(i * TILE, WORLD_H); }
