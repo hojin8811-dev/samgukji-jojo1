@@ -3394,6 +3394,7 @@
     }
 
     drawTerrainTint();
+    drawSiegeHeight();   // v7.43 — 공성전 성 안쪽 1단 높이 (순수 시각)
     /* v6.1 — 전략 지형은 drawDetailLayer 안에서 함께 구워졌다 (drawStrategyTiles 는 호환용) */
     drawObjMarkers();         // v6.0 — 군량고·무기고 표식(점령 진영 색)
     drawStoryGoal();          // v7.10 — 열전 목표 칸(성문 안쪽 마당 등) 표시
@@ -7035,6 +7036,36 @@
     ctx.restore();
   }
 
+  /* v7.43 — 공성전 고저차 (순수 시각 레이어). 성 안쪽(y < outer)이 바깥보다 한 단 높아 보이게 한다.
+     outer = 'G'(성문)가 있는 가장 아래 행. 성문이 없으면 아무것도 그리지 않는다. 판정·이동은 건드리지 않는다. */
+  function drawSiegeHeight() {
+    if (!B || !B.tiles || !SK.isSiegeType(B.type)) return;
+    let outer = -1;
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (B.tiles[y][x] === 'G') outer = Math.max(outer, y);
+    if (outer < 0) return;
+    ctx.save();
+    /* ① 축대 그림자 — 성벽 줄(outer) 아래 경계에 어두운 띠, 성문 칸 위는 비운다 */
+    const bandH = TILE * 0.16, edgeY = (outer + 1) * TILE;
+    for (let x = 0; x < COLS; x++) {
+      if (B.tiles[outer][x] === 'G') continue;
+      const g = ctx.createLinearGradient(0, edgeY, 0, edgeY + bandH);
+      g.addColorStop(0, 'rgba(20,14,6,0.26)'); g.addColorStop(1, 'rgba(20,14,6,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x * TILE, edgeY, TILE, bandH);
+      ctx.fillStyle = 'rgba(255,244,214,0.35)';
+      ctx.fillRect(x * TILE, edgeY - 1, TILE, 1);
+    }
+    /* ② 성 안쪽 옅은 석판 톤 — 성벽 바로 안쪽 6행 띠, 벽·문·망루·본진 칸은 제외 */
+    for (let y = Math.max(0, outer - 6); y < outer; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const ch = B.tiles[y][x];
+        if (ch === 'C' || ch === 'H' || ch === 'G' || ch === 'T' || ch === 'K') continue;
+        ctx.fillStyle = 'rgba(255,244,222,0.05)';
+        ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+      }
+    }
+    ctx.restore();
+  }
   function drawTerrainTint() {
     /* v5.17 — 겹성벽은 그림 위에 성벽·성문 칸을 옅게 덧칠해 "어디가 막힌 칸인지"를 보여 준다 */
     if (SK.isSiegeType(B.type)) {
