@@ -53,7 +53,7 @@
   var POSE_LABEL = { idle: '기본', think: '계책', action: '환호' };
   /* v6.87 — 그림 파일을 덮어썼을 때 폰 캐시가 옛 그림을 들고 있지 않도록 경로에 판 번호를 붙인다
      ({id}.webp 작은 초상도 청란·단비는 새 그림으로 바뀌었다). */
-  var ASSET_Q = '?v=311';   /* v7.41 — 310 → 311 (등록 쿼리만 올림) */
+  var ASSET_Q = '?v=312';   /* v7.42 — 311 → 312 (등록 쿼리만 올림) */
   /* 발끝 정렬 — 포즈마다 그림이 세로 860px 안에서 차지하는 비율이 달라, 점프·양팔 벌림
      포즈는 같은 높이에서 인물이 조금 작아 보인다(README 가 짚은 세 장). 무대가
      `object-fit: contain; object-position: bottom center` 로 발끝을 바닥에 맞춰 주므로
@@ -281,7 +281,7 @@
     return '<div class="strat-win-strip" data-strat="' + d.id + '">' +
         '<img class="sws-pic" src="' + poseUrl(d.id, 'action') + '" alt="' + d.name + ' 환호" loading="lazy" ' +
           'data-pose="action" onerror="this.style.visibility=\'hidden\'">' +
-        '<div class="sws-tx"><b>🌸 ' + SK.stratLabel(d) + ' ' + d.name + ' — 승전을 함께 기뻐합니다</b>' +
+        '<div class="sws-tx"><b>🌸 ' + SK.stratLabel(d) + ' ' + d.name + ' — 승전을 함께 기뻐해요</b>' +
           '<span>' + d.role + ' · ' + d.fx + '</span></div>' +
       '</div>';
   };
@@ -364,7 +364,7 @@
     var fx = document.getElementById('strat-fx');
     var face = document.getElementById('strat-face');
     if (nm) nm.textContent = d ? (SK.stratLabel(d) + ' · ' + d.name) : '참모 · 없음';
-    if (fx) fx.textContent = d ? (d.role + ' · ' + d.fx) : '참모를 임명하면 내정·계략이 강해집니다';
+    if (fx) fx.textContent = d ? (d.role + ' · ' + d.fx) : '참모를 임명하면 내정·계략이 강해져요';
     if (face) {
       var src = SK.stratFaceUrl(d ? d.id : FREE_ID);
       if (face.getAttribute('src') !== src) face.setAttribute('src', src);
