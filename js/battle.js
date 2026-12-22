@@ -3659,7 +3659,7 @@
     if (!B || !B.tiles) return;
     if (!SK.isSiegeType(B.type) && B.type !== 'fortress') return;
     const list = B.gates && B.gates.length ? B.gates : (B.gate ? [B.gate] : []);
-    const img = loadImg('assets/battle/gate_broken.webp?v=258');
+    const img = loadImg('assets/battle/gate_broken.webp?v=313');
     if (!img.complete || !img.naturalWidth) return;
     const offTbl = GATE_ART_OFF[B.mapKey] || null;
     list.forEach((g) => {
@@ -5092,10 +5092,10 @@
      · 함정·기름통은 밑에 깔린 바닥(o.under — 없으면 주변 추론)을 먼저 칠한 뒤 그림을
        얹으므로, 도로(R)·풀밭(P)·판석(D) 어디에 놓여도 네모 바탕이 남지 않는다. */
   const OBJ_ART = {
-    granary: { src: 'assets/battle/granary.webp?v=260', h: 1.34, by: 0.98 },
-    armory: { src: 'assets/battle/armory.webp?v=260', h: 1.34, by: 0.98 },
-    trap: { src: 'assets/battle/trap.webp?v=260', h: 0.80, by: 0.86 },
-    oil: { src: 'assets/battle/oil.webp?v=260', h: 0.84, by: 0.84 },
+    granary: { src: 'assets/battle/granary.webp?v=313', h: 1.34, by: 0.98 },
+    armory: { src: 'assets/battle/armory.webp?v=313', h: 1.34, by: 0.98 },
+    trap: { src: 'assets/battle/trap.webp?v=313', h: 0.80, by: 0.86 },
+    oil: { src: 'assets/battle/oil.webp?v=313', h: 0.84, by: 0.84 },
   };
   /* 그림이 늦게 도착해도 한 번 다시 굽게 한다 (덧칠 레이어는 캐시라서) */
   function objArtImg(key) {
@@ -7154,7 +7154,7 @@
   function drawKeyProps() {
     if (!B || !B.tiles) return;
     const tower = loadImg(TOWER_SRC);
-    const keep = loadImg('assets/battle/hq_pavilion.webp?v=258');
+    const keep = loadImg('assets/battle/hq_pavilion.webp?v=313');
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const ch = B.tiles[y][x];
@@ -7258,7 +7258,7 @@
     const k = clamp(1 / Math.max(0.5, cam.s), 1, 1.5);
     B.sites.forEach((s) => {
       const key = s.type === 'allyHQ' ? 'hq_ally' : s.type === 'enemyHQ' ? 'hq_enemy' : 'village';
-      const img = loadImg(`assets/battle/${key}.webp?v=258`);
+      const img = loadImg(`assets/battle/${key}.webp?v=313`);
       const x = s.x * TILE, y = s.y * TILE;
       /* v5.38 — 점령된 본진은 점령한 진영 색으로 간다 (한 번 점령되면 고정) */
       const cap = s.captured || null;
@@ -23972,8 +23972,8 @@
      · 아군(수성 측) 망루는 깃발만 푸른 판(watchtower_ally.webp)으로 세운다.
      · 부서진 망루는 그을린 반투명 잔해 + 돌무더기로 남긴다.
      · 살아 있는 망루 위에는 500/500 내구도 바를 그대로 얹는다. */
-  const TOWER_SRC = 'assets/battle/watchtower.webp?v=258';   // v6.94 — 재채색 반영
-  const TOWER_SRC_ALLY = 'assets/battle/watchtower_ally.webp?v=258';   // v6.94 — 재채색 반영
+  const TOWER_SRC = 'assets/battle/watchtower.webp?v=313';   // v6.94 — 재채색 반영
+  const TOWER_SRC_ALLY = 'assets/battle/watchtower_ally.webp?v=313';   // v6.94 — 재채색 반영
   function towerSprite(side) {
     const ally = loadImg(TOWER_SRC_ALLY);
     if (side === 'ally' && ally.complete && ally.naturalWidth) return ally;
@@ -24036,7 +24036,12 @@
       } else {
         /* 파괴 — 부러진 윗면을 남긴 성벽 몸통(그을린 스프라이트) + 발치의 돌무더기 */
         const cut = base - TILE * 0.42;
-        if (ready) {
+        /* v7.43 — 파괴된 망루는 전용 스프라이트(watchtower_broken.webp)로 교체. 로드 전이면 기존 잔해 그리기 폴백 */
+        const brk = loadImg('assets/battle/watchtower_broken.webp?v=313');
+        if (brk.complete && brk.naturalWidth) {
+          const bw2 = h * (brk.naturalWidth / brk.naturalHeight);
+          ctx.drawImage(brk, cx - bw2 / 2, base - h, bw2, h);
+        } else if (ready) {
           const x0 = cx - w / 2, x1 = cx + w / 2;
           ctx.save();
           ctx.beginPath();
