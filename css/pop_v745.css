@@ -4726,3 +4726,9 @@ input.set-range, .set-vol .set-range { accent-color: #1D7CF2 !important; }
 #novice-quest-banner, #novice-quest-banner * { color: #141B2D !important; -webkit-text-fill-color: #141B2D !important; text-shadow: none !important; }
 #novice-quest-banner button { background: #FFFFFF !important; border: 1.5px solid #141B2D !important; }
 #btn-continue, #btn-tutorial { min-height: 44px !important; }
+/* ── v7.48 직책 뱃지 가독성 · 내정/명부 터치 영역 44px ── */
+#modal-root .rs-role, .rs-row .rs-role { background: #4A5878 !important; color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; text-shadow: none !important; }
+#modal-root .rs-role.r-군주, .rs-row .rs-role.r-군주 { background: #C42A17 !important; }
+#modal-root .rs-role.r-군사, .rs-row .rs-role.r-군사 { background: #1458B8 !important; }
+#city-tabs .ct-tab, .rs-tabs button, .rs-citychip, .rs-th, #btn-city-intro, #btn-city-map, #novice-quest-banner { min-height: 44px !important; }
+#btn-city-back { min-width: 44px !important; min-height: 44px !important; }
