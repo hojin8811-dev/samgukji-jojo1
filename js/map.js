@@ -14,14 +14,129 @@
   /* 아이콘 — 예전 성 그림(높이 46/32/30/30)보다 훨씬 작고 단단한 소형 성 */
   const ICON_H = { capital: 30, mid: 26, town: 22, pass: 21, fortress: 21 };
   const ICON_ASPECT = { capital: 1.62, mid: 1.77, town: 1.42, pass: 1.58, fortress: 1.18 };
+  /* v7.51 — SD 성채는 세로로 긴 그림(작은 성 118×160 · 중간 220×205 · 본진 273×280)이라
+     예전 가로로 넓은 아이콘과 같은 높이면 너무 납작해 보인다. 거점 종류별 기준 높이를 조금 올려
+     87거점 지도에서도 본진 > 중도시 > 소도시 위계와 세력 색이 읽히게 한다. */
+  const ICON_H_SD = { capital: 38, mid: 33, town: 28, pass: 26, fortress: 26 };
   const ICON_SRC = { capital: 'capital', mid: 'mid', town: 'town', pass: 'pass', fortress: 'fortress' };
-  /* v7.50 — SD 성채 그림(크기 3 × 진영 5) 연결 자리. 그림 15장이 assets/castles/ 에 오면 true 로 켠다.
-     파일 이름: {small|medium|capital}_{shu|wei|wu|qun|neutral}.webp */
-  const CASTLE_SD = false;
-  function castleSrc(type, owner) {
-    const size = type === 'capital' ? 'capital' : type === 'mid' ? 'medium' : 'small';
-    const side = owner === 'neutral' || owner === 'shu' || owner === 'wei' || owner === 'wu' ? owner : 'qun';
-    return `assets/castles/${size}_${side}.webp`;
+  /* v7.51 — SD 성채(3단계 × base/roof 2장 = 6장) + 49군주 고유색 실시간 착색.
+       assets/castles/{small|medium|capital}_base.webp — 성벽·나무문·금테·네이비 외곽선(지붕 밑판은 중립 슬레이트)
+       assets/castles/{small|medium|capital}_roof.webp — 지붕·깃발 마스크(R=원본 명도 V, G=원본 채도 S, A=마스크)
+     지붕은 오프스크린 캔버스에서 그 성 주인(owner)의 고유색(SK.FACTION_COLOR)으로 HSV 착색해
+     dataURL 로 `${tier}|${hex}` 마다 캐시한다 — 49개 세력은 물론 앞으로 늘 세력도 같은 그림을 색만 바꿔 쓴다. */
+  const CASTLE_SD = true;
+  const CASTLE_SD_DIR = 'assets/castles/';
+  const CASTLE_SD_TIERS = ['small', 'medium', 'capital'];
+  const CASTLE_SD_ASPECT = { small: 118 / 160, medium: 220 / 205, capital: 273 / 280 };
+  const CASTLE_SD_GREY = '#9AA7B8';      /* sealed · neutral — 소프트 슬레이트 회색 */
+  const CASTLE_SD_FALLBACK = '#94A3B8';
+  /* 착색 곡선 — 원본 붉은 지붕의 V·S 를 세력색의 V·S 로 옮긴다(베이크 9진영 recolor_target 과 같은 사고).
+     VREF 0.95 — 밝은 하이라이트가 세력색 그대로  /  SREF 0.76 — 중간 기와가 세력색 채도 그대로
+     VMIN 0.46 — 숯빛 세력(동탁 #312B51 · 흉노 #3F3F46 등)도 #141B2D 외곽선 위에서 기와 줄이 읽히게 */
+  const CASTLE_SD_VREF = 0.95, CASTLE_SD_SREF = 0.76, CASTLE_SD_VMIN = 0.46;
+  const castleLayers = {};      /* tier -> { base, roof, w, h, ready, failed, roofData } */
+  const castleUrls = new Map(); /* `${tier}|${hex}` -> dataURL */
+  function castleTierOf(type) { return type === 'capital' ? 'capital' : type === 'mid' ? 'medium' : 'small'; }
+  function castleHexOf(owner, sealed) {
+    if (sealed || !owner || owner === 'neutral') return CASTLE_SD_GREY;
+    const fc = (SK.FACTION_COLOR && SK.FACTION_COLOR[owner])
+      || (SK.FACTIONS && SK.FACTIONS[owner] && SK.FACTIONS[owner].color);
+    if (fc) return fc;
+    const sf = SK.state && SK.state.factions && SK.state.factions[owner];
+    return (sf && sf.color) || CASTLE_SD_FALLBACK;
+  }
+  function hexHsv(hex) {
+    let h = String(hex || '').replace('#', '').trim();
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) h = '94A3B8';
+    const r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let hue = 0;
+    if (d > 0) {
+      if (mx === r) hue = (g - b) / d;
+      else if (mx === g) hue = (b - r) / d + 2;
+      else hue = (r - g) / d + 4;
+      hue *= 60; if (hue < 0) hue += 360;
+    }
+    return { h: hue, s: mx > 0 ? d / mx : 0, v: mx };
+  }
+  function loadCastleTier(tier) {
+    if (castleLayers[tier]) return;
+    const L = castleLayers[tier] = { base: new Image(), roof: new Image(), w: 0, h: 0, ready: false, failed: false, roofData: null };
+    let n = 0;
+    const onOne = () => {
+      if (L.failed || ++n < 2) return;
+      L.w = L.base.naturalWidth || 0; L.h = L.base.naturalHeight || 0;
+      if (!L.w || !L.h) { L.failed = true; return; }
+      try {
+        const cv = document.createElement('canvas'); cv.width = L.w; cv.height = L.h;
+        const cg = cv.getContext('2d');
+        cg.drawImage(L.roof, 0, 0, L.w, L.h);
+        L.roofData = cg.getImageData(0, 0, L.w, L.h);
+      } catch (e) { L.failed = true; return; }
+      L.ready = true;
+      repaintCastleIcons(tier);   /* 이 단계를 쓰는 거점만 골라 아이콘을 갈아 끼운다 */
+    };
+    const onErr = () => { L.failed = true; };
+    L.base.onload = onOne; L.roof.onload = onOne;
+    L.base.onerror = onErr; L.roof.onerror = onErr;
+    L.base.src = CASTLE_SD_DIR + tier + '_base.webp';
+    L.roof.src = CASTLE_SD_DIR + tier + '_roof.webp';
+  }
+  function castleTintDataURL(tier, hex) {
+    const key = tier + '|' + String(hex || '').toLowerCase();
+    if (castleUrls.has(key)) return castleUrls.get(key);
+    const L = castleLayers[tier];
+    if (!L) { loadCastleTier(tier); return null; }
+    if (!L.ready) return null;
+    const w = L.w, h = L.h;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.drawImage(L.base, 0, 0, w, h);
+    const hsv = hexHsv(hex);
+    const V = Math.max(hsv.v, CASTLE_SD_VMIN), St = hsv.s, h6 = hsv.h / 60;
+    const k6 = Math.floor(h6) % 6, xf = 1 - Math.abs((h6 % 2) - 1);
+    const sd = L.roofData.data;
+    const out = g.createImageData(w, h);
+    const od = out.data;
+    for (let i = 0; i < sd.length; i += 4) {
+      const a = sd[i + 3]; if (!a) continue;
+      let v = (sd[i] / 255) / CASTLE_SD_VREF * V; if (v > 1) v = 1;
+      let s = (sd[i + 1] / 255) / CASTLE_SD_SREF * St; if (s > 1) s = 1;
+      const cc = v * s, x = cc * xf, m = v - cc;
+      let r, g2, b;
+      if (k6 === 0) { r = cc; g2 = x; b = 0; }
+      else if (k6 === 1) { r = x; g2 = cc; b = 0; }
+      else if (k6 === 2) { r = 0; g2 = cc; b = x; }
+      else if (k6 === 3) { r = 0; g2 = x; b = cc; }
+      else if (k6 === 4) { r = x; g2 = 0; b = cc; }
+      else { r = cc; g2 = 0; b = x; }
+      od[i] = (r + m) * 255;
+      od[i + 1] = (g2 + m) * 255;
+      od[i + 2] = (b + m) * 255;
+      od[i + 3] = a;
+    }
+    const t = document.createElement('canvas'); t.width = w; t.height = h;
+    t.getContext('2d').putImageData(out, 0, 0);
+    g.drawImage(t, 0, 0);
+    const url = c.toDataURL('image/png');
+    castleUrls.set(key, url);
+    return url;
+  }
+  function repaintCastleIcons(onlyTier) {
+    if (!CASTLE_SD || !SK.state || !marks.length) return;
+    marks.forEach((m) => {
+      if (onlyTier && castleTierOf(m.city.type) !== onlyTier) return;
+      const ic = m.el.querySelector('.m-icon'); if (!ic) return;
+      const t = st(m.id); if (!t) return;
+      const sealedSet = (SK.sealedSet ? SK.sealedSet(SK.state) : null);
+      const sealed = !!(sealedSet && sealedSet.has(m.id));
+      const tier = castleTierOf(m.city.type), hex = castleHexOf(t.owner, sealed);
+      const url = castleTintDataURL(tier, hex);
+      const src = url || `assets/icons/${ICON_SRC[m.city.type]}.webp`;
+      if (ic.getAttribute('src') !== src) ic.setAttribute('src', src);
+      if (url) { m.sdTier = tier; m.sdHex = hex; }
+    });
   }
   const TERR_SCALE = 1.25;
   /* v5.6 — 지형 베이스는 사용자가 확정한 도안 A 그림(assets/map_bg.webp)이다.
@@ -1302,10 +1417,13 @@
   }
 
   function iconH(type, s) {
-    const base = ICON_H[type] || 21;
+    const base = (CASTLE_SD ? (ICON_H_SD[type] || ICON_H[type]) : ICON_H[type]) || 21;
     return base * clamp(0.38 + s * 0.52, 0.32, 1.16);
   }
-  function iconW(type, s) { return iconH(type, s) * (ICON_ASPECT[type] || 1.4); }
+  function iconW(type, s) {
+    if (CASTLE_SD) return iconH(type, s) * (CASTLE_SD_ASPECT[castleTierOf(type)] || 1);
+    return iconH(type, s) * (ICON_ASPECT[type] || 1.4);
+  }
 
   function placeMarks() {
     if (!marks.length) return;
@@ -1603,8 +1721,14 @@
       m.el.classList.toggle('danger', danger);
       if (CASTLE_SD) {
         const ic = m.el.querySelector('.m-icon');
-        const src = castleSrc(m.city.type, sealed ? 'neutral' : t.owner);
-        if (ic && ic.getAttribute('src') !== src) ic.setAttribute('src', src);
+        if (ic) {
+          const tier = castleTierOf(m.city.type);
+          const hex = castleHexOf(t.owner, sealed);
+          const url = castleTintDataURL(tier, hex);
+          const src = url || `assets/icons/${ICON_SRC[m.city.type]}.webp`;
+          if (ic.getAttribute('src') !== src) ic.setAttribute('src', src);
+          if (url) { m.sdTier = tier; m.sdHex = hex; }
+        }
       }
       const name = city(m.id).name;
       const lv = SK.cityLevel ? SK.cityLevel(t) : 1;
@@ -1838,6 +1962,7 @@
     vp = $('#world-viewport');
     layer = $('#world-layer');
     markersEl = $('#city-markers');
+    if (markersEl && CASTLE_SD) markersEl.classList.add('sd-castles');   /* v7.51 — 옛 지붕 색칠(.m-roof) 대신 SD 성채 그림 */
     canvas = $('#map-terrain');
     terrCanvas = $('#map-territory');
     featCanvas = $('#map-features');
@@ -1933,6 +2058,8 @@
         trees: trees.length, peaks: peaks.length, fields: fields.length,
         hasRelief: !!reliefCanvas, territory: !!terrCanvas, features: !!featCanvas, routes: !!routeCanvas,
         season: bgSeason, bg: bgState, fxCount: (seasonCanvas && SK.seasonFX) ? SK.seasonFX.count(seasonCanvas) : 0,
+        castleSD: CASTLE_SD ? { tiers: CASTLE_SD_TIERS.filter((k) => castleLayers[k] && castleLayers[k].ready), cached: castleUrls.size,
+          marks: marks.filter((m) => m.sdHex).length } : null,
       };
     },
     /* 겹침 검사 — 화면 좌표 라벨·아이콘 사각형이 서로 겹치는 수 */

@@ -28,6 +28,7 @@ body{color:var(--ink)}
 .marker .m-flag{background:var(--fc, #8d8d8d);border:1.5px solid rgba(20,27,45,.22);box-shadow:none}
 .marker .m-lv{color:#fffdf4;text-shadow:0 1px 1px rgba(0, 0, 0, 0.6)}
 .marker.lv-hi .m-flag{background:#FFFBF0;color:#141B2D}
+.marker.lv-hi .m-lv{color:#1E293B;text-shadow:none}
 .marker .m-label{color:#fffaee;background:none;border:0;text-shadow:-1.1px -1.1px 0 #2a1e0c, 1.1px -1.1px 0 #2a1e0c, -1.1px 1.1px 0 #2a1e0c, 1.1px 1.1px 0 #2a1e0c,
     0 0 3px rgba(28, 20, 6, 0.9), 0 1px 3px rgba(0, 0, 0, 0.6)}
 .marker.mine .m-label{color:#141B2D}
@@ -4789,7 +4790,8 @@ body #screen-city #city-tabs .ct-tab em{color:#1E293B !important;-webkit-text-fi
 body #screen-city .hs-pin.empty .hs-name, body #screen-city .hs-pin.empty .hs-plus{color:#1E293B !important;-webkit-text-fill-color:#1E293B !important;}
 body #screen-city .hs-pin.empty .hs-name{background:#FFFBF0 !important;border:1.5px dashed #1E293B !important;}
 body #screen-battle .battle-zoom .clash-toggle{width:32px !important;height:32px !important;font-size:12px !important;opacity:.85;}
-@media (orientation:portrait){body #screen-battle .battle-zoom #btn-clash-stage{position:absolute;bottom:0;right:calc(100vw - 48px);}}
+/* v7.51 — 1:1 토글을 좌하단 #battle-tip(안내 상자) 위로: bottom 48px(안내가 두 줄이어도 안 겹침) · 오른쪽 끝 기병 라벨은 그대로 비켜 둠 */
+@media (orientation:portrait){body #screen-battle .battle-zoom #btn-clash-stage{position:absolute;bottom:48px;right:calc(100vw - 48px);}}
 body #screen-map .map-top .res, body #screen-map .flag-chip, body #screen-map .date-ribbon, body #screen-map #econ-strip{background:#FFFBF0 !important;border:1.5px solid #1E293B !important;border-radius:12px !important;}
 body #screen-map .map-top .res *, body #screen-map .flag-chip *, body #screen-map .date-ribbon *, body #screen-map #econ-strip *{color:#1E293B !important;-webkit-text-fill-color:#1E293B !important;text-shadow:none !important;}
 body #screen-map .map-top .icon-btn, body #screen-map #btn-map-codex, body #screen-map #btn-map-menu, body #screen-map .round-btn{background:#FFFBF0 !important;border:1.5px solid #1E293B !important;color:#1E293B !important;-webkit-text-fill-color:#1E293B !important;}
@@ -4799,3 +4801,5 @@ body #screen-map #btn-faction-list *, body #screen-map #btn-arena-pill *{color:#
 body #screen-map button[data-next], body #screen-map .cmd.next{background:#F5D77A !important;border:1.5px solid #1E293B !important;color:#1E293B !important;-webkit-text-fill-color:#1E293B !important;}
 body #screen-map button[data-next] *, body #screen-map .cmd.next *{color:#1E293B !important;-webkit-text-fill-color:#1E293B !important;}
 body #screen-map #city-markers .marker .m-label{background:#FFFBF0 !important;border:1.5px solid #1E293B !important;border-radius:999px !important;padding:0 7px !important;color:#1E293B !important;-webkit-text-fill-color:#1E293B !important;text-shadow:none !important;}
+/* ── v7.51 SD 성채: 지붕·깃발은 실시간 착색한 sprite 가 그리므로 옛 지붕 색칠(.m-roof)을 끈다 ── */
+#city-markers.sd-castles .marker .m-roof{display:none}
