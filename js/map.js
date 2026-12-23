@@ -1424,7 +1424,7 @@
         let score = ci * 1.2;      /* 가까운 자리를 살짝 선호 */
         for (let bi = 0; bi < boxes.length; bi++) {
           const ov = overlap(rect, boxes[bi]);
-          if (ov) score += ov * (boxes[bi][4] === 1 ? 1.15 : 1.0);
+          if (ov) score += ov * (boxes[bi][4] === 1 ? 1.15 : 3.0);   /* v7.46 — 이름표끼리 겹침을 더 피한다 */
         }
         /* v5.26 — 조작 버튼·범례 밑으로는 이름을 두지 않는다 (거의 금지) */
         for (let oi = 0; oi < obstacles.length; oi++) {
@@ -1449,13 +1449,16 @@
       if (s < 0.30) labelOk = m.city.type === 'capital' || isSel || owned;
       else if (s < 0.52) labelOk = (m.city.type !== 'town' && m.city.type !== 'mid') || isSel || owned;
       if (pickOn) labelOk = true;   // v5.36 — 고를 수 있는 성 이름은 늘 보인다
-      const hide = !labelOk || bestScore > area * 0.34;
+      /* v7.46 — 이웃 이름표와 붙어 읽히면(낙양·호로관) 내 성·선택·고르기 대상이 아닌 쪽은 감춘다 */
+      let nameOv = 0;
+      for (let bi = 0; bi < boxes.length; bi++) if (boxes[bi][4] === 2) nameOv += overlap(best.rect, boxes[bi]);
+      const hide = !labelOk || bestScore - nameOv * 2 > area * 0.34 || (!keep && nameOv > area * 0.06);
       m.anchor = best.a;
       m.al = best.al; m.dx = best.dx; m.dy = best.dy; m.lw = lw; m.lh = lh;
       m.hidden = hide;
       m.el.classList.toggle('off', false);
       if (m.labelEl) m.labelEl.classList.toggle('off', hide);
-      if (!hide) boxes.push([best.rect[0], best.rect[1], lw, lh, 2]);
+      if (!hide) boxes.push([best.rect[0] - 3, best.rect[1], lw + 6, lh, 2]);
       /* 확정 자리를 그대로 픽셀 위치로 넘긴다 */
       m.ox = best.rect[0] - o.x; m.oy = best.rect[1] - o.y;
       if (m.labelEl) {
