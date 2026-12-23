@@ -1460,8 +1460,10 @@
     if (!vp) return [];
     const v = vp.getBoundingClientRect();
     const out = [];
-    /* v5.36 — 지도 타겟 선택 중에는 아래 안내 바도 장애물로 본다 (성 이름이 바 밑으로 숨지 않게) */
-    ['.map-controls', '#map-legend', '#map-pick-bar'].forEach((sel) => {
+    /* v5.36 — 지도 타겟 선택 중에는 아래 안내 바도 장애물로 본다 (성 이름이 밑으로 숨지 않게)
+       v7.52 — 왼쪽 아래 지도 알약 버튼(연무장·특전·총도독·세력일람)도 장애물에 넣는다.
+       (예전에는 확대했을 때 남쪽 성 이름표가 이 버튼들 밑으로 들어갔다) */
+    ['.map-controls', '#map-legend', '#map-pick-bar', '#btn-arena-pill', '#btn-dlc-pill', '#btn-corps-pill', '#btn-faction-list'].forEach((sel) => {
       const el = document.querySelector(sel);
       if (!el || el.hidden || !el.offsetParent) return;
       const b = el.getBoundingClientRect();
@@ -1471,49 +1473,77 @@
     return out;
   }
   function layoutAnchors(fs, s) {
-    const prio = { capital: 0, pass: 1, fortress: 2, town: 3 };
+    /* v7.52 — 이름표 자동 겹침 방지(근본 수정).
+       · v5.x 부터 '아래' 자리 계산이 아이콘 높이를 한 번 더 더했다(마커 원점 y 는 이미 아이콘 바닥).
+         그래서 이름표가 제 성채 바로 아래(2px)가 아니라 그보다 아이콘 높이만큼(24~35px) 더 아래,
+         이웃 성채 위에 떠 보였다. 이제 모든 자리 후보는 진짜 성채 바닥(anchor o.y) 기준이다.
+       · 이름표 실제 알약 크기(글자 + 좌우 7px 여백 + 1.5px 테두리)를 DOM 에서 재어 쓴다.
+         예전 어림값(글자수 × fs + 4)은 실제보다 10px 넘게 좁아, 글자가 알약 밖으로 넘쳐 이웃과 겹쳤다.
+       · 우선순위(선택·본진·내 성·고르기 대상 > 수도 > 중도시 > 관문 > 요새 > 소도시)대로
+         아래 → 위 → 오른쪽 → 왼쪽 → 대각선 미세 이동 → 한 줄 더 아래·위 순으로
+         '이름표끼리 겹침 0 · 조작 버튼 안 가림 · 화면 안' 첫 자리를 고른다.
+         어디에도 0 겹침 자리가 없으면 우선순위 낮은 이름표만 감춘다(확대하면 다시 보인다).
+         수도·선택·내 성·고르기 대상은 감추지 않는다. */
+    const G = 2;                          /* 성채와 이름표 사이 숨틈 */
+    const LP = 2, TP = 1;                 /* 이름표끼리 최소 여백(상자 계산용) */
     const cx0 = cam.tx, cy0 = cam.ty;
-    const order = marks.slice().sort((a, b) => {
-      const pa = (a.el.classList.contains('sel') ? -10 : 0) + prio[a.city.type];
-      const pb = (b.el.classList.contains('sel') ? -10 : 0) + prio[b.city.type];
-      return pa - pb;
-    });
-    const boxes = [];      /* 아이콘 + 확정된 라벨 */
-    const icons = [];
-    marks.forEach((m) => {
+    const pf = playerFaction();
+    /* 1) 실제 이름표 크기 측정 — 인라인 폭을 비워 알약 고유 폭(글자+여백+테두리)을 얻는다 */
+    for (let i = 0; i < marks.length; i++) {
+      if (marks[i].labelEl) marks[i].labelEl.style.width = 'auto';
+    }
+    const nat = {};
+    for (let i = 0; i < marks.length; i++) {
+      const m = marks[i], l = m.labelEl;
+      nat[m.id] = l ? { w: Math.max(1, Math.ceil(l.offsetWidth)), h: Math.max(1, Math.ceil(l.offsetHeight)) }
+        : { w: Math.ceil(m.city.name.length * fs) + 15, h: Math.ceil(fs * 1.16) + 3 };
+    }
+    const icons = marks.map((m) => {
       const x = cx0 + m.city.u * MAPW * s;
       const y = cy0 + m.city.v * MAPH * s;
-      const iw = iconW(m.city.type, s), ih = iconH(m.city.type, s);
-      icons.push({ m, x, y, iw, ih });
+      return { m, x, y, iw: iconW(m.city.type, s), ih: iconH(m.city.type, s) };
     });
-    icons.forEach((o) => {
-      /* 아이콘 + 왼쪽 위 깃발 배지까지 한 덩어리로 본다 */
-      boxes.push([o.x - o.iw / 2 - 2, o.y - o.ih - 3, o.iw + 4, o.ih + 4, 1]);
-    });
+    const iconOf = {};
+    icons.forEach((o) => { iconOf[o.m.id] = o; });
+    /* 2) 우선순위 — 점수 낮을수록 먼저 자리 잡는다 */
+    const typePrio = { capital: 0, mid: 1, pass: 2, fortress: 3, town: 4 };
+    const hq = (SK.state && SK.state.playerCapital) || '';
+    const flagOf = (m) => {
+      const isSel = m.el.classList.contains('sel');
+      const owned = st(m.id) && st(m.id).owner === pf;
+      const pickOn = !!pickCfg && pickCfg.ids.has(m.id);
+      const target = m.el.classList.contains('target');
+      let p = typePrio[m.city.type] == null ? 4 : typePrio[m.city.type];
+      if (isSel) p = -50;
+      else if (m.id === hq) p = -40;
+      else if (owned) p = -30;
+      else if (pickOn) p = -20;
+      else if (target) p = -10;
+      return { p, isSel, owned, pickOn, target };
+    };
+    const order = marks.map((m, i) => ({ m, i, f: flagOf(m), y: iconOf[m.id].y }))
+      .sort((a, b) => (a.f.p - b.f.p) || (a.y - b.y) || (a.i - b.i));
     const overlap = (a, b) => {
       const ox = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]);
       const oy = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]);
       return ox > 0 && oy > 0 ? ox * oy : 0;
     };
-    const iconOf = {};
-    icons.forEach((o) => { iconOf[o.m.id] = o; });
-    const placedIcons = [];
-    const pf = playerFaction();
     const obstacles = mapObstacles();
     const vw = (vp && vp.getBoundingClientRect().width) || 0;
     const vh = (vp && vp.getBoundingClientRect().height) || 0;
-    order.forEach((m) => {
+    const placedIcons = [];               /* 자리를 잡은 성채 아이콘(겹침이 크면 뒤쪽 거점은 통째로 감춤) */
+    const liveIcons = [];                 /* 실제로 보이는 성채 상자 — 이름표가 이 위를 덮으면 감점 */
+    const placedLabels = [];              /* 확정된 이름표 상자 — 여기와 1px 도 겹치면 그 자리는 버린다 */
+    order.forEach(({ m, f }) => {
       const o = iconOf[m.id];
       const iw = o.iw, ih = o.ih;
       const iconRect = [o.x - iw / 2, o.y - ih, iw, ih];
       let iconOverlap = 0;
       for (let i = 0; i < placedIcons.length; i++) iconOverlap += overlap(iconRect, placedIcons[i]);
-      const isSel = m.el.classList.contains('sel');
-      const owned = st(m.id) && st(m.id).owner === pf;
-      const pickOn = !!pickCfg && pickCfg.ids.has(m.id);
-      const keep = isSel || owned || pickOn;
+      const keep = f.isSel || f.owned || f.pickOn;
+      const keepLabel = keep || f.target || m.city.type === 'capital' || m.id === hq;
       /* 아주 멀리서는 소도시부터, 그다음 중도시를 숨겨 개요 지도를 깔끔하게 (대도시는 남긴다) */
-      const farHide = !isSel && !owned && (
+      const farHide = !keep && (
         (s < 0.26 && m.city.type === 'town')
         || (s < 0.23 && m.city.type === 'mid')
         || (s < 0.21 && m.city.type !== 'capital'));
@@ -1525,74 +1555,92 @@
       }
       m.hide = false;
       placedIcons.push(iconRect);
-      const lw = m.city.name.length * fs * 1.0 + 4;
-      const lh = fs + 5;
-      const gap = 1.5;
-      const c = [
-        { a: 3, dx: 0, dy: o.ih + gap, al: 'c' },                          /* 아래 */
-        { a: 2, dx: 0, dy: -gap - lh - o.ih, al: 'c' },                    /* 위 */
-        { a: 0, dx: o.iw / 2 + gap, dy: -o.ih * 0.55 - lh / 2, al: 'l' },  /* 오른쪽 */
-        { a: 1, dx: -o.iw / 2 - gap - lw, dy: -o.ih * 0.55 - lh / 2, al: 'l' }, /* 왼쪽 */
-        { a: 3, dx: 5, dy: o.ih + gap + 2, al: 'c' },
-        { a: 2, dx: -4, dy: -gap - lh - o.ih - 2, al: 'c' },
-        { a: 0, dx: o.iw / 2 + gap + 2, dy: -o.ih * 0.8 - lh / 2, al: 'l' },
-        { a: 1, dx: -o.iw / 2 - gap - lw - 2, dy: -o.ih * 0.3 - lh / 2, al: 'l' },
-        { a: 3, dx: 0, dy: o.ih + gap + lh + 3, al: 'c' },
-        { a: 2, dx: 0, dy: -gap - lh * 2 - o.ih - 5, al: 'c' },
-      ];
-      let best = null, bestScore = 1e18;
-      /* v5.36 — 지도 타겟 선택 중 고를 수 있는 성은 아이콘 위 배지와 엇갈리지 않게 아래 자리만 쓴다 */
-      const cands = pickOn ? c.filter((x) => x.a === 3) : c;
-      for (let ci = 0; ci < cands.length; ci++) {
-        const cand = cands[ci];
-        const bx = o.x + cand.dx + (cand.al === 'c' ? -lw / 2 : 0);
-        const rect = [bx, o.y + cand.dy, lw, lh];
-        let score = ci * 1.2;      /* 가까운 자리를 살짝 선호 */
-        for (let bi = 0; bi < boxes.length; bi++) {
-          const ov = overlap(rect, boxes[bi]);
-          if (ov) score += ov * (boxes[bi][4] === 1 ? 1.15 : 3.0);   /* v7.46 — 이름표끼리 겹침을 더 피한다 */
-        }
-        /* v5.26 — 조작 버튼·범례 밑으로는 이름을 두지 않는다 (거의 금지) */
-        for (let oi = 0; oi < obstacles.length; oi++) {
-          const ov = overlap(rect, obstacles[oi]);
-          if (ov) score += 6000 + ov * 4;
-        }
-        /* 화면 밖으로 잘려 나가는 자리도 피한다 */
-        if (vw) {
-          if (rect[0] < 2) score += (2 - rect[0]) * 60 + 900;
-          if (rect[0] + rect[2] > vw - 2) score += (rect[0] + rect[2] - vw + 2) * 60 + 900;
-        }
-        if (vh) {
-          if (rect[1] < 2) score += 900;
-          if (rect[1] + rect[3] > vh - 2) score += (rect[1] + rect[3] - vh + 2) * 40 + 500;
-        }
-        if (score < bestScore) { bestScore = score; best = { a: cand.a, rect, al: cand.al, dx: cand.dx, dy: cand.dy }; }
-        if (score <= 0.5) break;
+      /* 성채 그림 + 왼쪽 위 깃발 배지까지 한 덩어리로 본다 */
+      liveIcons.push({ id: m.id, r: [o.x - iw / 2 - 2, o.y - ih - 3, iw + 4, ih + 5] });
+      /* 성채가 화면 밖으로 거의 나갔으면 이름표도 감춘다 — 성 없는 이름표만 가장자리에 떠 보이지 않게 */
+      let iconVis = 1;
+      if (vw && vh) {
+        const ivx = Math.max(0, Math.min(iconRect[0] + iw, vw) - Math.max(iconRect[0], 0));
+        const ivy = Math.max(0, Math.min(iconRect[1] + ih, vh) - Math.max(iconRect[1], 0));
+        iconVis = (ivx * ivy) / (iw * ih);
       }
-      const area = lw * lh;
+      if (iconVis < 0.45) {
+        m.hidden = true;
+        if (m.labelEl) m.labelEl.classList.add('off');
+        return;
+      }
+      const sz = nat[m.id];
+      const lw = sz.w, lh = sz.h;
+      /* 3) 자리 후보 — 전부 성채 바닥(anchor o.y) 기준 [이름, left, top, 글자정렬] */
+      const slots = [
+        ['b',  o.x - lw / 2,             o.y + G,                      'c'],  /* 1. 바로 아래 (기본) */
+        ['t',  o.x - lw / 2,             o.y - ih - G - lh,           'c'],  /* 2. 바로 위 */
+        ['r',  o.x + iw / 2 + G,         o.y - ih / 2 - lh / 2,       'l'],  /* 3. 오른쪽 */
+        ['l',  o.x - iw / 2 - G - lw,    o.y - ih / 2 - lh / 2,       'l'],  /* 4. 왼쪽 */
+        ['br', o.x + 2,                  o.y + G,                      'l'],  /* 5. 아래 오른쪽 대각 */
+        ['bl', o.x - 2 - lw,             o.y + G,                      'l'],  /* 6. 아래 왼쪽 대각 */
+        ['tr', o.x + 2,                  o.y - ih - G - lh,           'l'],  /* 7. 위 오른쪽 대각 */
+        ['tl', o.x - 2 - lw,             o.y - ih - G - lh,           'l'],  /* 8. 위 왼쪽 대각 */
+        ['b2', o.x - lw / 2,             o.y + G + lh + 2,            'c'],  /* 9. 한 줄 더 아래 */
+        ['t2', o.x - lw / 2,             o.y - ih - G - 2 * lh - 2,   'c'],  /* 10. 한 줄 더 위 */
+        ['ru', o.x + iw / 2 + G,         o.y - ih - lh - 1,           'l'],  /* 11. 오른쪽 위 */
+        ['ld', o.x - iw / 2 - G - lw,    o.y + G,                      'l'],  /* 12. 왼쪽 아래 */
+      ];
+      /* v5.36 — 지도 타겟 선택 중 고를 수 있는 성은 아이콘 위 배지와 엇갈리지 않게 아래 자리만 쓴다 */
+      const cands = f.pickOn ? [slots[0], slots[4], slots[5], slots[8]] : slots;
+      let best = null;
+      for (let ci = 0; ci < cands.length; ci++) {
+        const cx = cands[ci][1], cy = cands[ci][2];
+        const rect = [cx, cy, lw, lh];
+        const box = [cx - LP, cy - TP, lw + LP * 2, lh + TP * 2];
+        let lOv = 0, oOv = 0, iOv = 0;
+        for (let bi = 0; bi < placedLabels.length; bi++) lOv += overlap(box, placedLabels[bi]);
+        for (let bi = 0; bi < obstacles.length; bi++) oOv += overlap(box, obstacles[bi]);
+        for (let bi = 0; bi < liveIcons.length; bi++) {
+          if (liveIcons[bi].id === m.id) continue;
+          iOv += overlap(box, liveIcons[bi].r);
+        }
+        /* 화면 밖으로 잘려 나가는 넓이 */
+        let clip = 0;
+        if (vw && vh) {
+          const ix = Math.max(0, Math.min(rect[0] + lw, vw) - Math.max(rect[0], 0));
+          const iy = Math.max(0, Math.min(rect[1] + lh, vh) - Math.max(rect[1], 0));
+          clip = lw * lh - ix * iy;
+        }
+        /* 이름표끼리 겹침이 가장 무겁고, 조작 버튼·화면 밖이 그다음, 성채 가림은 가벼운 감점.
+           ci * 0.8 로 앞 자리를 살짝 선호하되, 겹침 0 인 깨끗한 자리가 나오면 그 자리에서 멈춘다.
+           성채가 가장자리에 걸쳐 있으면 이름표도 함께 잘리는 게 낫다 — 화면 안에 넣으려고
+           한 줄 더 밀면 제 성과 떨어져 보인다(그래서 그때는 화면 밖 감점을 크게 줄인다). */
+        const clipW = iconVis < 0.999 ? 0.12 : 1;
+        const score = lOv * 10000 + oOv * 40 + clip * 3 * clipW + iOv * 2.2 + ci * 0.8;
+        if (!best || score < best.score) {
+          best = { ci, rect, box, score, lOv, oOv, clip, iOv, al: cands[ci][3] };
+        }
+        if (!lOv && !oOv && !(clip && clipW >= 1) && !iOv) break;
+      }
       /* 배율별 이름 표시 — 멀리서는 대도시·관문·내 성만, 가까이서는 전부 */
       let labelOk = true;
-      if (s < 0.30) labelOk = m.city.type === 'capital' || isSel || owned;
-      else if (s < 0.52) labelOk = (m.city.type !== 'town' && m.city.type !== 'mid') || isSel || owned;
-      if (pickOn) labelOk = true;   // v5.36 — 고를 수 있는 성 이름은 늘 보인다
-      /* v7.46 — 이웃 이름표와 붙어 읽히면(낙양·호로관) 내 성·선택·고르기 대상이 아닌 쪽은 감춘다 */
-      let nameOv = 0;
-      for (let bi = 0; bi < boxes.length; bi++) if (boxes[bi][4] === 2) nameOv += overlap(best.rect, boxes[bi]);
-      const hide = !labelOk || bestScore - nameOv * 2 > area * 0.34 || (!keep && nameOv > area * 0.06);
-      m.anchor = best.a;
-      m.al = best.al; m.dx = best.dx; m.dy = best.dy; m.lw = lw; m.lh = lh;
+      if (s < 0.30) labelOk = m.city.type === 'capital' || f.isSel || f.owned;
+      else if (s < 0.52) labelOk = (m.city.type !== 'town' && m.city.type !== 'mid') || f.isSel || f.owned;
+      if (f.pickOn) labelOk = true;   // v5.36 — 고를 수 있는 성 이름은 늘 보인다
+      /* 겹침이 남는 자리뿐이면 — 낮은 우선순위 이름표만 감춘다.
+         수도·선택·내 성·고르기 대상은 겹쳐도 감추지 않는다(가장 덜 겹치는 자리를 쓴다). */
+      const clash = best.lOv > 0 || best.oOv > 0 || best.clip > lw * lh * 0.35;
+      const hide = !labelOk || (clash && !keepLabel);
+      /* 확정 자리를 그대로 픽셀 위치로 넘긴다 (width 는 실제 알약 폭 — 글자가 넘치지 않는다) */
+      m.anchor = best.al === 'c' ? (best.rect[1] < o.y ? 2 : 3) : (best.rect[0] < o.x ? 1 : 0);
+      m.al = best.al; m.lw = lw; m.lh = lh;
+      m.ox = best.rect[0] - o.x; m.oy = best.rect[1] - o.y;
       m.hidden = hide;
       m.el.classList.toggle('off', false);
-      if (m.labelEl) m.labelEl.classList.toggle('off', hide);
-      if (!hide) boxes.push([best.rect[0] - 3, best.rect[1], lw + 6, lh, 2]);
-      /* 확정 자리를 그대로 픽셀 위치로 넘긴다 */
-      m.ox = best.rect[0] - o.x; m.oy = best.rect[1] - o.y;
       if (m.labelEl) {
-        m.labelEl.style.left = (best.rect[0] - o.x).toFixed(1) + 'px';
-        m.labelEl.style.top = (best.rect[1] - o.y).toFixed(1) + 'px';
+        m.labelEl.style.left = m.ox.toFixed(1) + 'px';
+        m.labelEl.style.top = m.oy.toFixed(1) + 'px';
         m.labelEl.style.width = lw.toFixed(1) + 'px';
-        m.labelEl.style.textAlign = best.al === 'c' ? 'center' : (best.al === 'r' ? 'right' : 'left');
+        m.labelEl.style.textAlign = best.al === 'c' ? 'center' : 'left';
+        m.labelEl.classList.toggle('off', hide);
       }
+      if (!hide) placedLabels.push(best.box);
     });
   }
 
