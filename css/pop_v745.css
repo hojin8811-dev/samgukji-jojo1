@@ -4732,3 +4732,53 @@ input.set-range, .set-vol .set-range { accent-color: #1D7CF2 !important; }
 #modal-root .rs-role.r-군사, .rs-row .rs-role.r-군사 { background: #1458B8 !important; }
 #city-tabs .ct-tab, .rs-tabs button, .rs-citychip, .rs-th, #btn-city-intro, #btn-city-map, #novice-quest-banner { min-height: 44px !important; }
 #btn-city-back { min-width: 44px !important; min-height: 44px !important; }
+/* ── v7.49 화끈한 코믹 팝: 내정 · 전투 ── */
+/* 내정 머리줄 */
+body #screen-city .city-top{background:repeating-conic-gradient(from 0deg at 50% 120%, rgba(255,255,255,.16) 0 7deg, transparent 7deg 15deg), radial-gradient(rgba(255,255,255,.22) 1.2px, transparent 1.6px) 0 0/9px 9px, linear-gradient(180deg,#1458B8,#1D9BF2) !important;}
+body #screen-city #city-name{display:inline-block;background:#FFD21F !important;color:#141B2D !important;-webkit-text-fill-color:#141B2D !important;padding:2px 16px !important;clip-path:polygon(6% 0,50% 8%,94% 0,100% 30%,95% 50%,100% 72%,92% 100%,50% 92%,8% 100%,0 70%,5% 50%,0 28%);}
+body #screen-city .ct-line2 > span:not(.faction-tag){background:#FFFBF0 !important;color:#141B2D !important;-webkit-text-fill-color:#141B2D !important;border-radius:8px;padding:1px 6px;}
+/* 탭 */
+body #screen-city .city-tabs{background:#FFF3C4 !important;}
+body #screen-city .ct-tab{background:linear-gradient(180deg,#45B6FF,#1D7CF2) !important;color:#fff !important;-webkit-text-fill-color:#fff !important;border:1.5px solid #141B2D !important;box-shadow:0 2px 0 rgba(20,27,45,.28) !important;text-shadow:none !important;border-radius:14px !important;font-weight:900 !important;}
+body #screen-city .ct-tab *{color:#fff !important;-webkit-text-fill-color:#fff !important;}
+body #screen-city .ct-tab.on{background:linear-gradient(180deg,#FF9A2E,#E8520F) !important;transform:translateY(-2px);}
+/* 조언·망루 카드 */
+body #screen-city .city-panes{background:radial-gradient(rgba(29,124,242,.16) 1.4px, transparent 1.8px) 0 0/11px 11px, #FFF8E1 !important;}
+body #screen-city .dom-entry{background:linear-gradient(180deg,#FF9A2E,#E8520F) !important;border:1.5px solid #141B2D !important;box-shadow:0 2px 0 rgba(20,27,45,.28) !important;text-shadow:none !important;border-radius:16px !important;}
+body #screen-city .dom-entry *{color:#fff !important;-webkit-text-fill-color:#fff !important;text-shadow:none !important;}
+body #screen-city #btn-tower{background:linear-gradient(180deg,#45B6FF,#1D7CF2) !important;}
+body #screen-city #btn-auto-city-city{background:linear-gradient(180deg,#4FE0A8,#17B57A) !important;}
+body #screen-city .dom-entry .de-ic{background:#FFFBF0 !important;border:1.5px solid #141B2D !important;border-radius:50% !important;font-size:22px;}
+body #screen-city #btn-dom-advice .de-ic{width:56px !important;height:56px !important;font-size:0 !important;background:#FFFBF0 url('../assets/strategists/deoksun.webp') center top/cover !important;}
+/* 하단 명령 */
+body #screen-city .city-commands{background:repeating-conic-gradient(from 0deg at 50% 120%, rgba(255,255,255,.16) 0 7deg, transparent 7deg 15deg), radial-gradient(rgba(255,255,255,.22) 1.2px, transparent 1.6px) 0 0/9px 9px, linear-gradient(180deg,#1458B8,#1D9BF2) !important;}
+body #screen-city .city-commands .cmd{background:linear-gradient(180deg,#FF9A2E,#E8520F) !important;border:1.5px solid #141B2D !important;box-shadow:0 2px 0 rgba(20,27,45,.28) !important;text-shadow:none !important;border-radius:14px !important;}
+body #screen-city .city-commands .cmd *{color:#fff !important;-webkit-text-fill-color:#fff !important;text-shadow:none !important;}
+body #screen-city .city-commands .cmd[data-grp="talent"]{background:linear-gradient(180deg,#45B6FF,#1D7CF2) !important;}
+body #screen-city .city-commands .cmd[data-grp="diplomacy"]{background:linear-gradient(180deg,#4FE0A8,#17B57A) !important;}
+body #screen-city .city-commands .cmd[data-grp="tech"]{background:linear-gradient(180deg,#FF7FA8,#E8467A) !important;}
+body #screen-city .city-commands .cmd.sortie{background:linear-gradient(180deg,#FF6B4A,#C42A17) !important;}
+body #screen-city .city-commands .cmd.next{background:linear-gradient(180deg,#FFE066,#FFC21C) !important;}
+body #screen-city .city-commands .cmd.next *{color:#141B2D !important;-webkit-text-fill-color:#141B2D !important;}
+body #screen-city .city-commands .cmd .cmd-ic{font-size:22px !important;line-height:1.1;}
+/* 전투 머리줄 · 병력 */
+body #screen-battle .battle-top{background:repeating-conic-gradient(from 0deg at 50% 120%, rgba(255,255,255,.16) 0 7deg, transparent 7deg 15deg), radial-gradient(rgba(255,255,255,.22) 1.2px, transparent 1.6px) 0 0/9px 9px, linear-gradient(180deg,#1458B8,#1D9BF2) !important;}
+body #screen-battle .battle-title *{color:#fff !important;-webkit-text-fill-color:#fff !important;}
+body #screen-battle #battle-name{display:inline-block;background:#FFD21F !important;color:#141B2D !important;-webkit-text-fill-color:#141B2D !important;padding:2px 14px !important;border-radius:10px;border:1.5px solid #141B2D;}
+body #screen-battle .battle-turnbox{background:#FFFBF0 !important;border:1.5px solid #141B2D !important;border-radius:12px !important;}
+body #screen-battle .battle-turnbox *{color:#141B2D !important;-webkit-text-fill-color:#141B2D !important;}
+body #screen-battle .battle-armies{background:#FFF3C4 !important;}
+body #screen-battle .army-flag{color:#fff !important;-webkit-text-fill-color:#fff !important;border:1.5px solid #141B2D;border-radius:8px;padding:1px 7px;font-weight:900;}
+body #screen-battle .army.ally .army-flag{background:linear-gradient(180deg,#45B6FF,#1D7CF2) !important;}
+body #screen-battle .army.enemy .army-flag{background:linear-gradient(180deg,#FF6B4A,#C42A17) !important;}
+body #screen-battle .army-bar{height:14px !important;border:1.5px solid #141B2D !important;border-radius:9px !important;background:#fff !important;overflow:hidden;}
+body #screen-battle .battle-objective{background:#FFD21F !important;color:#141B2D !important;-webkit-text-fill-color:#141B2D !important;border:1.5px solid #141B2D !important;box-shadow:0 2px 0 rgba(20,27,45,.28) !important;text-shadow:none !important;font-weight:900 !important;}
+/* 전투 명령 */
+body #screen-battle .battle-actions{background:repeating-conic-gradient(from 0deg at 50% 120%, rgba(255,255,255,.16) 0 7deg, transparent 7deg 15deg), radial-gradient(rgba(255,255,255,.22) 1.2px, transparent 1.6px) 0 0/9px 9px, linear-gradient(180deg,#1458B8,#1D9BF2) !important;}
+body #screen-battle .battle-actions .act{background:linear-gradient(180deg,#45B6FF,#1D7CF2) !important;border:1.5px solid #141B2D !important;box-shadow:0 2px 0 rgba(20,27,45,.28) !important;text-shadow:none !important;border-radius:14px !important;min-height:48px !important;}
+body #screen-battle .battle-actions .act, body #screen-battle .battle-actions .act *{color:#fff !important;-webkit-text-fill-color:#fff !important;text-shadow:none !important;}
+body #screen-battle .battle-actions .act:nth-child(1){background:linear-gradient(180deg,#FF9A2E,#E8520F) !important;}
+body #screen-battle .battle-actions .act:nth-child(2){background:linear-gradient(180deg,#4FE0A8,#17B57A) !important;}
+body #screen-battle .battle-actions .act:nth-child(4){background:linear-gradient(180deg,#FF7FA8,#E8467A) !important;}
+body #screen-battle .battle-actions .act:disabled{filter:saturate(.55) brightness(1.05);opacity:.75;}
+#modal-root .modal-actions .btn, #gi-close{min-height:44px !important;}
