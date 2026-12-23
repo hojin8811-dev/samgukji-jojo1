@@ -4701,3 +4701,13 @@ img.tier-S, img.tier-A, img.tier-B, img.tier-C{border-color:var(--tr-a) !importa
 button:not(:disabled):not(.tt-main):not(.tt-q):active, .btn:not(:disabled):active { transform: translateY(2px) scale(.95); box-shadow: 0 1px 0 #141B2D; }
 .battle-turnbox, .date-ribbon, .res { border-radius: 999px; }
 .res { background: #FFFBF0; border: 2px solid #141B2D; box-shadow: 0 3px 0 #141B2D; padding: 2px 7px; }
+/* ── v7.45 가독성 보정 (실화면 검수 P1·P2) ── */
+.marker .m-label, #city-markers .marker .m-label { color: #fffaee !important; }
+.army.ally .army-flag { color: #FFFBF0 !important; }
+#city-name, #city-gold, #city-food, #city-troops, #battle-name, #count-ally, #count-enemy, #uc-name, #battle-turn,
+#modal-root .modal h3, #modal-root .modal h3 .hanja, #modal-root .modal h3 .fh-tier { color: #141B2D !important; -webkit-text-fill-color: #141B2D !important; text-shadow: none !important; }
+input.set-range, .set-vol .set-range { accent-color: #1D7CF2 !important; }
+.rs-tabs button { background: #FFFFFF !important; color: #141B2D !important; border: 2px solid #141B2D !important; }
+.rs-tabs button.on { background: linear-gradient(180deg, #D94A0B, #C42A17) !important; color: #FFFFFF !important; box-shadow: 0 3px 0 #141B2D !important; text-shadow: 0 1px 0 #141B2D; }
+#screen-battle .battle-actions .act[data-act="attack"], #screen-battle .battle-actions .act[data-act="endturn"] { background: linear-gradient(180deg, #D94A0B, #C42A17) !important; color: #FFFFFF !important; }
+#screen-battle .battle-actions .act[data-act="item"], #screen-battle .battle-actions .act[data-act="auto"] { background: linear-gradient(180deg, #1A6FD4, #1458B8) !important; color: #FFFFFF !important; }
