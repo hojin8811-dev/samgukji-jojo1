@@ -576,13 +576,14 @@
   const MP3_SRC = {
     title: 'assets/bgm/bgm_oriental_strategy.ogg',
     battle: 'assets/bgm/bgm_battle_tense.ogg',
+    cover: 'assets/bgm/title_pop_v744.mp3',   /* v7.44 — 표지 전용 */
     fanfare: 'assets/bgm/bgm_victory_fanfare.ogg',
   };
   const TRACK_OF = {
-    title: 'title', domestic: 'title', map: 'title',
+    title: 'cover', domestic: 'title', map: 'title',
     battle_field: 'battle', battle_siege: 'battle',
   };
-  const mp3s = { title: null, battle: null, fanfare: null };
+  const mp3s = { title: null, cover: null, battle: null, fanfare: null };
   const mp3st = { bus: null, cur: null, failed: {} };
 
   function mp3Bus() {
