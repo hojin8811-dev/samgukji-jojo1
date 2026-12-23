@@ -4721,3 +4721,8 @@ input.set-range, .set-vol .set-range { accent-color: #1D7CF2 !important; }
 #btn-next-month:active, #btn-city-next:active, #btn-capital:active, #btn-arena-pill:active, #modal-root .modal-actions .btn:active, #screen-battle .battle-actions .act:active { box-shadow: 0 0 0 rgba(20,27,45,.28) !important; }
 .rs-tabs button { border: 1.5px solid rgba(20,27,45,.22) !important; }
 .rs-tabs button.on { border-color: #141B2D !important; box-shadow: 0 2px 0 rgba(20,27,45,.28) !important; }
+/* ── v7.47 초보 배너 가독성 · 타이틀 보조 버튼 터치 영역 ── */
+#novice-quest-banner { background: #FFFBF0 !important; border: 1.5px solid rgba(20,27,45,.22) !important; box-shadow: 0 2px 6px rgba(20,27,45,.08) !important; }
+#novice-quest-banner, #novice-quest-banner * { color: #141B2D !important; -webkit-text-fill-color: #141B2D !important; text-shadow: none !important; }
+#novice-quest-banner button { background: #FFFFFF !important; border: 1.5px solid #141B2D !important; }
+#btn-continue, #btn-tutorial { min-height: 44px !important; }
