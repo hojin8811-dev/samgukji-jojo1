@@ -16,7 +16,7 @@
      실제 음원(.ogg)은 효과음 버스(기본 60%)로, 합성음은 여기에 0.72 를 한 번 더 곱해
      "삑" 소리처럼 도드라지지 않게 맞춘다. 터치음(uiTap·ui)은 터치 버스(기본 35%)로 따로 나간다. */
   const SYNTH_TRIM = 0.72;
-  const TOUCH_NAMES = { uiTap: 1, ui: 1 };
+  const TOUCH_NAMES = { uiTap: 1, ui: 1, pop: 1 };
   let playBus = null;      // 지금 재생 중인 소리가 들어갈 GainNode(효과음 버스 or 터치 버스)
 
   function outBus(H, a) {
@@ -101,6 +101,10 @@
   }
 
   const SOUNDS = {
+    /* v7.44 — 표지 팝 효과음 */
+    pop: () => { const f = 620 + Math.random() * 180; tone(f, 0.07, 'sine', 0.20, { to: f * 2.1 }); noise(0.012, 0.07, 2600, { q: 1.5 }); },
+    sortie: () => { tone(330, 0.12, 'triangle', 0.16, { to: 880 }); [784, 988, 1319].forEach((f, i) => tone(f, 0.2, 'triangle', 0.11, { delay: 0.1 + i * 0.07 })); },
+    toggle: () => { tone(520, 0.06, 'sine', 0.16, { to: 760 }); tone(900, 0.05, 'sine', 0.10, { delay: 0.05, to: 700 }); },
     step: () => noise(0.045, 0.12, 950, { q: 2.2 }),
     /* v6.83 — 단순 삐- 대신 목탁·나무패를 가볍게 두드리는 단추음
        (딱 부딪히는 고음 + 빈 속이 울리는 낮은 몸통을 짧게 겹친다) */
@@ -292,6 +296,8 @@
   const SKSfx = {
     play(name) {
       if (muted) return;
+      /* v7.44 — 표지에서 누르는 소리는 팝 */
+      if (name === 'uiTap' && document.querySelector('#screen-title.active')) name = 'pop';
       const f = SOUNDS[name];
       const p = SAMPLE[name];
       if (!f && !p) return;
