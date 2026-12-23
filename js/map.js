@@ -15,6 +15,14 @@
   const ICON_H = { capital: 30, mid: 26, town: 22, pass: 21, fortress: 21 };
   const ICON_ASPECT = { capital: 1.62, mid: 1.77, town: 1.42, pass: 1.58, fortress: 1.18 };
   const ICON_SRC = { capital: 'capital', mid: 'mid', town: 'town', pass: 'pass', fortress: 'fortress' };
+  /* v7.50 — SD 성채 그림(크기 3 × 진영 5) 연결 자리. 그림 15장이 assets/castles/ 에 오면 true 로 켠다.
+     파일 이름: {small|medium|capital}_{shu|wei|wu|qun|neutral}.webp */
+  const CASTLE_SD = false;
+  function castleSrc(type, owner) {
+    const size = type === 'capital' ? 'capital' : type === 'mid' ? 'medium' : 'small';
+    const side = owner === 'neutral' || owner === 'shu' || owner === 'wei' || owner === 'wu' ? owner : 'qun';
+    return `assets/castles/${size}_${side}.webp`;
+  }
   const TERR_SCALE = 1.25;
   /* v5.6 — 지형 베이스는 사용자가 확정한 도안 A 그림(assets/map_bg.webp)이다.
      그림이 오면 절차적 지형(바다·육지·산·숲·강)은 그리지 않고, 그 위에 영토·길·아이콘만 얹는다. */
@@ -1593,6 +1601,11 @@
         });
       }
       m.el.classList.toggle('danger', danger);
+      if (CASTLE_SD) {
+        const ic = m.el.querySelector('.m-icon');
+        const src = castleSrc(m.city.type, sealed ? 'neutral' : t.owner);
+        if (ic && ic.getAttribute('src') !== src) ic.setAttribute('src', src);
+      }
       const name = city(m.id).name;
       const lv = SK.cityLevel ? SK.cityLevel(t) : 1;
       if (m.lvEl && m.lvEl.textContent !== String(lv)) m.lvEl.textContent = String(lv);
