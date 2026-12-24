@@ -4803,3 +4803,19 @@ body #screen-map button[data-next] *, body #screen-map .cmd.next *{color:#1E293B
 body #screen-map #city-markers .marker .m-label{background:#FFFBF0 !important;border:1.5px solid #1E293B !important;border-radius:999px !important;padding:0 7px !important;color:#1E293B !important;-webkit-text-fill-color:#1E293B !important;text-shadow:none !important;}
 /* ── v7.51 SD 성채: 지붕·깃발은 실시간 착색한 sprite 가 그리므로 옛 지붕 색칠(.m-roof)을 끈다 ── */
 #city-markers.sd-castles .marker .m-roof{display:none}
+/* ── v7.53 lv<4 거점 급수 배지 대비 ── */
+body #city-markers .marker:not(.lv-hi) .m-lv{display:inline-block;min-width:13px;padding:0 2px;line-height:13px;border-radius:7px;background:#FFFBF0 !important;color:#1E293B !important;-webkit-text-fill-color:#1E293B !important;text-shadow:none !important;border:1px solid #1E293B;text-align:center;}
+/* ── v7.53 터치 크기 44px ── */
+body #screen-city #city-tabs .ct-tab{min-height:44px !important;}
+body #screen-city .city-step{min-width:44px !important;min-height:44px !important;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;}
+/* ── v7.53 전투 상단·내정 머리줄 가독성, 도움말 터치 영역 ── */
+body #screen-battle .battle-turnbox span,body #screen-battle .battle-turnbox.enemy span{color:#1E293B !important;-webkit-text-fill-color:#1E293B !important;text-shadow:none !important;font-size:12px !important;}
+body #screen-battle .battle-turnbox em{color:#1E293B !important;-webkit-text-fill-color:#1E293B !important;background:#CFE3F7 !important;font-size:10px !important;}
+body #screen-battle .battle-turnbox em.enemy{background:#F6CFCF !important;}
+body #screen-battle .battle-speed em{font-size:10px !important;}
+body #screen-city .city-top .faction-tag,body #screen-city .city-top .ct-line2{font-size:11px !important;}
+body .help-dot{position:relative;}
+body .help-dot::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);}
+/* ── v7.54 눌림 반응 ── */
+body #screen-battle .act:not(:disabled):active,body #screen-city .cmd:active,body #screen-city #city-tabs .ct-tab:active,body #screen-city .city-step:active{transform:scale(.93) !important;filter:brightness(.95);}
+@media (prefers-reduced-motion:reduce){body #screen-battle .act:active,body #screen-city .cmd:active{transform:none !important;}}

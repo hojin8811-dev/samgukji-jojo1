@@ -1533,6 +1533,12 @@
     const vh = (vp && vp.getBoundingClientRect().height) || 0;
     const placedIcons = [];               /* 자리를 잡은 성채 아이콘(겹침이 크면 뒤쪽 거점은 통째로 감춤) */
     const liveIcons = [];                 /* 실제로 보이는 성채 상자 — 이름표가 이 위를 덮으면 감점 */
+    /* v7.53 — 아직 자리를 안 잡은 성채까지 처음부터 피한다(먼저 놓는 대도시 이름표가 뒤 성채를 덮던 문제) */
+    icons.forEach((o) => {
+      const t = o.m.city.type;
+      if ((s < 0.26 && t === 'town') || (s < 0.23 && t === 'mid') || (s < 0.21 && t !== 'capital')) return;
+      liveIcons.push({ id: o.m.id, r: [o.x - o.iw / 2 - 2, o.y - o.ih - 3, o.iw + 4, o.ih + 5] });
+    });
     const placedLabels = [];              /* 확정된 이름표 상자 — 여기와 1px 도 겹치면 그 자리는 버린다 */
     order.forEach(({ m, f }) => {
       const o = iconOf[m.id];
@@ -1556,7 +1562,6 @@
       m.hide = false;
       placedIcons.push(iconRect);
       /* 성채 그림 + 왼쪽 위 깃발 배지까지 한 덩어리로 본다 */
-      liveIcons.push({ id: m.id, r: [o.x - iw / 2 - 2, o.y - ih - 3, iw + 4, ih + 5] });
       /* 성채가 화면 밖으로 거의 나갔으면 이름표도 감춘다 — 성 없는 이름표만 가장자리에 떠 보이지 않게 */
       let iconVis = 1;
       if (vw && vh) {
