@@ -299,9 +299,13 @@
     var free = freeSlots(s);
     var duty = dutyStat(s);
     var idle = idleCount(s);
-    var m = o.marks || {};
-    var d1 = (built.length >= BASE6.length) || (free === 0);
-    var d2 = d1 && (duty.empty === 0 || idle === 0);
+    var m = o.marks || (o.marks = {});
+    /* v7.57 — 한 번 이룬 건설·배치 단계는 되돌리지 않는다. 징병·위로에 담당 장수를 보내면 배속이 풀려
+       '2/7 인원 배치'로 되돌아가 안내가 멈췄다(실기기 제보). 뒤 단계 명령을 이미 한 저장도 통과시킨다. */
+    var later = !!(m.comfort || m.recruit || m.train || m.explore);
+    var d1 = !!m.s1 || later || (built.length >= BASE6.length) || (free === 0);
+    var d2 = !!m.s2 || later || (d1 && (duty.empty === 0 || idle === 0));
+    if (o.marks) { if (d1) o.marks.s1 = 1; if (d2) o.marks.s2 = 1; }
     /* v6.91 — 명령 하나가 한 단계. 순서를 바꿔 먼저 해 둔 명령도 그 단계에서 바로 완료로 본다 */
     var d3 = !!m.comfort;
     var d4 = !!m.recruit;

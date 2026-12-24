@@ -4821,3 +4821,46 @@ body #screen-battle .act:not(:disabled):active,body #screen-city .cmd:active,bod
 @media (prefers-reduced-motion:reduce){body #screen-battle .act:active,body #screen-city .cmd:active{transform:none !important;}}
 /* ── v7.55 급수 배지 글자 8px → 9px ── */
 body #city-markers .marker .m-lv{font-size:9px !important;}
+
+/* ═══ v7.57 실기기 제보 수정 ═══ */
+/* 1) 장수 선택 카드: 2줄 (초상화+이름·직책 / 수치 배지) */
+body .target-card:has(>.tc-troops){display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"face main go" "nums nums nums";column-gap:8px;row-gap:5px;align-items:center}
+body .target-card:has(>.tc-troops)>.tc-portrait{grid-area:face}
+body .target-card:has(>.tc-troops)>.tc-main{grid-area:main;display:flex;align-items:baseline;gap:6px;min-width:0;overflow:hidden}
+body .target-card:has(>.tc-troops)>.tc-main>b{flex:0 0 auto;white-space:nowrap}
+body .target-card:has(>.tc-troops)>.tc-main>span{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body .target-card:has(>.tc-troops)>.tc-go{grid-area:go}
+body .target-card:has(>.tc-troops)>.tc-troops{grid-area:nums;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;text-align:left;min-width:0;word-break:keep-all}
+body .target-card>.tc-troops>*{display:inline-block;margin:0}
+/* 3) 지도 레벨 배지: 깃발 밖(성채 오른쪽 위)으로 */
+body #city-markers .marker .m-flag{overflow:visible}
+body #city-markers .marker .m-flag>.m-lv{position:absolute !important;left:max(15px, calc(var(--iw, 30px) * .92 - 10px)) !important;top:-5px !important;white-space:nowrap}
+/* 4) 성 화면 머리: 전폭 2줄 */
+body #screen-city .city-top{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;column-gap:6px;row-gap:5px;align-items:center}
+body #screen-city .city-top>#btn-city-back{grid-area:1/1}
+body #screen-city .city-top>.city-lord{grid-area:1/2}
+body #screen-city .city-top>.city-title-wrap{grid-area:1/3}
+body #screen-city .city-top>.js-settings{grid-area:1/4;justify-self:end}
+body #screen-city .city-top>.city-res{grid-area:2/1/3/5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;max-width:none;margin:0;padding:3px 6px;overflow:visible;align-items:center}
+body #screen-city .city-top>.city-res .res{display:flex;align-items:center;justify-content:center;gap:3px;border:0;white-space:nowrap;font-size:12px}
+body #screen-city .city-top>.city-res .res b{color:#141B2D;text-shadow:none}
+body #screen-city .city-top>.city-res .res small{font-size:8.5px}
+/* 6) 병종 배지: 진한 바탕 + 흰 글자 (4.5:1 이상) */
+body .mini-gen .mg-job{color:#FFFFFF;background:#544730;border-color:rgba(20,27,45,.3);text-shadow:none}
+body .mini-gen .mg-job.j-gibi,body .mini-gen .mg-job.j-gunggi{background:#7a3a28}
+body .mini-gen .mg-job.j-changbyung,body .mini-gen .mg-job.j-geombyung,body .mini-gen .mg-job.j-deunggabyung{background:#2f4a70}
+body .mini-gen .mg-job.j-gungsu,body .mini-gen .mg-job.j-yeonnobyung{background:#315324}
+body .mini-gen .mg-job.j-chaeksa,body .mini-gen .mg-job.j-pungsusa,body .mini-gen .mg-job.j-dosa{background:#452f61}
+body .mini-gen .mg-job.j-sujeok,body .mini-gen .mg-job.j-sanjeok{background:#284a56}
+body .mini-gen .mg-job.j-muhui,body .mini-gen .mg-job.j-gunakdae{background:#74395a}
+body .mini-gen .mg-job.j-gunwoong{background:#6e4a12}
+.ct-nw{white-space:nowrap}
+.gens-more{position:sticky;right:0;flex:0 0 auto;align-self:center;white-space:nowrap;background:#1E293B;color:#FFFFFF;font-size:11px;font-weight:800;border-radius:12px;padding:4px 8px;pointer-events:none}
+/* 5) 탐색 체크박스: 미체크는 빈 네모 */
+body .target-card.ex-pick .ex-check{color:transparent !important;background:#FFFFFF;border:2px solid #5B6478}
+body .target-card.ex-pick .ex-check.on{color:#FFFFFF !important;background:#1D5FC2;border-color:#1D5FC2}
+body .target-card.ex-pick:has(>.tc-troops){grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"chk face main go" "nums nums nums nums"}
+body .target-card.ex-pick>.ex-check{grid-area:chk}
+body .target-card.ex-pick:has(>.tc-troops)>.tc-main{flex-wrap:wrap}
+body .target-card.ex-pick .tc-main>.ex-enc-tags{flex:0 0 100%}
+body #screen-city .city-top>.city-title-wrap{display:flex !important;flex-direction:column;grid-area:1/3;min-width:0;overflow:hidden}
