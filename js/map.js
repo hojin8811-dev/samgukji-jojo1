@@ -1589,6 +1589,11 @@
         /* v7.55 — 한 줄(약 19px) 뜨기 전에 8px 만 비켜 보는 자리 */
         ['b1', o.x - lw / 2,             o.y + G + 8,                  'c'],
         ['t1', o.x - lw / 2,             o.y - ih - G - lh - 8,       'c'],
+        /* v7.56 — 옆으로 10px 비켜서 이웃 상자 모서리를 피한다(호로관↔진류) */
+        ['b1l', o.x - lw / 2 - 10,       o.y + G + 8,                  'c'],
+        ['b1r', o.x - lw / 2 + 10,       o.y + G + 8,                  'c'],
+        ['t1l', o.x - lw / 2 - 10,       o.y - ih - G - lh - 8,       'c'],
+        ['t1r', o.x - lw / 2 + 10,       o.y - ih - G - lh - 8,       'c'],
         ['b2', o.x - lw / 2,             o.y + G + lh + 2,            'c'],  /* 9. 한 줄 더 아래 */
         ['t2', o.x - lw / 2,             o.y - ih - G - 2 * lh - 2,   'c'],  /* 10. 한 줄 더 위 */
         ['ru', o.x + iw / 2 + G,         o.y - ih - lh - 1,           'l'],  /* 11. 오른쪽 위 */
@@ -1596,6 +1601,15 @@
       ];
       /* v5.36 — 지도 타겟 선택 중 고를 수 있는 성은 아이콘 위 배지와 엇갈리지 않게 아래 자리만 쓴다 */
       const cands = f.pickOn ? [slots[0], slots[4], slots[5], slots.find((x) => x[0] === 'b2')] : slots;
+      /* v7.56 — 개요 배율(0.7 미만)에서는 아래·위 자리를 살짝 밀어 성채 모서리 스침을 없앤다 */
+      if (!f.pickOn && s < 0.7) {
+        const near = [];
+        [-8, 8, -14, 14].forEach((dx) => {
+          near.push(['bn', o.x - lw / 2 + dx, o.y + G, 'c']);
+          near.push(['tn', o.x - lw / 2 + dx, o.y - ih - G - lh, 'c']);
+        });
+        cands.splice(2, 0, ...near);
+      }
       let best = null;
       for (let ci = 0; ci < cands.length; ci++) {
         const cx = cands[ci][1], cy = cands[ci][2];
