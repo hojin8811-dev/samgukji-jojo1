@@ -1586,13 +1586,16 @@
         ['bl', o.x - 2 - lw,             o.y + G,                      'l'],  /* 6. 아래 왼쪽 대각 */
         ['tr', o.x + 2,                  o.y - ih - G - lh,           'l'],  /* 7. 위 오른쪽 대각 */
         ['tl', o.x - 2 - lw,             o.y - ih - G - lh,           'l'],  /* 8. 위 왼쪽 대각 */
+        /* v7.55 — 한 줄(약 19px) 뜨기 전에 8px 만 비켜 보는 자리 */
+        ['b1', o.x - lw / 2,             o.y + G + 8,                  'c'],
+        ['t1', o.x - lw / 2,             o.y - ih - G - lh - 8,       'c'],
         ['b2', o.x - lw / 2,             o.y + G + lh + 2,            'c'],  /* 9. 한 줄 더 아래 */
         ['t2', o.x - lw / 2,             o.y - ih - G - 2 * lh - 2,   'c'],  /* 10. 한 줄 더 위 */
         ['ru', o.x + iw / 2 + G,         o.y - ih - lh - 1,           'l'],  /* 11. 오른쪽 위 */
         ['ld', o.x - iw / 2 - G - lw,    o.y + G,                      'l'],  /* 12. 왼쪽 아래 */
       ];
       /* v5.36 — 지도 타겟 선택 중 고를 수 있는 성은 아이콘 위 배지와 엇갈리지 않게 아래 자리만 쓴다 */
-      const cands = f.pickOn ? [slots[0], slots[4], slots[5], slots[8]] : slots;
+      const cands = f.pickOn ? [slots[0], slots[4], slots[5], slots.find((x) => x[0] === 'b2')] : slots;
       let best = null;
       for (let ci = 0; ci < cands.length; ci++) {
         const cx = cands[ci][1], cy = cands[ci][2];
@@ -1617,7 +1620,9 @@
            성채가 가장자리에 걸쳐 있으면 이름표도 함께 잘리는 게 낫다 — 화면 안에 넣으려고
            한 줄 더 밀면 제 성과 떨어져 보인다(그래서 그때는 화면 밖 감점을 크게 줄인다). */
         const clipW = iconVis < 0.999 ? 0.12 : 1;
-        const score = lOv * 10000 + oOv * 40 + clip * 3 * clipW + iOv * 2.2 + ci * 0.8;
+        const score = lOv * 10000 + oOv * 40 + clip * 3 * clipW
+          + iOv * (s < 0.7 ? 6 : 2.2)   /* v7.55 — 개요 배율에서는 성채 스침을 더 무겁게 */
+          + (cands[ci][0] === 'b2' || cands[ci][0] === 't2' ? 40 : 0) + ci * 0.8;
         if (!best || score < best.score) {
           best = { ci, rect, box, score, lOv, oOv, clip, iOv, al: cands[ci][3] };
         }

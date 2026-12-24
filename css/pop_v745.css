@@ -4811,7 +4811,7 @@ body #screen-city .city-step{min-width:44px !important;min-height:44px !importan
 /* ── v7.53 전투 상단·내정 머리줄 가독성, 도움말 터치 영역 ── */
 body #screen-battle .battle-turnbox span,body #screen-battle .battle-turnbox.enemy span{color:#1E293B !important;-webkit-text-fill-color:#1E293B !important;text-shadow:none !important;font-size:12px !important;}
 body #screen-battle .battle-turnbox em{color:#1E293B !important;-webkit-text-fill-color:#1E293B !important;background:#CFE3F7 !important;font-size:10px !important;}
-body #screen-battle .battle-turnbox em.enemy{background:#F6CFCF !important;}
+body #screen-battle .battle-turnbox em.enemy,body #screen-battle .battle-turnbox.enemy em{background:#F6CFCF !important;}
 body #screen-battle .battle-speed em{font-size:10px !important;}
 body #screen-city .city-top .faction-tag,body #screen-city .city-top .ct-line2{font-size:11px !important;}
 body .help-dot{position:relative;}
@@ -4819,3 +4819,5 @@ body .help-dot::after{content:"";position:absolute;left:50%;top:50%;width:44px;h
 /* ── v7.54 눌림 반응 ── */
 body #screen-battle .act:not(:disabled):active,body #screen-city .cmd:active,body #screen-city #city-tabs .ct-tab:active,body #screen-city .city-step:active{transform:scale(.93) !important;filter:brightness(.95);}
 @media (prefers-reduced-motion:reduce){body #screen-battle .act:active,body #screen-city .cmd:active{transform:none !important;}}
+/* ── v7.55 급수 배지 글자 8px → 9px ── */
+body #city-markers .marker .m-lv{font-size:9px !important;}
