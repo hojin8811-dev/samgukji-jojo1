@@ -1,0 +1,49 @@
+{
+  "name": "sunce_8f",
+  "file": "assets/sprites/sunce_8f.webp",
+  "format": "webp",
+  "sheetW": 1256,
+  "sheetH": 642,
+  "cellW": 314,
+  "cellH": 321,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 153,
+  "anchorY": 312,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 153.12 / 312.48).",
+  "baselineY": 312,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 검을 낮게 쥐고 몸 주위에 금빛 소용돌이 스파크가 감도는 자세",
+    "5": "windup - 빛나는 검을 머리 위로 높이 치켜드는 자세",
+    "6": "strike - 내려베기와 함께 금빛-주황 초승달 참격 아크 FX",
+    "7": "follow_through - 검을 내리고 미소 지으며 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: sunce_8f — 손책(孫策) 8-frame 4x2 sheet (batch 9). 오나라 소패왕 손책 — 상투에 금 장식 붉은 머리띠, 사자 머리 견갑의 붉은·금빛 갑옷, 붉은 망토, 검. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch9_sprites_4-87acf60ac5814810bb7ba415e9fe8e72.zip -> sunce_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, white sleeves, eye whites, beard, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,185,052 px fully transparent, 20,294 px semi-transparent (the artist's own anti-aliased edge), 947,998 px opaque; no alpha values below 131.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group (a cross-frame Voronoi cut lvmeng f7's spear tip in half — fixed), and 7 tiny detached sparks (5 golden swirl sparks around f4 ready, 2 arc wisps around f6 strike) were attached to the nearest frame core by Euclidean distance to the nearest core pixel (5 -> f4, 2 -> f6).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=153 (decoded centroid spread -0.94..-0.10 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=312 (decoded bottom solid rows 312-312 (dy +0..+0)).",
+    "Scale: built on the source-resolution canvas (cell 655x669, anchor 319,651) with premultiplied LANCZOS downscale x0.48 -> cell 314x321 (sheet 1256x642). The same x0.48 factor was used for all four batch-9 hero sheets (and batches 4-7) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 23/65/47/8, f1 42/79/36/8, f2 20/32/48/8, f3 40/79/41/7, f4 32/60/55/8, f5 43/54/7/8, f6 7/15/50/7, f7 58/7/48/8.",
+    "Frame 4 ready: golden swirling aura arcs/sparks around the sword and body (5 detached spark components kept with f4). Frame 5 windup: glowing golden blade raised overhead, blade tip spark reaches 7 px from the top cell edge (not clipped). Frame 6 strike: golden-orange crescent slash arc (left margin 7 px, right margin 15 px). Frame 7 follow-through: lowered sword with red tassel, reaches 7 px from the right cell edge (not clipped).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 182,932 bytes (178.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1256x642 RGBA, alpha==0 px 571,710, max alpha 255; bright edge pixels adjacent to transparency 401 / 16,376 (2.45%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 1,263 (7.71%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

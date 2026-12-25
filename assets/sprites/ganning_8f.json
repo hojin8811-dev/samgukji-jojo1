@@ -1,0 +1,49 @@
+{
+  "name": "ganning_8f",
+  "file": "assets/sprites/ganning_8f.webp",
+  "format": "webp",
+  "sheetW": 1204,
+  "sheetH": 620,
+  "cellW": 301,
+  "cellH": 310,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 149,
+  "anchorY": 301,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 148.80 / 300.96).",
+  "baselineY": 301,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 몸을 낮추고 곡도를 대각선 위로 치켜든 자세",
+    "5": "windup - 곡도를 머리 위로 높이 들고 별빛·물줄기 스파크가 감쌈",
+    "6": "strike - 바닥을 긁듯 내리베며 붉은 불꽃 + 푸른 물결이 섞인 초승달 참격 FX",
+    "7": "follow_through - 칼을 내리고 왼손을 펴며 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: ganning_8f — 감녕(甘寧) 8-frame 4x2 sheet (batch 9). 오나라 수군 대장 감녕 — 빨간 머리띠와 민소매 갑옷, 골드 힐트에 종(방울)이 달린 곡도(포권도), 붉은 허리띠·청록 바지. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch9_sprites_4-87acf60ac5814810bb7ba415e9fe8e72.zip -> ganning_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, white sleeves, eye whites, beard, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,303,245 px fully transparent, 33,174 px semi-transparent (the artist's own anti-aliased edge), 816,925 px opaque; no alpha values below 131.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group (a cross-frame Voronoi cut lvmeng f7's spear tip in half — fixed), and 12 tiny detached FX specks (star sparkles / water droplets around f5 windup and f6 strike) were attached to the nearest frame core by Euclidean distance to the nearest core pixel (8 -> f5, 4 -> f6).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=149 (decoded centroid spread -0.87..-0.45 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=301 (decoded bottom solid rows 300-301 (dy -1..+0)).",
+    "Scale: built on the source-resolution canvas (cell 628x645, anchor 310,627) with premultiplied LANCZOS downscale x0.48 -> cell 301x310 (sheet 1204x620). The same x0.48 factor was used for all four batch-9 hero sheets (and batches 4-7) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 13/69/50/8, f1 40/76/39/8, f2 13/66/51/8, f3 37/74/43/8, f4 24/67/60/8, f5 50/80/7/8, f6 7/7/32/7, f7 67/55/51/8.",
+    "Frame 5 windup has detached star sparkles + cyan water droplets around the raised blade. Frame 6 strike FX — a red-to-orange crescent slash arc blending into a cyan/blue water splash with flying droplets — is kept with the source alpha and reaches 7 px from the right cell edge (not clipped); the trailing red scarf reaches 7 px from the left edge.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 170,500 bytes (166.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1204x620 RGBA, alpha==0 px 537,651, max alpha 255; bright edge pixels adjacent to transparency 410 / 17,668 (2.32%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 1,645 (9.31%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}
