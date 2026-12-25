@@ -1,0 +1,52 @@
+{
+  "name": "diaochan_8f",
+  "hero": "초선",
+  "file": "assets/sprites/diaochan_8f.webp",
+  "format": "webp",
+  "sheetW": 1164,
+  "sheetH": 586,
+  "cellW": 291,
+  "cellH": 293,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 140,
+  "anchorY": 285,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 140.1 / 285.3).",
+  "baselineY": 285,
+  "bodyH": 253,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 두 손을 모은 자세, 리본이 감김",
+    "5": "windup - 두 팔을 들어 올리자 연꽃과 꽃잎이 빛남",
+    "6": "strike - 회전하며 베기, 분홍 꽃잎 초승달 아크 FX",
+    "7": "follow_through - 리본이 잦아들고 꽃잎이 흩어지는 자세"
+  },
+  "notes": [
+    "Hero: 무희 — 분홍 한복, 리본과 연꽃잎 (초선) 8-frame 4x2 sheet. Row 0 (frames 0-3) = walk/run cycle: f0/f2 뛰어오르는 발(서로 반대 발), f1/f3 나란히 — 다리·리본 자세가 서로 구분됨. Row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch4_sprites_6-afdb94e4960d482a8d9a7084348d9223.zip -> diaochan_8f.png (2496x1664 RGBA, 4x2 grid). Frames were located as the 8 largest connected sprite groups (irregular spacing: row-1 FX of frames 5-7 cross the source grid's cell seams into the neighbouring empty cell area), NOT by blind 624x832 grid slicing; every smaller detached spark is assigned to its nearest frame (Voronoi on the 8 frame masks). Nothing reaches the sheet's outer border, so no FX is cut by the source image edge.",
+    "원본이 RGBA PNG(투명 알파 포함)라 흰 배경 flood-fill/white-to-alpha 매팅 단계가 필요 없었다. 알파는 0 또는 130~255의 41단계로 이미 깔끔히 매팅되어 있고 RGB는 스트레이트 알파, 알파 0 픽셀의 RGB는 0. 보이는 흰 테두리 없음.",
+    "Alignment: all 8 frames re-aligned (integer shift at source resolution) so the eroded-solid body centroid sits at anchorX=140 (exact 140.1) and the bottom solid foot row sits at anchorY=285 (exact 285.3). Decoded bottom rows per frame: [285, 285, 285, 285, 285, 285, 285, 285] (spread <= 1 px).",
+    "Scale: built on source-resolution canvas cell 620x623 with premultiplied LANCZOS downscale x0.47 -> cell 291x293 (sheet 1164x586). No frame pixels are clipped: minimum margins over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 193,664 bytes (189.1 KiB, under 200 KB); transparent pixels were color-bled from the nearest sprite pixel before encoding so lossy compression adds no dark/white fringe. Decoded back and verified: 1164x586 RGBA, max alpha 255.",
+    "bodyH=253 (measured with the same rule as the v7.58 sprite animator: first row in anchorX +- cellW*0.12 with >6 px alpha>60 -> anchorY - y); included so the loader does not need to re-measure. Remove this field to let the loader measure it itself (same value).",
+    "Row-1 frame 6 FX is partly semi-transparent in the source alpha (fire/ice/wind glow); kept as-is so it reads on a green field and softly on dark backgrounds (standard alpha compositing, not additive)."
+  ]
+}

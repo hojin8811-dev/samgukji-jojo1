@@ -1,0 +1,52 @@
+{
+  "name": "zhaoyun_8f",
+  "hero": "조운",
+  "file": "assets/sprites/zhaoyun_8f.webp",
+  "format": "webp",
+  "sheetW": 1368,
+  "sheetH": 586,
+  "cellW": 342,
+  "cellH": 293,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 162,
+  "anchorY": 286,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 162.0 / 285.7).",
+  "baselineY": 286,
+  "bodyH": 270,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 창을 사선 위로 든 자세",
+    "5": "windup - 창을 뒤로 당기며 양옆으로 푸른 얼음 소용돌이 FX",
+    "6": "thrust - 앞으로 찌르며 얼음 용 형상 FX가 오른쪽으로 솟구침",
+    "7": "follow_through - 창을 사선 아래로 내린 자세"
+  },
+  "notes": [
+    "Hero: 상산의 용 — 은빛 갑주, 창과 얼음 용 (조운) 8-frame 4x2 sheet. Row 0 (frames 0-3) = walk/run cycle: f0/f2 forward-leaning stride (opposite leg), f1/f3 upright step — 네 프레임 다리 자세가 서로 구분됨. Row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch4_sprites_6-afdb94e4960d482a8d9a7084348d9223.zip -> zhaoyun_8f.png (2496x1664 RGBA, 4x2 grid). Frames were located as the 8 largest connected sprite groups (irregular spacing: row-1 FX of frames 5-7 cross the source grid's cell seams into the neighbouring empty cell area), NOT by blind 624x832 grid slicing; every smaller detached spark is assigned to its nearest frame (Voronoi on the 8 frame masks). Nothing reaches the sheet's outer border, so no FX is cut by the source image edge.",
+    "원본이 RGBA PNG(투명 알파 포함)라 흰 배경 flood-fill/white-to-alpha 매팅 단계가 필요 없었다. 알파는 0 또는 130~255의 41단계로 이미 깔끔히 매팅되어 있고 RGB는 스트레이트 알파, 알파 0 픽셀의 RGB는 0. 보이는 흰 테두리 없음.",
+    "Alignment: all 8 frames re-aligned (integer shift at source resolution) so the eroded-solid body centroid sits at anchorX=162 (exact 162.0) and the bottom solid foot row sits at anchorY=286 (exact 285.7). Decoded bottom rows per frame: [285, 285, 285, 285, 285, 286, 286, 286] (spread <= 1 px).",
+    "Scale: built on source-resolution canvas cell 706x605 with premultiplied LANCZOS downscale x0.485 -> cell 342x293 (sheet 1368x586). No frame pixels are clipped: minimum margins over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 6 px.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 189,862 bytes (185.4 KiB, under 200 KB); transparent pixels were color-bled from the nearest sprite pixel before encoding so lossy compression adds no dark/white fringe. Decoded back and verified: 1368x586 RGBA, max alpha 255.",
+    "bodyH=270 (measured with the same rule as the v7.58 sprite animator: first row in anchorX +- cellW*0.12 with >6 px alpha>60 -> anchorY - y); included so the loader does not need to re-measure. Remove this field to let the loader measure it itself (same value).",
+    "Row-1 frame 6 FX is partly semi-transparent in the source alpha (fire/ice/wind glow); kept as-is so it reads on a green field and softly on dark backgrounds (standard alpha compositing, not additive)."
+  ]
+}
