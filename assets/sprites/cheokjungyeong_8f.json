@@ -1,0 +1,49 @@
+{
+  "name": "cheokjungyeong_8f",
+  "file": "assets/sprites/cheokjungyeong_8f.webp",
+  "format": "webp",
+  "sheetW": 1248,
+  "sheetH": 642,
+  "cellW": 312,
+  "cellH": 321,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 148,
+  "anchorY": 313,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 148.32 / 313.44; source anchor 309 / 653 x 0.48).",
+  "baselineY": 313,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 검을 왼쪽 위로 비스듬히 들고 다리를 벌려 선 자세",
+    "5": "windup - 검을 머리 위로 높이 치켜들며 칼날 전체에 붉은-주황 불길이 타오르고 불꽃 불티가 튀는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 내려베어 오른쪽 위로 크게 솟는 주홍-주황 불꽃 초승달 참격 아크와 불티가 터지는 자세",
+    "7": "follow_through - 검을 오른쪽 아래로 길게 내리고 환하게 웃으며 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: cheokjungyeong_8f — 척준경(拓俊京) 8-frame 4x2 sheet (batch 25, Korean heroes S-rank batch 6 (한국 위인 S급 6탄)). 고려 무신 척준경 — 갈색 뾰족 머리에 붉은 머리띠(뒤로 두 가닥 깃발처럼 날림), 붉은 스카프와 붉은 망토, 짙은 붉은-청동 빛 비늘·판금 갑옷, 오른손에 큰 양날 직검. 이가 보이게 웃는 호전적인 표정. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch25_kr6_4-9ecb73caec0e465b954ef7dadfbf086a.zip -> cheokjungyeong_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, eye whites, skin highlights, smoke, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,192,866 px fully transparent, 21,828 px semi-transparent (the artist's own anti-aliased edge), 938,650 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 2 tiny detached FX specks were attached to the nearest frame core by Euclidean distance to the nearest core pixel, both embers of the f6 strike flame arc (240 px at x 1796..1836 y 1046..1112 and 176 px at x 1730..1754 y 1216..1268). (The script message labels them seed 6 = old id, which is frame 6 after row-major remap.)",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=309 (decoded eroded-core centroid spread -0.41..+0.14 px vs anchorX=148 across all 8 frames) and the bottom solid pixel row (boot foot contact) sits at source anchorY=653 (decoded bottom solid rows alpha>=180: 313-313, anchorY=313). No baseline override was needed: for every frame the lowest solid row is a boot row (checked row by row; no ground-crack / spark FX hangs under any boot). No frame is airborne: all 8 frames have their boots on the ground line (decoded bottom solid rows all 313 = anchorY). The run cycle (f0/f2 vs f1/f3) differs by a 4 source-px foot offset that baseline alignment removes.",
+    "Scale: built on the source-resolution canvas (cell 649x669, anchor 309,653), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 312x321 (sheet 1248x642); anchor in scaled pixels = round(anchorX src x0.48)=148, round(anchorY src x0.48)=313 (exact 148.32 / 313.44). The same x0.48 factor was used for the other three batch-25 sheets (and hero batches 4-9, 18, 20-24) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 20/67/68/7, f1 38/80/59/7, f2 16/45/68/7, f3 34/79/62/7, f4 29/78/77/7, f5 38/56/8/7, f6 8/17/51/7, f7 37/8/70/7; minimum margins left 8 px, right 8 px, top 8 px, bottom 7 px; every cell border row/column is fully transparent.",
+    "FX: Frame 5 windup: flaming blade with small orange embers rising off the sword tip; kept with the source alpha, reaches 8 px from the top cell edge and 8 px from the right cell edge (8 px scaled = the 16 source-px canvas padding, not clipped). Frame 6 strike: large orange-red flame crescent slash arc sweeping up-right with flying embers on its outer edge, reaches 8 px from the left cell edge (cape) and 8 px from the right cell edge (arc tip), top margin 51 px — the 7-8 px margins are just the 16 source-px canvas padding, not clipped. Frame 7 follow-through: sword tip reaches 8 px from the right cell edge (not clipped).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 167,420 bytes (163.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1248x642 RGBA, alpha==0 px 568,908, semi-transparent 30,344, max alpha 255; bright edge pixels adjacent to transparency 318 / 14,873 (2.14%) are the source's own light anti-aliased edge pixels (blade/glow/smoke/FX), dark edge pixels 1,738 (11.69%) are the source's dark outline; visual checks on green field (120,160,120) and dark navy (22,26,40) show no white halo, no clipping and intact FX bursts."
+  ]
+}

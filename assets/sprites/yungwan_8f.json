@@ -1,0 +1,49 @@
+{
+  "name": "yungwan_8f",
+  "file": "assets/sprites/yungwan_8f.webp",
+  "format": "webp",
+  "sheetW": 1264,
+  "sheetH": 578,
+  "cellW": 316,
+  "cellH": 289,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 147,
+  "anchorY": 282,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 146.88 / 281.76; source anchor 306 / 587 x 0.48).",
+  "baselineY": 282,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 장창을 대각선으로 세워 왼쪽 위로 치켜든 준비 자세",
+    "5": "windup - 몸을 기울여 장창을 앞으로 내밀며 창날에 청백-하늘빛 냉기 오라가 번쩍이는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 장창을 내려쳐 오른쪽 위로 크게 솟는 청백-하늘빛 초승달 참격 아크가 휘둘러지는 자세",
+    "7": "follow_through - 장창을 오른쪽 아래로 길게 내리고 차분히 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: yungwan_8f — 윤관(尹瓘) 8-frame 4x2 sheet (batch 25, Korean heroes S-rank batch 6 (한국 위인 S급 6탄)). 고려 장수 윤관 — 붉은 깃털이 달린 은회색 투구, 청회색 판금 갑옷과 금 테두리, 붉은 목 스카프, 푸른 망토, 양손에 은빛 넓은 창날과 옆 갈고리 날이 달린 장창. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch25_kr6_4-9ecb73caec0e465b954ef7dadfbf086a.zip -> yungwan_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, eye whites, skin highlights, smoke, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,193,431 px fully transparent, 30,742 px semi-transparent (the artist's own anti-aliased edge), 929,171 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 2 tiny detached FX specks were attached to the nearest frame core by Euclidean distance to the nearest core pixel, both ice-wisp sparks of the f6 slash arc (219 px at x 1794..1836 y 1044..1110 and 140 px at x 1730..1754 y 1216..1268). (Script labels are pre-remap seed ids 6, which is frame 6 after row-major remap.)",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=306 (decoded eroded-core centroid spread -0.63..-0.14 px vs anchorX=147 across all 8 frames) and the bottom solid pixel row (boot foot contact) sits at source anchorY=587 (decoded bottom solid rows alpha>=180: 281-281, anchorY=282). No baseline override was needed: for every frame the lowest solid row is a boot row (checked row by row; no ground-crack / spark FX hangs under any boot). No frame is airborne: all 8 frames stand on the ground line (decoded bottom solid rows all 281 vs anchorY 282, i.e. within 1 px rounding).",
+    "Scale: built on the source-resolution canvas (cell 659x603, anchor 306,587), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 316x289 (sheet 1264x578); anchor in scaled pixels = round(anchorX src x0.48)=147, round(anchorY src x0.48)=282 (exact 146.88 / 281.76). The same x0.48 factor was used for the other three batch-25 sheets (and hero batches 4-9, 18, 20-24) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 18/73/17/7, f1 24/71/8/7, f2 15/38/17/7, f3 32/54/12/7, f4 21/90/26/7, f5 28/8/18/7, f6 8/19/20/7, f7 40/8/19/7; minimum margins left 8 px, right 8 px, top 8 px, bottom 7 px; every cell border row/column is fully transparent.",
+    "FX: Frame 5 windup: the halberd blade glows with an ice-blue frost aura and small wisps, reaches 8 px from the right cell edge. Frame 6 strike: an ice-blue/white crescent slash arc sweeps up-right, kept with the source alpha, reaches 8 px from the left cell edge (cape) and 19 px from the right cell edge (arc); 8 px scaled = the 16 source-px canvas padding, not clipped, top margin 20 px. Frame 7 follow-through: the halberd tip reaches 8 px from the right cell edge (not clipped).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 174,994 bytes (170.9 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1264x578 RGBA, alpha==0 px 499,235, semi-transparent 32,467, max alpha 255; bright edge pixels adjacent to transparency 428 / 14,959 (2.86%) are the source's own light anti-aliased edge pixels (blade/glow/smoke/FX), dark edge pixels 1,464 (9.79%) are the source's dark outline; visual checks on green field (120,160,120) and dark navy (22,26,40) show no white halo, no clipping and intact FX bursts."
+  ]
+}

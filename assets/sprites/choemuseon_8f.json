@@ -1,0 +1,49 @@
+{
+  "name": "choemuseon_8f",
+  "file": "assets/sprites/choemuseon_8f.webp",
+  "format": "webp",
+  "sheetW": 1320,
+  "sheetH": 562,
+  "cellW": 330,
+  "cellH": 281,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 148,
+  "anchorY": 272,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 148.32 / 272.16; source anchor 309 / 567 x 0.48).",
+  "baselineY": 272,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 화통을 몸 앞에 낮게 양손으로 들고 화승 불꽃 자리에서 금빛 불똥이 튀는 자세",
+    "5": "windup - 몸을 앞으로 기울여 화통을 들어 겨누고 화승 불꽃이 번쩍이는 자세",
+    "6": "strike - 화통 입구에서 하얀 화약 연기 고리가 크게 퍼지며 주황-주홍 불꽃과 붉은 탄환이 오른쪽으로 뿜어 나가는 자세",
+    "7": "follow_through - 활짝 웃으며 화통을 올려 들고 총구 위로 하얀 연기 한 줄기가 피어오르는 자세"
+  },
+  "notes": [
+    "Hero: choemuseon_8f — 최무선(崔茂宣) 8-frame 4x2 sheet (batch 25, Korean heroes S-rank batch 6 (한국 위인 S급 6탄)). 고려 말 화약·화포의 아버지 최무선 — 검은 사모(관모)에 검은 띠 두 가닥, 갈색 판금 갑옷에 푸른 소매·치마 도포와 허리춤 노리개, 양손으로 밧줄로 감은 청동 화통(대포)을 들고 등 쪽의 화승(부싯불)에 불이 붙어 있는 모습. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch25_kr6_4-9ecb73caec0e465b954ef7dadfbf086a.zip -> choemuseon_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, eye whites, skin highlights, smoke, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,252,726 px fully transparent, 29,311 px semi-transparent (the artist's own anti-aliased edge), 871,307 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 11 tiny detached FX specks were attached to the nearest frame core by Euclidean distance to the nearest core pixel: 1 around f1 run (fuse-spark ember, 40 px), 2 around f4 ready (golden fuse sparks, 72 and 64 px, right of the fuse), and 8 around f6 strike (golds/embers of the muzzle blast: 492, 148, 104, 100, 84, 44, 20, 4 px; the 492-104 px pieces are the white smoke/ember flecks at bottom-left of the blast). (Script labels are pre-remap seed ids 1, 8, 6, which become frames 1, 4, 6 after row-major order.)",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=309 (decoded eroded-core centroid spread -0.62..-0.12 px vs anchorX=148 across all 8 frames) and the bottom solid pixel row (boot foot contact) sits at source anchorY=567 (decoded bottom solid rows alpha>=180: 271-272, anchorY=272). No baseline override was needed: for every frame the lowest solid row is a boot row (checked row by row; no ground-crack / spark FX hangs under any boot). No frame is airborne: all 8 frames stand on the ground line (decoded bottom solid rows 271-272 vs anchorY 272, i.e. within 1 px rounding). Note that f5's wide bottom row (both boots span 284 source px, hence the large botw in the metrics log) is the character's wide two-foot stance, not a ground FX.",
+    "Scale: built on the source-resolution canvas (cell 688x585, anchor 309,567), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 330x281 (sheet 1320x562); anchor in scaled pixels = round(anchorX src x0.48)=148, round(anchorY src x0.48)=272 (exact 148.32 / 272.16). The same x0.48 factor was used for the other three batch-25 sheets (and hero batches 4-9, 18, 20-24) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 44/79/20/8, f1 61/91/8/8, f2 44/81/19/8, f3 63/94/12/8, f4 66/99/29/7, f5 65/70/26/8, f6 9/8/23/8, f7 47/76/19/8; minimum margins left 9 px, right 8 px, top 8 px, bottom 7 px; every cell border row/column is fully transparent.",
+    "FX: Frame 1 run: the fuse flame reaches 8 px from the top cell edge. Frame 4 ready: small golden sparks beside the fuse. Frame 5 windup: larger spark burst at the fuse flame (top margin 26 px). Frame 6 strike: big muzzle blast — white gunpowder smoke ring with an orange-red flame tongue and red projectile flying right, plus small white smoke/ember flecks to the left of the barrel; kept with the source alpha, reaches 8-9 px from both the left and right cell edges (8 px scaled = the 16 source-px canvas padding, not clipped). Frame 7 follow-through: white smoke wisp curling above the muzzle (top margin 19 px, not clipped).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 159,322 bytes (155.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1320x562 RGBA, alpha==0 px 522,913, semi-transparent 32,625, max alpha 255; bright edge pixels adjacent to transparency 379 / 15,801 (2.40%) are the source's own light anti-aliased edge pixels (blade/glow/smoke/FX), dark edge pixels 1,876 (11.87%) are the source's dark outline; visual checks on green field (120,160,120) and dark navy (22,26,40) show no white halo, no clipping and intact FX bursts."
+  ]
+}

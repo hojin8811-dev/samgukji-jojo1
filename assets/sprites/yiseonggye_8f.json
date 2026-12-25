@@ -1,0 +1,49 @@
+{
+  "name": "yiseonggye_8f",
+  "file": "assets/sprites/yiseonggye_8f.webp",
+  "format": "webp",
+  "sheetW": 1420,
+  "sheetH": 582,
+  "cellW": 355,
+  "cellH": 291,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 135,
+  "anchorY": 283,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 134.89 / 282.94; source anchor 287 / 602 x 0.47).",
+  "baselineY": 283,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 오른손에 황금빛으로 빛나는 화살을 들어 올리고 왼손에 활을 든 준비 자세",
+    "5": "windup - 활을 활짝 당겨 시위에 걸린 화살촉 자리에서 금빛 별 모양 섬광이 터지는 자세",
+    "6": "strike - 활시위를 놓아 금빛 화살이 금빛 충격파 고리와 빛줄기·별 반짝임을 뿜으며 오른쪽으로 날아가는 자세",
+    "7": "follow_through - 활을 내리고 차분히 서서 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: yiseonggye_8f — 이성계(李成桂) 8-frame 4x2 sheet (batch 25, Korean heroes S-rank batch 6 (한국 위인 S급 6탄)). 조선 태조 이성계 — 금빛 용 장식과 붉은 깃털이 달린 은회색 투구, 남청-붉은 판금 갑옷과 금 테두리, 붉은 망토, 등 뒤 화살통, 왼손에 활·오른손에 환도(검). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch25_kr6_4-9ecb73caec0e465b954ef7dadfbf086a.zip -> yiseonggye_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, eye whites, skin highlights, smoke, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,099,451 px fully transparent, 39,366 px semi-transparent (the artist's own anti-aliased edge), 1,014,527 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 2 tiny detached FX specks were attached to the nearest frame core by Euclidean distance to the nearest core pixel, both golden sparkles of the f6 arrow burst (888 px at x 1666..1762 y 1266..1380 and 76 px at x 1606..1650 y 1052..1078). (Script labels are pre-remap seed ids 6, which is frame 6 after row-major remap.)",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=287 (decoded eroded-core centroid spread -0.54..-0.14 px vs anchorX=135 across all 8 frames) and the bottom solid pixel row (boot foot contact) sits at source anchorY=602 (decoded bottom solid rows alpha>=180: 282-282, anchorY=283). No baseline override was needed: for every frame the lowest solid row is a boot row (checked row by row; no ground-crack / spark FX hangs under any boot). No frame is airborne: all 8 frames stand on the ground line (decoded bottom solid rows all 282 vs anchorY 283, i.e. within 1 px rounding at x0.47). Because this sheet is wider (long arrow burst FX + bow), x0.47 was used instead of x0.48 to keep it under 200 KiB (see Scale note).",
+    "Scale: built on the source-resolution canvas (cell 756x620, anchor 287,602), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.47 -> cell 355x291 (sheet 1420x582); anchor in scaled pixels = round(anchorX src x0.47)=135, round(anchorY src x0.47)=283 (exact 134.89 / 282.94). x0.47 is the only sheet in this batch that is not x0.48: at x0.48 it came to 208,640 B (203.7 KiB, over the 200 KiB cap), so it was scaled to x0.47 -> 201,364 B (196.6 KiB); x0.48 would make it 1 px taller per ~21 px, a 2% size difference. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 10/94/17/8, f1 26/110/8/8, f2 8/88/17/8, f3 25/107/11/8, f4 27/101/27/8, f5 18/77/25/8, f6 15/7/24/8, f7 36/101/18/8; minimum margins left 8 px, right 7 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: Frame 1 run: the helmet plume/bow tip reaches 8 px from the top cell edge. Frame 2 run: the rear cape reaches 8 px from the left cell edge. Frame 6 strike: golden arrow with a golden shockwave ring and light rays shooting right, plus starburst sparkles; kept with the source alpha, the arrow point reaches 7-8 px from the right cell edge (8 px scaled = the 16 source-px canvas padding, not clipped), top margin 24 px. Row 0 bow tips stay inside the cells (top margins 8-17 px).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 201,364 bytes (196.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1420x582 RGBA, alpha==0 px 580,894, semi-transparent 38,745, max alpha 255; bright edge pixels adjacent to transparency 704 / 18,555 (3.79%) are the source's own light anti-aliased edge pixels (blade/glow/smoke/FX), dark edge pixels 1,491 (8.04%) are the source's dark outline; visual checks on green field (120,160,120) and dark navy (22,26,40) show no white halo, no clipping and intact FX bursts."
+  ]
+}
