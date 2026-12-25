@@ -1,0 +1,49 @@
+{
+  "name": "shieldman_8f",
+  "file": "assets/sprites/shieldman_8f.webp",
+  "format": "webp",
+  "sheetW": 1308,
+  "sheetH": 578,
+  "cellW": 327,
+  "cellH": 289,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 160,
+  "anchorY": 282,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 160.32 / 281.76).",
+  "baselineY": 282,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 검을 위로 들고 방패를 앞세워 다리를 벌린 자세",
+    "5": "windup - 검을 뒤로 당기고 방패를 들어 어깨로 밀듯 몸을 웅크린 자세",
+    "6": "strike - 방패로 정면을 강하게 밀치며 방패 앞에 푸른 기운이 감도는 흰-노랑 별 모양 섬광 폭발이 터지는 자세",
+    "7": "follow_through - 방패를 다시 세우고 검을 오른쪽 아래로 내린 채 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: shieldman_8f — 방패병(防牌兵) 8-frame 4x2 sheet (batch 15). 흰 깃술 철갑 방패병 — 흰 깃술이 달린 철 투구, 회청색 철판 갑옷, 오른팔에 나무 테두리 철제 방패, 왼손에 직도(검). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch15_sprites_4-98df4ff3dc844f34b60c24b737c27c9c.zip -> shieldman_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, iron armor highlights, eye whites, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,150,565 px fully transparent, 30,076 px semi-transparent (the artist's own anti-aliased edge), 972,703 px opaque; no alpha values below 131 (0 px under 128). No foreground pixel touches the source image border.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 3 detached blue-white shockwave streak pieces around the f6 burst (200 px upper ray, 180 px lower ray, 265 px lower-right ray) were attached by frame-bbox distance (all landed on f6 at distance 0.0). No dilated group bridged two frames.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=160 (exact 160.32; decoded centroid spread -0.62..-0.12 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=282 (exact 281.76; decoded bottom solid rows 281 on all 8 frames (dy -1 vs the rounded anchorY 282; the alpha>=180 sole edge lands 1 px above the rounded anchor)). Source bottom solid rows: run 747/751/747/751, attack f4-f7 1501/1501/1497/1501.",
+    "Scale: built on the source-resolution canvas (cell 681x603, anchor 334,587) with premultiplied LANCZOS downscale x0.48 -> cell 327x289 (sheet 1308x578). The same x0.48 factor was used for all four batch-15 hero sheets (and the earlier hero batches) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 42/77/15/7, f1 61/86/7/7, f2 40/76/14/7, f3 63/84/10/7, f4 8/77/23/7, f5 35/69/15/7, f6 22/7/28/7, f7 55/77/18/7.",
+    "Frame 6 strike: shield-bash impact burst — bright yellow-white star core with an icy blue-white shockwave ring and radiating spikes in front of the shield, kept with source alpha; reaches 7 px from the right cell edge (not clipped). Frame 4 ready: raised sword tip reaches 8 px from the left cell edge (not clipped).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 168,724 bytes (164.8 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1308x578 RGBA, alpha==0 px 515,225 (plus 30,934 semi-transparent edge px), max alpha 255; bright edge pixels adjacent to transparency 300 / 13,988 (2.14%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 2,427 (17.35%); visual checks on green field and dark backgrounds show no white halo, no clipping and intact FX bursts."
+  ]
+}

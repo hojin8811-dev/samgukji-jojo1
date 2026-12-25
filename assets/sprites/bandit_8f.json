@@ -1,0 +1,49 @@
+{
+  "name": "bandit_8f",
+  "file": "assets/sprites/bandit_8f.webp",
+  "format": "webp",
+  "sheetW": 1172,
+  "sheetH": 626,
+  "cellW": 293,
+  "cellH": 313,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 144,
+  "anchorY": 304,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 143.52 / 303.84).",
+  "baselineY": 304,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 도를 대각선 위로 치켜들고 다리를 벌려 몸을 낮춘 자세",
+    "5": "windup - 도를 머리 위로 높이 들자 칼날 양옆으로 노란 별 스파크가 반짝임",
+    "6": "strike - 몸을 앞으로 내밀며 도를 크게 내리베어, 주황·붉은 불꽃 초승달 참격 아크가 오른쪽을 휘덮고 발밑 흙먼지가 튀는 자세",
+    "7": "follow_through - 왼손으로 입가를 닦고 도를 오른쪽 아래로 내린 채 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: bandit_8f — 산적(山賊) 8-frame 4x2 sheet (batch 15). 붉은 두건 산적 — 이마까지 감은 붉은 두건, 털 달린 조끼와 베이지 소매, 허리춤 주머니, 큰 사선 칼날의 도(刀). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch15_sprites_4-98df4ff3dc844f34b60c24b737c27c9c.zip -> bandit_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, iron armor highlights, eye whites, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,365,591 px fully transparent, 21,233 px semi-transparent (the artist's own anti-aliased edge), 766,520 px opaque; no alpha values below 131 (0 px under 128). No foreground pixel touches the source image border.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 6 detached FX specks were attached by frame-bbox distance (all landed on their own frame at distance 0.0): f5 2 (star sparkles beside the raised blade, 1204 px and 544 px), f6 4 (slash-arc ember/wisp 216 px, dust fleck 156 px, and two tiny dust/splatter specks 88 px and 28 px). No dilated group bridged two frames.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=144 (exact 143.52; decoded centroid spread -0.97..-0.19 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=304 (exact 303.84; decoded bottom solid rows 303 on f0-f5 and f7, and 305 on f6 (the ground dust FX hanging 1 px below the foot line; its boots sit at 303)). Source bottom solid rows: run 747/751/747/751, attack f4 1501 · f5 1501 · f6 1495 (boot override; dust reaches 1499) · f7 1501. Baseline override for f6: the dust splash (solid beige) reaches y=1499 while the boot sole's own solid rows end at y=1495 (row 1496 is a 1-px toe speck); the boots of f4/f5/f7 bottom at 1501, so f6 is aligned on the boots (source bot 1495) and the dust hangs below the foot line (decoded f6 bottom solid row 305 = anchorY 304 + 1 px while the boot sole sits at 303).",
+    "Scale: built on the source-resolution canvas (cell 611x653, anchor 299,633) with premultiplied LANCZOS downscale x0.48 -> cell 293x313 (sheet 1172x626). The same x0.48 factor was used for all four batch-15 hero sheets (and the earlier hero batches) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 43/67/66/9, f1 59/79/56/9, f2 40/32/65/9, f3 61/79/59/9, f4 23/72/73/9, f5 48/53/7/9, f6 7/9/42/7, f7 53/7/68/9.",
+    "Frame 5 windup: detached yellow star sparkles around the raised blade. Frame 6 strike: orange-red crescent slash arc at the blade tip + cream dust splashes around the planted boot, kept with source alpha; arc reaches 9 px from the right cell edge (not clipped), trailing scarf reaches 7 px from the left edge. Frame 7 follow-through: lowered blade reaches 7 px from the right cell edge (not clipped).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 147,012 bytes (143.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1172x626 RGBA, alpha==0 px 542,545 (plus 28,455 semi-transparent edge px), max alpha 255; bright edge pixels adjacent to transparency 164 / 13,848 (1.18%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 1,046 (7.55%); visual checks on green field and dark backgrounds show no white halo, no clipping and intact FX bursts."
+  ]
+}

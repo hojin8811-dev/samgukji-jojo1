@@ -1,0 +1,49 @@
+{
+  "name": "imperial_8f",
+  "file": "assets/sprites/imperial_8f.webp",
+  "format": "webp",
+  "sheetW": 1340,
+  "sheetH": 638,
+  "cellW": 335,
+  "cellH": 319,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 146,
+  "anchorY": 312,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 146.40 / 311.52).",
+  "baselineY": 312,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 장창을 대각선 위로 들고 다리를 벌려 서 있는 자세",
+    "5": "windup - 장창을 머리 위로 높이 치켜들며 왼손을 펴는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 장창을 내리휘둘러, 주황·붉은 불꽃 초승달 참격 아크가 오른쪽을 휘덮으며 불똥이 흩날리는 자세",
+    "7": "follow_through - 장창을 수평으로 내리고 단호하게 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: imperial_8f — 금갑장수(金甲將帥) 8-frame 4x2 sheet (batch 15). 금빛 갑옷 장수 — 붉은 깃술이 달린 금테 투구, 붉은 비늘 갑옷과 금빛 흉갑, 붉은 망토, 양날 큰도끼가 달린 장창(월아극). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch15_sprites_4-98df4ff3dc844f34b60c24b737c27c9c.zip -> imperial_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, iron armor highlights, eye whites, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,159,972 px fully transparent, 23,283 px semi-transparent (the artist's own anti-aliased edge), 970,089 px opaque; no alpha values below 131 (0 px under 128). No foreground pixel touches the source image border.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 2 detached ember specks near the f6 slash arc (220 px at the arc tip, 160 px beside the arc) were attached by frame-bbox distance (both landed on f6 at distance 0.0). No dilated group bridged two frames.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=146 (exact 146.40; decoded centroid spread -0.56..+0.25 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=312 (exact 311.52; decoded bottom solid rows 311 on all 8 frames (dy -1 vs the rounded anchorY 312; the alpha>=180 sole edge lands 1 px above the rounded anchor)). Source bottom solid rows: run 747/751/747/751, attack f4-f7 1501/1501/1497/1501.",
+    "Scale: built on the source-resolution canvas (cell 697x665, anchor 305,649) with premultiplied LANCZOS downscale x0.48 -> cell 335x319 (sheet 1340x638). The same x0.48 factor was used for all four batch-15 hero sheets (and the earlier hero batches) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 18/23/46/7, f1 36/49/37/7, f2 16/7/45/7, f3 33/46/40/7, f4 18/108/53/7, f5 21/79/7/7, f6 7/38/48/7, f7 52/27/48/7.",
+    "Frame 6 strike: orange-red crescent slash arc rising from the axe head with a few detached ember specks, kept with source alpha; the arc reaches 38 px from the right cell edge and the cape reaches 7 px from the left edge (not clipped). Frame 5 windup axe head reaches 7 px from the top cell edge and 79 px from the right (not clipped). Frame 2 run frame axe head reaches 7 px from the right cell edge (not clipped).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 183,726 bytes (179.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1340x638 RGBA, alpha==0 px 613,789 (plus 34,121 semi-transparent edge px), max alpha 255; bright edge pixels adjacent to transparency 538 / 16,575 (3.25%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 958 (5.78%); visual checks on green field and dark backgrounds show no white halo, no clipping and intact FX bursts."
+  ]
+}
