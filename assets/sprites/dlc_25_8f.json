@@ -1,0 +1,49 @@
+{
+  "name": "dlc_25_8f",
+  "file": "assets/sprites/dlc_25_8f.webp",
+  "format": "webp",
+  "sheetW": 1312,
+  "sheetH": 636,
+  "cellW": 328,
+  "cellH": 318,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 156,
+  "anchorY": 311,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 156.48 / 310.56).",
+  "baselineY": 311,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 극을 왼쪽 위로 비스듬히 쥐고 다리를 벌려 노려보는 자세, 도끼날에 붉은 불티가 붙음",
+    "5": "windup - 극을 머리 위로 높이 치켜들자 양쪽 도끼날에 검붉은 불꽃이 타오르고 불티가 튐",
+    "6": "strike - 앞으로 내달리며 극을 바닥에 내리찍어, 극날에서 검붉은 화염 아크가 세차게 치솟음",
+    "7": "follow_through - 극을 오른쪽 아래로 길게 내려 쥔 채 앞을 노려보는 자세"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_25_8f — 항우(項羽·Xiang Yu) 8-frame 4x2 sheet (DLC batch 7, paid DLC 장수 25번). 항우 — 금테 두른 검은 철모에 길게 휘날리는 붉은 말총 관모, 금빛 장식의 검은 판금·사슬 갑옷, 안쪽이 붉은 검은 망토, 붉은 허리띠, 철갑 장화, 양쪽에 초승달 도끼날이 달리고 끝에 창날이 있는 극(장창). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch7_13_23_25-35b6b92000c548ad8a63b36f4a62ee83.zip -> dlc_25_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white pants, silver blades, gold glow cores, pale skin) stay opaque exactly as drawn. Source alpha: 3,084,477 px fully transparent, 32,703 px semi-transparent (the artist's own anti-aliased edge), 1,036,164 px opaque; no alpha values below 131 (no faint halo ring); RGB under alpha==0 is 0,0,0.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 13 dilated groups (8 frame groups + 5 detached FX groups); no group bridged two frames. 5 detached dilated FX groups out of 37 raw 8-connected foreground comps in total (2 ember flecks around f4 ready, 3 ember flecks around the f6 fire arc) were attached to the nearest frame core.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=156 (exact 156.48; decoded centroid spread -0.44..-0.04 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=311 (exact 310.56; decoded bottom solid row 310 for all 8 frames (dy -1); source bottom solid rows 747/751/747/751 (run) and 1501/1501/1497/1501 (attack f4-f7) are all armored boot soles (no ground FX below the feet; f6's fire arc stays above the baseline, lowest solid row 1497; no override needed)).",
+    "Scale: built on the source-resolution canvas (cell 683x663, anchor 326,647) with premultiplied LANCZOS downscale x0.48 -> cell 328x318 (sheet 1312x636). x0.48 encoded to 194,380 B (189.8 KiB) at quality 88; x0.50 gave 205,044 B (over the 200 KiB limit), so dlc_25 uses x0.48. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 27/76/36/7, f1 44/21/27/7, f2 22/52/35/7, f3 40/74/30/7, f4 16/92/46/7, f5 33/28/7/7, f6 7/27/43/7, f7 48/7/40/7.",
+    "Frame 4 ready: halberd held up-left with red flames licking the twin blades (16 px from the left cell edge) — 2 detached ember flecks stay with f4. Frame 5 windup: halberd raised overhead with dark-red flames blazing on the twin blades — the blade/flame tip reaches 7 px from the top cell edge (not clipped); no detached FX. Frame 6 strike: the halberd slams down and a tall dark-red fire arc sweeps up to the right — the flying black cape reaches 7 px from the left cell edge and the fire arc 27 px from the right cell edge (not clipped); 3 detached ember flecks stay with f6. Frame 7 follow-through: halberd lowered to the right — the blade reaches 7 px from the right cell edge; no detached FX.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 194,380 bytes (189.8 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1312x636 RGBA, alpha==0 px 575,937, max alpha 255; bright edge pixels adjacent to transparency 282 / 17,059 (1.65%) are the source's own light anti-aliased edge pixels (light cloth/armor/FX glow), dark edge pixels 2,529 (14.82%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

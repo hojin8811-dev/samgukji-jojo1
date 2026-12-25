@@ -1,0 +1,49 @@
+{
+  "name": "dlc_13_8f",
+  "file": "assets/sprites/dlc_13_8f.webp",
+  "format": "webp",
+  "sheetW": 1320,
+  "sheetH": 676,
+  "cellW": 330,
+  "cellH": 338,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 166,
+  "anchorY": 312,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 165.50 / 312.50).",
+  "baselineY": 312,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 쇠망치를 왼쪽 위로 비스듬히 쥐고 다리를 벌려 노려보는 자세, 망치 둘레와 어깨에 푸른 번개가 톡톡 튐",
+    "5": "windup - 쇠망치를 머리 위로 높이 치켜들자 망치와 양팔 주위로 굵은 푸른 번개 아크가 사방으로 번쩍임",
+    "6": "strike - 앞으로 내달리며 쇠망치를 바닥에 내리찍어, 망치에서 하늘로 솟는 푸른 번개 기둥과 지면 충격파 폭발이 터짐",
+    "7": "follow_through - 쇠망치를 오른쪽 아래로 내려 바닥에 걸친 채 씩 웃는 자세"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_13_8f — 천둥전사/토르(Thor) 8-frame 4x2 sheet (DLC batch 7, paid DLC 장수 13번). 북유럽 천둥전사 — 사슬 두건 위에 쓴 회색 쇠 투구(뿔 없음), 주황빛 붉은 수염과 풍성한 콧수염, 털 달린 갈색 망토, 사슬 갑옷과 가죽 흉갑, 짙은 회색 바지와 털 장식 갈색 장화, 룬 문자를 새긴 큰 네모 쇠망치(묠니르). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch7_13_23_25-35b6b92000c548ad8a63b36f4a62ee83.zip -> dlc_13_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white pants, silver blades, gold glow cores, pale skin) stay opaque exactly as drawn. Source alpha: 3,126,909 px fully transparent, 26,844 px semi-transparent (the artist's own anti-aliased edge), 999,591 px opaque; no alpha values below 130 (no faint halo ring); RGB under alpha==0 is 0,0,0.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 18 dilated groups (8 frame groups + 10 detached FX groups); no group bridged two frames. 10 detached dilated FX groups out of 71 raw 8-connected foreground comps in total (2 lightning flecks around f4 ready, 1 near the f5 raised hammer, 7 around the f6 lightning burst, plus tiny 1-2 px specks near the run frames) were attached to the nearest frame core.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=166 (exact 165.50; decoded centroid spread -0.64..+7.96 px across all 8 frames (f3, the 4th run frame, lands at +8.0 px because its hammer head is held out to the right and pulls the eroded centroid; all other 7 frames are within 0.6 px)) and the bottom solid pixel row (foot contact) sits at anchorY=312 (exact 312.50; decoded bottom solid rows 312 for f0-f5, 329 for f6 (the lightning impact burst hanging 17 px below the baseline, dy +17) and 313 for f7 (dy +1); source bottom solid rows 747/751/747/751 (run) and 1501/1501/1497(override)/1501 (attack f4-f7). BASELINE OVERRIDE: in the source the lowest solid pixels of f6 are the hammer-impact lightning burst at y=1531 (34 px below the boots); the boots' real ground contact is the left boot sole at y=1497 (right boot hidden behind the burst), verified on a 2x zoom crop with guide lines (f4=f5=f7=1501). f0-f5 and f7 use their own boot soles (747/751/747/751, 1501/1501/1501)).",
+    "Scale: built on the source-resolution canvas (cell 660x675, anchor 331,625) with premultiplied LANCZOS downscale x0.50 -> cell 330x338 (sheet 1320x676). x0.50 encoded to 195,886 B (191.3 KiB) at quality 88; x0.52 gave 207,940 B (203.1 KiB, over the 200 KiB limit), so dlc_13 uses x0.50. Standing height of f4 at final scale: dlc_13 246 px, dlc_23 262 px, dlc_24 226 px, dlc_25 265 px (source f4 heights 491 / 503 / 513 / 551 px). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 8 px, top 8 px, bottom 7 px. Per-frame margins L/R/T/B: f0 38/14/57/24, f1 55/18/47/24, f2 34/11/58/24, f3 53/17/51/24, f4 41/72/67/24, f5 50/41/8/24, f6 8/8/15/7, f7 41/22/60/23.",
+    "Frame 4 ready: blue lightning flecks crackle around the low-held hammer and shoulder — 2 detached flecks stay with f4; the hammer head reaches 41 px from the left cell edge. Frame 5 windup: thick blue lightning arcs wrap the raised hammer and both arms — the highest arc reaches 8 px from the top cell edge (not clipped); 1 detached lightning fleck stays with f5. Frame 6 strike: the hammer slams the ground and a tall blue lightning column plus a ground shock-burst erupt — the burst reaches 8 px from the left and 8 px from the right cell edge, the column top 15 px from the top, the burst bottom 7 px from the bottom cell edge (none clipped); the burst hangs 17 px (scaled) below the shared foot baseline and stays inside the cell; 7 detached lightning flecks stay with f6. Frame 7 follow-through: hammer lowered to the right (22 px from the right cell edge), no detached FX.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 195,886 bytes (191.3 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1320x676 RGBA, alpha==0 px 622,648, max alpha 255; bright edge pixels adjacent to transparency 263 / 17,268 (1.52%) are the source's own light anti-aliased edge pixels (light cloth/armor/FX glow), dark edge pixels 1,154 (6.68%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

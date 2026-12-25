@@ -1,0 +1,49 @@
+{
+  "name": "dlc_24_8f",
+  "file": "assets/sprites/dlc_24_8f.webp",
+  "format": "webp",
+  "sheetW": 1284,
+  "sheetH": 612,
+  "cellW": 321,
+  "cellH": 306,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 149,
+  "anchorY": 299,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 149.16 / 298.76).",
+  "baselineY": 299,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 불꽃 창을 비스듬히 쥐고 다리를 벌려 선 자세, 창끝 불꽃과 풍화륜 불길이 타오름",
+    "5": "windup - 불꽃 창을 머리 위로 높이 치켜들고 한 손을 뻗은 자세, 창끝 위로 불꽃 연꽃이 피어오르고 풍화륜 불길이 솟음",
+    "6": "strike - 앞으로 내달리며 불꽃 창을 내질러, 창끝에서 커다란 불꽃 고리와 화염 창 아크가 솟아오름",
+    "7": "follow_through - 불꽃 창을 오른쪽 아래로 내려 쥔 채 씩 웃는 자세"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_24_8f — 나타(哪吒·Nezha) 8-frame 4x2 sheet (DLC batch 7, paid DLC 장수 24번). 나타 — 양갈래 동그란 머리 묶음(쌍계)에 붉은 띠, 붉은 연꽃 문양의 금빛 판금 갑옷과 흰 바지, 뒤로 펄럭이는 긴 붉은 띠자락, 끝에 불꽃이 타는 혀 모양 불꽃 창(화첨창), 양발 아래 불타는 풍화륜(불바퀴). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch7_13_23_25-35b6b92000c548ad8a63b36f4a62ee83.zip -> dlc_24_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white pants, silver blades, gold glow cores, pale skin) stay opaque exactly as drawn. Source alpha: 3,113,595 px fully transparent, 30,112 px semi-transparent (the artist's own anti-aliased edge), 1,009,637 px opaque; no alpha values below 131 (no faint halo ring); RGB under alpha==0 is 0,0,0.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 23 dilated groups (8 frame groups + 15 detached FX groups); no group bridged two frames. 15 detached dilated FX groups out of 83 raw 8-connected foreground comps in total (4 flame flecks around f4 ready, 4 fire-lotus petal flecks around f5 windup, 6 flame flecks around the f6 fire ring, 1 fleck near f7, plus tiny specks near the run frames) were attached to the nearest frame core.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=149 (exact 149.16; decoded centroid spread -0.85..+0.38 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=299 (exact 298.76; decoded bottom solid row 298 for all 8 frames (dy -1); source bottom solid rows 763/763/763/765 (run) and 1517/1531/1509/1517 (attack f4-f7) are all the bottom of the fire-wheel flames hugging the feet in every frame (the boot soles themselves sit 21-34 source px above the flame bottom; flame bottoms are consistent: run row 763/763/763/765; attack 1517/1531/1509/1517 — f5's planted left foot sits 14 px lower in a one-leg windup stance). No override needed: the flame bottom IS this character's ground contact).",
+    "Scale: built on the source-resolution canvas (cell 730x695, anchor 339,679) with premultiplied LANCZOS downscale x0.44 -> cell 321x306 (sheet 1284x612). x0.44 encoded to 196,174 B (191.6 KiB) at quality 88; x0.46 gave 206,316 B (over the 200 KiB limit) and x0.42 gave 182,048 B, so dlc_24 uses x0.44. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 6 px, top 7 px, bottom 6 px. Per-frame margins L/R/T/B: f0 21/55/65/6, f1 33/75/58/6, f2 22/47/65/6, f3 33/76/59/6, f4 42/83/73/6, f5 28/77/7/6, f6 7/6/73/6, f7 50/30/64/6.",
+    "All 8 frames: the two burning Wind-Fire Wheels hug both feet — the lowest solid row of every frame is the flame bottom under the feet (the boot soles sit ~10-15 px (scaled) above it) and that flame bottom is this character's ground contact. Frame 0-3 run: the flame trail under the grounded foot reaches 6 px from the bottom cell edge. Frame 4 ready: flame-tipped spear held diagonally down-left with flames licking the spearhead — 4 detached flame flecks stay with f4; the spearhead fire reaches 42 px from the left cell edge. Frame 5 windup: spear raised overhead with a blooming fire lotus above the spearhead — the raised tip/flame reaches 7 px from the top cell edge (not clipped); one leg planted with the other bent up; 4 detached flame petal flecks stay with f5. Frame 6 strike: a large fire ring plus blazing spear arc erupts from the spearhead — reaches 7 px from the left cell edge (red ribbon) and 6 px from the right cell edge (fire arc rim), not clipped; 6 detached flame flecks stay with f6. Frame 7 follow-through: spear lowered right with flame at the tip (30 px from the right cell edge); 1 detached flame fleck stays with f7.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 196,174 bytes (191.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1284x612 RGBA, alpha==0 px 568,694, max alpha 255; bright edge pixels adjacent to transparency 139 / 21,759 (0.64%) are the source's own light anti-aliased edge pixels (light cloth/armor/FX glow), dark edge pixels 717 (3.30%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}
