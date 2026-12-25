@@ -9149,7 +9149,7 @@
       /* v6.56 — 돌진 잔상: 직전 궤적에 흐려진 몸을 2~3개 남긴다 (조조전식 무게감) */
       const la = anims.find((a2) => a2.kind === 'lunge' && a2.u === u);
       const la2 = la;
-      if (la) {
+      if (la && !(SK.SpriteAnim && SK.SpriteAnim.has(u))) {
         const lp = clamp(la.t / la.dur, 0, 1);
         for (let gi = 3; gi >= 1; gi--) {
           const pk = lp - gi * 0.085;
@@ -9223,7 +9223,10 @@
         ctx.scale(mot.sx, mot.sy);
         ctx.translate(-bx, -by);
       }
+      /* v7.58 — 연속 모션 시트가 있는 장수는 시트 칸을 그린다 (없으면 기존 그림) */
+      const fr = !dlc && SK.SpriteAnim ? SK.SpriteAnim.frame(u) : null;
       if (dlc) drawDlcChibi(u, dlc, img, box, dx, dy, dw, dh);
+      else if (fr) { SK.SpriteAnim.draw(ctx, fr, bx, dy + dh, dh); SK.SpriteAnim.effects(ctx, fr, bx, dy + dh, dh); }
       else ctx.drawImage(img, box.x, box.y, box.w, box.h, dx, dy, dw, dh);
       if (u.flash > 0) {
         /* v6.6 — 히트 플래시: 첫 순간은 하얗게 번쩍이고, 곧바로 붉은 실루엣으로 꺼진다 */
@@ -9235,7 +9238,8 @@
             ? 'brightness(0.12) invert(1) saturate(0)'
             : 'brightness(0.5) sepia(1) saturate(8) hue-rotate(-18deg)';
         }
-        ctx.drawImage(img, box.x, box.y, box.w, box.h, dx, dy, dw, dh);
+        if (fr) SK.SpriteAnim.draw(ctx, fr, bx, dy + dh, dh);
+        else ctx.drawImage(img, box.x, box.y, box.w, box.h, dx, dy, dw, dh);
         ctx.restore();
       }
       ctx.restore();
@@ -10944,7 +10948,7 @@
         const kk = lungeK(p);
         a.u.rx = a.ax + a.dx * kk;
         a.u.ry = a.ay + a.dy * kk;
-        a.u.pose = { kind: 'lunge', p, dir: a.dir };
+        a.u.pose = { kind: 'lunge', p, dir: a.dir, tgt: a.tgt };
         if (p >= 1) {
           a.u.rx = a.ax; a.u.ry = a.ay;
           a.u.pose = null;
@@ -11023,7 +11027,7 @@
     let vx = d.x - a.x, vy = d.y - a.y;
     const len = Math.hypot(vx, vy);
     if (!len) { vx = dir; vy = 0; } else { vx /= len; vy /= len; }
-    anims.push({ kind: 'lunge', u: a, t: 0, dur: 300, ax: a.x, ay: a.y, dir,
+    anims.push({ kind: 'lunge', u: a, t: 0, dur: SK.SpriteAnim && SK.SpriteAnim.has(a) ? 420 : 300, tgt: d, ax: a.x, ay: a.y, dir,
       dx: vx * 0.44, dy: vy * 0.44, done: cb });
   }
   /* v6.49 — 자리 이동 없는 자세 연출 (책략 시전·발사 반동). 같은 부대의 이전 자세 연출은 걷어낸다 */
