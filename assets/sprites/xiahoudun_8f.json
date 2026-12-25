@@ -1,0 +1,49 @@
+{
+  "name": "xiahoudun_8f",
+  "file": "assets/sprites/xiahoudun_8f.webp",
+  "format": "webp",
+  "sheetW": 1256,
+  "sheetH": 636,
+  "cellW": 314,
+  "cellH": 318,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 150,
+  "anchorY": 311,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 150.2 / 310.6).",
+  "baselineY": 311,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - broad saber held angled up-left in both hands",
+    "5": "windup - saber raised high overhead with red sparks",
+    "6": "slash - crouching downward slash with blue-to-crimson crescent FX",
+    "7": "follow_through - saber held low down-right"
+  },
+  "notes": [
+    "Hero: xiahoudun 8-frame 4x2 sheet (batch 5). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch5_sprites_4-73fca3083e384822b9ef99e1a192855c.zip -> xiahoudun_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Unlike earlier batches (white-background JPGs), Momo delivered this batch already cut out on a transparent background, so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites (beard, eye whites, bow string, robe trim, ice core) stay opaque exactly as drawn. Source alpha: 3,221,049 px fully transparent, 26,734 px semi-transparent (the artist's own anti-aliased edge), no alpha values below 130 (min nonzero alpha 130).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 600 px; every foreground pixel assigned to the nearest group seed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). 5 small detached FX specks / wisps (< 600 px) were assigned to their nearest frame group.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=150 (spread 149.6..150.3 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=311 (bottom solid row at 310-310 px across frames).",
+    "Scale: built on the source-resolution canvas (cell 654x663, anchor 313,647) with premultiplied LANCZOS downscale x0.48 -> cell 314x318 (sheet 1256x636). The same x0.48 factor was used for all four batch-5 hero sheets so the four heroes keep an identical on-screen scale; it is the largest common factor that keeps the heaviest sheet (huangzhong_8f) under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 6 px (f6 slash left 7 px, f7 saber right 7 px, f5 raised sword top 7 px, f6 bottom 6 px).",
+    "Frame 6 FX: the crescent slash arc (cyan-blue to crimson arc, white edge highlights and ground spark burst) is kept as translucent pixels from the source alpha; the ground spark reaches 6 px from the bottom cell edge (not clipped). Frame 5 raised sword tip sits 7 px from the top edge.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 158,226 bytes (154.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were color-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1256x636 RGBA, alpha==0 px 574,021, max alpha 255; bright edge pixels 528 / 13,814 (3.82%) are isolated low-alpha light AA pixels inherited from the source's own anti-aliased edge, and visual checks on green and dark fields (incl. 4x zoom) show no white halo."
+  ]
+}

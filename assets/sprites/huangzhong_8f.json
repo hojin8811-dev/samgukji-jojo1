@@ -1,0 +1,49 @@
+{
+  "name": "huangzhong_8f",
+  "file": "assets/sprites/huangzhong_8f.webp",
+  "format": "webp",
+  "sheetW": 1432,
+  "sheetH": 580,
+  "cellW": 358,
+  "cellH": 290,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 139,
+  "anchorY": 283,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 139.2 / 282.7).",
+  "baselineY": 283,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - draws a glowing golden arrow from the quiver, bow lowered",
+    "5": "draw - bow fully drawn, golden arrow nocked and glowing at the tip",
+    "6": "release - golden energy arrow bolt fired with ring burst FX",
+    "7": "follow_through - bow lowered, faint golden wisps drifting"
+  },
+  "notes": [
+    "Hero: huangzhong 8-frame 4x2 sheet (batch 5). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch5_sprites_4-73fca3083e384822b9ef99e1a192855c.zip -> huangzhong_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Unlike earlier batches (white-background JPGs), Momo delivered this batch already cut out on a transparent background, so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites (beard, eye whites, bow string, robe trim, ice core) stay opaque exactly as drawn. Source alpha: 3,128,804 px fully transparent, 43,052 px semi-transparent (the artist's own anti-aliased edge), no alpha values below 130 (min nonzero alpha 130).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 600 px; every foreground pixel assigned to the nearest group seed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). 9 small detached FX specks / wisps (< 600 px) were assigned to their nearest frame group.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=139 (spread 139.0..139.4 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=283 (bottom solid row at 281-282 px across frames).",
+    "Scale: built on the source-resolution canvas (cell 745x605, anchor 290,589) with premultiplied LANCZOS downscale x0.48 -> cell 358x290 (sheet 1432x580). The same x0.48 factor was used for all four batch-5 hero sheets so the four heroes keep an identical on-screen scale; it is the largest common factor that keeps the heaviest sheet (huangzhong_8f) under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 6 px (f2 left 8 px, f6 bolt right 7 px, f1 bow-top 7 px).",
+    "Frame 6 FX: the released golden energy arrow (glowing bolt, ring bursts and streak sparks) is kept as translucent gold/yellow pixels from the source alpha; the inside of the ring stays transparent and the bolt tip reaches 7 px from the right cell edge (not clipped). It reads clearly on a green field and softly on dark backgrounds.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 198,084 bytes (193.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were color-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1432x580 RGBA, alpha==0 px 581,320, max alpha 255; bright edge pixels 432 / 18,540 (2.33%) are isolated low-alpha light AA pixels inherited from the source's own anti-aliased edge, and visual checks on green and dark fields (incl. 4x zoom) show no white halo."
+  ]
+}
