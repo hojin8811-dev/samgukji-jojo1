@@ -1,0 +1,49 @@
+{
+  "name": "dlc_18_8f",
+  "file": "assets/sprites/dlc_18_8f.webp",
+  "format": "webp",
+  "sheetW": 1828,
+  "sheetH": 718,
+  "cellW": 457,
+  "cellH": 359,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 218,
+  "anchorY": 337,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 218.35 / 337.15).",
+  "baselineY": 337,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 사브르를 왼쪽 위로 비스듬히 들고 왼손 권총의 불씨가 타오르는 자세",
+    "5": "windup - 왼팔을 뻗어 권총을 겨누며 총구에서 주황 불꽃이 크게 번쩍이는 자세",
+    "6": "strike - 앞으로 내달리며 사브르를 내리찍어 바닥에 커다란 주황 불꽃 폭발과 흙먼지가 터짐",
+    "7": "follow_through - 권총을 허리띠에 꽂고 사브르를 오른쪽 아래로 늘어뜨린 채 서 있는 자세"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_18_8f — 나폴레옹(Napoléon Bonaparte) 8-frame 4x2 sheet (DLC batch 5, DLC 유료 장수 18번 — 프랑스 황제, 양각모(bicorne)와 삼색 코케이드, 남색 군복과 금 견장, 사브르·권총). 나폴레옹(Napoleon Bonaparte) — the French emperor as a chibi officer: black bicorne hat with gold trim and a red-white-blue cockade, dark blue coat with gold epaulettes and brass buttons, white waistcoat and breeches, red sash, tall black boots, a cavalry saber in the right hand and a flintlock pistol. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch5_17_19-42f2138e2d184feb999eb8417b743d38.zip -> dlc_18_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white beard and hair, white waistcoat and breeches, silver blades, laurel wreath, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,242,089 px fully transparent, 28,901 px semi-transparent (the artist's own anti-aliased edge), 882,354 px opaque; no alpha values below 131 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing (the f6 strike FX spills across the notional grid columns); row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 14 groups (8 frame groups + 6 detached ember/dust flecks around f5 pistol flash and f6 explosion, largest 752 px, attached to the nearest frame core). All fg px == owned px (no orphan pixel dropped).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=218 (decoded centroid spread -0.35..+0.31 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=337 (decoded bottom solid rows 336 for f0-f5 and 337 for f7 (anchorY 337, dy -1..0); decoded f6 bottom solid row 350 = the ground dust splash that hangs 13 px below the boots — the boots themselves are aligned on the same 1495 source baseline (override, see below)).",
+    "Scale: built on the source-resolution canvas (cell 830x653, anchor 397,613) with premultiplied LANCZOS downscale x0.55 -> cell 457x359 (sheet 1828x718). x0.55 keeps it under 200 KiB at quality 88 (199,272 B); it is a wide sheet because the saber and the f5/f6 FX extend far to the right. Standing height of f4 at final scale: 329 px (source f4 height 598 px). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 9 px, right 8 px, top 8 px, bottom 8 px (f5 pistol muzzle flash right 8 px, f6 explosion left 9 px / dust bottom 8 px, f4 raised saber top 8 px, boot bottom 20-21 px (f6 dust splash hangs 13 px below the boots)). Per-frame margins L/R/T/B: f0 112/101/42/21, f1 138/122/29/21, f2 111/94/45/21, f3 136/121/37/21, f4 99/110/8/21, f5 134/8/46/21, f6 9/41/61/8, f7 143/79/41/20.",
+    "Frame 4 ready: the flintlock pistol in the left hand is lit with a small flame at the pan. Frame 5 windup: aiming the pistol, a bright orange muzzle flash and embers spit forward — reaching 8 px from the right cell edge (not clipped); detached embers belong to f5. Frame 6 strike: the saber swings down into a large orange fire-and-smoke burst with a grey-white dust splash spreading along the ground — kept with the source alpha. BASELINE OVERRIDE: the f6 dust splash reaches source y=1519, 24 px below the boots (boot soles — left boot x1312-1335 and right boot toe x1586-1617 solid runs — end at y=1495, verified on a 5x zoom crop; the splash starts at x>=1654), so f6 was aligned on 1495 and the dust hangs 8 px from the cell bottom without clipping.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 199,272 bytes (194.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1828x718 RGBA, max alpha 255; bright edge pixels adjacent to transparency 620 / 18,365 (3.38%) are the source's own light anti-aliased edge pixels (white beard, white waistcoat, silver blades, FX glow); visual checks on the green field preview show no white halo."
+  ]
+}

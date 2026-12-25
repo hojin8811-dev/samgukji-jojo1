@@ -1,0 +1,49 @@
+{
+  "name": "dlc_19_8f",
+  "file": "assets/sprites/dlc_19_8f.webp",
+  "format": "webp",
+  "sheetW": 1444,
+  "sheetH": 772,
+  "cellW": 361,
+  "cellH": 386,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 179,
+  "anchorY": 376,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 179.22 / 376.42).",
+  "baselineY": 376,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 몸을 낮춰 웅크리고 글라디우스를 대각선으로 내린 자세",
+    "5": "windup - 글라디우스를 머리 위로 높이 치켜들자 칼날에 금빛 빛이 번지며 불티가 튐",
+    "6": "strike - 앞으로 내달리며 글라디우스를 크게 휘둘러 거대한 금빛 초승달 참격 호가 오른쪽으로 휘어 오름",
+    "7": "follow_through - 글라디우스를 비스듬히 든 채 미소 짓는 자세"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_19_8f — 카이사르(Gaius Julius Caesar) 8-frame 4x2 sheet (DLC batch 5, DLC 유료 장수 19번 — 로마 영웅, 월계관, 황금 흉갑과 붉은 망토, 글라디우스, 금빛 참격). 카이사르(Julius Caesar) — a Roman hero with short brown hair crowned by a golden laurel wreath, a red cape fastened at the neck, a muscled golden cuirass over a white tunic with leather-and-red pteruges, bronze greaves and strapped sandals, wielding a gladius (short sword). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch5_17_19-42f2138e2d184feb999eb8417b743d38.zip -> dlc_19_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white beard and hair, white waistcoat and breeches, silver blades, laurel wreath, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,277,969 px fully transparent, 15,638 px semi-transparent (the artist's own anti-aliased edge), 859,737 px opaque; no alpha values below 130 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing (the f6 strike FX spills across the notional grid columns); row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 10 groups (8 frame groups + 2 detached golden sparkles near f5 blade and f6 slash arc, largest 1,126 px, attached to the nearest frame core). All fg px == owned px (no orphan pixel dropped).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=179 (decoded centroid spread -0.40..+0.51 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=376 (decoded bottom solid rows 376 for all 8 frames (anchorY 376, dy 0)).",
+    "Scale: built on the source-resolution canvas (cell 622x665, anchor 309,649) with premultiplied LANCZOS downscale x0.58 -> cell 361x386 (sheet 1444x772). x0.58 is the largest factor that keeps it under 200 KiB at quality 88 (x0.60 encoded to 215,654 B). Standing height of f4 at final scale: 280 px (source f4 height 482 px). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 9 px, right 8 px, top 9 px, bottom 8 px (f6 golden slash arc left 9 px / right 8 px, f5 raised blade top 9 px, sandal bottom 8 px). Per-frame margins L/R/T/B: f0 25/63/87/8, f1 47/79/75/8, f2 21/21/85/8, f3 41/78/78/8, f4 33/83/97/8, f5 46/51/9/8, f6 9/8/59/8, f7 48/12/89/8.",
+    "Frame 5 windup: the raised gladius glows golden with a few sparks. Frame 6 strike: a large golden crescent slash arc with a glowing blade trail and drifting sparks sweeps from top to bottom-right in front of the sword — kept with the source alpha and drawn colours including the pale-gold glow; the arc reaches 9 px from the left and 8 px from the right cell edge (not clipped); detached golden sparkles belong to f5/f6. f6 is drawn in a lower lunge with its sandals 4 source px higher than f4/f5/f7, so its own foot baseline was aligned like every other frame.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 202,916 bytes (198.2 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1444x772 RGBA, max alpha 255; bright edge pixels adjacent to transparency 502 / 16,030 (3.13%) are the source's own light anti-aliased edge pixels (white beard, white waistcoat, silver blades, FX glow); visual checks on the green field preview show no white halo."
+  ]
+}

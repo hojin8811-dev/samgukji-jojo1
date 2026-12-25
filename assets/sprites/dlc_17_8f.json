@@ -1,0 +1,49 @@
+{
+  "name": "dlc_17_8f",
+  "file": "assets/sprites/dlc_17_8f.webp",
+  "format": "webp",
+  "sheetW": 1416,
+  "sheetH": 658,
+  "cellW": 354,
+  "cellH": 329,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 188,
+  "anchorY": 320,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 187.50 / 320.00).",
+  "baselineY": 320,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 지팡이를 두 손으로 비스듬히 쥐고 수정 구슬에 보랏빛 빛이 번지며 눈을 감은 자세",
+    "5": "windup - 지팡이를 머리 위로 높이 치켜들자 지팡이와 몸 주위로 금빛 별 반짝이가 흩날림",
+    "6": "strike - 지팡이를 앞으로 내질러 수정 구슬 앞에 보랏빛 우주 성운과 금빛 별·유성 잔상이 크게 터짐",
+    "7": "follow_through - 지팡이를 오른손에 세우고 왼손을 펼쳐 미소 짓는 자세, 작은 반짝이가 남음"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_17_8f — 멀린(マーリン·Merlin) 8-frame 4x2 sheet (DLC batch 5, DLC 유료 장수 17번 — 늙은 마법사, 별무늬 뾰족 모자와 로브, 수정 구슬 지팡이, 보랏빛 별빛 술법). 멀린(Merlin) — an old wizard with long white hair and a full white beard, a drooping pointed deep-purple wizard hat patterned with gold stars and a gold band, a purple-blue star-patterned robe with gold trim and a lavender cape, holding a gnarled wooden staff topped with a glowing crystal orb. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch5_17_19-42f2138e2d184feb999eb8417b743d38.zip -> dlc_17_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white beard and hair, white waistcoat and breeches, silver blades, laurel wreath, FX glow cores) stay opaque exactly as drawn. Source alpha: 2,970,460 px fully transparent, 35,696 px semi-transparent (the artist's own anti-aliased edge), 1,147,188 px opaque; no alpha values below 131 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing (the f6 strike FX spills across the notional grid columns); row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 38 groups (8 frame groups + 30 detached sparkles / star flecks around the staff in f5 and around the f6 burst and f7, largest 2,453 px, attached to the nearest frame core). All fg px == owned px (no orphan pixel dropped).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=188 (decoded centroid spread -0.45..-0.02 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=320 (decoded bottom solid rows 319-320 (anchorY 320, dy -1..0); f5 right boot toe tip is the lowest solid row (1498 source)).",
+    "Scale: built on the source-resolution canvas (cell 708x658, anchor 375,640) with premultiplied LANCZOS downscale x0.50 -> cell 354x329 (sheet 1416x658). x0.50 is the largest factor that keeps it under 200 KiB at quality 88 (x0.52 encoded to 208,762 B). Standing height of f4 at final scale: 265 px (source f4 height 530 px). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 8 px, bottom 7 px (f6 cosmic burst left 8 px / right 7 px, f5 raised staff + sparkles top 8 px, f0-f3 robe/cloak edges 30+ px, boot bottom 7 px). Per-frame margins L/R/T/B: f0 58/38/47/8, f1 78/53/28/8, f2 54/30/49/7, f3 80/53/38/7, f4 64/59/55/7, f5 65/59/8/8, f6 8/7/30/8, f7 91/34/45/7.",
+    "Frame 4 ready: a soft purple glow blooms on the orb and the wizard closes his eyes. Frame 5 windup: golden star sparkles and small twinkles surround the raised staff and body (detached sparkles attached to f5). Frame 6 strike: a large purple-blue cosmic nebula burst with golden stars, a comet streak and swirling light arcs erupts in front of the staff-tip orb — kept with the source alpha and drawn colours including the white-hot star cores; the burst reaches 8 px from the left and 7 px from the right cell edge (not clipped). Frame 7: a few faint sparkles remain around the staff.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 199,366 bytes (194.7 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1416x658 RGBA, max alpha 255; bright edge pixels adjacent to transparency 983 / 17,829 (5.51%) are the source's own light anti-aliased edge pixels (white beard, white waistcoat, silver blades, FX glow); visual checks on the green field preview show no white halo."
+  ]
+}
