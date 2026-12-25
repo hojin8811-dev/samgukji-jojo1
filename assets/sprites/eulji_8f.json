@@ -1,0 +1,49 @@
+{
+  "name": "eulji_8f",
+  "file": "assets/sprites/eulji_8f.webp",
+  "format": "webp",
+  "sheetW": 1296,
+  "sheetH": 692,
+  "cellW": 324,
+  "cellH": 346,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 166,
+  "anchorY": 323,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 166.08 / 323.04).",
+  "baselineY": 323,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 창을 비스듬히 세워 들고 두루마리를 쥔 채 몸을 낮추는 자세",
+    "5": "windup - 창을 머리 위로 높이 치켜들자 창끝이 금빛으로 빛나고 연둣빛-금빛 소용돌이 아크가 몸을 감쌈",
+    "6": "strike - 몸을 앞으로 내밀며 창을 내질러 오른쪽으로 거대한 푸른 물기둥(살수)이 솟구치고 발밑에 물보라가 터짐",
+    "7": "follow_through - 창을 오른쪽 아래로 내리고 두루마리를 쥔 채 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: eulji_8f — 을지문덕(乙支文德) 8-frame 4x2 sheet (batch 20, remaining S-rank Korean heroes batch 1 / 한국 위인 S급 1탄). 고구려 장수 을지문덕 — 청록 술이 달린 철 투구, 청록 망토, 금 테두리 흑철 갑옷, 수염, 금 장식 창과 두루마리. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch20_s4_kr1-f8db5474e45c476db5dec4d6efb703cc.zip -> eulji_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131, no alpha values below 128), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe, silver blades, eye whites, glowing FX cores) stay opaque exactly as drawn. Source alpha: 3,092,181 px fully transparent, 40,258 px semi-transparent (the artist's own anti-aliased edge), 1,020,905 px opaque.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core, so no group needed splitting), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 17 tiny detached FX components were attached to the nearest frame core by Euclidean distance to the nearest core pixel: 13 water droplets/spray specks around f6 strike, 2 swirl specks around f5 windup (comps 8, 11) and 2 faint specks around f4 ready (comps 19, 20, near the raised spear). Every foreground pixel stays in the seed of its own dilated group.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=166 (decoded centroid spread -0.58..+0.25 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=323 (decoded bottom solid rows 322 for f0-f5 and f7 (dy -1), and 338 for f6 (the water splash FX hanging 15 px below the baseline)). Baseline override for f6: the water-splash FX reaches y=1529 (botw 108), 32 px below the boots; the front boot outline's bottom row is y=1496 (dark outline pixels x 1280..1420, checked on a 2x zoom crop with row guides), matching the other attack frames' boot baseline (1501 incl. anti-alias), so f6 is aligned on the boots (source bot 1497) and the splash hangs below the baseline (decoded f6 bottom solid row 338 = anchorY 323 + 15 px; its boots sit at 323).",
+    "Scale: built on the source-resolution canvas (cell 674x721, anchor 346,673) with premultiplied LANCZOS downscale x0.48 -> cell 324x346 (sheet 1296x692); at quality 88 this sheet encodes to 193,252 B (188.7 KiB), 14.4 KiB under the 200 KiB (204,800 B) limit. The hero sheets of batches 4-9 and 18 use x0.48, so all four batch-20 sheets match that scale except pangde. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px (6-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 36/51/57/22, f1 53/54/50/22, f2 35/26/57/22, f3 55/52/52/22, f4 41/56/66/22, f5 28/46/7/22, f6 8/7/60/7, f7 72/7/60/22.",
+    "Frame 5 windup: pale green-gold swirl arcs curling around the raised spear with a glowing spearhead (top margin 7 px, not clipped). Frame 6 strike: tall blue water column / wave on the right sweeping around the spear with a splash burst under the feet; kept with the source alpha, reaches 8 px from the left cell edge and 7 px from the right (7-8 px is just the 16 source-px canvas padding — not clipped). The water splash extends 32 source px (about 15 px scaled) below the boot baseline — see Alignment note. Frame 7 follow-through: spear tip reaches 7 px from the right cell edge (not clipped).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 193,252 bytes (188.7 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1296x692 RGBA, alpha==0 px 639,555, max alpha 255; bright edge pixels adjacent to transparency 787 / 17,028 (4.62%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 1,953 (11.47%). Visual checks on green field and dark previews show no white halo, no clipping and intact FX bursts."
+  ]
+}

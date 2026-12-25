@@ -1,0 +1,49 @@
+{
+  "name": "pangde_8f",
+  "file": "assets/sprites/pangde_8f.webp",
+  "format": "webp",
+  "sheetW": 1192,
+  "sheetH": 648,
+  "cellW": 298,
+  "cellH": 324,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 159,
+  "anchorY": 316,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 159.16 / 316.02).",
+  "baselineY": 316,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 말 위에서 월아 도끼창을 대각선으로 들고 달릴 준비를 하는 자세",
+    "5": "windup - 도끼창을 머리 위로 높이 치켜들자 도끼날에 푸른-흰 서리가 번쩍이는 자세",
+    "6": "strike - 말을 몰며 앞으로 내질러 오른쪽으로 푸른-흰 초승달 참격 아크가 도끼날에 내려꽂히는 자세",
+    "7": "follow_through - 도끼창을 오른쪽 위로 올려 들고 굳은 표정으로 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: pangde_8f — 방덕(龐德) 8-frame 4x2 sheet (batch 20, remaining S-rank Korean heroes batch 1 / 한국 위인 S급 1탄). 위나라 장수 방덕 — 흰 술이 달린 은회색 투구, 짙은 회색 망토와 은회색 갑옷, 월아 도끼창, 갈색 말을 타고 달리는 기병. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch20_s4_kr1-f8db5474e45c476db5dec4d6efb703cc.zip -> pangde_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130, no alpha values below 128), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe, silver blades, eye whites, glowing FX cores) stay opaque exactly as drawn. Source alpha: 2,936,854 px fully transparent, 63,167 px semi-transparent (the artist's own anti-aliased edge), 1,153,323 px opaque.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core, so no group needed splitting), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 2 tiny detached wisps around f6 strike (comps 9: 254 px, 10: 348 px, beside the slash arc) were attached to the nearest frame core by Euclidean distance to the nearest core pixel.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=159 (decoded centroid spread -2.12..+0.02 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=316 (decoded bottom solid rows 315 for f0-f4, f6, f7 (dy -1) and 316 for f5 (dy 0)). Mounted frame (horse): the foot baseline is the lowest hoof bottom of each frame. In the source the top-row gallop frames end at y=745-751 and the bottom-row frames at y=1519-1521 (natural leg-pose variation, no FX below the hooves — verified on a bottom-band zoom crop), and each frame was shifted so its own lowest hoof sits on anchorY (decoded bottom solid row 315 for f0-f4, f6, f7 and 316 for f5).",
+    "Scale: built on the source-resolution canvas (cell 648x705, anchor 346,687) with premultiplied LANCZOS downscale x0.46 -> cell 298x324 (sheet 1192x648). The mounted rider is wider than the foot heroes: at x0.48 quality 88 gave 217,734 B (212.6 KiB, over the 200 KiB = 204,800 B limit) and x0.462 gave 204,524 B (only 276 B under); x0.46 gives 201,214 B (196.5 KiB, 196.5 KiB), the largest tested scale with a safe margin under the limit. The hero sheets of batches 4-9 and 18 use x0.48, so all four batch-20 sheets match that scale except pangde. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 6 px (6-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 16/26/53/7, f1 20/26/48/7, f2 20/16/49/7, f3 26/27/45/7, f4 23/28/46/7, f5 32/26/7/6, f6 7/7/52/7, f7 28/17/48/7.",
+    "Frame 5 windup: icy blue-white glow on the raised halberd crescent (top margin 7 px, not clipped). Frame 6 strike: blue-white crescent slash arc sweeping down-right into the axe head (right margin 7 px; left margin 7 px is the horse tail — not clipped — just the 16 source-px canvas padding). Frame 7 follow-through: halberd blade reaches 17 px from the right edge.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 201,214 bytes (196.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1192x648 RGBA, alpha==0 px 501,620, max alpha 255; bright edge pixels adjacent to transparency 310 / 19,485 (1.59%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 4,270 (21.91%). Visual checks on green field and dark previews show no white halo, no clipping and intact FX bursts."
+  ]
+}
