@@ -1,0 +1,37 @@
+{
+  "name": "spearman_8f",
+  "file": "assets/sprites/spearman_8f.webp",
+  "format": "webp",
+  "sheetW": 1568,
+  "sheetH": 692,
+  "cellW": 392,
+  "cellH": 346,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 152,
+  "anchorY": 335,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 152.3 / 335.2).",
+  "baselineY": 335,
+  "anims": {
+    "walk": [0, 1, 2, 3],
+    "attack": [4, 5, 6, 7],
+    "idle": [0]
+  },
+  "attackStages": {
+    "4": "ready - spear leveled forward stance",
+    "5": "windup - spear raised up-right",
+    "6": "thrust - lunge with blue spear-energy burst FX",
+    "7": "follow_through - spear lowered down-right"
+  },
+  "notes": [
+    "Unit: spearman (spear infantry) 8-frame 4x2 sheet. Row 0 (frames 0-3) = run cycle (f0/f2 forward-leaning stride, f1/f3 upright step, spear angle changes); row 1 (frames 4-7) = attack (ready, windup, thrust + blue burst, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/1000015915-443dcd02f0884e838f4157349f72a056.jpg (2048x1365 JPG, 4x2 grid on white). Frames were located as 8 connected sprite groups (irregular spacing), not by blind grid slicing.",
+    "Background removal: border-connected flood fill of white (min channel >= 110) -> white-to-alpha matting on background pixels only (alpha = (255-min)/255, F = (C-(1-a)*255)/a). Interior whites (eye whites, teeth, silver spear-tip highlights) stay opaque, so there is no white fringe. Enclosed background gaps (1 gap in f2, 327 px, between arm and chest) were also detected as near-neutral white enclosed regions and removed the same way.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=152 (spread +-0.3 px across all 8 frames) and the bottom foot row sits at anchorY=335 (335-336 px across frames).",
+    "Scale: built on the source-resolution canvas (cell 577x509, anchor 224.3,493.0) with premultiplied LANCZOS downscale x0.68 -> cell 392x346 (sheet 1568x692). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 11 px, right 13 px, top 11 px, bottom 9 px (f6 burst right margin 13 px, f1 raised spear tip top margin 11 px).",
+    "Frame 6 FX: light-blue thrust burst is kept as semi-transparent blue streaks via white-to-alpha (white core removed); it reads clearly on a green field and softly on dark backgrounds.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 192,328 bytes (187.8 KiB); transparent pixels were color-bled from the nearest sprite pixel before encoding so lossy compression adds no white/black halo. Decoded back and verified: 1568x692 RGBA, bright edge pixels 6 / 15,950 (semi-transparent AA fringe only)."
+  ]
+}
