@@ -1,0 +1,49 @@
+{
+  "name": "yanliang_8f",
+  "file": "assets/sprites/yanliang_8f.webp",
+  "format": "webp",
+  "sheetW": 1396,
+  "sheetH": 716,
+  "cellW": 349,
+  "cellH": 358,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 167,
+  "anchorY": 349,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 166.86 / 349.38).",
+  "baselineY": 349,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 큰 칼을 왼쪽 위로 세워 들고 버티는 자세",
+    "5": "windup - 큰 칼을 머리 위로 높이 치켜들자 칼날에 금빛 불꽃이 붙어 오름",
+    "6": "strike - 몸을 낮춰 앞으로 내리찍어 금빛 초승달 참격과 반짝이가 터짐",
+    "7": "follow_through - 큰 칼을 오른쪽 위로 올려 든 마무리 자세"
+  },
+  "notes": [
+    "Hero: yanliang_8f — 안량(顔良) 8-frame 4x2 sprite sheet (batch 14). Yan Liang (안량, 顔良) — one of Yuan Shao's generals: silver helmet with a red plume, blue-and-red lamellar armor with gold trim, red cape, and a heavy single-edged saber with a gold hilt. Row 0 (frames 0-3) = run cycle (f0/f2 forward-leaning stride, f1/f3 upright step); row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch14_sprites_4-8b20673bf76c4454af640b26a1b2e256.zip -> yanliang_8f.png (2496x1664 RGBA PNG, 4x2 layout, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no flood-fill and no white-to-alpha matting was applied, and every interior light colour (fur collar, silver blade, white highlights, FX cores) stays opaque exactly as drawn. Source alpha: 3,190,147 px fully transparent, 20,596 px semi-transparent (the artist's own anti-aliased edge), 942,601 px opaque; no alpha values below 130 (no faint halo ring). The delivered 2496x1664 PNG is a 2x upscale of a 1248x832 render (solid bottom rows come in identical 2-px pairs).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group held exactly one eroded body core — no group bridged two frames), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel belongs to its own dilated group, and detached specks were attached to the frame whose full bbox is nearest (all land at distance 0 except two yellowturban f6 dust flecks at 4.5 / 13.5 px). Source had 14 groups (8 frame groups + 6 detached spark specks, 204 / 152 / 72 / 68 / 44 / 24 px, at x 1804-1827, 1738-1745, 1696-1703, 1856-1863, 1684-1699, 1712-1721 beside the f6 slash arc, attached to the nearest frame).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=167 (decoded centroid spread -0.55..0.13 px across all 8 frames) and the lowest solid boot row (foot contact) sits at anchorY=349 (decoded bottom solid rows 349 for all 8 frames (anchorY 349, dy 0 everywhere)). No baseline override was needed: the f6 lunge frames' lowest solid pixels are their rear boots (source y=1495 for dingfeng, 1497 for the other three), not ground FX, and they were used as the contact row.",
+    "Scale: built on the source-resolution canvas (cell 646x663, anchor 309,647) with premultiplied LANCZOS downscale x0.54 -> cell 349x358 (sheet 1396x716). Batch 14 scales are set per sheet so every sheet stays under 200 KiB at quality 88 (dingfeng x0.57, yanliang x0.54, yellowturban x0.55, wenchou x0.52); the game's sprite_anim.js draws each sheet scaled to the unit's on-screen body height (bodyH measured from the idle frame), so the per-sheet factor does not change relative size on the field. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 8 px, top 8 px, bottom 8 px (f6 slash arc left 8 px / right 8 px, f5 raised blade top 8 px, foot baseline bottom 8 px). Per-frame margins L/R/T/B: f0 22/74/51/8, f1 40/87/39/8, f2 18/47/50/8, f3 38/83/43/8, f4 32/88/58/8, f5 42/60/8/8, f6 8/8/54/8, f7 50/36/50/8.",
+    "Frame 5 windup: golden flame bursts along the raised blade edge. Frame 6 strike: a tall golden crescent slash arc with small detached sparks (six specks, 24-204 px, around the arc) — kept with the source alpha. The arc's right edge reaches source x=1883, 11 px past the source 4-column grid border (x=1872) into the empty gap before f7 (which starts at x=1924): the source continues there (no flat cut) and nothing is clipped. Frame 6's lowest solid row is the rear boot at source y=1497, 4 source px higher than the other attack frames' 1501: the frame was aligned on its actual lowest boot contact (1497).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 199,146 bytes (194.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1396x716 RGBA, alpha==0 px 706,750, max alpha 255; bright edge pixels adjacent to transparency 460 / 16,008 (2.87%), dark edge pixels 1,415 (8.84%) — the bright edge pixels are the artist's own pale anti-aliased edge (fur collar, silver blade, flame core, gold spark); visual checks on the green field and dark field previews show no white halo."
+  ]
+}
