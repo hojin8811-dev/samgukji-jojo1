@@ -1,0 +1,50 @@
+{
+  "name": "dlc_10_8f",
+  "hero": "전우치(田禹治) (DLC 3)",
+  "file": "assets/sprites/dlc_10_8f.webp",
+  "format": "webp",
+  "sheetW": 1340,
+  "sheetH": 644,
+  "cellW": 335,
+  "cellH": 322,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 144,
+  "anchorY": 313,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 144.00 / 313.44).",
+  "baselineY": 313,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 지팡이를 비스듬히 들고 손에 부적을 쥔 자세, 부적 몇 장이 몸 주위에 떠 있음",
+    "5": "windup - 지팡이를 머리 위로 쳐들자 금빛 소용돌이와 부적들이 빙글빙글 돎",
+    "6": "strike - 지팡이를 앞으로 내지르며 푸른빛-흰 번개 폭발이 터지고 부적이 흩날림",
+    "7": "follow_through - 지팡이를 내리고 갓 챙에 손을 대며 웃는 자세, 부적들이 흩어짐"
+  },
+  "notes": [
+    "Hero: dlc_10_8f — 전우치(田禹治) 8-frame 4x2 sheet (DLC batch 3). 전우치(田禹治) — 조선 도사: 넓은 챙의 검은 갓, 청람색 도포와 흰 속옷, 금빛 염주 목걸이, 굽은 나무 지팡이, 붉은 글씨를 쓴 부적(종이), 흰 바지·짚신. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch3_09_12-c73050b078844bcfae3962a90527fd4f.zip -> dlc_10_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white sleeves, talisman paper, silver blades, eye whites, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,117,461 px fully transparent, 53,897 px semi-transparent (the artist's own anti-aliased edge), 981,986 px opaque; no alpha values below 130. Source RGB under every alpha=0 pixel is 0,0,0.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group (FX that cross the source grid seams are kept whole: e.g. dlc_10 f6 crosses the x=1872 seam to x=1889, dlc_11 f6 spans x=1242-1967 across the x=1248 and x=1872 seams, dlc_12 f6 spans x=1242-1953 across both seams — none of these is cut at the seam), and 10 detached talisman papers were attached to the nearest frame core by Euclidean distance to the nearest core pixel: 1 -> f5, 3 -> f6, 6 -> f7.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=144 (decoded centroid spread -1.48..-0.02 px for f0-f5 and f7 (f6 +30.4 px is its excluded burst mass, see above)) and the bottom solid pixel row (foot contact) sits at anchorY=313 (decoded bottom solid rows 313 for all 8 frames (dy 0)). Centroid override for f6: the frame-6 lightning burst is its own eroded solid comp (20,924 px, centroid x=1786.1), separate from the body comp (72,293 px, centroid x=1507.3). Aligning the plain union centroid (x=1569.9) put the strike body ~30 px (scaled) left of every other frame, so f6 is aligned on the body comp centroid x=1507.3 (decoded readback of the union centroid is anchorX +30.4 px, which is the excluded burst mass).",
+    "Scale: built on the source-resolution canvas (cell 698x671, anchor 300,653) with premultiplied LANCZOS downscale x0.48 -> cell 335x322 (sheet 1340x644). The same x0.48 factor was used for batches 4-11 so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 7/77/47/8, f1 50/88/35/8, f2 8/82/47/8, f3 52/84/39/8, f4 22/102/56/8, f5 20/70/7/7, f6 36/7/64/8, f7 38/95/46/8.",
+    "Frame 5 windup: golden-white swirling aura spirals around the raised staff with floating talismans (1 detached talisman 527 px -> f5). Frame 6 strike: a big blue-white lightning burst erupts from the staff head with flying talisman papers (3 detached pieces -> f6: 1,274 px talisman x1694-1730 y1024-1090, 644 px x1644-1668 y1342-1384, 465 px x1712-1734 y1408-1440). DEFECT (source): the right side of the frame-6 burst is cut flat along a straight vertical line at source x=1889 for 273 px of height (y1024-1385) — the lightning and a talisman paper simply stop there; the delivered PNG has nothing to the right of x=1889 (not the 4-column grid seam at x=1872; the cut sits 17 px past it). In the final sheet this flat edge sits 7 px from the right cell edge and stays visible; nothing was invented to fill it. Frame 7 follow-through: 6 detached talismans float around the body -> f7 (744, 4,613, 1,158, 925, 4,603 and 1,024 px).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 193,354 bytes (188.8 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1340x644 RGBA, alpha==0 px 610,948, max alpha 255; bright edge pixels adjacent to transparency 1,322 / 18,620 (7.10%) are the source's own light anti-aliased edge pixels (white cloth/FX glow/paper), dark edge pixels 2,133 (11.46%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts. No existing sprite/JS/HTML/CSS/sw.js was touched."
+  ]
+}

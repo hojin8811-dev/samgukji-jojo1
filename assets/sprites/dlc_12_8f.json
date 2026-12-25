@@ -1,0 +1,50 @@
+{
+  "name": "dlc_12_8f",
+  "hero": "헤라클레스(Heracles) (DLC 3)",
+  "file": "assets/sprites/dlc_12_8f.webp",
+  "format": "webp",
+  "sheetW": 1460,
+  "sheetH": 744,
+  "cellW": 365,
+  "cellH": 372,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 141,
+  "anchorY": 319,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 141.12 / 319.20).",
+  "baselineY": 319,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 몽둥이를 왼쪽 어깨 위로 치켜들고 다리를 벌린 자세",
+    "5": "windup - 몽둥이를 머리 위로 높이 들고 몸 전체에 금빛 기운(테두리 빛)이 감도는 자세",
+    "6": "strike - 몽둥이를 지면에 내리쳐 불기둥·불꽃 폭발과 갈라진 땅, 튀는 돌 파편",
+    "7": "follow_through - 몽둥이를 오른쪽 아래로 내리고 활짝 웃는 자세"
+  },
+  "notes": [
+    "Hero: dlc_12_8f — 헤라클레스(Heracles) 8-frame 4x2 sheet (DLC batch 3). 헤라클레스 — 사자 가죽(사자 머리·갈기)을 뒤집어쓴 근육질 영웅: 가죽 가슴띠와 청동 벨트, 붉은-갈색 가죽 스커트, 금빛 망토, 가죽 샌들, 쇠테와 쇠못을 박은 거대한 나무 몽둥이. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch3_09_12-c73050b078844bcfae3962a90527fd4f.zip -> dlc_12_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white sleeves, talisman paper, silver blades, eye whites, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,000,943 px fully transparent, 28,213 px semi-transparent (the artist's own anti-aliased edge), 1,124,188 px opaque; no alpha values below 130. Source RGB under every alpha=0 pixel is 0,0,0.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group (FX that cross the source grid seams are kept whole: e.g. dlc_10 f6 crosses the x=1872 seam to x=1889, dlc_11 f6 spans x=1242-1967 across the x=1248 and x=1872 seams, dlc_12 f6 spans x=1242-1953 across both seams — none of these is cut at the seam), and 6 detached rock debris pieces around the f6 ground impact (552, 934, 564, 416, 2,399 and 1,277 px) were attached to the nearest frame core by Euclidean distance to the nearest core pixel (all -> f6).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=141 (decoded centroid spread -0.67..-0.28 px for f0-f5 and f7 (f6 +40.9 px is its excluded crack/burst mass, see above)) and the bottom solid pixel row (foot contact) sits at anchorY=319 (decoded bottom solid rows 319 for f0, f4, f7, 318 for f1-f3, f5 (dy -1) and 362 for f6 (the ground crack hanging below the boots, boots themselves at 319)). Baseline override for f6: the ground-crack FX reaches y=1591, 94 source px below the boots; the boots' real ground contact is y=1497 (left sandal sole; right sandal ≈1492; verified on a 3x zoom crop with guide lines), so f6 is aligned on the boots and the crack hangs below the baseline (decoded f6 bottom solid row 362 = anchorY 319 + 43 px; its boots sit at 319). Because the crack hangs below the baseline the shared cell canvas is 94 source px taller (cell 365x372) and f0-f5 and f7 have 51-52 px of empty space below the baseline inside their cells. Centroid override for f6: the crack, impact burst and fire column are fused into the body's eroded solid mask (a single 135,957 px eroded comp, centroid x=1588.1, pulled +86 px right); the body-only centroid (eroded solid mask restricted to x<=1640, y<=1497 = character + club shaft) is x=1502.3 and that is what is aligned to anchorX (decoded readback of the union centroid is anchorX +40.9 px, which is the excluded FX mass).",
+    "Scale: built on the source-resolution canvas (cell 761x775, anchor 294,665) with premultiplied LANCZOS downscale x0.48 -> cell 365x372 (sheet 1460x744). The same x0.48 factor was used for batches 4-11 so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 11/121/57/51, f1 35/108/48/52, f2 8/116/56/52, f3 27/136/50/52, f4 13/137/66/51, f5 28/113/7/52, f6 16/7/72/7, f7 39/64/57/51.",
+    "Frame 5 windup: a bright golden glow outline wraps the whole silhouette and the raised club (kept with the source alpha as a solid light rim; the club top reaches 7 px from the top cell edge, not clipped). Frame 6 strike: a tall golden-white fire column and impact star burst erupt onto cracked earth with flying rock debris (6 detached debris pieces 416-2,399 px kept with f6); the impact/burst reaches 7 px from the right cell edge (not clipped). The ground crack extends 94 source px (≈45 px scaled) below the boots baseline — see Alignment. Frame 7 follow-through: the club end reaches right to x=2459 (right margin 64 px, intact).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 186,966 bytes (182.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1460x744 RGBA, alpha==0 px 810,767, max alpha 255; bright edge pixels adjacent to transparency 465 / 14,031 (3.31%) are the source's own light anti-aliased edge pixels (white cloth/FX glow/paper), dark edge pixels 713 (5.08%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts. No existing sprite/JS/HTML/CSS/sw.js was touched."
+  ]
+}
