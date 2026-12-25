@@ -1,0 +1,49 @@
+{
+  "name": "mengda_8f",
+  "file": "assets/sprites/mengda_8f.webp",
+  "format": "webp",
+  "sheetW": 1208,
+  "sheetH": 626,
+  "cellW": 302,
+  "cellH": 313,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 146,
+  "anchorY": 306,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 145.92 / 305.76).",
+  "baselineY": 306,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 보검을 오른쪽 아래로 비스듬히 내려 두 손으로 쥐고 다리를 벌린 자세",
+    "5": "windup - 보검을 머리 위로 높이 치켜들어 칼날 끝에 별빛이 반짝이고 왼팔을 앞으로 뻗은 자세",
+    "6": "strike - 몸을 앞으로 내밀며 보검을 크게 내리쳐 오른쪽으로 청록-흰빛에서 붉은빛으로 물드는 거대한 초승달 참격이 휘둘러짐",
+    "7": "follow_through - 보검을 오른쪽 아래로 내리고 망토를 정리한 미소의 자세"
+  },
+  "notes": [
+    "Hero: mengda_8f — 맹달(孟達) 8-frame 4x2 sheet (batch 12). 맹달(Meng Da) — a Three Kingdoms general in dark steel lamellar armor with a red-plumed black iron helmet, grey-blue cape with red lining, red sash and a broad straight sword. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch12_sprites_4-4e06b2395aaf4b63b80a2d9db043cd75.zip -> mengda_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (robe linings, white sleeves, beards, silver blades, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,233,626 px fully transparent, 31,639 px semi-transparent (the artist's own anti-aliased edge), 888,079 px opaque; no alpha values below 131 (no faint halo ring). RGB under alpha=0 is 0,0,0 everywhere.",
+    "Frames: 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed; for fazheng f6's group two extra eroded cores (10,290 px, 248 px tall / 7,890 px, 152 px tall vs the 532 px group) are held prop/FX parts, not frames — same handling as batch 11's jiaxu raised fan), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks are attached to the frame whose FULL frame bbox (big-group pixels, FX included) is nearest — every speck lands on its own frame at distance 0. This full-bbox rule replaces the earlier eroded-core rule, which would have sent fazheng f6's slash sparks (x 1858-1875, y 1100-1123, 152 px) to f7 because f7's body core happened to be closer than f6's far-left body core. Source had 11 groups (8 frame groups + 3 detached sparks, largest 196 px, attached to the nearest frame full-group bbox at distance 0).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=146 (decoded centroid spread -0.71..-0.27 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=306 (decoded bottom solid rows 304-305 (anchorY 306, dy -2..-1)).",
+    "Scale: built on the source-resolution canvas (cell 630x653, anchor 304,637) with premultiplied LANCZOS downscale x0.48 -> cell 302x313 (sheet 1208x626). All four batch-12 sheets use x0.48, the same factor as batches 4-11, so the heroes keep an identical on-screen scale; each stays under 200 KiB at quality 88 (153,074 B = 149.5 KiB). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px (f6 slash/cape left 8 px, f6 slash tip right 7 px, f5 raised sword top 7 px, f7 blade tip right 7 px, boots bottom 7 px). Per-frame margins L/R/T/B: f0 16/60/41/7, f1 35/73/30/7, f2 12/26/40/7, f3 31/71/34/7, f4 24/74/48/7, f5 35/48/7/7, f6 8/8/43/7, f7 50/7/42/7. Baseline: the lowest solid pixels are the boots/sandals themselves in all 8 frames (no ground FX under the feet) — no baseline override needed.",
+    "Frame 5 windup: a small golden star spark glints at the raised blade tip. Frame 6 strike: a tall crescent slash sweeps down on the right, cyan-white at the top fading to red-orange at the blade, with a bright white edge — kept with the source alpha; it stays 8 px inside both the left and right cell edges (not clipped).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 153,074 bytes (149.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1208x626 RGBA, alpha==0 px 535,187, max alpha 255; bright edge pixels adjacent to transparency 501 / 13,223 (3.79%) are the source's own light anti-aliased edge pixels (beard, robe highlights, FX glow), dark edge pixels 1,574 (11.90%); visual checks on the green field and dark navy previews show no white halo."
+  ]
+}

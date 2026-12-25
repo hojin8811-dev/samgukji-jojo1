@@ -1,0 +1,49 @@
+{
+  "name": "fazheng_8f",
+  "file": "assets/sprites/fazheng_8f.webp",
+  "format": "webp",
+  "sheetW": 1400,
+  "sheetH": 584,
+  "cellW": 350,
+  "cellH": 292,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 151,
+  "anchorY": 284,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 151.20 / 283.68).",
+  "baselineY": 284,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 오른손에 부채를 펼쳐 들고 왼손에 금빛으로 빛나는 인장(방울)을 든 채 다리를 벌린 자세",
+    "5": "windup - 부채를 머리 위로 치켜들자 부채살과 위쪽 공중에 금빛·청록 술법 글자가 떠오르고, 왼손 인장에 불이 붙으며 발밑으로 금빛 기운이 휘감김",
+    "6": "strike - 몸을 앞으로 내밀며 부채를 크게 휘둘러 오른쪽으로 금빛-흰빛 초승달 참격과 청록 잔광·불꽃 파편이 터짐",
+    "7": "follow_through - 부채를 접어 가슴 앞에 모으고 왼손에 붉은 인장(노리개)을 든 차분한 미소의 자세"
+  },
+  "notes": [
+    "Hero: fazheng_8f — 법정(法正) 8-frame 4x2 sheet (batch 12). 법정(Fa Zheng) — Liu Bei's Shu strategist: a sharp-eyed young scholar with a short beard, a tall green cap with a gold hairpin, a green robe with gold-trimmed dark teal collar and a white inner robe, carrying an open white folding fan and a small golden seal/bell (glowing in f4-f5, a red seal charm in f7). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch12_sprites_4-4e06b2395aaf4b63b80a2d9db043cd75.zip -> fazheng_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (robe linings, white sleeves, beards, silver blades, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,241,619 px fully transparent, 76,814 px semi-transparent (the artist's own anti-aliased edge), 834,911 px opaque; no alpha values below 130 (no faint halo ring). RGB under alpha=0 is 0,0,0 everywhere.",
+    "Frames: 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed; for fazheng f6's group two extra eroded cores (10,290 px, 248 px tall / 7,890 px, 152 px tall vs the 532 px group) are held prop/FX parts, not frames — same handling as batch 11's jiaxu raised fan), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks are attached to the frame whose FULL frame bbox (big-group pixels, FX included) is nearest — every speck lands on its own frame at distance 0. This full-bbox rule replaces the earlier eroded-core rule, which would have sent fazheng f6's slash sparks (x 1858-1875, y 1100-1123, 152 px) to f7 because f7's body core happened to be closer than f6's far-left body core. Source had 19 groups (8 frame groups + 11 detached golden rune glyphs / sparks, largest 684 px, attached to the nearest frame full-group bbox at distance 0).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=151 (decoded centroid spread -0.46..+0.16 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=284 (decoded bottom solid rows 282-283 (anchorY 284, dy -2..-1)).",
+    "Scale: built on the source-resolution canvas (cell 729x609, anchor 315,591) with premultiplied LANCZOS downscale x0.48 -> cell 350x292 (sheet 1400x584). All four batch-12 sheets use x0.48, the same factor as batches 4-11, so the heroes keep an identical on-screen scale; each stays under 200 KiB at quality 88 (169,336 B = 165.4 KiB). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px (f5 golden rune trail left 8 px, f6 slash tip right 7 px, f1 cap top 7 px, f5 boot bottom 7 px). Per-frame margins L/R/T/B: f0 46/109/26/8, f1 66/129/7/8, f2 35/112/31/8, f3 70/128/17/8, f4 49/106/31/8, f5 8/84/11/7, f6 25/7/36/8, f7 79/123/24/8. Baseline: the lowest solid pixels are the boots/sandals themselves in all 8 frames (no ground FX under the feet) — no baseline override needed.",
+    "Frame 5 windup: the open fan glows with inscribed runes and golden glyphs float in an arc above it; a golden light trail coils around the hem and the golden seal in his left hand burns. Frame 6 strike: a golden-white crescent slash with cyan-white streaks and flying sparks bursts to the right — kept with the source alpha; its tip reaches 7 px inside the right cell edge (not clipped) and it crosses the source 4-column grid line x=1872 (source continues to x=1903, no cut).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 169,336 bytes (165.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1400x584 RGBA, alpha==0 px 596,835, max alpha 255; bright edge pixels adjacent to transparency 1420 / 14,993 (9.47%) are the source's own light anti-aliased edge pixels (beard, robe highlights, FX glow), dark edge pixels 2,201 (14.68%); visual checks on the green field and dark navy previews show no white halo."
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "menghuo_8f",
+  "file": "assets/sprites/menghuo_8f.webp",
+  "format": "webp",
+  "sheetW": 1456,
+  "sheetH": 688,
+  "cellW": 364,
+  "cellH": 344,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 183,
+  "anchorY": 301,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 182.88 / 300.96).",
+  "baselineY": 301,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 가시 몽둥이를 왼쪽 위로 비스듬히 세워 두 손으로 쥐고 다리를 벌린 자세",
+    "5": "windup - 몽둥이를 머리 위로 높이 치켜들자 양옆으로 연기·홍진이 소용돌이치고 앞발을 높이 든 자세",
+    "6": "strike - 몽둥이를 지면에 내리찍어 불기둥·불티·날아오르는 돌파편과 땅이 갈라지는 먼지 충격파가 터짐",
+    "7": "follow_through - 몽둥이를 오른쪽 아래로 내리고 왼손으로 이마를 가리며 씩 웃는 자세"
+  },
+  "notes": [
+    "Hero: menghuo_8f — 맹획(孟獲) 8-frame 4x2 sheet (batch 12). 맹획(Meng Huo) — the King of the Southern Man: a big, bare-chested, tattooed barbarian warrior with a wild black mane and white feather headdress with a gold browband, spotted leopard-skin loincloth and fur-trimmed trousers, sandals, swinging a spiked wooden war club. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch12_sprites_4-4e06b2395aaf4b63b80a2d9db043cd75.zip -> menghuo_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (robe linings, white sleeves, beards, silver blades, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,105,910 px fully transparent, 34,204 px semi-transparent (the artist's own anti-aliased edge), 1,013,230 px opaque; no alpha values below 131 (no faint halo ring). RGB under alpha=0 is 0,0,0 everywhere.",
+    "Frames: 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed; for fazheng f6's group two extra eroded cores (10,290 px, 248 px tall / 7,890 px, 152 px tall vs the 532 px group) are held prop/FX parts, not frames — same handling as batch 11's jiaxu raised fan), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks are attached to the frame whose FULL frame bbox (big-group pixels, FX included) is nearest — every speck lands on its own frame at distance 0. This full-bbox rule replaces the earlier eroded-core rule, which would have sent fazheng f6's slash sparks (x 1858-1875, y 1100-1123, 152 px) to f7 because f7's body core happened to be closer than f6's far-left body core. Source had 21 groups (8 frame groups + 13 detached smoke puffs / flying rocks / sparks, largest 10,228 px — the pale smoke swirl at the left of f5, attached to the nearest frame full-group bbox at distance 0).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=183 (decoded centroid spread -0.37..-0.06 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=301 (decoded bottom solid rows 300-301 for f0-f5 and f7 (dy -1..0); f6 boots also on 301 (decoded f6 bottom solid row 336 = the ground dust / crack / rock impact FX that hangs 35 px below the boots)).",
+    "Scale: built on the source-resolution canvas (cell 758x717, anchor 381,627) with premultiplied LANCZOS downscale x0.48 -> cell 364x344 (sheet 1456x688). All four batch-12 sheets use x0.48, the same factor as batches 4-11, so the heroes keep an identical on-screen scale; each stays under 200 KiB at quality 88 (190,690 B = 186.2 KiB). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px (f6 dust cloud left 8 px / fire and debris right 7 px, f5 raised club top 7 px, f6 ground FX bottom 7 px; the other 7 frames sit 41-42 px above the cell bottom because the shared cell height carries f6 ground dust FX 74 source px (35 px scaled) below the boots). Per-frame margins L/R/T/B: f0 72/95/37/42, f1 85/65/27/41, f2 69/86/37/42, f3 76/109/30/41, f4 62/95/46/41, f5 60/49/7/42, f6 8/7/53/7, f7 88/100/33/42. Baseline override: menghuo f6's ground-crack / dust / rock impact FX reaches y=1573 (solid, 188 px wide), 70 source px below the boots; measured on zoomed bottom crops, the front (left) sandal bottom outline is y=1499 (x 1319-1327) and the rear (right) sandal y=1491 (x 1580-1593). The frame is aligned on the planted front sandal y=1499 (f4 1503 / f7 1505 are the same attack stance), so the dust FX hangs 35 px below the baseline inside the cell. menghuo f5's bottom row 1519 is its own planted front sandal in the high-step windup (16 source px lower than f4 1503), not FX, so no override there.",
+    "Frame 5 windup: pale smoke/dust swirls curl on both sides of him (a detached 10,228 px smoke puff at the left belongs to f5). Frame 6 strike: the club slams the ground — a tall orange-white flame, a fiery cracked crater, flying rock shards and a wide dust cloud burst out; the dust reaches 74 source px below the boots (baseline taken on the planted front sandal y=1499, see below) and stays 7-8 px inside the cell edges (not clipped). The flame and debris cross the source 4-column grid line x=1872 (source continues to x=1947, no cut). The dust cloud's left edge reaches x=1222, 26 source px into the neighbouring grid column — no cut there either.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 190,690 bytes (186.2 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1456x688 RGBA, alpha==0 px 747,781, max alpha 255; bright edge pixels adjacent to transparency 534 / 17,493 (3.05%) are the source's own light anti-aliased edge pixels (beard, robe highlights, FX glow), dark edge pixels 1,837 (10.50%); visual checks on the green field and dark navy previews show no white halo."
+  ]
+}

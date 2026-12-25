@@ -1,0 +1,49 @@
+{
+  "name": "yanyan_8f",
+  "file": "assets/sprites/yanyan_8f.webp",
+  "format": "webp",
+  "sheetW": 1424,
+  "sheetH": 578,
+  "cellW": 356,
+  "cellH": 289,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 129,
+  "anchorY": 281,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 128.64 / 280.80).",
+  "baselineY": 281,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 활을 왼손에 들고 화살을 시위에 걸어 아래로 비스듬히 내린 채 자세를 잡음",
+    "5": "windup - 활을 반원으로 크게 당겨 겨누자 화살촉이 금빛으로 빛나고 활 주위로 금빛 바람결이 감돎",
+    "6": "strike - 시위를 놓아 거대한 금빛 빛화살이 폭발하듯 뻗어 나가며 흰 섬광과 금빛 파편이 터짐",
+    "7": "follow_through - 활을 왼손에 내리고 허리에 오른손을 얹은 채 앞을 노려보는 자세"
+  },
+  "notes": [
+    "Hero: yanyan_8f — 엄안(嚴顏) 8-frame 4x2 sheet (batch 12). 엄안(Yan Yan) — an old Shu general with a white beard and bushy white eyebrows: early iron helmet with a red-and-green plume, gold-trimmed lamellar armor over a green tunic and scarf, green cape, quiver of arrows on his back, a curved bow and a short sword at his hip. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch12_sprites_4-4e06b2395aaf4b63b80a2d9db043cd75.zip -> yanyan_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (robe linings, white sleeves, beards, silver blades, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,196,207 px fully transparent, 49,584 px semi-transparent (the artist's own anti-aliased edge), 907,553 px opaque; no alpha values below 131 (no faint halo ring). RGB under alpha=0 is 0,0,0 everywhere.",
+    "Frames: 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed; for fazheng f6's group two extra eroded cores (10,290 px, 248 px tall / 7,890 px, 152 px tall vs the 532 px group) are held prop/FX parts, not frames — same handling as batch 11's jiaxu raised fan), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks are attached to the frame whose FULL frame bbox (big-group pixels, FX included) is nearest — every speck lands on its own frame at distance 0. This full-bbox rule replaces the earlier eroded-core rule, which would have sent fazheng f6's slash sparks (x 1858-1875, y 1100-1123, 152 px) to f7 because f7's body core happened to be closer than f6's far-left body core. Source had 15 groups (8 frame groups + 7 detached arrow sparks / wind flecks, largest 452 px, attached to the nearest frame full-group bbox at distance 0).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=129 (decoded centroid spread -0.72..-0.20 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=281 (decoded bottom solid rows 280 (anchorY 281, dy -1)).",
+    "Scale: built on the source-resolution canvas (cell 742x603, anchor 268,585) with premultiplied LANCZOS downscale x0.48 -> cell 356x289 (sheet 1424x578). All four batch-12 sheets use x0.48, the same factor as batches 4-11, so the heroes keep an identical on-screen scale; each stays under 200 KiB at quality 88 (188,912 B = 184.5 KiB). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (f6 light-arrow burst right 7 px / burst left 7 px, f1 bow top 7 px, bottom 7 px). Per-frame margins L/R/T/B: f0 24/110/16/8, f1 22/120/7/7, f2 24/109/16/8, f3 22/122/10/8, f4 24/102/23/7, f5 26/77/9/8, f6 7/7/22/8, f7 30/94/18/8. Baseline: the lowest solid pixels are the boots/sandals themselves in all 8 frames (no ground FX under the feet) — no baseline override needed.",
+    "Frame 5 windup: golden wind streaks curl along the bow limbs as the arrow tip starts to glow. Frame 6 strike: a huge golden-white light arrow bursts out to the right with a white starburst and gold shards — kept with the source alpha; its arrowhead reaches 7 px inside the right cell edge (not clipped) and it crosses the source 4-column grid line x=1872 cleanly to its natural point at x=1957 (no cut). f6 (to x=1957) and f7 (from x=1934) overlap in x, but they are separate dilated-8 groups, so ownership stays clean.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 188,912 bytes (184.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1424x578 RGBA, alpha==0 px 589,246, max alpha 255; bright edge pixels adjacent to transparency 424 / 18,929 (2.24%) are the source's own light anti-aliased edge pixels (beard, robe highlights, FX glow), dark edge pixels 2,027 (10.71%); visual checks on the green field and dark navy previews show no white halo."
+  ]
+}
