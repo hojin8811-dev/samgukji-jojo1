@@ -1,0 +1,51 @@
+{
+  "name": "archer_8f",
+  "file": "assets/sprites/archer_8f.webp",
+  "format": "webp",
+  "sheetW": 1516,
+  "sheetH": 690,
+  "cellW": 379,
+  "cellH": 345,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 150,
+  "anchorY": 334,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the ground contact point: the horizontal body centre (eroded solid-pixel centroid) and the shared foot/wheel baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 149.60 / 333.88).",
+  "baselineY": 334,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - arrow drawn up beside the quiver",
+    "5": "aim - drawing the bowstring, arrow nocked",
+    "6": "release - arrow loosed with white-gold streak ring FX",
+    "7": "follow_through - bow lowered"
+  },
+  "notes": [
+    "Unit: archer (궁병, bowman) 8-frame 4x2 sprite sheet from Momo (Batch 2). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack sequence; idle = [0] per spec.",
+    "Source: attachments/2026-12-25/1000015917-b0ee429967fb4f32a594efadd2e4106d.jpg (2048x1365 JPG, 4x2 grid on white background). Frames were located as 8 connected sprite groups (Voronoi-assigned), not by blind grid slicing.",
+    "Background removal (zero-halo): the pure-white background core (min channel >= 248 and channel spread <= 6) was flood-filled from the image border, plus enclosed pure-white gaps (gaps between bowstring/bow/arm, between catapult beams, inside the swirl/lightning loops, between quiver arrows) were detected as enclosed white components. White-cream ART fills (feather fan, white robe/skirt, shirt, silver arrowhead) were NOT flood-filled, so they stay fully opaque.",
+    "Edge matte: only a 3 px band around the background is blended: alpha = (255 - minChannel) / (255 - minChannel of the nearest interior pixel), and the foreground colour is un-blended against white (F = (C-(1-a)*255)/a). This removes the white fringe without lightening or eating anti-aliased outlines. The white-hot cores inside the spell burst (small enclosed white cores, kept intentionally opaque) remain opaque.",
+    "Alignment: every frame sits at a different offset in its source cell; all 8 were re-aligned (integer shift at source resolution, no resampling) so the eroded solid-pixel body centroid sits at anchorX and the bottom foot/wheel contact row sits at anchorY (the shared ground baseline).",
+    "Scale: built on the source-resolution canvas 558x507 (anchor 220,491) with premultiplied LANCZOS downscale x0.68 -> cell 379x345 (sheet 1516x690), the same x0.68 scale as the Batch 1 sheets (spearman/swordman/cavalry). Minimum margins inside the cell over all 8 frames: left 10 px, right 11 px, top 11 px, bottom 8 px (no clipping; FX bursts stay fully inside the cell).",
+    "anchorX/anchorY are the scaled anchors rounded to whole pixels (exact 149.6 / 333.88).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 203,234 bytes (198.5 KiB). Transparent pixels were colour-bled from the nearest sprite pixel before encoding so lossy compression adds no white/black halo.",
+    "The large gaps between the bowstring/bow and the body (the 'bow sail') are transparent, as are the small gaps between the quiver arrows; the f6 white-gold streak and ring FX around the loosed arrow are kept opaque with soft anti-aliased edges."
+  ]
+}

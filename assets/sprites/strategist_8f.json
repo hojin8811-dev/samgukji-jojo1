@@ -1,0 +1,51 @@
+{
+  "name": "strategist_8f",
+  "file": "assets/sprites/strategist_8f.webp",
+  "format": "webp",
+  "sheetW": 1748,
+  "sheetH": 680,
+  "cellW": 437,
+  "cellH": 340,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 170,
+  "anchorY": 329,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the ground contact point: the horizontal body centre (eroded solid-pixel centroid) and the shared foot/wheel baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 170.00 / 329.12).",
+  "baselineY": 329,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - feather fan raised high in the right hand, staff held up",
+    "5": "cast_charge - golden-blue magic orb spinning at the staff head, wind swirl around the hem",
+    "6": "cast_burst - staff thrust forward, cyan lightning bolts + white-hot flame burst",
+    "7": "follow_through - staff lowered, fan pulled back to the chest"
+  },
+  "notes": [
+    "Unit: strategist (책사, feather-fan strategist) 8-frame 4x2 sprite sheet from Momo (Batch 2). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack sequence; idle = [0] per spec.",
+    "Source: attachments/2026-12-25/1000015918-930323a5afb04f5583a8650be460f7e4.jpg (2048x1365 JPG, 4x2 grid on white background). Frames were located as 8 connected sprite groups (Voronoi-assigned), not by blind grid slicing.",
+    "Background removal (zero-halo): the pure-white background core (min channel >= 248 and channel spread <= 6) was flood-filled from the image border, plus enclosed pure-white gaps (gaps between bowstring/bow/arm, between catapult beams, inside the swirl/lightning loops, between quiver arrows) were detected as enclosed white components. White-cream ART fills (feather fan, white robe/skirt, shirt, silver arrowhead) were NOT flood-filled, so they stay fully opaque.",
+    "Edge matte: only a 3 px band around the background is blended: alpha = (255 - minChannel) / (255 - minChannel of the nearest interior pixel), and the foreground colour is un-blended against white (F = (C-(1-a)*255)/a). This removes the white fringe without lightening or eating anti-aliased outlines. The white-hot cores inside the spell burst (small enclosed white cores, kept intentionally opaque) remain opaque.",
+    "Alignment: every frame sits at a different offset in its source cell; all 8 were re-aligned (integer shift at source resolution, no resampling) so the eroded solid-pixel body centroid sits at anchorX and the bottom foot/wheel contact row sits at anchorY (the shared ground baseline).",
+    "Scale: built on the source-resolution canvas 642x500 (anchor 250,484) with premultiplied LANCZOS downscale x0.68 -> cell 437x340 (sheet 1748x680), the same x0.68 scale as the Batch 1 sheets (spearman/swordman/cavalry). Minimum margins inside the cell over all 8 frames: left 12 px, right 10 px, top 11 px, bottom 9 px (no clipping; FX bursts stay fully inside the cell).",
+    "anchorX/anchorY are the scaled anchors rounded to whole pixels (exact 170.0 / 329.12).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 222,266 bytes (217.1 KiB). Transparent pixels were colour-bled from the nearest sprite pixel before encoding so lossy compression adds no white/black halo.",
+    "Frame 6 FX: cyan lightning bolts and a white-hot flame burst are kept opaque (white-hot core intentionally opaque); the white gaps between the lightning/flame strokes are transparent. Frame 5: golden-blue magic orb and the cream wind swirl around the hem stay intact."
+  ]
+}
