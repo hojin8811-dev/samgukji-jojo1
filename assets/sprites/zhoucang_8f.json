@@ -1,0 +1,49 @@
+{
+  "name": "zhoucang_8f",
+  "file": "assets/sprites/zhoucang_8f.webp",
+  "format": "webp",
+  "sheetW": 1220,
+  "sheetH": 638,
+  "cellW": 305,
+  "cellH": 319,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 149,
+  "anchorY": 307,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 149.28 / 306.72).",
+  "baselineY": 307,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 큰 칼을 대각선 위로 들어 올리고 다리를 벌린 자세",
+    "5": "windup - 칼을 머리 위로 높이 들자 칼날에 금빛 번개·스파크가 번쩍이는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 바닥을 향해 내려베어 금빛 초승달 참격 아크와 지면 폭발(스플래시)이 터짐",
+    "7": "follow_through - 칼을 오른쪽 아래로 내리고 씩 웃으며 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: zhoucang_8f — 주창(周倉) 8-frame 4x2 sheet (batch 18, remaining S-rank heroes batch 2). 관우 휘하 장수 주창 — 붉은 머리띠를 두르고 갈색 머리·수염, 초록빛 가죽 갑옷, 커다란 언월도식 대도(大刀), 호탕하게 웃는 표정. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch18_s2_4-802e042761084d4a9095c7e9692f8096.zip -> zhoucang_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe, silver blades, eye whites, beard, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,313,525 px fully transparent, 28,997 px semi-transparent (the artist's own anti-aliased edge), 810,822 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 9 tiny detached FX specks were attached to the nearest frame core by Euclidean distance to the nearest core pixel: 8 around f6 strike (arc wisps + splash droplets) and 1 above f5 windup (blade spark).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=149 (decoded centroid spread -0.71..-0.19 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=307 (decoded bottom solid rows 306 for f0-f5 and f7, and 311 for f6 (the ground splash FX hanging 4 px below the baseline)). Baseline override for f6: the ground splash burst FX reaches y=1507, 10 px below the boots; the boots' real ground contact is y=1497 (back boot x 1294..1350, solid rows checked on a 2x zoom crop), so f6 is aligned on the boots (source bot 1497) and the splash hangs below the baseline (decoded f6 bottom solid row 311 = anchorY 307 + 4 px; its boots sit exactly at 307).",
+    "Scale: built on the source-resolution canvas (cell 636x665, anchor 311,639) with premultiplied LANCZOS downscale x0.48 -> cell 305x319 (sheet 1220x638). The same x0.48 factor was used for all four batch-18 hero sheets (and hero batches 4-9) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 48/73/59/12, f1 64/84/50/12, f2 45/48/59/12, f3 67/83/53/12, f4 27/75/68/12, f5 52/59/7/12, f6 7/7/47/7, f7 58/11/61/12.",
+    "Frame 5 windup: golden lightning sparks crackling around the raised blade (top margin 7 px, not clipped). Frame 6 strike: golden crescent slash arc sweeping down-right into a bright ground splash burst under the blade; kept with the source alpha, reaches 7 px from the left/right/bottom cell edges (7-8 px is just the 16 source-px canvas padding — not clipped). The ground splash extends 10 source px (about 4-5 px scaled) below the boot baseline — see Alignment note.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 159,290 bytes (155.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1220x638 RGBA, alpha==0 px 574,323, max alpha 255; bright edge pixels adjacent to transparency 631 / 14,967 (4.22%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 1,620 (10.82%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}
