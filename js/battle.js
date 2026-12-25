@@ -8697,7 +8697,9 @@
     ctx.rotate(lean);
     ctx.scale(sx, sy);
     if ('filter' in ctx) ctx.filter = 'grayscale(' + (0.4 * Math.min(1, k * 2.4)).toFixed(2) + ') brightness(' + (1 - 0.25 * k).toFixed(2) + ')';
-    ctx.drawImage(g.img, g.box.x, g.box.y, g.box.w, g.box.h, -g.dw / 2, -g.dh, g.dw, g.dh);
+    const ff = SK.SpriteAnim ? SK.SpriteAnim.frame(f.u) : null;
+    if (ff) { if (f.u.face < 0) ctx.scale(-1, 1); SK.SpriteAnim.draw(ctx, ff, 0, 0, g.dh); }
+    else ctx.drawImage(g.img, g.box.x, g.box.y, g.box.w, g.box.h, -g.dw / 2, -g.dh, g.dw, g.dh);
     ctx.restore();
     /* 혼(도는 별) + 땀방울 — 앉은 뒤 0.25~0.9초 사이에만 */
     if (k > 0.14 && k < 0.92) {
@@ -9224,9 +9226,13 @@
         ctx.translate(-bx, -by);
       }
       /* v7.58 — 연속 모션 시트가 있는 장수는 시트 칸을 그린다 (없으면 기존 그림) */
-      const fr = !dlc && SK.SpriteAnim ? SK.SpriteAnim.frame(u) : null;
-      if (dlc) drawDlcChibi(u, dlc, img, box, dx, dy, dw, dh);
-      else if (fr) { SK.SpriteAnim.draw(ctx, fr, bx, dy + dh, dh); SK.SpriteAnim.effects(ctx, fr, bx, dy + dh, dh); }
+      const fr = SK.SpriteAnim ? SK.SpriteAnim.frame(u) : null;
+      if (fr) {
+        if (dlc) { dlcAura(u, dlc, bx, dy + dh, dh); dlcAccent(u, dlc, bx, dy + dh, dh, dw, false); }
+        SK.SpriteAnim.draw(ctx, fr, bx, dy + dh, dh); SK.SpriteAnim.effects(ctx, fr, bx, dy + dh, dh);
+        if (dlc) dlcAccent(u, dlc, bx, dy + dh, dh, dw, true);
+      }
+      else if (dlc) drawDlcChibi(u, dlc, img, box, dx, dy, dw, dh);
       else ctx.drawImage(img, box.x, box.y, box.w, box.h, dx, dy, dw, dh);
       if (u.flash > 0) {
         /* v6.6 — 히트 플래시: 첫 순간은 하얗게 번쩍이고, 곧바로 붉은 실루엣으로 꺼진다 */
@@ -10956,6 +10962,8 @@
           anims.splice(k, 1);
           a.done();
         }
+      } else if (a.kind === 'delay') {
+        if (a.t >= a.dur) { anims.splice(k, 1); a.done(); }
       } else if (a.kind === 'pose') {
         /* v6.49 — 자리 이동 없이 자세만 바꾸는 연출 (책략 시전 · 발사 반동) */
         const p = Math.min(1, a.t / a.dur);
@@ -11047,16 +11055,22 @@
     /* v7.23 — [자동 결산] 헤드리스는 탄착 연출(fx onEnd)을 기다리지 않고 바로 적중 처리 */
     if (headlessMode) { if (onHit) onHit(); return; }
     /* v6.49 — 궁·노병·포차는 쏘는 순간 살짝 젖혀지는 반동 자세 */
-    setPose(a, 'recoil', 280, Math.sign(d.x - a.x) || (a.face || 1));
+    const sheet = !!(SK.SpriteAnim && SK.SpriteAnim.has(a));
+    setPose(a, 'recoil', sheet ? 420 : 280, Math.sign(d.x - a.x) || (a.face || 1));
     const sx = (a.rx == null ? a.x : a.rx) + 0.5;
     const sy = (a.ry == null ? a.y : a.ry) + 0.45;
     const tx = (d.rx == null ? d.x : d.rx) + 0.5;
     const ty = (d.ry == null ? d.y : d.ry) + 0.45;
     const dist = Math.hypot((tx - sx) * TILE, (ty - sy) * TILE);
     const arc = kind === 'rock' ? 0.45 : 0.12;
-    addFx({ kind: 'proj', sub: kind, x: sx * TILE, y: sy * TILE, tx: tx * TILE, ty: ty * TILE,
-      arc, life: clamp(dist * 0.55, 150, 620), onEnd: onHit });
-    if (kind === 'rock') SK.sfx.play('rock'); else SK.sfx.play('bow');
+    const fire = () => {
+      addFx({ kind: 'proj', sub: kind, x: sx * TILE, y: sy * TILE, tx: tx * TILE, ty: ty * TILE,
+        arc, life: clamp(dist * 0.55, 150, 620), onEnd: onHit });
+      if (kind === 'rock') SK.sfx.play('rock'); else SK.sfx.play('bow');
+    };
+    /* v7.59 — 시트 부대는 공격 동작의 타격 시점(0.40)에 발사한다 */
+    if (sheet) anims.push({ kind: 'delay', t: 0, dur: 168, done: fire });
+    else fire();
   }
 
   /* ───────────── 인연 · 숙적 ───────────── */
