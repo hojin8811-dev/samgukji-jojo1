@@ -1,0 +1,37 @@
+{
+  "name": "caocao_8f",
+  "file": "assets/sprites/caocao_8f.webp",
+  "format": "webp",
+  "sheetW": 1508,
+  "sheetH": 774,
+  "cellW": 377,
+  "cellH": 387,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 177,
+  "anchorY": 376,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 177.1 / 375.9).",
+  "baselineY": 376,
+  "anims": {
+    "walk": [0, 1, 2, 3],
+    "attack": [4, 5, 6, 7],
+    "idle": [0]
+  },
+  "attackStages": {
+    "4": "ready - sword raised high-left in both hands, stance set",
+    "5": "windup - glowing golden sword raised overhead, left hand out",
+    "6": "slash - low forward slash with a red crescent blade arc sweeping to the right",
+    "7": "follow_through - sword lowered down-right, body turned"
+  },
+  "notes": [
+    "Hero: Cao Cao (조조) 8-frame 4x2 sheet. Row 0 (frames 0-3) = run cycle (f0/f2 forward-leaning stride with cape flying, f1/f3 upright step); row 1 (frames 4-7) = attack (ready, windup with glowing sword, slash + red crescent arc, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/1000015921-916f1848767242f495f77749b2447d56.jpg (2048x1365 JPG, 4x2 grid on white). Frames were located as 8 connected sprite groups (not blind grid slicing).",
+    "Background removal (zero-halo, hero variant): border-connected flood of near-pure white (min channel >= 246), grown 4 px into the anti-aliased fringe (min >= 110), plus enclosed near-white gaps accepted only when ringed by dark outline or a saturated FX glow. White-to-alpha matting (alpha = (255-min)/255, F = (C-(1-a)*255)/a) is applied to that background band only. The min>=110 flood was rejected because it leaked into the pale-white sword blade.",
+    "Frame 5 FX: the golden glow around the raised sword is kept OPAQUE with its drawn colours (bright cream/gold), not white-to-alpha. Frame 6 FX: the red crescent blade arc is kept opaque with a soft feathered outer edge; the enclosed white gap between the raised sword and the head in f5 (3565 px) is a detected background gap and is transparent.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=177 (exact 177.1) and the bottom foot row sits at anchorY=376 (376 px across frames).",
+    "Scale: built on the source-resolution canvas (cell 538x553, anchor 253.0,537.0) with premultiplied LANCZOS downscale x0.70 -> cell 377x387 (sheet 1508x774). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 11 px (f6), right 11 px (f7 sword tip), top 11 px (f5 glowing sword tip), bottom 10 px. Per-frame margins L/R/T/B: f0 24/83/61/10, f1 45/98/50/10, f2 20/41/61/10, f3 39/98/53/10, f4 30/103/71/10, f5 44/70/11/10, f6 11/25/60/10, f7 49/11/62/10.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 196,826 bytes (192.2 KiB); transparent pixels were color-bled from the nearest sprite pixel before encoding so lossy compression adds no white/black halo. Decoded back and verified: 1508x774 RGBA, bright edge pixels adjacent to transparency 7 / 14,527 (0.05% - semi-transparent AA fringe only)."
+  ]
+}

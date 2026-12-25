@@ -1,0 +1,37 @@
+{
+  "name": "zhangfei_8f",
+  "file": "assets/sprites/zhangfei_8f.webp",
+  "format": "webp",
+  "sheetW": 1692,
+  "sheetH": 786,
+  "cellW": 423,
+  "cellH": 393,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 190,
+  "anchorY": 382,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 189.7 / 381.5).",
+  "baselineY": 382,
+  "anims": {
+    "walk": [0, 1, 2, 3],
+    "attack": [4, 5, 6, 7],
+    "idle": [0]
+  },
+  "attackStages": {
+    "4": "ready - serpent spear held diagonally, stance set",
+    "5": "windup - spear raised high up-right (top-right), roaring",
+    "6": "thrust - forward lunge with golden shockwave ring + flame burst on the spear tip",
+    "7": "follow_through - spear lowered down-right, body turned"
+  },
+  "notes": [
+    "Hero: Zhang Fei (장비) 8-frame 4x2 sheet. Row 0 (frames 0-3) = run cycle (f0/f2 forward-leaning stride, f1/f3 upright step); row 1 (frames 4-7) = attack (ready, windup, thrust + golden ring burst, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/1000015920-be4a6f21b41546f0bcc9ff10acd64c55.jpg (2048x1365 JPG, 4x2 grid on white). Frames were located as 8 connected sprite groups (not blind grid slicing).",
+    "Background removal (zero-halo, hero variant): border-connected flood of near-pure white (min channel >= 246), grown 4 px into the anti-aliased fringe (min >= 110), plus enclosed near-white gaps accepted only when ringed by dark outline or a saturated FX glow. White-to-alpha matting (alpha = (255-min)/255, F = (C-(1-a)*255)/a) is applied to that background band only. A plain min>=110 flood was rejected because it leaked through thin light outlines into the silver spearhead (f1) and the golden shockwave ring - those interior whites, the spear blades and the FX cores/bursts stay fully opaque.",
+    "Frame 6 FX: the golden shockwave ring and flame burst are kept OPAQUE with their drawn colours (bright cream/gold, not white-to-alpha). The pure-white interior of the ring is a detected background gap (2 enclosed parts, 2687 + 2053 px) and is transparent; the ring band itself is intact.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=190 (exact 189.7) and the bottom foot row sits at anchorY=382 (382-383 px across frames).",
+    "Scale: built on the source-resolution canvas (cell 604x561, anchor 271.0,545.0) with premultiplied LANCZOS downscale x0.70 -> cell 423x393 (sheet 1692x786). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 12 px (f4), right 11 px (f6 ring burst), top 11 px (f5 raised spear tip), bottom 9 px (f1). Per-frame margins L/R/T/B: f0 30/57/82/10, f1 52/66/70/9, f2 26/83/81/10, f3 56/67/73/10, f4 12/105/96/10, f5 28/121/11/10, f6 30/11/101/10, f7 74/35/87/10.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 201,848 bytes (197.1 KiB); transparent pixels were color-bled from the nearest sprite pixel before encoding so lossy compression adds no white/black halo. Decoded back and verified: 1692x786 RGBA, bright edge pixels adjacent to transparency 19 / 17,402 (0.11% - semi-transparent AA fringe and ring burst edge only)."
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "name": "liubei_8f",
+  "file": "assets/sprites/liubei_8f.webp",
+  "format": "webp",
+  "sheetW": 1596,
+  "sheetH": 744,
+  "cellW": 399,
+  "cellH": 372,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 161,
+  "anchorY": 361,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 161.5 / 361.1).",
+  "baselineY": 361,
+  "anims": {
+    "walk": [0, 1, 2, 3],
+    "attack": [4, 5, 6, 7],
+    "idle": [0]
+  },
+  "attackStages": {
+    "4": "ready - twin swords crossed low, golden swirl arcs curling around both blades",
+    "5": "windup - both swords raised overhead, body lifted (leap)",
+    "6": "slash - cross slash with a golden burst FX arcing to the right",
+    "7": "follow_through - twin swords crossed down-right, stance reset"
+  },
+  "notes": [
+    "Hero: Liu Bei (유비) 8-frame 4x2 sheet. Row 0 (frames 0-3) = run cycle with twin swords; row 1 (frames 4-7) = attack (ready with golden swirl, both swords raised, cross slash + golden burst, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/1000015922-01a0feb1013c4159a4b66a97b494ab9e.jpg (2048x1365 JPG, 4x2 grid on white). Frames were located as 8 connected sprite groups (not blind grid slicing).",
+    "Background removal (zero-halo, hero variant): border-connected flood of near-pure white (min channel >= 246), grown 4 px into the anti-aliased fringe (min >= 110), plus enclosed near-white gaps accepted only when ringed by dark outline or a saturated FX glow. White-to-alpha matting (alpha = (255-min)/255, F = (C-(1-a)*255)/a) is applied to that background band only.",
+    "IMPORTANT for this sheet: a plain min>=110 flood leaked through thin light outlines into the white/silver twin sword blades and the white cape in every frame (they would have turned semi-transparent). The strict 246-core method keeps them fully OPAQUE with their original colours; the silver blades, white scarf/cape, white eye highlights and the golden FX cores stay opaque.",
+    "FX: the golden swirl arcs (f4) and golden burst (f6) are kept opaque with their drawn gold/yellow colours; inside the f6 burst one small enclosed white pocket (89 px source) is a transparent gap.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=161 (exact 161.5) and the bottom foot row sits at anchorY=361 (361-362 px across frames).",
+    "Scale: built on the source-resolution canvas (cell 595x555, anchor 241.0,539.0) with premultiplied LANCZOS downscale x0.67 -> cell 399x372 (sheet 1596x744). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 12 px (f2), right 11 px (f6 burst), top 10 px (f5 raised sword tip), bottom 9 px. Per-frame margins L/R/T/B: f0 14/81/64/9, f1 35/100/50/10, f2 12/72/64/9, f3 34/102/55/10, f4 22/121/71/10, f5 35/110/10/9, f6 20/11/81/9, f7 53/65/62/10.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 200,074 bytes (195.4 KiB); transparent pixels were color-bled from the nearest sprite pixel before encoding so lossy compression adds no white/black halo. Decoded back and verified: 1596x744 RGBA, bright edge pixels adjacent to transparency 46 / 15,933 (0.29% - 41 of them are the pale-yellow edge of the f6 golden burst; the rest is AA fringe)."
+  ]
+}

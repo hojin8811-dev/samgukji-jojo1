@@ -1,0 +1,38 @@
+{
+  "name": "lubu_8f",
+  "file": "assets/sprites/lubu_8f.webp",
+  "format": "webp",
+  "sheetW": 1328,
+  "sheetH": 614,
+  "cellW": 332,
+  "cellH": 307,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 160,
+  "anchorY": 298,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 160.2 / 297.5).",
+  "baselineY": 298,
+  "anims": {
+    "walk": [0, 1, 2, 3],
+    "attack": [4, 5, 6, 7],
+    "idle": [0]
+  },
+  "attackStages": {
+    "4": "ready - halberd raised up-left, purple spark/lightning crackling on the blade",
+    "5": "windup - halberd swung overhead up-right",
+    "6": "slam - downward halberd strike with purple/magenta lightning burst FX",
+    "7": "follow_through - halberd lowered down-right, stance reset"
+  },
+  "notes": [
+    "Hero: Lu Bu (여포) 8-frame 4x2 sheet with twin pheasant plumes on the crown and a double-crescent halberd. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready with purple-sparking halberd, overhead windup, lightning slam, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/1000015923-944ecda5efb8418eb794e7405ab3983d.jpg (2048x1365 JPG, 4x2 grid on white). Frames were located as 8 connected sprite groups (not blind grid slicing).",
+    "Background removal (zero-halo, hero variant): border-connected flood of near-pure white (min channel >= 246), grown 4 px into the anti-aliased fringe (min >= 110), plus enclosed near-white gaps accepted only when ringed by dark outline or a saturated FX glow. White-to-alpha matting (alpha = (255-min)/255, F = (C-(1-a)*255)/a) is applied to that background band only; interior whites, silver halberd blades and FX cores stay opaque.",
+    "Enclosed background gaps removed (19 gaps): the loops between the twin plumage strands in every frame (f0-f3, f4-f7), the large enclosed white inside the plume loop of f4 (9015 source px) and f5 (1860 px), and small gaps between halberd/arms. The twin plumes, halberd tips and the f6 lightning burst all stay inside their cells.",
+    "Frame 6 FX: the purple/magenta lightning burst (both sides + bottom spikes) is kept OPAQUE with its drawn colours including the white-hot core, not white-to-alpha.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=160 (exact 160.2) and the bottom foot row sits at anchorY=298 (297-299 px across frames; f6's bottom row is the boot sole, verified at source).",
+    "Scale: built on the source-resolution canvas (cell 582x538, anchor 281.0,522.0) with premultiplied LANCZOS downscale x0.57 -> cell 332x307 (sheet 1328x614). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 10 px (f6 lightning), right 9 px (f7 halberd tip), top 9 px (f5 raised halberd tip), bottom 7 px (f6). Per-frame margins L/R/T/B: f0 33/77/32/8, f1 50/62/23/8, f2 35/33/33/8, f3 47/20/25/8, f4 14/77/40/8, f5 24/83/9/8, f6 10/30/47/7, f7 58/9/33/8.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 203,724 bytes (198.9 KiB); transparent pixels were color-bled from the nearest sprite pixel before encoding so lossy compression adds no white/black halo. Decoded back and verified: 1328x614 RGBA, bright edge pixels adjacent to transparency 10 / 19,841 (0.05% - semi-transparent AA fringe only)."
+  ]
+}
