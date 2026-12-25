@@ -1,0 +1,49 @@
+{
+  "name": "dlc_05_8f",
+  "file": "assets/sprites/dlc_05_8f.webp",
+  "format": "webp",
+  "sheetW": 1396,
+  "sheetH": 658,
+  "cellW": 349,
+  "cellH": 329,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 139,
+  "anchorY": 320,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 139.15 / 319.55).",
+  "baselineY": 320,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 두 자루 카타나를 좌우로 벌려 낮게 든 넓은 자세, 한쪽 무릎을 굽힘",
+    "5": "windup - 오른손 카타나를 머리 위로 비스듬히 치켜들고(칼끝에 작은 반짝임) 왼손 카타나는 앞에 둔 자세",
+    "6": "strike - 앞으로 내달리며 두 자루를 교차해 베는 순간, 청백색 X자 참격 섬광과 방사형 잔상이 터짐",
+    "7": "follow_through - 오른손 카타나를 위로 들고 왼손 카타나를 옆으로 내린 자세"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_05_8f — 미야모토 무사시(宮本武藏) 8-frame 4x2 sheet (DLC batch 2, DLC 유료 장수 5번 — 떠돌이 검객, 남색 기모노, 흰 머리띠, 두 자루의 카타나(이도류)). 미야모토 무사시(Miyamoto Musashi) — a wandering samurai in a dark indigo kimono with a white headband and a high topknot, dual-wielding two katana (one in each hand), white obi, dark hakama and straw sandals. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch2_05_08-d748b33fcc19408f8852e02288042106.zip -> dlc_05_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white headband, sandals, silver blades, white dress, gold glow cores) stay opaque exactly as drawn. Source alpha: 3,326,551 px fully transparent, 39,130 px semi-transparent (the artist's own anti-aliased edge), 787,663 px opaque; no alpha values below 131 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 12 groups (8 frame groups + 4 detached light-blue slash sparks, largest 657 px, attached to the nearest frame core; the 4 sparks around f6 went to the f6 seed). All 4 sheets: fg px == owned px (no orphan pixel dropped).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=139 (decoded centroid spread -0.34..+0.31 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=320 (decoded bottom solid rows 318-319 (anchorY 320, dy -2..-1); f6 sandals rise 3 source px (drawn lunge pose)).",
+    "Scale: built on the source-resolution canvas (cell 634x599, anchor 253,581) with premultiplied LANCZOS downscale x0.55 -> cell 349x329 (sheet 1396x658). dlc_05 fits under 200 KiB at x0.55 (it is the least densely packed sheet); dlc_06, dlc_07 and dlc_08 use x0.50 because at x0.55 they encoded to 221, 219 and 211 KiB (over the 200 KiB limit at quality 88). Standing height of f4 at final scale: dlc_05 290 px, dlc_06 270 px, dlc_07 248 px, dlc_08 276 px (source f4 heights 525 / 537 / 491 / 549 px — Cleopatra is drawn slimmer/shorter in the source art itself). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 9 px, right 8 px, top 8 px, bottom 8 px (f6 slash flash right 8 px and left 9 px, f1 topknot top 8 px, f2 sandal + f6 burst bottom 8 px). Per-frame margins L/R/T/B: f0 18/37/22/9, f1 41/50/8/9, f2 18/39/20/8, f3 37/95/13/9, f4 51/116/30/9, f5 36/90/19/9, f6 9/8/36/8, f7 31/44/22/9.",
+    "Frame 5 windup: a small white-blue sparkle on the raised blade tip. Frame 6 strike: a large icy light-blue X/cross slash flash with radiating streaks around the crossed blades — kept OPAQUE with its source alpha and drawn colours including the white-hot core; it reaches 8 px from the right and 9 px from the left cell edge (not clipped). The detached sparks around the burst belong to f6.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 203,382 bytes (198.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1396x658 RGBA, max alpha 255; bright edge pixels adjacent to transparency 718 / 21,027 (3.41%) are the source's own light anti-aliased edge pixels (silver blades, white dress/headband, FX glow); visual checks on the green field preview show no white halo."
+  ]
+}

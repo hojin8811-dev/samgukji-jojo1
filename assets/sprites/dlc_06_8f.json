@@ -1,0 +1,49 @@
+{
+  "name": "dlc_06_8f",
+  "file": "assets/sprites/dlc_06_8f.webp",
+  "format": "webp",
+  "sheetW": 1332,
+  "sheetH": 664,
+  "cellW": 333,
+  "cellH": 332,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 164,
+  "anchorY": 318,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 163.50 / 318.50).",
+  "baselineY": 318,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 곡도를 왼쪽 위로 비스듬히 들고 낮게 서서 노려보는 자세",
+    "5": "windup - 곡도를 머리 위로 높이 치켜들며 발밑에 흙먼지가 일어남",
+    "6": "strike - 앞으로 내려베어 붉은 주황 초승달 참격 호가 크게 휘고 발밑에 먼지·불꽃이 튀어 오름",
+    "7": "follow_through - 곡도를 오른쪽으로 뻗어 내린 자세, 망토가 잦아듦"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_06_8f — 칭기즈칸(Чингис хаан·Genghis Khan) 8-frame 4x2 sheet (DLC batch 2, DLC 유료 장수 6번 — 몽골 대칸, 털 테두리 투구·가죽 갑옷, 붉은 망토, 등에 활, 곡도(초승달 칼)). 칭기즈칸(Genghis Khan) — the Mongol great khan in fur-trimmed lamellar armour and a fur-brimmed iron helmet with a horsehair plume, red cape, a composite bow slung on his back and a curved saber; mustache and goatee. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch2_05_08-d748b33fcc19408f8852e02288042106.zip -> dlc_06_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white headband, sandals, silver blades, white dress, gold glow cores) stay opaque exactly as drawn. Source alpha: 3,137,281 px fully transparent, 31,555 px semi-transparent (the artist's own anti-aliased edge), 984,508 px opaque; no alpha values below 130 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 13 groups (8 frame groups + 5 detached dust/flame flecks around f5-f6, largest 1,222 px, attached to the nearest frame core). All 4 sheets: fg px == owned px (no orphan pixel dropped).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=164 (decoded centroid spread -0.36..0.00 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=318 (decoded bottom solid rows 317 for f0-f4 and f7 (anchorY 318, dy -1); decoded f5/f6 bottom solid row 323 = the dust/flame splash that hangs 12 source px (6 px scaled) below the boots — the boots themselves are aligned on the same 1501 source baseline (override, see below)).",
+    "Scale: built on the source-resolution canvas (cell 666x665, anchor 327,637) with premultiplied LANCZOS downscale x0.50 -> cell 333x332 (sheet 1332x664). dlc_05 fits under 200 KiB at x0.55 (it is the least densely packed sheet); dlc_06, dlc_07 and dlc_08 use x0.50 because at x0.55 they encoded to 221, 219 and 211 KiB (over the 200 KiB limit at quality 88). Standing height of f4 at final scale: dlc_05 290 px, dlc_06 270 px, dlc_07 248 px, dlc_08 276 px (source f4 heights 525 / 537 / 491 / 549 px — Cleopatra is drawn slimmer/shorter in the source art itself). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 8 px, top 8 px, bottom 7 px (f6 crescent slash arc right 8 px / dust left 8 px, f5 raised saber top 8 px, f5-f6 dust/flame splash bottom 7 px). Per-frame margins L/R/T/B: f0 29/69/41/13, f1 47/79/32/13, f2 26/40/40/13, f3 44/75/35/13, f4 36/86/49/13, f5 36/54/8/7, f6 8/8/42/7, f7 51/22/43/13.",
+    "Frame 5 windup: a pale dust cloud kicks up around the boots. Frame 6 strike: a red-orange crescent slash arc sweeps down the right side with a dust/flame splash at the ground — kept with the source alpha. BASELINE OVERRIDE: the f5 dust and f6 flame splash reach source y=1513, 12 px below the boots; the boots' real ground contact is y=1501 (same as f4/f7), verified on a 4x zoom crop with guide lines, so f5 and f6 were aligned on 1501 and the FX hangs 7 px from the cell bottom without clipping.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 197,060 bytes (192.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1332x664 RGBA, max alpha 255; bright edge pixels adjacent to transparency 478 / 18,618 (2.57%) are the source's own light anti-aliased edge pixels (silver blades, white dress/headband, FX glow); visual checks on the green field preview show no white halo."
+  ]
+}

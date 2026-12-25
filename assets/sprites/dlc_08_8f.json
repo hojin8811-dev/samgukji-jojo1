@@ -1,0 +1,49 @@
+{
+  "name": "dlc_08_8f",
+  "file": "assets/sprites/dlc_08_8f.webp",
+  "format": "webp",
+  "sheetW": 1304,
+  "sheetH": 620,
+  "cellW": 326,
+  "cellH": 310,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 160,
+  "anchorY": 302,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 159.50 / 301.50).",
+  "baselineY": 302,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 장창을 왼쪽 뒤로 당겨 겨누고 방패를 앞에 세운 자세",
+    "5": "windup - 장창을 앞으로 내밀며 창끝에 불꽃이 붙고 방패 앞에도 화염이 번짐",
+    "6": "strike - 방패 뒤에서 장창을 찔러 넣어 창끝 앞에 커다란 주황 불꽃 폭발이 터짐",
+    "7": "follow_through - 장창을 비스듬히 다시 들고 방패를 앞에 둔 자세"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_08_8f — 레오니다스(Λεωνίδας·Leonidas) 8-frame 4x2 sheet (DLC batch 2, DLC 유료 장수 8번 — 스파르타 왕, 붉은 볏 청동 투구, 원형 청동 방패, 장창, 붉은 망토). 레오니다스(Leonidas) — the Spartan king in a bronze Corinthian helmet with a red horsehair crest, muscled bronze cuirass with red pteruges, a round bronze shield on the left arm, a long spear in the right hand and a red cape. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch2_05_08-d748b33fcc19408f8852e02288042106.zip -> dlc_08_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white headband, sandals, silver blades, white dress, gold glow cores) stay opaque exactly as drawn. Source alpha: 3,064,484 px fully transparent, 17,524 px semi-transparent (the artist's own anti-aliased edge), 1,071,336 px opaque; no alpha values below 131 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 10 groups (8 frame groups + 2 detached fire flecks near f5-f6, largest 1,268 px, attached to the nearest frame core). All 4 sheets: fg px == owned px (no orphan pixel dropped).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=160 (decoded centroid spread -0.52..+0.31 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=302 (decoded bottom solid rows 301 (anchorY 302, dy -1)).",
+    "Scale: built on the source-resolution canvas (cell 651x619, anchor 319,603) with premultiplied LANCZOS downscale x0.50 -> cell 326x310 (sheet 1304x620). dlc_05 fits under 200 KiB at x0.55 (it is the least densely packed sheet); dlc_06, dlc_07 and dlc_08 use x0.50 because at x0.55 they encoded to 221, 219 and 211 KiB (over the 200 KiB limit at quality 88). Standing height of f4 at final scale: dlc_05 290 px, dlc_06 270 px, dlc_07 248 px, dlc_08 276 px (source f4 heights 525 / 537 / 491 / 549 px — Cleopatra is drawn slimmer/shorter in the source art itself). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 8 px, bottom 7 px (f6 fire burst left 8 px, f7 spear tip right 7 px, f1 crest top 8 px, sandal bottom 7 px). Per-frame margins L/R/T/B: f0 14/61/17/7, f1 27/70/8/7, f2 12/60/18/7, f3 27/69/11/7, f4 14/65/27/7, f5 19/51/24/7, f6 8/25/37/7, f7 36/7/20/7.",
+    "Frame 5 windup: flame ignites on the spear tip and glows around the front of the shield. Frame 6 strike: a large orange fire burst erupts in front of the spear tip/shield with flying embers — kept OPAQUE with its source alpha and drawn colours; the burst reaches 8 px from the left cell edge (not clipped) and the detached ember flecks belong to f6.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 190,168 bytes (185.7 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1304x620 RGBA, max alpha 255; bright edge pixels adjacent to transparency 255 / 15,527 (1.64%) are the source's own light anti-aliased edge pixels (silver blades, white dress/headband, FX glow); visual checks on the green field preview show no white halo."
+  ]
+}

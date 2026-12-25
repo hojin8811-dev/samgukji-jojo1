@@ -1,0 +1,49 @@
+{
+  "name": "dlc_07_8f",
+  "file": "assets/sprites/dlc_07_8f.webp",
+  "format": "webp",
+  "sheetW": 1292,
+  "sheetH": 660,
+  "cellW": 323,
+  "cellH": 330,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 158,
+  "anchorY": 322,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 158.00 / 321.50).",
+  "baselineY": 322,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 뱀 지팡이를 대각선으로 두 손에 들고 반짝이가 떠다니는 자세",
+    "5": "windup - 지팡이를 머리 위로 높이 치켜들자 금빛 번개와 소용돌이 술법이 지팡이와 몸을 감음",
+    "6": "strike - 지팡이를 앞으로 크게 휘둘러 거대한 금빛 초승달 참격과 불티가 터짐",
+    "7": "follow_through - 지팡이를 오른쪽 아래로 내리고 미소 짓는 자세"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_07_8f — 클레오파트라(Κλεοπάτρα·Cleopatra) 8-frame 4x2 sheet (DLC batch 2, DLC 유료 장수 7번 — 이집트 여왕, 금 코브라 머리띠, 흰 드레스, 황금 뱀 지팡이, 금빛 술법). 클레오파트라(Cleopatra) — the Egyptian queen with a black bob wig, a gold cobra (uraeus) headband, gold collar and armlets, a white pleated dress with a teal sash, a light-blue cape, holding a golden snake-headed staff. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch2_05_08-d748b33fcc19408f8852e02288042106.zip -> dlc_07_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white headband, sandals, silver blades, white dress, gold glow cores) stay opaque exactly as drawn. Source alpha: 3,171,843 px fully transparent, 46,430 px semi-transparent (the artist's own anti-aliased edge), 935,071 px opaque; no alpha values below 130 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 23 groups (8 frame groups + 15 detached golden sparkles / swirl flecks, largest 3,895 px, attached to the nearest frame core). All 4 sheets: fg px == owned px (no orphan pixel dropped).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=158 (decoded centroid spread -0.53..+0.14 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=322 (decoded bottom solid rows 320-321 (anchorY 322, dy -2..-1)).",
+    "Scale: built on the source-resolution canvas (cell 646x661, anchor 316,643) with premultiplied LANCZOS downscale x0.50 -> cell 323x330 (sheet 1292x660). dlc_05 fits under 200 KiB at x0.55 (it is the least densely packed sheet); dlc_06, dlc_07 and dlc_08 use x0.50 because at x0.55 they encoded to 221, 219 and 211 KiB (over the 200 KiB limit at quality 88). Standing height of f4 at final scale: dlc_05 290 px, dlc_06 270 px, dlc_07 248 px, dlc_08 276 px (source f4 heights 525 / 537 / 491 / 549 px — Cleopatra is drawn slimmer/shorter in the source art itself). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 8 px, bottom 7 px (f6 golden arc right 7 px and swirl left 8 px, f5 raised staff top 8 px, f2-f4 sandal bottom 7 px). Per-frame margins L/R/T/B: f0 28/29/65/8, f1 57/45/47/8, f2 26/23/71/7, f3 59/45/57/7, f4 22/67/75/7, f5 31/55/8/8, f6 8/7/47/8, f7 56/24/63/8.",
+    "Frame 4 ready: small gold sparkles around the staff. Frame 5 windup: golden lightning and curling magic wisps wrap the raised staff and the dress (detached sparkles attached to f5). Frame 6 strike: a large golden crescent slash arc plus sparks sweep across the front — kept with the source alpha; the arc reaches 7 px from the right cell edge and the left swirl 8 px from the left edge (not clipped). The white dress stays fully opaque exactly as drawn.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 195,060 bytes (190.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1292x660 RGBA, max alpha 255; bright edge pixels adjacent to transparency 244 / 17,273 (1.41%) are the source's own light anti-aliased edge pixels (silver blades, white dress/headband, FX glow); visual checks on the green field preview show no white halo."
+  ]
+}
