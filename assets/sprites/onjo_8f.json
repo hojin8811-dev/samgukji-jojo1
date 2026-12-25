@@ -1,0 +1,49 @@
+{
+  "name": "onjo_8f",
+  "file": "assets/sprites/onjo_8f.webp",
+  "format": "webp",
+  "sheetW": 1248,
+  "sheetH": 640,
+  "cellW": 312,
+  "cellH": 320,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 152,
+  "anchorY": 312,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 152.16 / 311.52).",
+  "baselineY": 312,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 검을 왼쪽 위로 비스듬히 들고 방패를 왼팔에 세운 자세",
+    "5": "windup - 몸을 띄워 점프하며 검을 머리 위로 높이 치켜들자 칼날 둘레에 금빛 반짝임이 번쩍이는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 내려베어 하늘빛-금빛 초승달 참격 아크가 오른쪽으로 크게 휘둘러짐",
+    "7": "follow_through - 검을 오른쪽 앞 낮게 내리고 방패를 곁에 세운 여운 자세"
+  },
+  "notes": [
+    "Hero: onjo_8f — 온조왕(溫祚王) 8-frame 4x2 sheet (batch 23, Korean heroes S-rank batch 4). 백제 건국 시조 온조왕 — 흰 깃털과 금테 두건, 푸른 판금 갑옷, 하늘색 망토, 왼팔에 청동 못을 박은 둥근 나무 방패, 곧은 검, 앳된 얼굴. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch23_kr4_4-8947c27fb09046d39c882d7b6c7da9df.zip -> onjo_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, eye whites, skin highlights, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,134,119 px fully transparent, 33,072 px semi-transparent (the artist's own anti-aliased edge), 986,153 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 1 tiny detached FX speck (181 px, golden arc ember at x 1796..1836, y 1046..1110) was attached to the nearest frame core (f6 strike, labelled seed 8 = pre-remap id; becomes frame 6 after row-major order: old ids [3,1,4,2,7,5,8,6]).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=152 (decoded centroid spread -0.33..+0.08 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=312 (decoded bottom solid rows 311-311 (dy -1..-1)). f5 is the windup leap with the sword overhead, but its boots still land on the standing foot line (source y=1501) — no separate jump lift. f6 boots end at source y=1495 (no ground FX).",
+    "Scale: built on the source-resolution canvas (cell 650x667, anchor 317,649) with premultiplied LANCZOS downscale x0.48 -> cell 312x320 (sheet 1248x640). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 13/60/34/8, f1 34/68/24/8, f2 12/60/34/8, f3 34/67/27/7, f4 20/65/42/8, f5 31/53/7/8, f6 7/7/50/8, f7 47/24/34/8.",
+    "Frame 5 windup: golden sparkles around the raised blade (top margin 7 px, not clipped). Frame 6 strike: large cyan-gold crescent slash arc sweeping up-right with flying embers, kept with the source alpha, reaches 7 px from the left cell edge (cape) and 7 px from the right cell edge (arc) — 7 px is just the 16 source-px canvas padding, not clipped; top margin 50 px.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 183,712 bytes (179.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1248x640 RGBA, alpha==0 px 552,854, max alpha 255; bright edge pixels adjacent to transparency 492 / 15,495 (3.18%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 1,565 (10.10%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

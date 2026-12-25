@@ -1,0 +1,49 @@
+{
+  "name": "jinheung_8f",
+  "file": "assets/sprites/jinheung_8f.webp",
+  "format": "webp",
+  "sheetW": 1240,
+  "sheetH": 614,
+  "cellW": 310,
+  "cellH": 307,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 155,
+  "anchorY": 299,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 155.02 / 298.54).",
+  "baselineY": 299,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 검을 왼쪽 위로 비스듬히 세우고 다리를 벌려 선 자세",
+    "5": "windup - 검을 머리 위로 높이 치켜들자 칼날 둘레에 금빛 별 반짝임이 번쩍이는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 내려베어 금빛 초승달 참격 아크와 별 모양 스파크가 오른쪽으로 크게 터짐",
+    "7": "follow_through - 검을 두 손으로 오른쪽 앞 낮게 내리고 미소 지으며 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: jinheung_8f — 진흥왕(眞興王) 8-frame 4x2 sheet (batch 23, Korean heroes S-rank batch 4). 신라 제24대 왕 진흥왕 — 가지 장식이 솟은 금관, 금빛 판금 갑옷과 청록 자락, 흰 바지, 청록 망토, 긴 금빛 검, 앳된 얼굴. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch23_kr4_4-8947c27fb09046d39c882d7b6c7da9df.zip -> jinheung_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, eye whites, skin highlights, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,192,227 px fully transparent, 66,867 px semi-transparent (the artist's own anti-aliased edge), 894,250 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 8 tiny detached FX specks were attached to the nearest frame core by Euclidean distance to the nearest core pixel: all belong to the f6 strike golden arc embers/star (564 px, 272 px, 200 px, 144 px, 120 px, 72 px, 8 px, 4 px). (Script labels them seed 8 = pre-remap id, which becomes frame 6 after row-major order: old ids [3,1,4,2,7,5,8,6].)",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=155 (decoded centroid spread -0.61..+1.26 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=299 (decoded bottom solid rows 298-298 (dy -1..-1)).",
+    "Scale: built on the source-resolution canvas (cell 674x667, anchor 337,649) with premultiplied LANCZOS downscale x0.46 (one step below the shared x0.48 so this slightly wider sheet stays under 200 KiB; same approach as pangde_8f in batch 20) -> cell 310x307 (sheet 1240x614). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 32/63/39/7, f1 48/39/29/7, f2 29/29/39/7, f3 44/40/32/7, f4 40/75/49/7, f5 49/52/7/7, f6 7/7/57/7, f7 60/19/39/7.",
+    "Frame 5 windup: golden star sparkles around the raised blade (top margin 7 px, not clipped). Frame 6 strike: large pale-gold crescent slash arc sweeping up-right with a star-shaped spark and flying embers, kept with the source alpha, reaches 7 px from the left cell edge (cape) and 7 px from the right cell edge (arc) — 7 px is just the 16 source-px canvas padding, not clipped; the spark tails stay above the boot line. Frame 7 follow-through: sword tip reaches 19 px from the right cell edge.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 196,860 bytes (192.2 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1240x614 RGBA, alpha==0 px 545,099, max alpha 255; bright edge pixels adjacent to transparency 560 / 17,265 (3.24%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 1,815 (10.51%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}
