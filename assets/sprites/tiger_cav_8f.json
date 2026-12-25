@@ -1,0 +1,49 @@
+{
+  "name": "tiger_cav_8f",
+  "file": "assets/sprites/tiger_cav_8f.webp",
+  "format": "webp",
+  "sheetW": 1424,
+  "sheetH": 604,
+  "cellW": 356,
+  "cellH": 302,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 196,
+  "anchorY": 295,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 196.20 / 294.75).",
+  "baselineY": 295,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 군마가 걷는 자세로 장극을 왼쪽 아래로 비스듬히 내린 자세",
+    "5": "windup - 군마가 앞발을 들어 솟구치고 기수가 장극을 머리 위로 높이 치켜들자, 뒤꿈치 발밑 양옆에서 금빛 불꽃이 튀는 자세",
+    "6": "strike - 군마가 달리며 장극을 수평으로 내질러, 창끝에서 금빛 섬광과 푸른 번개 줄기가 방사형으로 터지고 몸 뒤로 금빛 기류 잔상이 길게 뻗는 자세",
+    "7": "follow_through - 장극을 오른쪽 아래로 내리고 붉은 망토를 날리며 군마가 계속 달리는 여운의 자세"
+  },
+  "notes": [
+    "Hero: tiger_cav_8f — 호기병(虎騎兵) 8-frame 4x2 sheet (batch 16). 금빛 호면 투구 기병 — 황금 호랑이 얼굴 장식과 뿔·검은 말총 깃술이 달린 투구, 금 호랑이 견갑, 남청 판금 갑옷과 붉은 망토, 검은 말에 금빛 호랑이 줄무늬 마갑, 양날 초승달 가지와 중앙 창날이 달린 금빛 방천화극형 장극. Row 0 (frames 0-3) = gallop cycle (f0 extended stride, f1 gathered legs, f2 hind-leg push-off, f3 front knee raised); row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch16_sprites_3-0c96130beafb4b4aab7d718dc853e4f1.zip -> tiger_cav_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (steel blades, armor highlights, eye whites, water/glow FX cores) stay opaque exactly as drawn. Source alpha: 3,062,498 px fully transparent, 47,162 px semi-transparent (the artist's own anti-aliased edge), 1,043,684 px opaque; no alpha values below 128 (0 px). No foreground pixel touches the source image border (0 px).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 7 detached FX comps belong to f5 (ground sparks beside the hind hooves: 1086 px x958..1017 y1436..1493, 778 px x756..809 y1460..1501, 158 px x872..901 y1486..1495, 56 px x868..895 y1498..1499, 40 px x766..775 y1444..1455, 4 px x904..905 y1490..1491, 1 px x972 y1488) and 8 detached comps belong to f6 (400 px x1690..1739 y1304..1345, 194 px x1794..1819 y1046..1071, 128 px x1768..1783 y1296..1319, 60 px x1754..1769 y1034..1047, 50 px x1714..1735 y1060..1075, two 2 px specks, 1 px). No dilated group bridged two frames.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=196 (exact 196.20; decoded centroid spread -0.26..+0.17 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=295 (exact 294.75; decoded bottom solid rows 294 on all 8 frames (dy -1 vs the rounded anchorY 295; the alpha>=180 hoof edge lands 1 px above the rounded anchor)). Source bottom solid rows: run 721/735/715/735, attack f4 1505 · f5 1507 · f6 1505 · f7 1503 (all are hoof soles; f5 ground sparks reach 1501).",
+    "Scale: built on the source-resolution canvas (cell 790x671, anchor 436,655) with premultiplied LANCZOS downscale x0.45 -> cell 356x302 (sheet 1424x604). x0.45 is the largest 0.01 step that keeps this sheet under 200 KiB at quality 88 (x0.46 gave 204.7 KiB). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 6 px. Per-frame margins L/R/T/B: f0 49/34/66/6, f1 55/35/62/6, f2 52/32/71/6, f3 59/39/60/6, f4 52/59/58/6, f5 69/54/7/6, f6 7/7/63/6, f7 52/44/63/6.",
+    "Frame 4 ready: no FX — the halberd is angled down-left. Frame 5 windup: as the reared horse pushes off, two golden four-pointed spark bursts flare on the ground beside the two hind hooves (they stay on the ground line, reaching source y=1501, 6 px above the hoof soles at 1507 — so the hoof base row is unaffected). Frame 6 strike: a golden impact burst with golden crescent flares and blue-white lightning rays exploding around the halberd head and spear tip, a long golden-white slipstream streak streaming left behind the rider and horse, and thin gold dust streaks below; the burst reaches 7 px from the right cell edge and the streak 7 px from the left cell edge (neither clipped). f6 spans source x=1170..1927 and crosses the nominal 1248 and 1872 column boundaries of the 4x2 grid on both sides, staying whole with f6 via the dilated-group split (not grid slicing). Frame 7 follow-through: no FX (lowered halberd reaches 44 px from the right edge). Run frames f0-f3: no FX (only 1-2 px specks).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 201,450 bytes (196.7 KiB). Transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1424x604 RGBA, alpha==0 px 624,101 (plus 43,641 semi-transparent edge px), max alpha 255; bright edge pixels adjacent to transparency 433 / 20,598 (2.10%) are the source's own light anti-aliased edge pixels (light cloth/steel/FX glow), dark edge pixels 4,470 (21.70%); visual checks on green field and dark backgrounds show no white halo, no clipping and intact FX bursts."
+  ]
+}
