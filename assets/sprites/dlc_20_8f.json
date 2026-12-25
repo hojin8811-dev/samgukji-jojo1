@@ -1,0 +1,49 @@
+{
+  "name": "dlc_20_8f",
+  "file": "assets/sprites/dlc_20_8f.webp",
+  "format": "webp",
+  "sheetW": 1356,
+  "sheetH": 688,
+  "cellW": 339,
+  "cellH": 344,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 158,
+  "anchorY": 335,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 158.08 / 335.40).",
+  "baselineY": 335,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 검을 두 손으로 앞에 비스듬히 쥐고 다리를 벌려 낮게 선 채 앞을 노려보는 자세, 붉은 망토가 왼쪽 뒤로 펄럭임",
+    "5": "windup - 검을 머리 위로 높이 치켜들자 검날이 금빛으로 번쩍이고, 몸과 발밑 둘레로 금빛 소용돌이 아우라가 휘감김",
+    "6": "strike - 앞으로 내달리며 검을 오른쪽 아래로 내리베어, 검끝에서 큼직한 금빛 초승달 참격 아크가 솟아오르고 불티가 튐",
+    "7": "follow_through - 검을 오른쪽 아래로 내린 채 서서 앞을 노려보는 자세"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_20_8f — 한니발(Hannibal Barca) 8-frame 4x2 sheet (DLC batch 6, paid DLC 장수 20번). 한니발 — 흰 말총 관우가 달린 금빛 로마식 투구, 금빛 흉갑과 가죽 늘어뜨린 갑옷자락(pteruges), 붉은 망토, 로마군 샌들(caligae), 글라디우스(짧은 검), 갈색 수염. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch6_20_22-2248c4e981a94ac1bafc101bfedb0a17.zip -> dlc_20_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe/sleeves, gold crowns and glow cores, silver blades, pale skin) stay opaque exactly as drawn. Source alpha: 3,159,132 px fully transparent, 20,581 px semi-transparent (the artist's own anti-aliased edge), 973,631 px opaque; no alpha values below 131 (no faint halo ring); RGB under alpha==0 is 0,0,0.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 22 dilated groups (8 frame groups + 14 detached FX groups); no group bridged two frames. 14 detached dilated FX groups (29 raw 8-connected comps: 18 golden glints/aura flecks around f5 windup, 11 sparkles around the f6 slash arc) were attached to the nearest frame core.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=158 (exact 158.08; decoded centroid spread -0.48..-0.08 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=335 (exact 335.40; decoded bottom solid rows 335 for all 8 frames (dy 0); source bottom solid rows 747/751 (run), 1501/1501/1497/1501 (attack f4-f7) are all sandal soles (no ground FX below the feet, no override needed)).",
+    "Scale: built on the source-resolution canvas (cell 652x661, anchor 304,645) with premultiplied LANCZOS downscale x0.52 -> cell 339x344 (sheet 1356x688). x0.50 encoded to 188,040 B and x0.52 to 197,052 B (192.4 KiB) at quality 88, while x0.54 reached 209,892 B (205.0 KiB, over the 200 KiB limit), so dlc_20 uses x0.52. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 8 px, top 8 px, bottom 7 px. Per-frame margins L/R/T/B: f0 17/78/39/7, f1 37/91/29/7, f2 14/40/39/7, f3 33/90/32/7, f4 25/94/48/7, f5 38/64/8/7, f6 8/20/51/7, f7 41/8/41/7.",
+    "Frame 4 ready: no detached FX — the red cape sweeps out behind to the left (25 px from the left cell edge). Frame 5 windup: golden swirl aura curls around the body and feet and the raised blade glows gold; 18 detached golden aura/fleck comps stay with f5; the raised blade tip reaches 8 px from the top cell edge (not clipped). Frame 6 strike: a large golden crescent slash arc sweeps down to the right of the sword — the arc reaches 20 px from the right cell edge and the cape tail reaches 8 px from the left cell edge (neither clipped); 11 detached spark flecks around the arc stay with f6. Frame 7 follow-through: lowered sword tip reaches 8 px from the right cell edge.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 197,052 bytes (192.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1356x688 RGBA, alpha==0 px 651,959, max alpha 255; bright edge pixels adjacent to transparency 311 / 16,200 (1.92%) are the source's own light anti-aliased edge pixels (light cloth/armor/FX glow), dark edge pixels 459 (2.83%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

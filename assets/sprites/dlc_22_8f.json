@@ -1,0 +1,49 @@
+{
+  "name": "dlc_22_8f",
+  "file": "assets/sprites/dlc_22_8f.webp",
+  "format": "webp",
+  "sheetW": 1392,
+  "sheetH": 756,
+  "cellW": 348,
+  "cellH": 378,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 175,
+  "anchorY": 337,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 175.24 / 337.48).",
+  "baselineY": 337,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 쇠스랑을 왼쪽 위로 비스듬히 쥐고 다리를 벌려 이죽거리며 노려보는 자세",
+    "5": "windup - 쇠스랑을 머리 위로 높이 치켜들며 입을 크게 벌려 웃는 자세, 몸 둘레에 흙먼지·불티가 튐",
+    "6": "strike - 앞으로 내달리며 쇠스랑을 바닥에 내리찍어, 쇠스랑 끝에서 커다란 금빛 불꽃·흙먼지 폭발이 솟구치고 흙덩이가 튐",
+    "7": "follow_through - 쇠스랑을 오른쪽 아래로 내려 바닥에 걸친 채 만족스럽게 웃는 자세"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_22_8f — 저팔계(豬八戒·Zhu Bajie) 8-frame 4x2 sheet (DLC batch 6, paid DLC 장수 22번). 저팔계 — 돼지 얼굴(큰 귀·돼지코·엄니), 금빛 구름 문양 붉은 두건과 뒤로 묶은 두건 자락, 푸른 사슬·판금 갑옷과 청동 흉갑, 붉은 허리띠와 앞치마, 갈색 장화, 아홉 갈래 쇠스랑(구치철포). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch6_20_22-2248c4e981a94ac1bafc101bfedb0a17.zip -> dlc_22_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe/sleeves, gold crowns and glow cores, silver blades, pale skin) stay opaque exactly as drawn. Source alpha: 3,191,344 px fully transparent, 29,292 px semi-transparent (the artist's own anti-aliased edge), 932,708 px opaque; no alpha values below 131 (no faint halo ring); RGB under alpha==0 is 0,0,0.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 22 dilated groups (8 frame groups + 14 detached FX groups); no group bridged two frames. 14 detached dilated FX groups (33 raw comps: 20 dust/flame flecks around f5 windup, 11 debris comps around the f6 impact burst, plus 1 px specks near f1/f3) were attached to the nearest frame core.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=175 (exact 175.24; decoded centroid spread -0.77..-0.38 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=337 (exact 337.48; decoded bottom solid rows 337 for f0-f5, 368 for f6 (the dust/splash FX hanging 31 px below the baseline, dy +31) and 348 for f7 (rake teeth 11 px below the baseline, dy +11). BASELINE OVERRIDE: in the source the lowest solid pixels of f6 are the rake impact FX (y=1547) and of f7 the rake teeth (y=1525), 62/22 source px below the boots; the boots' real ground contact is y=1485 for f6 (lowest sole = left boot, x 1310..1345) and y=1503 for f7 (f4=1501, f5=1503), verified on 2x zoom crops with guide lines (f6 source bottom solid rows would otherwise sit 62 px too high). f0-f5 use their own boot soles (747/751/747/751, 1501/1503)).",
+    "Scale: built on the source-resolution canvas (cell 670x727, anchor 337,649) with premultiplied LANCZOS downscale x0.52 -> cell 348x378 (sheet 1392x756). x0.52 encoded to 192,784 B (188.3 KiB) at quality 88; x0.54 gave 204,158 B (199.4 KiB — only 642 B under the limit), so dlc_22 uses x0.52. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 8 px, top 8 px, bottom 7 px. Per-frame margins L/R/T/B: f0 29/72/86/40, f1 58/31/76/40, f2 32/70/87/40, f3 60/28/78/40, f4 10/91/96/39, f5 37/36/8/40, f6 8/8/94/7, f7 58/53/80/28.",
+    "Frame 4 ready: rake blade swept up to the left (10 px from the left cell edge), no detached FX. Frame 5 windup: the rake is raised overhead with both hands and dust/flame flecks fly around the body — 20 detached FX comps stay with f5; the rake head reaches 8 px from the top cell edge (not clipped). Frame 6 strike: the rake slams the ground and a large golden flame + dust explosion with flying clods erupts below/right — 11 detached debris comps stay with f6; the blast reaches 8 px from the left cell edge, 8 px from the right cell edge and 7 px from the bottom cell edge (not clipped); the dust splash hangs 31 px (scaled) below the shared foot baseline and stays inside the cell. Frame 7 follow-through: the rake rests on the ground to the right — the teeth reach 11 px (scaled) below the shared foot baseline, 28 px from the bottom cell edge.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 192,784 bytes (188.3 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1392x756 RGBA, alpha==0 px 779,469, max alpha 255; bright edge pixels adjacent to transparency 446 / 18,011 (2.48%) are the source's own light anti-aliased edge pixels (light cloth/armor/FX glow), dark edge pixels 1,245 (6.91%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

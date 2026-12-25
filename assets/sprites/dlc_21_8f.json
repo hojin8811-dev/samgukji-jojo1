@@ -1,0 +1,49 @@
+{
+  "name": "dlc_21_8f",
+  "file": "assets/sprites/dlc_21_8f.webp",
+  "format": "webp",
+  "sheetW": 1272,
+  "sheetH": 618,
+  "cellW": 318,
+  "cellH": 309,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 163,
+  "anchorY": 300,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 162.84 / 300.38).",
+  "baselineY": 300,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 석장을 왼쪽 위로 비스듬히 쥐고 한 손을 가슴 앞에 세운 자세, 몸 둘레에 작은 금빛 별 반짝임",
+    "5": "windup - 석장을 머리 위로 높이 치켜들고 다른 손을 펴자, 석장 꼭대기와 손끝에서 금빛 연꽃 여러 송이가 피어나고 몸 둘레·발밑으로 금빛 소용돌이가 감돔",
+    "6": "strike - 앞으로 내달리며 석장을 오른쪽으로 겨눠 찌르자, 석장 끝에서 커다란 금빛 연꽃 모양 폭발과 번개·빛살이 뻗어 나감",
+    "7": "follow_through - 석장을 오른쪽 아래로 내려 잡고 미소 짓는 자세, 주위에 작은 금빛 별 반짝임"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_21_8f — 삼장법사(唐三藏·Tang Sanzang) 8-frame 4x2 sheet (DLC batch 6, paid DLC 장수 21번). 삼장법사 — 연꽃·부처 문양 금빛 오불관, 흰 승복과 금줄무늬 붉은 가사, 염주 목걸이, 뒤로 펄럭이는 붉은 띠, 꼭대기에 금빛 고리 장식이 달린 석장(주석 지팡이). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch6_20_22-2248c4e981a94ac1bafc101bfedb0a17.zip -> dlc_21_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe/sleeves, gold crowns and glow cores, silver blades, pale skin) stay opaque exactly as drawn. Source alpha: 3,088,055 px fully transparent, 38,065 px semi-transparent (the artist's own anti-aliased edge), 1,027,224 px opaque; no alpha values below 130 (no faint halo ring); RGB under alpha==0 is 0,0,0.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 30 dilated groups (8 frame groups + 22 detached FX groups); no group bridged two frames. 22 detached dilated FX groups (53 raw comps: 11 golden sparkles around f4 ready, 27 lotus/swirl/sparkle comps around f5 windup, 4 flecks around the f6 burst, 9 star sparkles around f7; plus 1-2 px specks near f2/f3) were attached to the nearest frame core.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=163 (exact 162.84; decoded centroid spread -0.88..-0.19 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=300 (exact 300.38; decoded bottom solid rows 300 for all 8 frames (dy 0); source bottom solid rows 755/751/745/751 (run), 1499/1497/1493/1497 (attack f4-f7) are all cloth-shoe soles (no ground FX below the feet, no override needed)).",
+    "Scale: built on the source-resolution canvas (cell 692x671, anchor 354,653) with premultiplied LANCZOS downscale x0.46 -> cell 318x309 (sheet 1272x618). x0.46 encoded to 195,506 B (190.9 KiB) at quality 88; x0.47 gave 204,162 B (199.4 KiB — only 638 B under the limit) and x0.48 gave 209,604 B (over), so dlc_21 uses x0.46. Standing height of f4 at final scale: dlc_20 287 px, dlc_21 264 px, dlc_22 241 px (source f4 heights 552 / 574 / 464 px — 저팔계 is drawn short and stocky in the source art itself). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 66/74/45/7, f1 79/46/30/7, f2 52/23/53/7, f3 83/45/40/7, f4 53/70/36/7, f5 35/37/7/7, f6 7/7/60/7, f7 93/24/47/7.",
+    "Frame 4 ready: small golden star sparkles around the upright khakkhara staff (11 detached flecks stay with f4); the ornate staff head held upright erodes into its own small core (9,364 px, h=205 vs group 654 px) — a held prop, stays part of f4. Frame 5 windup: three glowing golden lotus blossoms and golden swirl arcs curl around the raised khakkhara and the feet — 27 detached FX comps stay with f5; the raised staff head reaches 7 px from the top cell edge (not clipped). Frame 6 strike: the staff tip erupts into a large golden lotus-shaped burst with lightning spurs — the burst reaches 7 px from the right cell edge and the trailing robe/ribbon reaches 7 px from the left cell edge (neither clipped); 4 detached flecks stay with f6. Frame 7 follow-through: staff lowered to the right with small golden star sparkles around (9 detached comps). SOURCE CLIP NOTE: the right side of the f6 lotus burst (the fan of golden light rays) ends in a straight vertical cut at source x=1903 (columns 1895-1903 carry a 116-px-tall band of art, column 1904 is empty) — this hard edge is already in Momo's source PNG (the light fan was cropped when the source art was produced, 31 px past the 1872 grid boundary). It is NOT caused by our frame slicing (the whole f6 burst stays with f6 and nothing was dropped); we preserved the source as delivered and did not invent pixels.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 195,506 bytes (190.9 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1272x618 RGBA, alpha==0 px 546,726, max alpha 255; bright edge pixels adjacent to transparency 186 / 19,203 (0.97%) are the source's own light anti-aliased edge pixels (light cloth/armor/FX glow), dark edge pixels 535 (2.79%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}
