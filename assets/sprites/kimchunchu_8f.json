@@ -1,0 +1,49 @@
+{
+  "name": "kimchunchu_8f",
+  "file": "assets/sprites/kimchunchu_8f.webp",
+  "format": "webp",
+  "sheetW": 1240,
+  "sheetH": 628,
+  "cellW": 310,
+  "cellH": 314,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 147,
+  "anchorY": 306,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 146.88 / 305.76).",
+  "baselineY": 306,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 두루마리를 펼쳐 들고 검을 낮게 잡은 채 다리를 벌린 자세",
+    "5": "windup - 두루마리와 검을 좌우로 높이 치켜들자 몸 주위로 금빛 바람 소용돌이 아크가 감기는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 내려베어, 오른쪽으로 크게 부채꼴로 솟는 금빛-흰빛 초승달 참격 아크가 휘둘러짐",
+    "7": "follow_through - 검을 오른쪽 아래로 내리고 두루마리를 든 채 차분히 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: kimchunchu_8f — 김춘추(태종 무열왕) 8-frame 4x2 sheet (batch 22, Korean heroes S-rank batch 3). 외교로 삼국통일의 길을 연 김춘추(태종 무열왕) — 금관, 자줏빛 망토, 흰 도포 위 붉은 금테 갑옷, 가슴의 둥근 금장식, 오른손에 검과 왼손에 두루마리. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch22_kr3_4-217f89a1351641cdb42b497038f5d9a7.zip -> kimchunchu_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe and silver blade, gold trim, eye whites, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,130,879 px fully transparent, 33,146 px semi-transparent (the artist's own anti-aliased edge), 989,319 px opaque; no alpha values below 128 (0 px under 128). Nothing touches the source image border.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 6 detached FX comps were attached to the nearest frame core: 4 golden swirl strand arcs around f5 (21 px x1094..1116 y966..988, 184 px x780..832 y968..998, 1,498 px x1108..1188 y986..1116, 1,392 px x700..786 y1000..1116) and 2 thin golden arc wisps near the f6 crescent (200 px x1796..1836 y1046..1110, 128 px x1668..1712 y1110..1154). No dilated group bridged two frames.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=147 (exact 146.88; decoded centroid spread -0.49..-0.06 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=306 (exact 305.76; decoded bottom solid rows 304-305 (dy -2..-1; 1-2 px scaling/anti-alias rounding at the scaled boot-sole tip)). Bottom-row runs were checked on 2x zoom crops of every f6 (and kimchunchu f0/f5): the lowest solid pixels are the boots' soles in all 8 frames, with no ground-crack or splash FX below the baseline, so no baseline override was needed. Source bottom solid rows: run 745/749/745/751 (planted boot toe of each stride), attack f4-f7 1499/1509/1495/1501 (f5’s planted boot sole reaches 1509, 8 px below f7’s 1501 — verified on a 2x zoom crop with the golden swirl arc above it; f6 back boot 6 px higher in the lunge).",
+    "Scale: built on the source-resolution canvas (cell 646x655, anchor 306,637) with premultiplied LANCZOS downscale x0.48 -> cell 310x314 (sheet 1240x628); standing height of f4 at final scale: 259 px. The shared x0.48 factor used by hero batches 4-9, 18 and 21 keeps the heroes at an identical on-screen scale. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 18/54/40/7, f1 37/63/29/7, f2 17/53/40/8, f3 36/62/32/8, f4 25/56/47/7, f5 31/39/7/8, f6 7/7/47/8, f7 46/66/38/8.",
+    "Frame 5 windup: golden wind swirl strands curl around the raised scroll and sword on both sides of the body (top margin 7 px, not clipped). Frame 6 strike: a tall white-gold crescent slash arc fans up on the right; kept with the source alpha, it reaches 7 px from the left and 7 px from the right cell edge (not clipped; the left margin is the cape sweep and the f6 group crosses the nominal 1248-px boundary leftward to source x 1244). Frame 7 follow-through: calm pose, no detached FX (L46 R66).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 188,394 bytes (184.0 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1240x628 RGBA, alpha==0 px 531,272, max alpha 255; bright edge pixels adjacent to transparency 829 / 16,746 (4.95%) are the source's own light anti-aliased edge pixels (light cloth/blades/FX glow), dark edge pixels 983 (5.87%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

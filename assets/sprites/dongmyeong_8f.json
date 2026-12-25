@@ -1,0 +1,49 @@
+{
+  "name": "dongmyeong_8f",
+  "file": "assets/sprites/dongmyeong_8f.webp",
+  "format": "webp",
+  "sheetW": 1264,
+  "sheetH": 606,
+  "cellW": 316,
+  "cellH": 303,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 135,
+  "anchorY": 295,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 134.89 / 294.69).",
+  "baselineY": 295,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 화살을 오른손에 쥐어 들고 활을 아래로 늘어뜨린 채 다리를 벌려 선 자세",
+    "5": "windup - 활시위를 끝까지 당겨 조준하고, 촉이 둥근 금빛 화살에 밝은 빛이 번지는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 화살을 쏘아, 활 앞에서 황금빛 화살 폭풍(창처럼 길게 뻗은 금빛 광선과 흩날리는 스파크)이 터짐",
+    "7": "follow_through - 활을 내리고 씩 웃으며 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: dongmyeong_8f — 동명성왕(주몽) 8-frame 4x2 sheet (batch 22, Korean heroes S-rank batch 3). 고구려 시조 동명성왕(주몽) — 흰 깃털 두 가닥이 꽂힌 금테 투구, 붉은 목도리와 붉은 망토, 청남색·붉은 판금 갑옷, 등에 화살통, 왼손에 큰 활, 오른손에 깃털 달린 화살. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch22_kr3_4-217f89a1351641cdb42b497038f5d9a7.zip -> dongmyeong_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe and silver blade, gold trim, eye whites, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,110,123 px fully transparent, 38,864 px semi-transparent (the artist's own anti-aliased edge), 1,004,357 px opaque; no alpha values below 128 (0 px under 128). Nothing touches the source image border.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 1 detached FX comp was attached to the nearest frame core: an 84 px pair of tiny pale-gold specks beside the bow in f6 (x1604..1646 y1062..1098). No dilated group bridged two frames.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=135 (exact 134.89; decoded centroid spread -0.94..-0.00 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=295 (exact 294.69; decoded bottom solid rows 294 for all 8 frames (dy 0)). Bottom-row runs were checked on 2x zoom crops of every f6 (and kimchunchu f0/f5): the lowest solid pixels are the boots' soles in all 8 frames, with no ground-crack or splash FX below the baseline, so no baseline override was needed. Source bottom solid rows: run 747/751/747/751 (alternating legs), attack f4-f7 1501/1501/1497/1501 (f6 plants its back boot 4 source px higher in the lunge; boots checked).",
+    "Scale: built on the source-resolution canvas (cell 672x645, anchor 287,627) with premultiplied LANCZOS downscale x0.47 -> cell 316x303 (sheet 1264x606); standing height of f4 at final scale: 271 px. The shared x0.48 factor used by hero batches 4-9, 18 and 21 keeps the heroes at an identical on-screen scale. dongmyeong_8f is built at x0.47 instead of the shared x0.48: at x0.48 this sheet encodes to 211,166 B (206.2 KiB, over the 200 KiB limit), x0.47 encodes to 203,748 B (199.0 KiB, 1,052 B under the limit) and x0.465 to 199,252 B; quality 88 and the pipeline are identical. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 10/52/17/8, f1 26/66/7/8, f2 8/47/17/8, f3 25/68/11/7, f4 22/64/24/7, f5 15/33/21/7, f6 12/7/27/8, f7 26/55/19/7.",
+    "Frame 5 windup: the drawn arrowhead glows pale gold (top margin 21 px). Frame 6 strike: a large golden arrow-burst — a thick lance of gold light shooting right with pale sparks fanning above and below; kept with the source alpha, it reaches 7 px from the right cell edge (not clipped; the burst crosses the nominal 1872-px column boundary to the right, source x max 1879, and stayed whole with f6 by the dilated-group split). Left margin 12 px. Frame 7 follow-through: calm pose, no FX (L26 R55).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 203,748 bytes (199.0 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1264x606 RGBA, alpha==0 px 521,380, max alpha 255; bright edge pixels adjacent to transparency 894 / 19,413 (4.61%) are the source's own light anti-aliased edge pixels (light cloth/blades/FX glow), dark edge pixels 1,254 (6.46%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

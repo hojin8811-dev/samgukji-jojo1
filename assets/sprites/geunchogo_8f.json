@@ -1,0 +1,49 @@
+{
+  "name": "geunchogo_8f",
+  "file": "assets/sprites/geunchogo_8f.webp",
+  "format": "webp",
+  "sheetW": 1244,
+  "sheetH": 642,
+  "cellW": 311,
+  "cellH": 321,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 155,
+  "anchorY": 312,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 154.56 / 312.48).",
+  "baselineY": 312,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 검을 양손으로 몸 앞 낮게 잡고 푸른 망토를 펼친 채 다리를 벌린 자세",
+    "5": "windup - 금빛 검이 불꽃처럼 타오르며 머리 위로 크게 치켜든 자세",
+    "6": "strike - 몸을 앞으로 내밀며 내려베어, 오른쪽으로 하늘 높이 솟는 푸른빛-금빛 초승달 참격 아크가 크게 휘둘러짐",
+    "7": "follow_through - 검을 오른쪽 앞으로 길게 뻗어 내리고 굳은 표정으로 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: geunchogo_8f — 근초고왕 8-frame 4x2 sheet (batch 22, Korean heroes S-rank batch 3). 백제 전성기를 연 근초고왕 — 날개·불꽃 장식이 달린 금관 투구, 붉은 소매와 푸른 망토, 금빛 장식의 흑갈색 갑옷과 푸른 허리띠, 푸른 보석 장식의 금빛 검. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch22_kr3_4-217f89a1351641cdb42b497038f5d9a7.zip -> geunchogo_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe and silver blade, gold trim, eye whites, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,207,103 px fully transparent, 21,261 px semi-transparent (the artist's own anti-aliased edge), 924,980 px opaque; no alpha values below 128 (0 px under 128). Nothing touches the source image border.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 2 detached FX comps, thin golden arc-trail wisps alongside the f6 crescent (192 px x1796..1836 y1046..1110 and 146 px x1730..1754 y1216..1268), were attached to the nearest frame core (f6). No dilated group bridged two frames.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=155 (exact 154.56; decoded centroid spread -0.83..-0.09 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=312 (exact 312.48; decoded bottom solid rows 312 for all 8 frames (dy 0)). Bottom-row runs were checked on 2x zoom crops of every f6 (and kimchunchu f0/f5): the lowest solid pixels are the boots' soles in all 8 frames, with no ground-crack or splash FX below the baseline, so no baseline override was needed. Source bottom solid rows: run 747/751/747/751 (alternating legs), attack f4-f7 1501/1501/1495/1501 (f6 plants its back boot 6 source px higher in the lunge; boots checked).",
+    "Scale: built on the source-resolution canvas (cell 648x669, anchor 322,651) with premultiplied LANCZOS downscale x0.48 -> cell 311x321 (sheet 1244x642); standing height of f4 at final scale: 264 px. The shared x0.48 factor used by hero batches 4-9, 18 and 21 keeps the heroes at an identical on-screen scale. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 24/64/40/8, f1 45/68/31/8, f2 23/63/41/8, f3 40/68/34/8, f4 33/62/48/8, f5 43/48/7/8, f6 7/7/50/7, f7 59/36/43/8.",
+    "Frame 5 windup: the golden blade blazes into a large flame-shaped sword of light raised overhead — the tallest FX in this batch, top margin 7 px (the 16 source-px canvas padding, not clipped). Frame 6 strike: a tall blue-white-to-gold crescent slash arc sweeps up the right side; kept with the source alpha, it reaches 7 px from the left and 7 px from the right cell edge (not clipped; the left margin is the blue cape sweep and the f6 group crosses the nominal 1248-px boundary leftward to source x 1242, staying whole with f6). Frame 7 follow-through: plain sword held out to the right (L59 R36).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 173,546 bytes (169.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1244x642 RGBA, alpha==0 px 570,541, max alpha 255; bright edge pixels adjacent to transparency 498 / 13,762 (3.62%) are the source's own light anti-aliased edge pixels (light cloth/blades/FX glow), dark edge pixels 1,025 (7.45%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}
