@@ -1,0 +1,49 @@
+{
+  "name": "jangbogo_8f",
+  "file": "assets/sprites/jangbogo_8f.webp",
+  "format": "webp",
+  "sheetW": 1460,
+  "sheetH": 590,
+  "cellW": 365,
+  "cellH": 295,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 177,
+  "anchorY": 276,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor (exact source anchor 369 / 577 x 0.48 = 177.12 / 276.96; decoded bottom solid row = 276).",
+  "baselineY": 276,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 긴 창을 두 손으로 몸 앞 아래로 비스듬히 쥐고 다리를 벌린 준비 자세",
+    "5": "windup - 창을 앞으로 길게 내밀며 창끝 주변으로 잔 물방울이 튀는 자세",
+    "6": "strike - 몸을 낮게 앞으로 내밀며 내려질러 오른쪽 위로 거대한 청록-청백 물결 초승달 참격이 터지고 발밑으로 물보라가 이는 자세",
+    "7": "follow_through - 창을 오른쪽 위로 비스듬히 세우고 앞을 향해 웃는 자세"
+  },
+  "notes": [
+    "Hero: jangbogo_8f — 장보고(張保皐) 8-frame 4x2 sheet (batch 27, Korean heroes S-rank batch 8 (한국 위인 S급 8탄)). 신라 해상왕·장군 장보고 — 청록 두건(금 장식 판)과 상투, 청록 비늘 갑옷과 금 테두리, 남색 망토, 금 장식이 달린 날 넓은 장창, 청록 물결·물보라 FX. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch27_kr8_4-f6227bd4d9a7412eae763b562bc0ae2b.zip -> jangbogo_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, white clothes/shoes, eye whites, skin highlights, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,169,980 px fully transparent, 53,980 px semi-transparent (the artist's own anti-aliased edge), 929,384 px opaque; no alpha values below 128.",
+    "Frames: 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 21 tiny detached water-droplet/FX comps were attached to the nearest frame core by Euclidean distance (f6: 14 comps — 398, 384, 351, 285, 233, 157, 154, 141, 135, 98, 84, 60, 32, 9 px; f5: 7 comps — 275, 223, 131, 58, 43, 27, 9 px).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (14-px disk erosion, largest core) sits at source anchorX=369 (decoded eroded-core pixel-index centroid -1.22..-0.05 px vs anchorX=177; pixel indices carry a -0.5 px center bias) and the bottom solid pixel row (boot/shoe foot contact) sits at source anchorY=577 (decoded bottom solid rows alpha>=128: 276-287 over the 8 frames, anchorY=276). Baseline note: f6 (strike) is the only frame with FX below the feet: the water-wave splash under the spear spans source x 1274..1813 and reaches source y=1523, 22 px below the standing ground line y=1501 used by f4/f5/f7. The boots are planted in the wave — brown leather is visible down to y~1494 and the wave is painted over the soles in front — so f6 was aligned on the ground line y=1501 (same as f4/f5/f7) and its splash hangs 22 source px (11 scaled px) below the baseline (decoded bottom solid row f6 = 287 vs anchorY 276; same convention as ondal f6 in batch 21).",
+    "Scale: built on the source-resolution canvas (cell 761x615, anchor 369,577), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 365x295 (sheet 1460x590); anchor in scaled pixels = round(anchorX src x0.48)=177, floor(anchorY src x0.48)=276 (decoded bottom solid row). The same x0.48 factor was used for all four batch-27 hero sheets (and hero batches 4-9, 18, 21-24) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 41/46/24/18, f1 66/39/13/18, f2 42/41/23/18, f3 64/36/17/18, f4 57/40/32/18, f5 57/8/22/18, f6 8/40/8/7, f7 80/35/22/18; minimum margins left 8 px, right 8 px, top 8 px, bottom 7 px; every cell border row/column is fully transparent (border alpha max sum = 0).",
+    "FX: f6 strike water burst spans nearly the whole cell — 15 source px into the ~8 scaled-px padding from the left cell edge and 16 source px into the ~8 scaled-px padding from the top; f5 windup spear tip 15 source px into the ~8 scaled-px padding from the right cell edge — the 16 source-px canvas padding, not clipped.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 187,620 bytes (183.2 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1460x590 RGBA, alpha==0 px 623,332, semi-transparent 38,534, max alpha 255; bright-edge halo check 575/16528 edge px (3.48%, ordinary light-coloured art pixels such as white clothes/blades at the silhouette edge); visual checks on green field (120,160,120) and dark navy (22,26,40) previews show no white halo, no clipping and intact FX bursts."
+  ]
+}

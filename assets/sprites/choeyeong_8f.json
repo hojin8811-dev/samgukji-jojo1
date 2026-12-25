@@ -1,0 +1,49 @@
+{
+  "name": "choeyeong_8f",
+  "file": "assets/sprites/choeyeong_8f.webp",
+  "format": "webp",
+  "sheetW": 1232,
+  "sheetH": 638,
+  "cellW": 308,
+  "cellH": 319,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 147,
+  "anchorY": 311,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor (exact source anchor 306 / 649 x 0.48 = 146.88 / 311.52; decoded bottom solid row = 311).",
+  "baselineY": 311,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 검을 왼쪽 위로 비스듬히 세워 두 손으로 쥐고 다리를 벌린 노장의 준비 자세",
+    "5": "windup - 검을 머리 위로 높이 치켜들어 칼날이 금빛으로 밝게 빛나고 왼손을 앞으로 뻗은 자세",
+    "6": "strike - 몸을 앞으로 크게 내밀며 내려베어 오른쪽 위로 금빛-주황 화염 초승달 참격이 크게 휘둘러지는 자세",
+    "7": "follow_through - 검을 오른쪽 아래로 길게 내리고 앞을 노려보는 여운 자세"
+  },
+  "notes": [
+    "Hero: choeyeong_8f — 최영(崔瑩) 8-frame 4x2 sheet (batch 27, Korean heroes S-rank batch 8 (한국 위인 S급 8탄)). 고려 말 장군 최영 — 빨간 깃털 장식 철투구와 금테, 은회색 판금 갑옷(붉은 속옷 위)과 금 사자 장식 견갑, 붉은 망토, 흰 수염·흰 눈썹의 노장, 검. 금빛 칼날·화염 참격 FX. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch27_kr8_4-f6227bd4d9a7412eae763b562bc0ae2b.zip -> choeyeong_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, white clothes/shoes, eye whites, skin highlights, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,202,699 px fully transparent, 20,693 px semi-transparent (the artist's own anti-aliased edge), 929,952 px opaque; no alpha values below 128.",
+    "Frames: 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 3 tiny detached FX specks were attached to the nearest frame core by Euclidean distance to the nearest core pixel (f5: 52 px; f6: 216, 160 px).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (14-px disk erosion, largest core) sits at source anchorX=306 (decoded eroded-core pixel-index centroid -0.82..-0.06 px vs anchorX=147; pixel indices carry a -0.5 px center bias) and the bottom solid pixel row (boot/shoe foot contact) sits at source anchorY=649 (decoded bottom solid rows alpha>=128: 311-311 over the 8 frames, anchorY=311). Baseline: lowest solid pixels in all 8 frames are the boot toes/soles themselves (bot widths 6..30 px at the very bottom row, no FX under the boots) — no baseline override needed; source bottoms 747/751/747/751/1501/1501/1497/1501.",
+    "Scale: built on the source-resolution canvas (cell 642x665, anchor 306,649), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 308x319 (sheet 1232x638); anchor in scaled pixels = round(anchorX src x0.48)=147, floor(anchorY src x0.48)=311 (decoded bottom solid row). The same x0.48 factor was used for all four batch-27 hero sheets (and hero batches 4-9, 18, 21-24) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 19/65/45/7, f1 36/78/37/7, f2 16/63/44/7, f3 32/77/40/7, f4 26/79/53/7, f5 36/54/8/7, f6 8/17/49/7, f7 37/8/48/7; minimum margins left 8 px, right 8 px, top 8 px, bottom 7 px; every cell border row/column is fully transparent (border alpha max sum = 0).",
+    "FX: f5 windup raised blade glow reaches 16 source px into the ~8 scaled-px padding from the top cell edge; f6 strike flame crescent reaches 16 source px into the ~8 scaled-px padding from the left cell edge; f7 follow-through sword tip 16 source px into the ~8 scaled-px padding from the right cell edge — the 16 source-px canvas padding, not clipped.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 165,664 bytes (161.8 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1232x638 RGBA, alpha==0 px 557,587, semi-transparent 27,654, max alpha 255; bright-edge halo check 308/13174 edge px (2.34%, ordinary light-coloured art pixels such as white clothes/blades at the silhouette edge); visual checks on green field (120,160,120) and dark navy (22,26,40) previews show no white halo, no clipping and intact FX bursts."
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "hwangjini_8f",
+  "file": "assets/sprites/hwangjini_8f.webp",
+  "format": "webp",
+  "sheetW": 1224,
+  "sheetH": 602,
+  "cellW": 306,
+  "cellH": 301,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 147,
+  "anchorY": 292,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor (exact source anchor 307 / 609 x 0.48 = 147.36 / 292.32; decoded bottom solid row = 292).",
+  "baselineY": 292,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 매화 부채를 가슴 앞에 들고 붓을 왼쪽 위로 비스듬히 쥔 자세",
+    "5": "windup - 매화 부채를 머리 위로 높이 들고 주위로 분홍 꽃잎과 초록-금빛 소용돌이 바람이 휘감는 자세",
+    "6": "strike - 몸을 앞으로 숙이며 부채를 내밀어 오른쪽 위로 분홍-청록-금빛 초승달 참격 아크와 꽃잎이 휘날리는 자세",
+    "7": "follow_through - 부채를 가슴 앞에 다시 모아 들고 두 손을 가지런히 모은 자세"
+  },
+  "notes": [
+    "Hero: hwangjini_8f — 황진이(黃眞伊) 8-frame 4x2 sheet (batch 27, Korean heroes S-rank batch 8 (한국 위인 S급 8탄)). 조선 중기 명기·시인 황진이 — 쪽진 머리에 금비녀, 남색 저고리와 분홍 치마 한복(금 단추·금 술 노리개), 분홍 댕기 리본, 매화 그림 접부채와 가는 붓. 벚꽃잎·색채 참격 FX. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch27_kr8_4-f6227bd4d9a7412eae763b562bc0ae2b.zip -> hwangjini_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, white clothes/shoes, eye whites, skin highlights, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,097,114 px fully transparent, 45,341 px semi-transparent (the artist's own anti-aliased edge), 1,010,889 px opaque; no alpha values below 128.",
+    "Frames: 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). No group merged two frames; however two groups (top-row 3rd frame f2, bottom-row 2nd frame f5) each contain the detached open fan as a secondary solid core (7,150 px = 7.4% and 13,457 px = 13.8% of the main body core), so the multi-core split threshold was raised from 5% to 20% for this sheet: the fan is a prop of its own frame, not a second frame. Every foreground pixel is assigned to the seed of its OWN dilated group, and 7 tiny detached petal/FX comps were attached to the nearest frame core (all to f5: 12,000 px petal swirl, 564, 168, 72, 52, 32, 20 px).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (14-px disk erosion, largest core) sits at source anchorX=307 (decoded eroded-core pixel-index centroid -0.25..+0.30 px vs anchorX=147; pixel indices carry a -0.5 px center bias) and the bottom solid pixel row (boot/shoe foot contact) sits at source anchorY=609 (decoded bottom solid rows alpha>=128: 292-292 over the 8 frames, anchorY=292). Baseline note: f5 and f6 (the two frames with a wide lowest solid row) were checked on 2x zoom crops: f5 y=1499 and f6 y=1493 are the shoe soles/toes themselves (f5 left shoe toe x 806..830 plus right shoe x ~955..1015; f6 left shoe x 1316..1350 plus right shoe x ~1540..1607) — no FX hangs below the shoes, so no baseline override was needed. Shoe-heel height differences (747..755 top row, 1493..1501 bottom row) are the artist's foot-pose changes; each frame is aligned on its own lowest shoe row.",
+    "Scale: built on the source-resolution canvas (cell 638x627, anchor 307,609), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 306x301 (sheet 1224x602); anchor in scaled pixels = round(anchorX src x0.48)=147, floor(anchorY src x0.48)=292 (decoded bottom solid row). The same x0.48 factor was used for all four batch-27 hero sheets (and hero batches 4-9, 18, 21-24) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 21/27/35/8, f1 38/36/24/7, f2 19/24/38/8, f3 46/55/26/8, f4 38/71/42/8, f5 29/25/8/8, f6 8/7/29/8, f7 54/77/35/8; minimum margins left 8 px, right 7 px, top 8 px, bottom 7 px; every cell border row/column is fully transparent (border alpha max sum = 0).",
+    "FX: f5 windup petal-and-wind swirl reaches 16 source px into the ~8 scaled-px padding from the top cell edge and its flower vortex reaches the right side of the cell; f6 strike crescent arc spans nearly the whole cell, 17 source px into the ~8 scaled-px padding from the left edge and 15 source px into the ~8 scaled-px padding from the right edge — the 16 source-px canvas padding, not clipped.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 185,902 bytes (181.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1224x602 RGBA, alpha==0 px 480,801, semi-transparent 39,750, max alpha 255; bright-edge halo check 533/17779 edge px (3.00%, ordinary light-coloured art pixels such as white clothes/blades at the silhouette edge); visual checks on green field (120,160,120) and dark navy (22,26,40) previews show no white halo, no clipping and intact FX bursts."
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "jeongyakyong_8f",
+  "file": "assets/sprites/jeongyakyong_8f.webp",
+  "format": "webp",
+  "sheetW": 1440,
+  "sheetH": 600,
+  "cellW": 360,
+  "cellH": 300,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 132,
+  "anchorY": 292,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor (exact source anchor 274 / 609 x 0.48 = 131.52 / 292.32; decoded bottom solid row = 292).",
+  "baselineY": 292,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 펼친 종이(지도)를 두 손으로 들고 앞을 보는 자세",
+    "5": "windup - 두루마리를 머리 위로 높이 치켜들고 주위로 금빛 톱니바퀴와 반짝이는 소용돌이 기운이 떠오르는 자세",
+    "6": "strike - 몸을 앞으로 내밀어 펼친 종이를 밀어내며 오른쪽으로 백금-금빛 폭발 고리와 톱니바퀴, 별 모양 번쩍임이 터지는 자세",
+    "7": "follow_through - 두루마리를 가슴 앞에 모아 쥐고 미소 지은 여운 자세"
+  },
+  "notes": [
+    "Hero: jeongyakyong_8f — 정약용(丁若鏞) 8-frame 4x2 sheet (batch 27, Korean heroes S-rank batch 8 (한국 위인 S급 8탄)). 조선 후기 실학자 정약용 — 검은 갓과 염주 갓끈, 옥색 도포와 흰 속옷, 두루마리와 펼친 종이(지도), 허리 톱니바퀴 노리개, 짧은 수염. 금빛 톱니바퀴·백금 폭발 FX. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch27_kr8_4-f6227bd4d9a7412eae763b562bc0ae2b.zip -> jeongyakyong_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, white clothes/shoes, eye whites, skin highlights, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,134,324 px fully transparent, 72,495 px semi-transparent (the artist's own anti-aliased edge), 946,525 px opaque; no alpha values below 128.",
+    "Frames: 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 8 tiny detached FX specks were attached to the nearest frame core by Euclidean distance (f6: 34, 68, 40, 48, 737 px and the 24-px spark at x1916..1940 y1080..1102; f5: 24, 232 px). Note: that 24-px spark sits inside f6s clockwork burst ring but was marginally nearer to f7s core (94.8 vs 99.3 px), so it was force-assigned to f6; before that fix f7 carried 24 stray spark pixels at its left edge.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (14-px disk erosion, largest core) sits at source anchorX=274 (decoded eroded-core pixel-index centroid -0.82..-0.33 px vs anchorX=132; pixel indices carry a -0.5 px center bias) and the bottom solid pixel row (boot/shoe foot contact) sits at source anchorY=609 (decoded bottom solid rows alpha>=128: 291-292 over the 8 frames, anchorY=292). Baseline: lowest solid pixels in all 8 frames are the shoe toes/soles themselves (bot widths 8..30 px, no FX under the feet) — no baseline override needed; source bottoms 747/751/745/751/1497/1497/1493/1497.",
+    "Scale: built on the source-resolution canvas (cell 750x625, anchor 274,609), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 360x300 (sheet 1440x600); anchor in scaled pixels = round(anchorX src x0.48)=132, floor(anchorY src x0.48)=292 (decoded bottom solid row). The same x0.48 factor was used for all four batch-27 hero sheets (and hero batches 4-9, 18, 21-24) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 27/127/28/7, f1 44/134/8/7, f2 15/125/32/7, f3 49/143/19/7, f4 53/140/26/7, f5 11/94/14/7, f6 8/8/40/7, f7 62/147/26/7; minimum margins left 8 px, right 8 px, top 8 px, bottom 7 px; every cell border row/column is fully transparent (border alpha max sum = 0).",
+    "FX: f6 strike burst ring reaches 15 source px into the ~8 scaled-px padding from the right cell edge and its outer spark 17 source px into the ~8 scaled-px padding from the left cell edge; f1 scroll tip reaches 16 source px into the ~8 scaled-px padding from the top cell edge — the 16 source-px canvas padding, not clipped.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 181,620 bytes (177.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1440x600 RGBA, alpha==0 px 617,163, semi-transparent 41,300, max alpha 255; bright-edge halo check 1174/16916 edge px (6.94%, ordinary light-coloured art pixels such as white clothes/blades at the silhouette edge); visual checks on green field (120,160,120) and dark navy (22,26,40) previews show no white halo, no clipping and intact FX bursts."
+  ]
+}
