@@ -1,0 +1,49 @@
+{
+  "name": "zhangjiao_8f",
+  "file": "assets/sprites/zhangjiao_8f.webp",
+  "format": "webp",
+  "sheetW": 1152,
+  "sheetH": 586,
+  "cellW": 288,
+  "cellH": 293,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 143,
+  "anchorY": 285,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 143.44 / 284.68).",
+  "baselineY": 285,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 지팡이를 두 손으로 비스듬히 들고 호박 구슬에 불이 켜진 자세, 부적이 떠다님",
+    "5": "windup - 지팡이를 머리 위로 치켜들자 금빛 번개가 지팡이와 몸을 감고 부적이 소용돌이침",
+    "6": "strike - 지팡이를 앞으로 내밀며 거대한 금빛 번개 폭발과 부적이 흩날림",
+    "7": "follow_through - 몸을 숙이고 지팡이를 오른쪽 아래로 내린 자세, 부적 몇 장이 흩어짐"
+  },
+  "notes": [
+    "Hero: zhangjiao_8f — 장각(張角) 8-frame 4x2 sheet (batch 11). 장각(Zhang Jiao) — leader of the Yellow Turbans: an old taoist sage with wild white hair and beard, yellow headband and yellow robe tied with a red sash, holding a gnarled wooden staff crowned with a glowing amber crystal; yellow talisman papers (부적) flutter around him. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch11_sprites_4-26d50c8ca09643cab3a12e2fc432d086.zip -> zhangjiao_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (robe linings, white sleeves, beards, silver blades, talisman paper, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,097,081 px fully transparent, 45,985 px semi-transparent (the artist's own anti-aliased edge), 1,010,278 px opaque; no alpha values below 130 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group (a group that bridged two frames would be split by eroded full-height cores; none was needed here), and detached FX specks were attached to the nearest frame core. Source had 35 groups (8 frame groups + 27 detached talisman papers / embers / lightning flecks, largest 2148 px, attached to the nearest frame core). For jiaxu f5 the raised fan eroded into its own 10,719 px core (108 px tall vs the 576 px group) — recognised as a held prop, not a frame; for zhangjiao the f6 left lightning streaks (x 1250-1301) stay with f6, not f5.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=143 (decoded centroid spread -0.52..-0.03 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=285 (decoded bottom solid rows 283 for f0-f5 and f7 (dy -2); f6 boots also 283 (decoded f6 bottom solid row 285 = the ground lightning arcs that hang 4 source px below the boots)).",
+    "Scale: built on the source-resolution canvas (cell 654x667, anchor 326,647) with premultiplied LANCZOS downscale x0.44 -> cell 288x293 (sheet 1152x586). huaxiong, jiaxu and xunyu use x0.48, the same factor as batches 4-10, so they keep an identical on-screen scale with the existing heroes. zhangjiao is the densest sheet of the batch: at x0.48 it encoded to 227,970 bytes (222.6 KiB) at quality 88, over the 200 KiB limit, and x0.45 still gave 208,516 bytes, so ONLY zhangjiao was built at x0.44 (196.3 KiB; its staff-top body height ends up 278 px vs 273-274 px for jiaxu/xunyu at 0.48). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 6 px, top 7 px, bottom 6 px (f6 lightning burst right 6 px / f5 staff top 7 px, f6 bottom lightning 6 px). Per-frame margins L/R/T/B: f0 36/21/56/8, f1 50/40/45/8, f2 38/17/56/8, f3 51/36/49/8, f4 23/55/63/8, f5 18/32/7/8, f6 7/6/37/6, f7 49/11/55/8.",
+    "Frame 5 windup: golden lightning crackles around the raised staff and several talisman papers spiral upward (detached talismans attached to f5). Frame 6 strike: a huge golden-white lightning burst radiating from the staff head with flying talisman papers — kept with the source alpha; ground lightning arcs reach 4 source px below the boots (baseline aligned on the boots). DEFECT (source): the right side of the frame-6 burst is cut flat along a vertical line at source x=1871/1872 — the 4-column grid border (624 px cells) of Momo's sheet — for 154 source px of height (≈68 px at final scale). The art beyond that line does not exist in the delivered PNG; nothing was invented to fill it. The left lightning streaks (x 1250-1301) belong to f6 and were kept with f6 (not f5).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 201,044 bytes (196.3 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1152x586 RGBA, alpha==0 px 454,894, max alpha 255; bright edge pixels adjacent to transparency 375 / 22,450 (1.67%) are the source's own light anti-aliased edge pixels (beard, robe highlights, FX glow), dark edge pixels 1,763 (7.85%); visual checks on the green field and dark field previews show no white halo."
+  ]
+}

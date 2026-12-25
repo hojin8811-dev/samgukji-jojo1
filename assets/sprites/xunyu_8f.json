@@ -1,0 +1,49 @@
+{
+  "name": "xunyu_8f",
+  "file": "assets/sprites/xunyu_8f.webp",
+  "format": "webp",
+  "sheetW": 1240,
+  "sheetH": 580,
+  "cellW": 310,
+  "cellH": 290,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 151,
+  "anchorY": 282,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 151.20 / 281.76).",
+  "baselineY": 282,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 죽간을 두 손으로 배 앞에 모아 든 자세, 죽간 끝에 작은 금빛 반짝임",
+    "5": "windup - 죽간을 왼쪽 위로 높이 들어 올리자 금빛 글자(술법 문자)와 반짝이가 주위에 떠오름",
+    "6": "strike - 죽간을 앞으로 펼치며 청록·금빛 원형 소용돌이 참격이 휘몰아침",
+    "7": "follow_through - 죽간을 앞에 두 손으로 든 차분한 미소의 자세"
+  },
+  "notes": [
+    "Hero: xunyu_8f — 순욱(荀彧) 8-frame 4x2 sheet (batch 11). 순욱(Xun Yu) — Wei strategist: a young scholar in a white-and-blue robe with gold trim and a tall ribbed official cap with a hairpin, carrying a rolled bamboo-slip scroll (죽간) tied with cord. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch11_sprites_4-26d50c8ca09643cab3a12e2fc432d086.zip -> xunyu_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (robe linings, white sleeves, beards, silver blades, talisman paper, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,134,915 px fully transparent, 36,915 px semi-transparent (the artist's own anti-aliased edge), 981,514 px opaque; no alpha values below 130 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group (a group that bridged two frames would be split by eroded full-height cores; none was needed here), and detached FX specks were attached to the nearest frame core. Source had 26 groups (8 frame groups + 18 detached golden rune glyphs / sparkles / swirl flecks, largest 1432 px, attached to the nearest frame core). For jiaxu f5 the raised fan eroded into its own 10,719 px core (108 px tall vs the 576 px group) — recognised as a held prop, not a frame; for zhangjiao the f6 left lightning streaks (x 1250-1301) stay with f6, not f5.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=151 (decoded centroid spread -0.49..-0.12 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=282 (decoded bottom solid rows 280-281 (anchorY 282, dy -2..-1)).",
+    "Scale: built on the source-resolution canvas (cell 646x605, anchor 315,587) with premultiplied LANCZOS downscale x0.48 -> cell 310x290 (sheet 1240x580). The same x0.48 factor was used for huaxiong, jiaxu and xunyu (and batches 4-10) so the heroes keep an identical on-screen scale; it keeps each of these sheets under 200 KiB at quality 88 (zhangjiao alone is x0.44, see its JSON). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (f6 swirl right 7 px / left swirl+silver-blue arc left 7 px, f1 raised scroll top 7 px, f3 hem bottom 7 px). Per-frame margins L/R/T/B: f0 47/64/22/8, f1 60/65/7/8, f2 36/58/23/8, f3 65/70/14/7, f4 49/77/24/8, f5 31/43/16/8, f6 7/7/33/7, f7 72/82/20/7.",
+    "Frame 5 windup: golden rune glyphs (술법 문자) and small sparkles float around the raised scroll (detached glyphs attached to f5). Frame 6 strike: a wide cyan-blue and gold circular swirl arc wraps the body — kept with the source alpha; it reaches 7 px from both the left and right cell edges (not clipped) and extends 7 px past the source 4-column grid border at x=1872 into the neighbouring empty area (source continues there, no cut). The white robe stays fully opaque exactly as drawn.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 175,744 bytes (171.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1240x580 RGBA, alpha==0 px 474,418, max alpha 255; bright edge pixels adjacent to transparency 470 / 14,885 (3.16%) are the source's own light anti-aliased edge pixels (beard, robe highlights, FX glow), dark edge pixels 1,505 (10.11%); visual checks on the green field and dark field previews show no white halo."
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "huaxiong_8f",
+  "file": "assets/sprites/huaxiong_8f.webp",
+  "format": "webp",
+  "sheetW": 1276,
+  "sheetH": 708,
+  "cellW": 319,
+  "cellH": 354,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 159,
+  "anchorY": 338,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 159.36 / 338.40).",
+  "baselineY": 338,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 큰 도끼를 두 손으로 비스듬히 든 넓은 자세, 이를 드러내고 노려봄",
+    "5": "windup - 도끼를 머리 위로 높이 치켜들자 도끼날에 주황 불꽃이 붙어 오름",
+    "6": "strike - 도끼를 내리찍어 바닥에 불꽃 충격파 + 붉은 주황 초승달 참격 호가 터짐",
+    "7": "follow_through - 도끼를 오른쪽 아래로 내리고 망토가 잦아드는 자세"
+  },
+  "notes": [
+    "Hero: huaxiong_8f — 화웅(華雄) 8-frame 4x2 sheet (batch 11). 화웅(Hua Xiong) — Dong Zhuo's fierce general: horned iron helmet with a red plume, red cape, skull-ornamented breastplate, and a great war axe (a skull on the haft). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch11_sprites_4-26d50c8ca09643cab3a12e2fc432d086.zip -> huaxiong_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (robe linings, white sleeves, beards, silver blades, talisman paper, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,033,803 px fully transparent, 29,359 px semi-transparent (the artist's own anti-aliased edge), 1,090,182 px opaque; no alpha values below 131 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group (a group that bridged two frames would be split by eroded full-height cores; none was needed here), and detached FX specks were attached to the nearest frame core. Source had 18 groups (8 frame groups + 10 detached fire sparks / embers, largest 188 px, attached to the nearest frame core). For jiaxu f5 the raised fan eroded into its own 10,719 px core (108 px tall vs the 576 px group) — recognised as a held prop, not a frame; for zhangjiao the f6 left lightning streaks (x 1250-1301) stay with f6, not f5.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=159 (decoded centroid spread -0.49..-0.10 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=338 (decoded bottom solid rows 338 for f0-f5 and f7 (dy 0); f6 boots also 338 (decoded f6 bottom solid row 346 = the ground fire sparks that hang below the boots)).",
+    "Scale: built on the source-resolution canvas (cell 665x737, anchor 332,705) with premultiplied LANCZOS downscale x0.48 -> cell 319x354 (sheet 1276x708). The same x0.48 factor was used for huaxiong, jiaxu and xunyu (and batches 4-10) so the heroes keep an identical on-screen scale; it keeps each of these sheets under 200 KiB at quality 88 (zhangjiao alone is x0.44, see its JSON). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px (f6 impact fire left 8 px / cape tip right 7 px, f5 raised axe+flame top 7 px, f7 axe blade right 7 px, f6 impact spark bottom 7 px). Per-frame margins L/R/T/B: f0 29/62/75/14, f1 41/60/66/14, f2 24/35/67/14, f3 39/60/69/14, f4 31/71/83/14, f5 46/50/7/14, f6 8/15/87/7, f7 42/7/75/14.",
+    "Frame 5 windup: orange flames lick the axe head. Frame 6 strike: a red-orange crescent slash arc plus a fiery ground impact burst — kept with the source alpha; the impact sparks reach 16 source px below the boots (baseline aligned on the boots, see below) and 7-8 px inside the cell edge (not clipped). Note: the topmost tip of the fire column touches the source 4-column grid border at x=1871 for only 6 px — a tiny, invisible clip in the source.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 202,258 bytes (197.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1276x708 RGBA, alpha==0 px 632,904, max alpha 255; bright edge pixels adjacent to transparency 262 / 17,291 (1.52%) are the source's own light anti-aliased edge pixels (beard, robe highlights, FX glow), dark edge pixels 1,782 (10.31%); visual checks on the green field and dark field previews show no white halo."
+  ]
+}

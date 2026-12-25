@@ -1,0 +1,49 @@
+{
+  "name": "jiaxu_8f",
+  "file": "assets/sprites/jiaxu_8f.webp",
+  "format": "webp",
+  "sheetW": 1268,
+  "sheetH": 578,
+  "cellW": 317,
+  "cellH": 289,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 128,
+  "anchorY": 281,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 127.68 / 280.80).",
+  "baselineY": 281,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 부채를 얼굴 아래까지 올려 가리고 망토가 왼쪽으로 펄럭이는 자세",
+    "5": "windup - 부채를 머리 위로 치켜들자 보랏빛 구슬과 청록·보라 연기가 몸 주위를 휘감음",
+    "6": "strike - 부채를 앞으로 크게 휘둘러 보라·청록 초승달 참격과 연기 폭풍이 터짐",
+    "7": "follow_through - 곧게 서서 부채를 오른쪽 아래로 내린 차분한 자세"
+  },
+  "notes": [
+    "Hero: jiaxu_8f — 가후(賈詡) 8-frame 4x2 sheet (batch 11). 가후(Jia Xu) — Wei strategist in a dark violet robe and cape, tall official cap with a hairpin, holding an open folding feather fan; a green jade-gourd charm hangs at his belt. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch11_sprites_4-26d50c8ca09643cab3a12e2fc432d086.zip -> jiaxu_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (robe linings, white sleeves, beards, silver blades, talisman paper, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,175,227 px fully transparent, 41,795 px semi-transparent (the artist's own anti-aliased edge), 936,322 px opaque; no alpha values below 130 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group (a group that bridged two frames would be split by eroded full-height cores; none was needed here), and detached FX specks were attached to the nearest frame core. Source had 13 groups (8 frame groups + 5 detached smoke wisps / sparks, largest 870 px, attached to the nearest frame core). For jiaxu f5 the raised fan eroded into its own 10,719 px core (108 px tall vs the 576 px group) — recognised as a held prop, not a frame; for zhangjiao the f6 left lightning streaks (x 1250-1301) stay with f6, not f5.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=128 (decoded centroid spread -0.63..-0.16 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=281 (decoded bottom solid rows 279-280 (anchorY 281, dy -2..-1)).",
+    "Scale: built on the source-resolution canvas (cell 661x603, anchor 266,585) with premultiplied LANCZOS downscale x0.48 -> cell 317x289 (sheet 1268x578). The same x0.48 factor was used for huaxiong, jiaxu and xunyu (and batches 4-10) so the heroes keep an identical on-screen scale; it keeps each of these sheets under 200 KiB at quality 88 (zhangjiao alone is x0.44, see its JSON). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (f6 slash arc right 7 px, f0 cape left 8 px / f2 robe left 7 px, f1 cap top 7 px, f4 hem bottom 7 px). Per-frame margins L/R/T/B: f0 8/63/20/8, f1 27/121/7/8, f2 7/65/22/8, f3 23/115/10/8, f4 15/106/30/7, f5 16/72/12/8, f6 11/7/35/8, f7 31/78/22/8.",
+    "Frame 5 windup: a floating purple orb and curling cyan-violet smoke wisps around the raised fan and robe (detached wisps attached to f5). Frame 6 strike: a large purple-and-teal crescent slash arc with violet smoke billows — kept with the source alpha. The right tip of the smoke reaches the source 4-column grid border at x=1871 and is clipped flat there in the source for 26 px of height (≈12 px at final scale); at the encoded size it reads as an ordinary smoke-curl edge, but it is a source clip, not a designed taper.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 152,370 bytes (148.8 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1268x578 RGBA, alpha==0 px 498,174, max alpha 255; bright edge pixels adjacent to transparency 423 / 13,796 (3.07%) are the source's own light anti-aliased edge pixels (beard, robe highlights, FX glow), dark edge pixels 2,318 (16.80%); visual checks on the green field and dark field previews show no white halo."
+  ]
+}
