@@ -1,0 +1,37 @@
+{
+  "name": "guanyu_8f",
+  "file": "assets/sprites/guanyu_8f.webp",
+  "format": "webp",
+  "sheetW": 1616,
+  "sheetH": 584,
+  "cellW": 404,
+  "cellH": 292,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 202,
+  "anchorY": 280,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the planted foot/boot stance and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot.",
+  "baselineY": 280,
+  "anims": {
+    "walk": [0, 1, 2, 3],
+    "attack": [4, 5, 6, 7],
+    "idle": [7]
+  },
+  "attackStages": {
+    "4": "windup",
+    "5": "overhead_raise",
+    "6": "crescent_slash",
+    "7": "follow_through"
+  },
+  "notes": [
+    "HONEST LIMITATION: row 0 (walk, frames 0-3) contains four very similar running poses from the source sheet - the stride barely changes between frames. It works as a placeholder/static run, but it is NOT a true 4-frame walk cycle; row 0 should be regenerated as a separate walk cycle before relying on smooth run animation.",
+    "Row 1 (attack, frames 4-7) has four distinct poses: windup, overhead raise, crescent slash (green arc glow sweeping to the right), follow-through.",
+    "Frame 6's slash arc and frame 7's spear blade extend far to the right of the body; both stay fully inside the cell (right margins 12 px and 9 px). Frame 5's raised blade leaves 5 px at the top.",
+    "Source: downloads/guanyu-motion-20261225/guanyu_8f_raw.png (1344x756, 4x2 grid, 336x378 per source cell). Alpha made by edge flood fill + white-to-alpha matting on edge pixels only, so interior whites (eye whites, highlights, blade sheen) are opaque and there is no white fringe. The glow arc is kept as soft semi-transparent green/yellow pixels.",
+    "Every source drawing sat at a different offset inside its cell (up to ~60 px); frames were re-aligned here to one foot baseline (y = 280) and one planted-foot center (x = 202). No resampling was done: the cell canvas was widened to 404x292 purely to hold the aligned, unclipped poses, so sprite pixels are 1:1 with the source art.",
+    "Two source-grid edge touches remain from the original sheet: frame 0's spear blade tip reached the right edge of its source cell (a few anti-aliased pixels at the very point are flattened; it still reads as a point), and frame 6's red cape tip touches the left cell edge. Neither pose is cut inside the new cell.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100), 172,106 bytes; transparent pixels are color-bled from the nearest sprite pixel so lossy compression adds no white/black halo."
+  ]
+}
