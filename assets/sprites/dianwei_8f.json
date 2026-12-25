@@ -1,0 +1,52 @@
+{
+  "name": "dianwei_8f",
+  "hero": "전위 (典韋)",
+  "file": "assets/sprites/dianwei_8f.webp",
+  "format": "webp",
+  "sheetW": 1184,
+  "sheetH": 622,
+  "cellW": 296,
+  "cellH": 311,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 136,
+  "anchorY": 302,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 136.30 / 302.21).",
+  "baselineY": 302,
+  "bodyH": 230,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 두 도끼를 좌우로 내리고 다리를 벌린 자세",
+    "5": "windup - 두 도끼를 머리 위로 치켜들자 도끼날 양쪽에 금빛 번개 불꽃이 튐",
+    "6": "strike - 몸을 돌려 내려베기, 파란 초승달 아크가 휘고 오른쪽에 주황 타격 섬광",
+    "7": "follow_through - 두 도끼를 오른쪽 아래로 내린 후속 자세"
+  },
+  "notes": [
+    "Hero: 맨머리·수염의 무장, 쌍도끼(쌍철극) — 붉은 허리띠 (전위 (典韋)) 8-frame 4x2 sheet (batch 8). Row 0 (frames 0-3) = walk/run cycle: f0/f2 forward-leaning stride (opposite leg), f1/f3 upright step — 네 프레임 다리 자세가 서로 구분됨 (walk pairwise IoU 0.56~0.88). Row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch8_sprites_4-55ed2b3a006d44c3b7fa947102433f6d.zip -> dianwei_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha, transparent background). Momo delivered this batch already cut out, so native alpha was used directly: NO border flood-fill / white-to-alpha matting. Source alpha: 3,296,060 px alpha==0, 34,898 px semi-transparent in 39 levels (min nonzero alpha 130), 822,386 px alpha==255; RGB is 0,0,0 under every alpha==0 pixel; max alpha on all four outer image borders = 0 (nothing touches or is cut by the source edge).",
+    "Frames: located as connected sprite groups (binary dilation radius 8 on alpha>16) and ordered row-major (top-row groups sorted by x, then bottom-row groups sorted by x), not by blind grid slicing. Small detached FX specks (<20000 px after dilation) were attached to the frame whose eroded body core is nearest.",
+    "Alignment: each source frame sat at a different offset; all 8 were re-aligned (integer shift at source resolution) so the eroded-solid body centroid sits at anchorX=136 (source anchor x 290 -> exact 136.30; decoded centroid x per frame [136.11, 136.02, 136.28, 135.96, 135.98, 135.73, 135.66, 135.76], spread 135.66..136.28 px) and the bottom solid foot row sits at anchorY=302 (source anchor y 643 -> exact 302.21). Decoded bottom solid rows per frame: 302 on f0-f5 and f7 (anchorY 302; <=1 px rounding).",
+    "Scale: built on the source-resolution canvas cell 630x661 (anchor 290,643) with premultiplied LANCZOS downscale x0.47 -> cell 296x311 (sheet 1184x622). x0.47 was used for all four batch-8 sheets so they share one on-screen scale; it is the largest sample factor that keeps the heaviest sheet (zhanghe_8f, 199,818 B) under 200 KB at quality 88. Nothing is clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (7 px on all four sides).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 162,800 bytes (159.0 KiB, under 200 KB). Because the source has RGB 0,0,0 under every alpha==0 pixel, transparent pixels were color-bled from the nearest sprite pixel before encoding (this is why decoded alpha==0 pixels carry RGB up to 255 - it is the bleed colour, invisible at alpha 0) so lossy compression adds no dark or white fringe. Decoded back and verified: 1184x622 RGBA, alpha==0 px 535,581, max alpha 255. Halo check on the decoded sheet: bright (min channel >170) pixels directly touching alpha==0: 315 / 15,809 edge pixels (1.99%) - these are the artist's own light anti-aliased edge pixels inherited from the source alpha (alpha-allowed light rim); 3x zoom crops on dark and green fields show no white or dark halo.",
+    "bodyH=230 (measured with the same rule as the v7.58 sprite animator: first row in anchorX +- cellW*0.12 with >6 px alpha>60 -> anchorY - y); included so the loader does not need to re-measure. Remove this field to let the loader measure it itself (same value).",
+    "Row-1 frame 6 FX (energy arc / flame glow / dust and spark specks) is partly semi-transparent in the source alpha; kept as-is so it reads on a green field and softly on dark backgrounds (standard alpha compositing, not additive). At 3x zoom the steep diagonal edges of the high-contrast f6 arc show slight 1-px stair-stepping from the x0.47 LANCZOS downsample; at 1x in the previews it is not noticeable, and no FX pixel is clipped."
+  ]
+}
