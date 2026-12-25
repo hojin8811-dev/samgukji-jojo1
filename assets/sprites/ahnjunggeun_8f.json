@@ -1,0 +1,49 @@
+{
+  "name": "ahnjunggeun_8f",
+  "file": "assets/sprites/ahnjunggeun_8f.webp",
+  "format": "webp",
+  "sheetW": 1392,
+  "sheetH": 548,
+  "cellW": 348,
+  "cellH": 274,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 144,
+  "anchorY": 266,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 143.52 / 266.40; source anchor 299 / 555 x 0.48). Decoded bottom solid row (alpha>=180) = 266 (anchorY 266 is within 1 px rounding).",
+  "baselineY": 266,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 양발을 넓게 벌리고 왼손에 금줄 회중시계를 늘어뜨리며 오른손 단봉을 낮게 쥔 준비 자세",
+    "5": "windup - 오른손 단봉을 머리 위로 치켜들며 온몸 둘레로 금빛 별·소용돌이 기운이 감도는 자세",
+    "6": "strike - 몸을 앞으로 크게 내밀며 단봉을 곧장 뻗어 정면에 금빛 폭발과 청백 번개가 터지는 자세",
+    "7": "follow_through - 단봉을 몸 아래로 내리고 흰 목도리를 펄럭이며 차분히 선 여운 자세"
+  },
+  "notes": [
+    "Hero: ahnjunggeun_8f — 안중근(安重根) 8-frame 4x2 sheet (batch 28, Korean heroes S-rank batch 9 (한국 위인 S급 9탄 · 마지막 3인)). 독립운동가·의사 안중근 — 짧게 빗질한 흑발에 콧수염, 흰 목도리를 두른 검은 양복 코트와 조끼, 오른손에 금빛 장식 끝이 달린 짧은 나무 단봉, 왼손에 금줄 회중시계. 금빛-청백 폭발과 번개 FX. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch28_kr9_final3-4cca7da7711442fe88c0e51c5e09fe22.zip -> ahnjunggeun_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white scarf, silver blades, eye whites, skin highlights, book pages, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,335,570 px fully transparent, 34,973 px semi-transparent (the artist's own anti-aliased edge), 782,801 px opaque; no alpha values below 128 (alpha_lt128 = 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[4,1,3,2,8,6,5,7]). Every foreground pixel is assigned to the seed of its OWN dilated group, and 9 tiny detached FX specks were attached to the nearest frame core by Euclidean distance to the nearest core pixel: f5 1 speck (16 px), f6 8 specks (636 px total: gold spark bits and blue lightning flecks around the burst). No near-tie mis-assignment (second-nearest seed was always >= 1.8x farther).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=299 (decoded eroded-core centroid spread -0.83..-0.10 px vs anchorX=144 across all 8 frames) and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=555 (decoded bottom solid rows alpha>=180: 265-266, anchorY=266). No baseline override was needed: for every frame the lowest solid row is a boot sole row (checked on 2x zoomed bottom crops with the baseline drawn: no ground-crack / spark FX hangs under any boot). All 8 frames have their boots on the ground line: f0–f3 are the run cycle (the lifted foot in the swing phase is naturally above the line, the planted boot sets the bottom row); f4–f7 are two-footed stances on the shared ground line. The 1 px difference in decoded bottom solid rows (f0 265 vs 266 on f1–f7) is rounding at the 0.48 downscale.",
+    "Scale: built on the source-resolution canvas (cell 724x571, anchor 299,555), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 348x274 (sheet 1392x548); anchor in scaled pixels = round(anchorX src x0.48)=144, round(anchorY src x0.48)=266 (exact 143.52 / 266.40). The same x0.48 factor was used for the other batch-28 sheets (and hero batches 4-9, 18, 20-25) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 29/115/27/7, f1 56/131/18/7, f2 27/113/27/7, f3 59/130/21/7, f4 48/126/36/7, f5 18/95/8/7, f6 8/7/7/7, f7 58/149/29/7; minimum margins left 8 px, right 7 px, top 7 px, bottom 7 px; every cell border row/column is fully transparent.",
+    "FX: f5 windup golden swirl arcs and sparkles reach 8 px (scaled) from the top cell edge; f6 strike golden-blue explosion burst spans the whole cell and touches three paddings — left 8 px, top 7 px, right 7 px (scaled) — i.e. exactly the 16 source-px canvas padding, not clipped; f7 follow-through small sparkles stay inside.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 136,034 bytes (132.8 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1392x548 RGBA, alpha==0 px 563,477, semi-transparent 31,877, max alpha 255; bright edge pixels adjacent to transparency 383 / 14879 (2.57%) are the source's own light anti-aliased edge pixels (white scarf / silver blade / book pages / FX), dark edge pixels are the source's dark outline; visual checks on green field (120,160,120) and dark navy (22,26,40) show no white halo, no clipping and intact FX bursts."
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "kimgu_8f",
+  "file": "assets/sprites/kimgu_8f.webp",
+  "format": "webp",
+  "sheetW": 1184,
+  "sheetH": 624,
+  "cellW": 296,
+  "cellH": 312,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 145,
+  "anchorY": 305,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 145.44 / 304.80; source anchor 303 / 635 x 0.48). Decoded bottom solid row (alpha>=180) = 304 (anchorY 305 is within 1 px rounding).",
+  "baselineY": 305,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 양손으로 펼친 책을 가슴 앞에 들고 책에서 금빛 빛이 새어 나오는 자세",
+    "5": "windup - 책을 머리 위로 높이 치켜들며 양옆으로 금빛 소용돌이와 별 반짝임이 휘감는 자세",
+    "6": "strike - 몸을 앞으로 숙여 내밀며 오른쪽으로 크게 휘두른 금빛-청백 초승달 참격 아크와 청사초롱 두 개가 떠오르는 자세",
+    "7": "follow_through - 책을 몸 앞에 안고 부채를 늘어뜨린 채 작은 금빛 별 반짝임이 남는 자세"
+  },
+  "notes": [
+    "Hero: kimgu_8f — 김구(金九) 8-frame 4x2 sheet (batch 28, Korean heroes S-rank batch 9 (한국 위인 S급 9탄 · 마지막 3인)). 백범 김구 — 둥근 안경, 짙은 회청색 한복 두루마기에 허리띠, 접부채와 금빛으로 빛나는 책(백범일지)을 든 모습. 금빛-청백 참격과 청사초롱 FX. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch28_kr9_final3-4cca7da7711442fe88c0e51c5e09fe22.zip -> kimgu_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white scarf, silver blades, eye whites, skin highlights, book pages, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,249,963 px fully transparent, 38,313 px semi-transparent (the artist's own anti-aliased edge), 865,068 px opaque; no alpha values below 128 (alpha_lt128 = 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3,1,4,2,8,5,6,7]). Every foreground pixel is assigned to the seed of its OWN dilated group, and 26 tiny detached FX specks were attached to the nearest frame core by Euclidean distance to the nearest core pixel: f5 6 specks (1,303 px), f6 12 specks (4,552 px: lantern glow hints and arc flecks around the slash ring), f7 8 specks (408 px: follow-through sparkles). No near-tie mis-assignment (second-nearest seed was always >= 1.8x farther).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=303 (decoded eroded-core centroid spread +0.12..+0.91 px vs anchorX=145 across all 8 frames) and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=635 (decoded bottom solid rows alpha>=180: 303-304, anchorY=305). No baseline override was needed: for every frame the lowest solid row is a shoe sole row (checked on 2x zoomed bottom crops with the baseline drawn: no ground-crack / spark FX hangs under any shoe; the f5 swirl and f6 lantern/arc FX all stay above the ground line). All 8 frames are grounded: f0–f3 run cycle (planted shoe sets the bottom row), f4–f7 two-footed stances. The 1 px difference in decoded bottom solid rows (f1 303 vs 304 on the others) is rounding at the 0.48 downscale.",
+    "Scale: built on the source-resolution canvas (cell 616x651, anchor 303,635), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 296x312 (sheet 1184x624); anchor in scaled pixels = round(anchorX src x0.48)=145, round(anchorY src x0.48)=305 (exact 145.44 / 304.80). The same x0.48 factor was used for the other batch-28 sheets (and hero batches 4-9, 18, 20-25) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 38/60/66/7, f1 60/67/54/7, f2 36/46/67/7, f3 63/80/58/7, f4 82/81/68/7, f5 33/19/7/7, f6 8/7/55/7, f7 64/46/66/7; minimum margins left 8 px, right 7 px, top 7 px, bottom 7 px; every cell border row/column is fully transparent.",
+    "FX: f5 windup golden swirls and book sparkles reach 7 px (scaled) from the top cell edge; f6 strike blue-white-gold crescent arc plus two floating lanterns span the cell and touch left 8 px and right 7 px (scaled) — the 16 source-px canvas padding, not clipped; f7 follow-through sparkles stay inside.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 139,278 bytes (136.0 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1184x624 RGBA, alpha==0 px 521,657, semi-transparent 29,141, max alpha 255; bright edge pixels adjacent to transparency 474 / 12805 (3.70%) are the source's own light anti-aliased edge pixels (white scarf / silver blade / book pages / FX), dark edge pixels are the source's dark outline; visual checks on green field (120,160,120) and dark navy (22,26,40) show no white halo, no clipping and intact FX bursts."
+  ]
+}

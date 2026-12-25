@@ -1,0 +1,49 @@
+{
+  "name": "kimjwajin_8f",
+  "file": "assets/sprites/kimjwajin_8f.webp",
+  "format": "webp",
+  "sheetW": 1232,
+  "sheetH": 628,
+  "cellW": 308,
+  "cellH": 314,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 142,
+  "anchorY": 306,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 142.08 / 305.76; source anchor 296 / 637 x 0.48). Decoded bottom solid row (alpha>=180) = 305 (anchorY 306 is within 1 px rounding).",
+  "baselineY": 306,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 다리를 벌리고 금 손잡이 은빛 군도를 왼쪽 아래로 비스듬히 쥔 준비 자세",
+    "5": "windup - 군도를 머리 위로 치켜들며 은백-청백 소용돌이 칼바람이 양옆을 감싸는 자세",
+    "6": "strike - 몸을 앞으로 내밀어 군도를 내리쳐 오른쪽으로 금빛-백색 초승달 참격과 청백 잔상이 터지는 자세",
+    "7": "follow_through - 군도를 오른쪽 위로 비스듬히 세우고 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: kimjwajin_8f — 김좌진(金佐鎭) 8-frame 4x2 sheet (batch 28, Korean heroes S-rank batch 9 (한국 위인 S급 9탄 · 마지막 3인)). 독립군 장군 김좌진 — 금별 계급장이 달린 카키색 군모와 붉은 깃장식이 있는 카키색 군복, 콧수염·턱수염, 금 손잡이 은빛 기병도(세이버). 은백-청백 칼바람과 금빛-백색 참격 FX. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch28_kr9_final3-4cca7da7711442fe88c0e51c5e09fe22.zip -> kimjwajin_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white scarf, silver blades, eye whites, skin highlights, book pages, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,323,068 px fully transparent, 43,056 px semi-transparent (the artist's own anti-aliased edge), 787,220 px opaque; no alpha values below 128 (alpha_lt128 = 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3,1,4,2,8,5,7,6]). Every foreground pixel is assigned to the seed of its OWN dilated group, and 16 tiny detached FX specks were attached to the nearest frame core by Euclidean distance to the nearest core pixel: f5 7 specks (710 px: sword-wind swirl flecks), f6 9 specks (1,471 px: golden slash sparks and blue afterimage flecks). No near-tie mis-assignment (second-nearest seed was always >= 1.8x farther).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=296 (decoded eroded-core centroid spread -0.39..-0.07 px vs anchorX=142 across all 8 frames) and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=637 (decoded bottom solid rows alpha>=180: 304-305, anchorY=306). No baseline override was needed: for every frame the lowest solid row is a boot sole row (checked on 2x zoomed bottom crops with the baseline drawn: in f6 the golden slash arc and sword tip stop above the ground line; no ground-crack / spark FX hangs under any boot). All 8 frames are grounded: f0–f3 run cycle (planted boot sets the bottom row), f4–f7 two-footed stances. The 1 px difference in decoded bottom solid rows (f0 304 vs 305 on the others) is rounding at the 0.48 downscale.",
+    "Scale: built on the source-resolution canvas (cell 642x655, anchor 296,637), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 308x314 (sheet 1232x628); anchor in scaled pixels = round(anchorX src x0.48)=142, round(anchorY src x0.48)=306 (exact 142.08 / 305.76). The same x0.48 factor was used for the other batch-28 sheets (and hero batches 4-9, 18, 20-25) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 26/80/57/8, f1 65/94/47/8, f2 27/83/58/8, f3 61/93/50/8, f4 44/70/67/8, f5 29/65/7/8, f6 7/7/51/8, f7 43/32/60/7; minimum margins left 7 px, right 7 px, top 7 px, bottom 7 px; every cell border row/column is fully transparent.",
+    "FX: f5 windup silver-blue sword-wind swirls reach 7 px (scaled) from the top cell edge; f6 strike golden-white crescent arc and blue-white afterimages touch left 7 px and right 7 px (scaled) — the 16 source-px canvas padding, not clipped; f7 follow-through sword tip stays inside (right margin 32 px).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 147,120 bytes (143.7 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1232x628 RGBA, alpha==0 px 572,368, semi-transparent 32,485, max alpha 255; bright edge pixels adjacent to transparency 1103 / 14527 (7.59%) are the source's own light anti-aliased edge pixels (white scarf / silver blade / book pages / FX), dark edge pixels are the source's dark outline; visual checks on green field (120,160,120) and dark navy (22,26,40) show no white halo, no clipping and intact FX bursts."
+  ]
+}
