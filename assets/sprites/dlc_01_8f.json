@@ -1,0 +1,49 @@
+{
+  "name": "dlc_01_8f",
+  "file": "assets/sprites/dlc_01_8f.webp",
+  "format": "webp",
+  "sheetW": 1264,
+  "sheetH": 580,
+  "cellW": 316,
+  "cellH": 290,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 150,
+  "anchorY": 283,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 149.96 / 282.90).",
+  "baselineY": 283,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 여의봉을 두 손으로 비스듬히 쥐고 몸을 낮춘 자세, 지팡이와 몸 주위로 금빛 번개가 튐",
+    "5": "windup - 여의봉을 머리 위로 높이 치켜들자 지팡이 양끝과 발밑으로 금빛 구름이 소용돌이침",
+    "6": "strike - 앞으로 내달리며 여의봉을 오른쪽 아래로 내리찍어, 지팡이 끝에서 커다란 금빛 불꽃·번개 폭발이 터짐",
+    "7": "follow_through - 여의봉을 어깨 뒤 목에 걸친 채 능글맞게 웃는 자세"
+  },
+  "notes": [
+    "Hero: dlc_01_8f — 손오공(孫悟空) 8-frame 4x2 sheet (DLC batch 1, paid DLC hero). 손오공 — 금테 두른 머리띠와 두 갈래 긴 꿩 꽁지깃, 호랑이 가죽 앞치마와 붉은 갑옷·붉은 스카프, 원숭이 얼굴과 꼬리, 여의봉(금테 두른 붉은 지팡이). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch1_01_04-3ac581c12b1e4ad48974fe7b9fe19efe.zip -> dlc_01_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white plume, silver armor, white sleeves, banner cloth, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,181,668 px fully transparent, 31,848 px semi-transparent (the artist's own anti-aliased edge), 939,828 px opaque; no alpha values below 131 (no faint halo ring); RGB under alpha==0 is 0,0,0.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group (no group bridged two frames), and detached FX specks were attached to the nearest frame core. Source had 20 groups (8 frame groups + 12 detached FX comps). Small eroded cores inside a frame group are held props, not frames: the raised spear/flag/staff tips or cape parts — each core is < 50% of its group's height, so it stays part of its frame. 12 tiny detached FX comps (4 golden lightning flecks around f4 ready; 8 flame/lightning flecks around the f6 strike burst) were attached to the nearest frame core by Euclidean distance to the core bbox.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=150 (decoded centroid spread -1.08..-0.30 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=283 (decoded bottom solid rows 282 for all 8 frames (dy -1, 1 px rounding of anchorY 282.90); source bottom solid rows 747/751 (run), 1501/1501/1497/1503 (attack f4-f7) are all boot soles (no ground FX below the feet)).",
+    "Scale: built on the source-resolution canvas (cell 688x631, anchor 326,615) with premultiplied LANCZOS downscale x0.46 -> cell 316x290 (sheet 1264x580). At x0.48 this dense sheet encoded to 210,974 bytes (206.0 KiB) at quality 88 and x0.47 still gave 206,018 bytes (201.2 KiB), over the 200 KiB limit, so ONLY dlc_01 was built at x0.46 -> 198,750 bytes (194.1 KiB). dlc_02/03/04 use x0.48, the same factor as batches 4-11, so they keep an identical on-screen scale with the existing heroes. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 6 px, top 7 px, bottom 6 px. Per-frame margins L/R/T/B: f0 25/85/19/6, f1 33/95/9/6, f2 20/51/19/6, f3 35/94/12/6, f4 29/89/26/6, f5 16/55/7/6, f6 7/6/32/6, f7 51/38/17/6.",
+    "Frame 4 ready: golden lightning sparks crackle around the staff and body (4 detached spark comps kept with f4). Frame 5 windup: golden cloud swirls curl around both ends of the raised staff and by the feet; the top swirl reaches 7 px from the top cell edge (not clipped). Frame 6 strike: the staff tip erupts into a big golden flame/lightning burst — the burst reaches 6 px from the right cell edge (not clipped), the cloud swirl trailing behind the cape reaches 7 px from the left cell edge, and 8 detached flame/lighning flecks around the burst stay with f6. Frame 7 follow-through: staff rests across the shoulders behind the neck, tail and scarf intact.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 198,750 bytes (194.1 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1264x580 RGBA, alpha==0 px 512,317, max alpha 255; bright edge pixels adjacent to transparency 533 / 21,493 (2.48%) are the source's own light anti-aliased edge pixels (light cloth/armor/FX glow), dark edge pixels 589 (2.74%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

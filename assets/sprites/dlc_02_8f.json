@@ -1,0 +1,49 @@
+{
+  "name": "dlc_02_8f",
+  "file": "assets/sprites/dlc_02_8f.webp",
+  "format": "webp",
+  "sheetW": 1460,
+  "sheetH": 600,
+  "cellW": 365,
+  "cellH": 300,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 178,
+  "anchorY": 292,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 178.08 / 292.32).",
+  "baselineY": 292,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 창을 대각선 아래로 쥐고 다리를 벌려 몸을 낮춘 자세",
+    "5": "windup - 창을 앞으로 겨누며 몸과 망토 둘레에서 금빛 아우라 불꽃이 타오르고 창끝이 금빛으로 번쩍임",
+    "6": "strike - 앞으로 찌르며 창끝에서 금빛 사자 머리 모양의 에너지 폭발이 오른쪽으로 뻗어 나감",
+    "7": "follow_through - 창을 세워 짚은 채 차분히 미소 짓는 자세"
+  },
+  "notes": [
+    "Hero: dlc_02_8f — 알렉산더(Ἀλέξανδρος) 8-frame 4x2 sheet (DLC batch 1, paid DLC hero). 알렉산더 대왕 — 흰 깃털에 붉은 줄이 있는 투구, 사자 머리 장식 흉갑과 청동 갑옷, 붉은 망토, 흰 천 갑옷자락(프테루게스), 긴 창. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch1_01_04-3ac581c12b1e4ad48974fe7b9fe19efe.zip -> dlc_02_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white plume, silver armor, white sleeves, banner cloth, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,101,173 px fully transparent, 30,936 px semi-transparent (the artist's own anti-aliased edge), 1,021,235 px opaque; no alpha values below 130 (no faint halo ring); RGB under alpha==0 is 0,0,0.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group (no group bridged two frames), and detached FX specks were attached to the nearest frame core. Source had 14 groups (8 frame groups + 6 detached FX comps). Small eroded cores inside a frame group are held props, not frames: the raised spear/flag/staff tips or cape parts — each core is < 50% of its group's height, so it stays part of its frame. 6 tiny detached FX comps (3 golden aura glints around f5 windup; 3 golden spark flecks around the f6 lion burst) were attached to the nearest frame core by Euclidean distance to the core bbox.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=178 (decoded centroid spread -0.34..+0.01 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=292 (decoded bottom solid rows 292 for f0-f5 and f7 and 291 for f6 (dy -1..0); source bottom solid rows 747/751 (run), 1501/1501/1497/1501 (attack f4-f7) are all sandal soles (no ground FX below the feet)).",
+    "Scale: built on the source-resolution canvas (cell 760x625, anchor 371,609) with premultiplied LANCZOS downscale x0.48 -> cell 365x300 (sheet 1460x600). x0.48 is the same factor as batches 4-11, so the sheet keeps an identical on-screen scale with the existing heroes (190,664 bytes / 186.2 KiB at quality 88, under the 200 KiB limit). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 49/23/16/7, f1 66/34/7/7, f2 45/18/16/7, f3 63/39/10/7, f4 52/36/26/7, f5 45/30/20/7, f6 7/7/36/7, f7 85/41/19/7.",
+    "Frame 5 windup: golden aura flames lick up around the body and cape and the spear tip glows gold (3 detached golden glints around the aura kept with f5). Frame 6 strike: a golden lion-head energy burst with mane flames and flying streaks erupts to the right of the spear tip — the lion head reaches 7 px from the right cell edge and the cape tip reaches 7 px from the left cell edge (neither clipped); 3 detached spark comps around the burst stay with f6. Frame 7 follow-through: spear held upright, butt tip pointing down.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 190,664 bytes (186.2 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1460x600 RGBA, alpha==0 px 621,991, max alpha 255; bright edge pixels adjacent to transparency 311 / 15,906 (1.96%) are the source's own light anti-aliased edge pixels (light cloth/armor/FX glow), dark edge pixels 689 (4.33%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

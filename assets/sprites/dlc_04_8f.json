@@ -1,0 +1,49 @@
+{
+  "name": "dlc_04_8f",
+  "file": "assets/sprites/dlc_04_8f.webp",
+  "format": "webp",
+  "sheetW": 1268,
+  "sheetH": 640,
+  "cellW": 317,
+  "cellH": 320,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 161,
+  "anchorY": 312,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 161.28 / 311.52).",
+  "baselineY": 312,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 빛나는 장검을 왼쪽 위로 비스듬히 치켜잡고 다리를 벌린 자세",
+    "5": "windup - 빛나는 장검을 머리 위로 높이 들어 올리며 외치는 자세",
+    "6": "strike - 앞으로 내달리며 장검을 오른쪽 아래로 베어, 금빛 초승달 참격 아크가 휘어 나감",
+    "7": "follow_through - 장검을 오른쪽 아래로 내리고 단호하게 서 있는 자세"
+  },
+  "notes": [
+    "Hero: dlc_04_8f — 아서왕(King Arthur) 8-frame 4x2 sheet (DLC batch 1, paid DLC hero). 아서왕 — 금관, 금발, 백금빛 판금 갑옷과 파란 망토·파란 백합 문장 아대, 황금빛으로 빛나는 엑스칼리버(금 장식 손잡이의 장검). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch1_01_04-3ac581c12b1e4ad48974fe7b9fe19efe.zip -> dlc_04_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white plume, silver armor, white sleeves, banner cloth, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,197,467 px fully transparent, 24,604 px semi-transparent (the artist's own anti-aliased edge), 931,273 px opaque; no alpha values below 131 (no faint halo ring); RGB under alpha==0 is 0,0,0.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group (no group bridged two frames), and detached FX specks were attached to the nearest frame core. Source had 10 groups (8 frame groups + 2 detached FX comps). Small eroded cores inside a frame group are held props, not frames: the raised spear/flag/staff tips or cape parts — each core is < 50% of its group's height, so it stays part of its frame. 2 tiny detached FX comps (2 golden spark flecks near the f6 slash arc) were attached to the nearest frame core by Euclidean distance to the core bbox.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=161 (decoded centroid spread -0.40..+0.26 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=312 (decoded bottom solid rows 311 for all 8 frames (dy -1); source bottom solid rows 747/751 (run), 1501/1501/1495/1501 (attack f4-f7) are all armored-boot soles (no ground FX below the feet)).",
+    "Scale: built on the source-resolution canvas (cell 660x667, anchor 336,649) with premultiplied LANCZOS downscale x0.48 -> cell 317x320 (sheet 1268x640). x0.48 is the same factor as batches 4-11 (171,490 bytes / 167.5 KiB at quality 88, under the 200 KiB limit). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 33/60/52/8, f1 49/73/42/8, f2 28/25/51/8, f3 46/72/46/8, f4 36/56/61/8, f5 50/48/7/8, f6 7/7/50/8, f7 60/16/52/7.",
+    "Frame 4 ready: the glowing Excalibur blade reaches 36 px from the left cell edge. Frame 5 windup: the raised glowing blade tip reaches 7 px from the top cell edge (not clipped). Frame 6 strike: golden crescent slash arc sweeps down — the arc reaches 7 px from the right cell edge and the cape tail reaches 7 px from the left cell edge (neither clipped); 2 detached gold spark flecks near the arc stay with f6. Frame 7 follow-through: lowered glowing blade tip reaches 16 px from the right cell edge.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 171,490 bytes (167.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1268x640 RGBA, alpha==0 px 581,383, max alpha 255; bright edge pixels adjacent to transparency 351 / 13,545 (2.59%) are the source's own light anti-aliased edge pixels (light cloth/armor/FX glow), dark edge pixels 704 (5.20%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

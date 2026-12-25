@@ -1,0 +1,49 @@
+{
+  "name": "dlc_03_8f",
+  "file": "assets/sprites/dlc_03_8f.webp",
+  "format": "webp",
+  "sheetW": 1248,
+  "sheetH": 630,
+  "cellW": 312,
+  "cellH": 315,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 156,
+  "anchorY": 308,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 156.48 / 307.68).",
+  "baselineY": 308,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 장검을 앞쪽으로 낮게 쥐고 몸을 낮춘 자세, 검과 몸 둘레로 금빛 소용돌이 아우라가 감돎",
+    "5": "windup - 장검을 머리 위로 높이 치켜들자 검날 위로 금빛·흰 별 반짝임이 터짐",
+    "6": "strike - 앞으로 내달리며 장검을 오른쪽 아래로 베어, 흰색-하늘색-금빛 초승달 참격 아크가 큼직하게 휘어 나감",
+    "7": "follow_through - 장검을 오른쪽 아래로 내리고 깃발을 어깨 뒤로 세운 차분한 자세"
+  },
+  "notes": [
+    "Hero: dlc_03_8f — 잔다르크(Jeanne d'Arc) 8-frame 4x2 sheet (DLC batch 1, paid DLC hero). 잔다르크 — 금발 단발, 은빛 판금 갑옷과 파란 사슬 갑옷·백합 문장 방패천(타바드), 흰 망토, 파란 창 천에 금빛 백합 문양(프랑스 왕가 문장)을 단 깃발을 실은 깃대, 장검. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch1_01_04-3ac581c12b1e4ad48974fe7b9fe19efe.zip -> dlc_03_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white plume, silver armor, white sleeves, banner cloth, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,061,929 px fully transparent, 56,920 px semi-transparent (the artist's own anti-aliased edge), 1,034,495 px opaque; no alpha values below 131 (no faint halo ring); RGB under alpha==0 is 0,0,0.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group (no group bridged two frames), and detached FX specks were attached to the nearest frame core. Source had 14 groups (8 frame groups + 6 detached FX comps). Small eroded cores inside a frame group are held props, not frames: the raised spear/flag/staff tips or cape parts — each core is < 50% of its group's height, so it stays part of its frame. 6 tiny detached FX comps (2 golden aura wisps around f4 ready; 2 blade sparkles around f5 windup; 2 glint wisps around the f6 slash arc) were attached to the nearest frame core by Euclidean distance to the core bbox.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=156 (decoded centroid spread -1.06..+0.02 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=308 (decoded bottom solid rows 306 for f0,f2,f4,f6 and 307 for f1,f3,f5,f7 (dy -2..-1); source bottom solid rows 747/751 (run), 1503/1503/1497/1503 (attack f4-f7) are all armored-boot soles (no ground FX below the feet)).",
+    "Scale: built on the source-resolution canvas (cell 650x657, anchor 326,641) with premultiplied LANCZOS downscale x0.48 -> cell 312x315 (sheet 1248x630). x0.48 is the same factor as batches 4-11 (200,900 bytes / 196.2 KiB at quality 88, under the 200 KiB limit). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 20/28/30/7, f1 39/31/26/7, f2 17/23/33/7, f3 38/30/27/7, f4 29/37/33/7, f5 41/22/7/7, f6 7/7/46/7, f7 44/11/29/7.",
+    "Frame 4 ready: golden swirling aura arcs curl around the sword and body (2 detached gold wisps kept with f4). Frame 5 windup: raised sword blade with white-gold sparkle glints at the tip; the sword tip reaches 7 px from the top cell edge (not clipped). Frame 6 strike: large white-to-sky-blue-to-gold crescent slash arc sweeps down — the arc reaches 7 px from the right cell edge and the cape tail reaches 7 px from the left cell edge (neither clipped); 2 detached glint wisps near the arc stay with f6. Frame 7 follow-through: lowered sword tip reaches 11 px from the right cell edge. Note: in the source art the f6 strike frame has no banner pole (the artist drew both hands on the sword for this frame only — f4, f5 and f7 all carry the banner); this is how Momo drew it, not frame loss.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 200,900 bytes (196.2 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1248x630 RGBA, alpha==0 px 522,816, max alpha 255; bright edge pixels adjacent to transparency 284 / 17,229 (1.65%) are the source's own light anti-aliased edge pixels (light cloth/armor/FX glow), dark edge pixels 1,892 (10.98%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}
