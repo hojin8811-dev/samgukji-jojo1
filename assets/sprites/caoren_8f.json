@@ -1,0 +1,49 @@
+{
+  "name": "caoren_8f",
+  "file": "assets/sprites/caoren_8f.webp",
+  "format": "webp",
+  "sheetW": 1396,
+  "sheetH": 622,
+  "cellW": 349,
+  "cellH": 311,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 162,
+  "anchorY": 302,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 161.67 / 302.43).",
+  "baselineY": 302,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 방패를 앞에 세우고 창을 비스듬히 낮게 쥔 채 다리를 벌려 선 자세, 붉은 망토가 왼쪽 뒤로 펄럭임",
+    "5": "windup - 방패를 앞으로 내밀며 방패 표면에 청백색 에너지가 번지고 청록빛 육각 문양이 빛남",
+    "6": "strike - 앞으로 내달리며 방패로 밀쳐 내는 방패 강타 — 방패 앞에 청백색 충격 고리와 금빛 불꽃이 터짐",
+    "7": "follow_through - 방패를 몸 옆에 세우고 창을 오른쪽 아래로 길게 늘어뜨린 차분한 자세"
+  },
+  "notes": [
+    "Hero: caoren_8f — 조인(曹仁·Cao Ren) 8-frame 4x2 sheet (S-rank first batch (dlc_30_s1 zip), batch 17). 조인 — 흰 깃털과 뿔 장식이 달린 은회색 투구, 금장식이 박힌 남청·은빛 판금 갑옷과 붉은 망토, 긴 창(날이 넓은 창끝), 청동 테두리의 큰 나무 방패. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch17_dlc30_s1-9df7047cb77941fa83f37d46a2293cb9.zip -> caoren_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (pale pink robe and tails, white eyes, silver armor, gold trim, flame/glow cores) stay opaque exactly as drawn. Source alpha: 3,054,763 px fully transparent, 29,747 px semi-transparent (the artist's own anti-aliased edge), 1,068,834 px opaque; no alpha values below 130 (no faint halo ring); RGB under alpha==0 is 0,0,0; nothing touches the source image border.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 9 dilated groups (8 frame groups + 1 detached FX group); no group bridged two frames. 6 detached FX comps (234 / 183 / 96 / 76 / 60 / 24 px golden star sparks around the f6 shock ring, plus 17 specks of 1-2 px) were attached to the nearest frame core.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=162 (exact 161.67; decoded centroid spread -0.56..+0.15 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=302 (exact 302.43; decoded bottom solid rows 302 for all 8 frames (dy 0); source bottom solid rows 747/751/747/751 (run) and 1501/1501/1497/1501 (attack f4-f7) are all boot soles (verified on a 4x zoom crop of the f6 bottom: the lowest solid pixels are the left boot toe at x1316..1327; the blue-white burst spikes end well above the boots, no ground FX below the feet; f6 lunges 4 px higher, no override needed)).",
+    "Scale: built on the source-resolution canvas (cell 684x609, anchor 317,593) with premultiplied LANCZOS downscale x0.51 -> cell 349x311 (sheet 1396x622); standing height of f4 at final scale: 278 px (source f4 height 542 px). At quality 88 x0.50 encoded to 198,712 B and x0.51 to 204,086 B (199.3 KiB, 714 B under the 200 KiB limit), while x0.52 reached 206,338 B (201.5 KiB, over), so caoren uses x0.51. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 8 px, bottom 7 px. Per-frame margins L/R/T/B: f0 16/80/17/7, f1 28/90/8/7, f2 15/80/16/7, f3 30/78/10/7, f4 23/86/26/7, f5 15/70/18/7, f6 8/7/32/7, f7 41/33/20/7.",
+    "Frame 4 ready: no detached FX — the cape sweeps out to the left (cell margins L23 R86). Frame 5 windup: a pale cyan-blue energy field spreads over the shield face and its hexagonal emblem glows (stays connected to f5; no detached comps; margins L15 R70 T18). Frame 6 strike: the shield bash erupts into a bright blue-white shock ring with golden star sparks in front of the shield — the burst reaches 8 px from the left cell edge and 7 px from the right cell edge (neither clipped); the burst crosses the nominal 1248-px column boundary to the left (f6 reaches source x=1238) and crosses the nominal 1872-px boundary to the right (reaches source x=1889); both sides stayed whole with f6 by the dilated-group split; 6 detached golden spark flecks belong to f6 (234 px x1794..1812 y1364..1400, 183 px x1788..1802 y1076..1106, 96 px x1818..1840 y1276..1286, 76 px x1824..1842 y1168..1178, 60 px x1695..1706 y1078..1090, 24 px x1736..1742 y1132..1140) plus 17 specks of 1-2 px. The f3 spear tip is the widest run-cycle reach (source x=2387). Frame 7 follow-through: no detached FX, the spear shaft trails to the right (L41 R33).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 204,086 bytes (199.3 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1396x622 RGBA, alpha==0 px 570,698, max alpha 255; bright edge pixels adjacent to transparency 520 / 15,369 (3.38%) are the source's own light anti-aliased edge pixels (pale robe/tails, silver armor, gold trim, glow), dark edge pixels 1,542 (10.03%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

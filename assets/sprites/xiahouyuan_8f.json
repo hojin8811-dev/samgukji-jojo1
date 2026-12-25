@@ -1,0 +1,49 @@
+{
+  "name": "xiahouyuan_8f",
+  "file": "assets/sprites/xiahouyuan_8f.webp",
+  "format": "webp",
+  "sheetW": 1496,
+  "sheetH": 596,
+  "cellW": 374,
+  "cellH": 298,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 139,
+  "anchorY": 290,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 138.67 / 289.59).",
+  "baselineY": 290,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 활을 왼손에 들고 화살을 시위에 걸어 낮게 잡은 자세, 화살통의 화살이 어깨 뒤로 보임",
+    "5": "windup - 활을 오른쪽으로 활짝 당겨 조준하자 활과 화살촉에 푸른 번개가 번쩍임",
+    "6": "strike - 시위를 놓아 금빛 충격 고리와 함께 청백색 화살 광선이 오른쪽으로 길게 뻗어 나감",
+    "7": "follow_through - 활을 내리고 앞을 노려보는 자세"
+  },
+  "notes": [
+    "Hero: xiahouyuan_8f — 하후연(夏侯淵·Xiahou Yuan) 8-frame 4x2 sheet (S-rank first batch (dlc_30_s1 zip), batch 17). 하후연 — 파란 깃털과 푸른 두건을 두른 은빛 투구, 남청·은빛 비늘 갑옷과 푸른 망토, 등 뒤 화살통, 긴 활, 파란 화살촉의 화살. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch17_dlc30_s1-9df7047cb77941fa83f37d46a2293cb9.zip -> xiahouyuan_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (pale pink robe and tails, white eyes, silver armor, gold trim, flame/glow cores) stay opaque exactly as drawn. Source alpha: 3,195,497 px fully transparent, 40,074 px semi-transparent (the artist's own anti-aliased edge), 917,773 px opaque; no alpha values below 131 (no faint halo ring); RGB under alpha==0 is 0,0,0; nothing touches the source image border.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 12 dilated groups (8 frame groups + 4 detached FX groups); no group bridged two frames. 7 detached FX comps for f5 (380 / 288 / 228 / 60 px lightning and spark flecks around the drawn bow, 8 px, two 1 px) and 14 detached comps for f6 (1,032 / 954 / 290 / 202 / 105 / 96 / 72 / 64 / 56 / 32 / 16 px flecks around the golden ring and arrow streak, 6 / 2 / 1 px specks) were attached to the nearest frame core.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=139 (exact 138.67; decoded centroid spread -0.72..-0.14 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=290 (exact 289.59; decoded bottom solid rows 288 for f0-f2 and f4-f7 and 289 for f3 (dy -2..-1 vs rounded anchorY 290; exact anchorY 289.59); source bottom solid rows 747/751/747/751 (run) and 1501/1499/1495/1501 (attack f4-f7) are all boot soles (verified on a 4x zoom crop of the f6 bottom: the lowest solid pixels are the left boot at x1328..1353, the lowered bow tip ends above it, no ground FX below the feet, no override needed)).",
+    "Scale: built on the source-resolution canvas (cell 764x609, anchor 283,591) with premultiplied LANCZOS downscale x0.49 -> cell 374x298 (sheet 1496x596); standing height of f4 at final scale: 264 px (source f4 height 538 px). At quality 88 x0.48 encoded to 194,068 B and x0.49 to 200,444 B (195.7 KiB), while x0.50 reached 205,552 B (200.7 KiB, over the 200 KiB limit), so xiahouyuan uses x0.49. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 30/117/16/8, f1 28/118/7/8, f2 21/113/15/8, f3 30/122/10/7, f4 21/103/26/8, f5 28/78/12/8, f6 7/7/24/8, f7 39/107/19/8.",
+    "Frame 4 ready: no detached FX (cell margins L21 R103). Frame 5 windup: the drawn bow crackles with blue-white lightning along the limbs and the arrowhead — the lightning reaches 28 px from the left and 78 px from the right cell edge (not clipped); 7 detached FX comps belong to f5 (380 px x1038..1098 y1100..1152, 288 px x1056..1096 y1234..1280, 228 px x1162..1196 y1188..1228, 60 px x1174..1190 y1108..1124, 8 px, and two 1 px specks — lightning/spark flecks around the bow). Frame 6 strike: the loosed arrow is a golden shock ring at release with a long blue-white energy arrow streak flying right — the streak reaches 7 px from the right cell edge and the trailing golden sparks 7 px from the left cell edge (neither clipped); the streak crosses the nominal 1872-px column boundary (f6 spans source x=1242..1973) and stayed whole with f6; 14 detached gold/white spark comps belong to f6 (1,032 px x1680..1756 y988..1072 above the ring, 954 px x1702..1764 y1312..1400 below the shaft, 290 / 202 / 105 / 96 / 72 / 64 / 56 / 32 / 16 px flecks, 6 / 2 / 1 px specks). Run frame f2 shows him pulling an arrow from the quiver (3 arrow fletchings behind the shoulder, one arrow in hand). Frame 7 follow-through: no detached FX (L39 R107).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 200,444 bytes (195.7 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1496x596 RGBA, alpha==0 px 647,886, max alpha 255; bright edge pixels adjacent to transparency 899 / 19,853 (4.53%) are the source's own light anti-aliased edge pixels (pale robe/tails, silver armor, gold trim, glow), dark edge pixels 1,452 (7.31%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}
