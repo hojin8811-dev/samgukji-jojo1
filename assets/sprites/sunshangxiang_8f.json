@@ -1,0 +1,49 @@
+{
+  "name": "sunshangxiang_8f",
+  "file": "assets/sprites/sunshangxiang_8f.webp",
+  "format": "webp",
+  "sheetW": 1236,
+  "sheetH": 570,
+  "cellW": 309,
+  "cellH": 285,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 118,
+  "anchorY": 276,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 118.08 / 276.00).",
+  "baselineY": 276,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - reaching back over the shoulder to draw an arrow from the quiver, bow held low at her side",
+    "5": "aiming - bow drawn to full anchor, arrow nocked and aimed right with golden glints sparkling around the arrowhead",
+    "6": "strike - arrow released: a large orange-pink arrow-shaped energy burst with scattered pink petal sparks explodes to the right, plus a thin white bowstring / arrow-trail line across the cell",
+    "7": "follow_through - bow lowered at her side, hand on hip, confident smile"
+  },
+  "notes": [
+    "Hero: sunshangxiang_8f — 손상향(孫尚香) 8-frame 4x2 sheet (batch 10). Sun Shangxiang (손상향) — Wu princess-archer with a high ponytail tied by a red ribbon, red-and-gold armor, a wooden bow and a quiver of arrows on her back. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch10_sprites_4-26366fd9133f473eb3ea17c24588a369.zip -> sunshangxiang_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Like the other Momo zip batches, the source is already cut out on a transparent background, so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (dress, fur, silver, highlights, FX cores) stay opaque exactly as drawn. Source alpha: 3,257,369 px fully transparent, 28,341 px semi-transparent (the artist's own anti-aliased edge), 867,634 px opaque; no alpha values below 131 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16; every foreground pixel assigned to the nearest group seed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Source had 15 connected groups (8 frame groups + 7 detached FX specks, largest 228 px, assigned to the nearest frame).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=118 (decoded centroid spread -0.60..+0.01 px across all 8 frames) and the bottom solid pixel row (verified on zoomed bottom crops to be the boot/shoe sole, not FX) sits at anchorY=276 (decoded bottom solid rows 276 on all 8 frames (anchorY 276, dy 0)).",
+    "Scale: built on the source-resolution canvas (cell 644x593, anchor 246,575) with premultiplied LANCZOS downscale x0.48 -> cell 309x285 (sheet 1236x570). The same x0.48 factor was used for the other batch-10 hero sheets (sunshangxiang, yuanshao, zhenji) and batches 4-7 so the heroes keep an identical on-screen scale. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px (f6 arrow-burst right 7 px / ponytail left 8 px, f1 & f5 raised bow tip 7 px from top, f4 7 px from bottom). Per-frame margins L/R/T/B: f0 21/78/18/8, f1 26/90/7/8, f2 18/72/17/8, f3 27/89/10/8, f4 27/74/25/7, f5 21/47/7/8, f6 8/7/22/8, f7 29/74/19/8.",
+    "Frame 5 arrowhead glints and the frame 6 arrow-shaped burst + petal sparks are kept with the source alpha (the burst is semi-transparent in the source and stays so; the white-hot arrow core stays opaque). The burst reaches 7 px from the right cell edge — not clipped.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 194,042 bytes (189.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1236x570 RGBA, alpha==0 px 482,454, max alpha 255; bright edge pixels adjacent to transparency 692 / 20,850 (3.32%) are the source's own light anti-aliased edge pixels (dress, fur, gold highlights, FX glow), dark edge pixels 815 (3.91%); visual checks on green and dark fields (incl. 2x zoom) show no white halo."
+  ]
+}
