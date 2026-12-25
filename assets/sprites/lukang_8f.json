@@ -1,0 +1,49 @@
+{
+  "name": "lukang_8f",
+  "file": "assets/sprites/lukang_8f.webp",
+  "format": "webp",
+  "sheetW": 1296,
+  "sheetH": 618,
+  "cellW": 324,
+  "cellH": 309,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 167,
+  "anchorY": 300,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 166.56 / 300.00).",
+  "baselineY": 300,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 흰 깃털 부채를 두 손으로 가슴 앞에 모아 쥐고 정면을 보는 자세",
+    "5": "windup - 부채를 머리 위로 높이 들자 옅은 금록빛 소용돌이 아크가 몸을 둘러 휘감기는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 부채를 내밀어 주황-붉은 불꽃 참격이 오른쪽으로 크게 타오르며 터짐",
+    "7": "follow_through - 부채를 다시 가슴 앞에 들고 차분히 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: lukang_8f — 육항(陸抗) 8-frame 4x2 sheet (batch 19, remaining S-rank heroes batch 3). 오나라 장수 육항 — 붉은 두건과 나부끼는 머리띠, 금 무늬 붉은 도포와 흰 속옷, 허리의 옥패, 흰 깃털 부채(백우선). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch19_s3_4-3562c814d0204264a84cdc4045469f52.zip -> lukang_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe, silver blades, eye whites, beard, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,193,008 px fully transparent, 29,280 px semi-transparent (the artist's own anti-aliased edge), 931,056 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; not by blind grid slicing), row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 12 detached FX pieces were attached to the nearest frame core by Euclidean distance to the nearest core pixel: 4 around f5 windup (swirl arc wisps, 16-132 px) and 8 around f6 strike (flame-slash sparks and arc wisps, 32-184 px). Every foreground pixel stays in the seed of its own dilated group.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=167 (decoded centroid spread -0.79..-0.21 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=300 (decoded bottom solid rows 299-300 (dy -1..+0)).",
+    "Scale: built on the source-resolution canvas (cell 676x643, anchor 347,625) with premultiplied LANCZOS downscale x0.48 -> cell 324x309 (sheet 1296x618). The same x0.48 factor was used for all four batch-19 hero sheets (and hero batches 4-18) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 62/72/38/8, f1 81/93/27/8, f2 53/69/42/8, f3 82/89/31/7, f4 87/86/49/8, f5 56/43/7/8, f6 7/7/44/8, f7 94/92/40/8.",
+    "Frame 5 windup: pale gold-green swirl arcs whirling around the body and raised fan (top margin 7 px, not clipped). Frame 6 strike: blazing orange-red flame slash burst sweeping up-right from the feather fan; kept with the source alpha, reaches 7 px from the left cell edge (robe tail) and 7 px from the right cell edge (flame tip) — 7-8 px is just the 16 source-px canvas padding, not clipped. Frame 7 follow-through: fan held at the chest (margins 94/92 px).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 166,468 bytes (162.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1296x618 RGBA, alpha==0 px 568,518, max alpha 255; bright edge pixels adjacent to transparency 1,027 / 15,504 (6.62%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 755 (4.87%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

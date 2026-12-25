@@ -1,0 +1,49 @@
+{
+  "name": "zhonghui_8f",
+  "file": "assets/sprites/zhonghui_8f.webp",
+  "format": "webp",
+  "sheetW": 1236,
+  "sheetH": 614,
+  "cellW": 309,
+  "cellH": 307,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 148,
+  "anchorY": 298,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 147.84 / 298.08).",
+  "baselineY": 298,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 접부채를 오른손에 들고 몸 앞에 낮게 비껴 쥔 자세",
+    "5": "windup - 부채를 머리 위로 높이 들자 부채가 청록빛으로 빛나며 룬 문자가 떠오르고 소용돌이 아크가 몸을 감싸는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 부채를 내밀어 밝은 푸른빛 초승달 참격과 룬 문자들이 오른쪽으로 퍼지며 터짐",
+    "7": "follow_through - 부채를 앞으로 들어 올려 미소 지으며 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: zhonghui_8f — 종회(鍾會) 8-frame 4x2 sheet (batch 19, remaining S-rank heroes batch 3). 위나라 장수·모사 종회 — 남색 관과 나부끼는 두 줄기 관끈, 흰 도포에 남색 깃·허리띠와 금 무늬, 문양이 새겨진 푸른 접부채, 자신만만한 표정. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch19_s3_4-3562c814d0204264a84cdc4045469f52.zip -> zhonghui_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe, silver blades, eye whites, beard, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,120,645 px fully transparent, 55,336 px semi-transparent (the artist's own anti-aliased edge), 977,363 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; not by blind grid slicing), row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 11 detached FX pieces were attached to the nearest frame core by Euclidean distance to the nearest core pixel: 2 around f5 windup (a 502 px glow piece at the fan and a 16 px glint) and 9 around f6 strike (rune glyphs and slash wisps, 39-1,173 px). The f6 dilated group held two eroded cores (body 79,059 px + the thick blue slash-arc core 29,695 px); that group was kept as ONE frame (no split) with the body core as seed, and detached pieces were assigned by distance to the full group mask, so the runes next to the arc stay in f6. Every foreground pixel stays in the seed of its own dilated group.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=148 (decoded centroid spread -0.45..-0.07 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=298 (decoded bottom solid rows 297-298 (dy -1..+0)).",
+    "Scale: built on the source-resolution canvas (cell 644x639, anchor 308,621) with premultiplied LANCZOS downscale x0.48 -> cell 309x307 (sheet 1236x614). The same x0.48 factor was used for all four batch-19 hero sheets (and hero batches 4-18) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 19/38/34/8, f1 38/44/24/7, f2 18/36/33/8, f3 37/43/27/7, f4 35/71/41/8, f5 24/38/7/7, f6 7/7/48/8, f7 54/44/34/8.",
+    "Frame 5 windup: the raised fan glows cyan with floating rune glyphs and glints, pale cyan-white swirl arcs curling around the body (top margin 7 px, not clipped). Frame 6 strike: bright cyan-blue crescent slash arc with a white core sweeping up-right and rune glyphs scattering outward; kept with the source alpha, reaches 7 px from the left cell edge (cape) and 7 px from the right cell edge (arc/rune tip) — 7-8 px is just the 16 source-px canvas padding, not clipped.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 199,388 bytes (194.7 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1236x614 RGBA, alpha==0 px 507,979, max alpha 255; bright edge pixels adjacent to transparency 693 / 17,729 (3.91%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 1,774 (10.01%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "dengai_8f",
+  "file": "assets/sprites/dengai_8f.webp",
+  "format": "webp",
+  "sheetW": 1220,
+  "sheetH": 642,
+  "cellW": 305,
+  "cellH": 321,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 147,
+  "anchorY": 308,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 147.36 / 307.68).",
+  "baselineY": 308,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 도끼를 몸 왼쪽 아래로 비껴 쥐고 두 발을 벌린 자세",
+    "5": "windup - 도끼를 머리 위로 높이 치켜들자 주황빛과 푸른빛 소용돌이 아크가 양옆으로 말려 올라가는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 도끼를 지면으로 내리찍어 푸른빛에서 금빛으로 물드는 초승달 참격 아크와 지면 폭발(스플래시)이 터짐",
+    "7": "follow_through - 도끼를 오른쪽 아래로 낮게 내리고 무거운 표정으로 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: dengai_8f — 등애(鄧艾) 8-frame 4x2 sheet (batch 19, remaining S-rank heroes batch 3). 위나라 장수 등애 — 이마에 두른 띠와 나부끼는 머리띠 끝, 털깃 옷깃의 갈색 가죽 갑옷, 남색 옷, 양손 도끼. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch19_s3_4-3562c814d0204264a84cdc4045469f52.zip -> dengai_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe, silver blades, eye whites, beard, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,302,278 px fully transparent, 37,388 px semi-transparent (the artist's own anti-aliased edge), 813,678 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; not by blind grid slicing), row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 22 detached FX pieces were attached to the nearest frame core by Euclidean distance to the nearest core pixel: 14 around f5 windup (the orange/blue swirl arcs, incl. two large arcs of 3,368 px and 2,415 px, plus 12 small glints) and 8 around f6 strike (slash arc wisps and splash droplets). Every foreground pixel stays in the seed of its own dilated group.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=147 (decoded centroid spread -0.93..-0.18 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=308 (decoded bottom solid rows 307 for f0-f5 and f7, and 312 for f6 (the ground splash FX hanging 4 px below the baseline)). Baseline override for f6: the ground burst splash FX reaches source y=1505 (x 1692..1815), 10 px below the boots; the boots' real ground contact is y=1495 (left/back boot x 1308..1337 solid rows, front boot ends y=1489; checked on a 3x zoom crop with row guides), so f6 is aligned on the boots (source bot 1495) and the splash hangs below the baseline (decoded f6 bottom solid row 312 = anchorY 308 + 4 px; its boots sit at 307).",
+    "Scale: built on the source-resolution canvas (cell 636x669, anchor 307,641) with premultiplied LANCZOS downscale x0.48 -> cell 305x321 (sheet 1220x642). The same x0.48 factor was used for all four batch-19 hero sheets (and hero batches 4-18) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 45/78/66/12, f1 61/80/55/12, f2 42/40/66/12, f3 64/31/58/12, f4 10/85/74/13, f5 31/47/7/12, f6 7/7/46/7, f7 63/24/67/12.",
+    "Frame 5 windup: orange-gold and pale blue swirl arcs rising on both sides of the raised axe (top margin 7 px, not clipped). Frame 6 strike: tall blue-to-gold crescent slash arc sweeping down-right into a bright ground burst splash under the axe head; kept with the source alpha, reaches 7 px from the left/right/bottom cell edges (7-8 px is just the 16 source-px canvas padding — not clipped). The ground splash extends 10 source px (about 5 px scaled) below the boot baseline — see Alignment note.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 160,684 bytes (156.9 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1220x642 RGBA, alpha==0 px 576,329, max alpha 255; bright edge pixels adjacent to transparency 973 / 15,458 (6.29%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 980 (6.34%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

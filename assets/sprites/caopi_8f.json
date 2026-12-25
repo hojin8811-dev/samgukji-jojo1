@@ -1,0 +1,49 @@
+{
+  "name": "caopi_8f",
+  "file": "assets/sprites/caopi_8f.webp",
+  "format": "webp",
+  "sheetW": 1248,
+  "sheetH": 630,
+  "cellW": 312,
+  "cellH": 315,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 156,
+  "anchorY": 308,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 156.48 / 307.68).",
+  "baselineY": 308,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 검을 두 손으로 몸 앞 대각선 아래로 쥐고 다리를 벌려 몸을 낮춘 자세",
+    "5": "windup - 검을 머리 위로 높이 치켜들자 옅은 보랏빛-흰빛 소용돌이 아크가 몸을 감싸며 휘감기는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 내려베어 보랏빛 초승달 참격 아크가 금빛 심을 품고 오른쪽으로 크게 휘둘러짐",
+    "7": "follow_through - 검을 오른쪽 위로 길게 뻗어 들고 차분히 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: caopi_8f — 조비(曹丕) 8-frame 4x2 sheet (batch 19, remaining S-rank heroes batch 3). 위나라 문제 조비 — 금실 구슬이 늘어진 면류관, 보랏빛 망토와 남보라 도포, 금 장식 갑옷, 검을 든 냉정한 표정. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch19_s3_4-3562c814d0204264a84cdc4045469f52.zip -> caopi_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe, silver blades, eye whites, beard, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,195,380 px fully transparent, 34,416 px semi-transparent (the artist's own anti-aliased edge), 923,548 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; not by blind grid slicing), row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 5 detached FX pieces were attached to the nearest frame core by Euclidean distance to the nearest core pixel: 3 around f5 windup (a 700 px swirl arc, an 8 px and a 4 px wisp) and 2 around f6 strike (the 247 px and 156 px upper/lower wisps of the slash arc). Every foreground pixel stays in the seed of its own dilated group.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=156 (decoded centroid spread -0.63..+0.12 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=308 (decoded bottom solid rows 306-307 (dy -2..-1)).",
+    "Scale: built on the source-resolution canvas (cell 650x657, anchor 326,641) with premultiplied LANCZOS downscale x0.48 -> cell 312x315 (sheet 1248x630). The same x0.48 factor was used for all four batch-19 hero sheets (and hero batches 4-18) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 28/59/39/7, f1 46/72/28/7, f2 24/24/38/7, f3 42/70/31/7, f4 36/61/47/7, f5 47/42/7/7, f6 7/7/45/7, f7 62/35/38/7.",
+    "Frame 5 windup: pale violet-white swirl arcs curling around the raised sword (top margin 7 px, not clipped). Frame 6 strike: large violet-purple crescent slash arc with a bright white-gold core sweeping down-right; kept with the source alpha, reaches 7 px from the left cell edge (cape) and 7 px from the right cell edge (slash tip) — 7-8 px is just the 16 source-px canvas padding, not clipped. Frame 7 follow-through: sword raised to the upper right (right margin 35 px).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 179,258 bytes (175.1 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1248x630 RGBA, alpha==0 px 553,772, max alpha 255; bright edge pixels adjacent to transparency 997 / 16,301 (6.12%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 1,760 (10.80%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}
