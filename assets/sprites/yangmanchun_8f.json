@@ -1,0 +1,49 @@
+{
+  "name": "yangmanchun_8f",
+  "file": "assets/sprites/yangmanchun_8f.webp",
+  "format": "webp",
+  "sheetW": 1460,
+  "sheetH": 576,
+  "cellW": 365,
+  "cellH": 288,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 144,
+  "anchorY": 281,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 143.52 / 280.80).",
+  "baselineY": 281,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 오른손을 등 뒤 화살통에 얹고 활을 왼손에 든 채 굳게 선 자세",
+    "5": "windup - 활시위를 당겨 시위에 걸린 화살촉이 금빛으로 빛나는 자세",
+    "6": "strike - 활시위를 놓아 금빛 화살이 링 모양 충격파와 빛줄기를 뿜으며 오른쪽으로 날아가는 자세",
+    "7": "follow_through - 활을 내리고 등 뒤 화살통을 단 채 차분히 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: yangmanchun_8f — 양만춘(楊萬春) 8-frame 4x2 sheet (batch 21, Korean heroes S-rank batch 2). 고구려 안시성 성주 양만춘 — 붉은 깃털의 강철 투구, 청록색 망토와 두건, 청회색 찰갑, 활과 등 뒤 화살통. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch21_kr2_4-bb5d5396a6f843968d0c96ceb32ea760.zip -> yangmanchun_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, eye whites, skin highlights, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,179,377 px fully transparent, 59,631 px semi-transparent (the artist's own anti-aliased edge), 914,336 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 1 tiny detached FX speck (448 px, golden arrow-burst ray fragment at x 1710..1782, y 1314..1388) was attached to the nearest frame core (f6 strike, labelled seed 8 = pre-remap id) by Euclidean distance to the nearest core pixel.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=144 (decoded centroid spread -0.70..-0.16 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=281 (decoded bottom solid rows 279-280 (dy -2..-1)).",
+    "Scale: built on the source-resolution canvas (cell 760x601, anchor 299,585) with premultiplied LANCZOS downscale x0.48 -> cell 365x288 (sheet 1460x576). The same x0.48 factor was used for all four batch-21 hero sheets (and hero batches 4-9, 18) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 14/93/15/7, f1 33/109/7/7, f2 11/93/14/7, f3 32/102/10/7, f4 38/96/22/7, f5 37/77/17/7, f6 8/7/30/7, f7 45/92/17/7.",
+    "Frame 5 windup: glowing golden arrow tip between the drawn bow and hand. Frame 6 strike: golden arrow with a ring-shaped shockwave burst and light rays shooting right; kept with the source alpha, the arrow point reaches 7 px from the right cell edge and the rear cape reaches 8 px from the left cell edge (7-8 px is just the 16 source-px canvas padding — not clipped); the top margin of f6 is 30 px. Frame 1 walk: bow tip reaches 7 px from the top cell edge (not clipped).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 182,454 bytes (178.2 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1460x576 RGBA, alpha==0 px 604,186, max alpha 255; bright edge pixels adjacent to transparency 428 / 17,495 (2.45%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 1,724 (9.85%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

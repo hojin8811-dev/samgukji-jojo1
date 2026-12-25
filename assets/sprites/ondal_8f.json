@@ -1,0 +1,49 @@
+{
+  "name": "ondal_8f",
+  "file": "assets/sprites/ondal_8f.webp",
+  "format": "webp",
+  "sheetW": 1196,
+  "sheetH": 656,
+  "cellW": 299,
+  "cellH": 328,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 146,
+  "anchorY": 312,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 145.92 / 312.48).",
+  "baselineY": 312,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 도끼를 왼쪽 위로 비스듬히 들고 다리를 벌려 선 자세",
+    "5": "windup - 몸을 띄워 점프하며 도끼를 머리 위로 높이 들어 올리자 도끼날 둘레에 금빛 번개·스파크가 번쩍이는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 도끼를 내려쳐 금빛 초승달 참격 아크와 지면 스파크 폭발이 터짐",
+    "7": "follow_through - 도끼를 오른쪽 아래로 내리고 환하게 웃으며 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: ondal_8f — 온달(溫達) 8-frame 4x2 sheet (batch 21, Korean heroes S-rank batch 2). 고구려 장수 온달 — 붉은 머리띠에 은색 이마 철판, 짙은 갈색 머리, 청록빛 가죽 갑옷과 붉은 허리띠, 큰 양날 도끼, 호탕하게 웃는 표정. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch21_kr2_4-bb5d5396a6f843968d0c96ceb32ea760.zip -> ondal_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, eye whites, skin highlights, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,219,513 px fully transparent, 37,598 px semi-transparent (the artist's own anti-aliased edge), 896,233 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 14 tiny detached FX specks were attached to the nearest frame core by Euclidean distance to the nearest core pixel: 9 around f5 windup (lightning sparks/bolts: 1,088 px, 870 px, 252 px, 180 px, 176 px, 68 px, 20 px, 16 px, 8 px) and 5 around f6 strike (ground burst droplets/embers: 184 px, 112 px, 96 px, 52 px, 8 px). (Script labels are pre-remap seed ids; seeds 5 and 6 become frames 5 and 6 after row-major order.)",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=146 (decoded centroid spread -0.39..+0.28 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=312 (decoded bottom solid rows 312 for f0-f5 and f7, and 320 for f6 (the ground spark burst FX hanging 8 px below the baseline)). Baseline override for f6: the ground spark burst FX reaches y=1511 (16 px below the boots, x 1628..1849 from y1496 down); the boots' real ground contact is y=1495 (left/back boot x 1300..1345 solid rows end 1495, right boot x 1534..1613 ends 1489), so f6 is aligned on the boots (source bot 1495) and the splash hangs below the baseline (decoded f6 bottom solid row 320 = anchorY 312 + 8 px; its boots sit at 312). Jump note: f5 is the airborne windup leap — its leading boot toe reaches source y=1517, 16 px below the standing foot line, so after baseline alignment its body sits about 8 scaled px higher than the ground line (intended jump lift).",
+    "Scale: built on the source-resolution canvas (cell 622x683, anchor 304,651) with premultiplied LANCZOS downscale x0.48 -> cell 299x328 (sheet 1196x656). The same x0.48 factor was used for all four batch-21 hero sheets (and hero batches 4-9, 18) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 23/67/55/14, f1 47/26/46/14, f2 29/23/54/14, f3 31/60/48/14, f4 13/68/63/14, f5 31/32/7/14, f6 7/7/53/7, f7 66/20/55/14.",
+    "Frame 5 windup: golden lightning bolts and sparks around the raised axe (top margin 7 px, not clipped). Frame 6 strike: golden crescent slash arc sweeping down-right into a bright ground spark burst under the axe; kept with the source alpha, reaches 7 px from the left/right/bottom cell edges (7-8 px is just the 16 source-px canvas padding — not clipped). The ground spark burst extends 16 source px (about 8 px scaled) below the boot baseline — see Alignment note.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 180,584 bytes (176.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1196x656 RGBA, alpha==0 px 556,204, max alpha 255; bright edge pixels adjacent to transparency 413 / 17,659 (2.34%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 1,715 (9.71%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

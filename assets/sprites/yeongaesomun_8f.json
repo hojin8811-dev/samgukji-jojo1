@@ -1,0 +1,49 @@
+{
+  "name": "yeongaesomun_8f",
+  "file": "assets/sprites/yeongaesomun_8f.webp",
+  "format": "webp",
+  "sheetW": 1344,
+  "sheetH": 636,
+  "cellW": 336,
+  "cellH": 318,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 155,
+  "anchorY": 310,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 154.56 / 309.60).",
+  "baselineY": 310,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 몸을 낮춰 검을 몸 앞 낮게 잡고 양옆으로 주황빛 화염 기운이 소용돌이치는 자세",
+    "5": "windup - 몸을 띄워 점프하며 쌍검을 머리 위로 나란히 높이 들어 올리고 분홍-주황 불티가 흩날리는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 쌍검을 내려쳐 주홍-주황 불꽃 초승달 참격 아크와 불티·불꽃잎이 크게 터지는 자세",
+    "7": "follow_through - 쌍검을 양옆 아래로 내리고 턱수염에 손을 대듯 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: yeongaesomun_8f — 연개소문(淵蓋蘇文) 8-frame 4x2 sheet (batch 21, Korean heroes S-rank batch 2). 고구려 막리지 연개소문 — 금빛 뿔 장식과 붉은 깃털이 달린 검은 투구, 콧수염·턱수염, 짙은 붉은 갈색 갑옷과 금 테두리, 붉은 망토, 허리 양쪽에 칼집을 찬 쌍검. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch21_kr2_4-bb5d5396a6f843968d0c96ceb32ea760.zip -> yeongaesomun_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver blades, eye whites, skin highlights, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,144,321 px fully transparent, 29,743 px semi-transparent (the artist's own anti-aliased edge), 979,280 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 13 tiny detached FX specks were attached to the nearest frame core by Euclidean distance to the nearest core pixel: 6 around f4 ready (orange swirl embers: 72, 56, 32, 32, 16, 8 px) and 7 around f6 strike (flame arc embers: 348, 288, 212, 124, 28, 28, 24 px). (Script labels are pre-remap seed ids 7 and 8, which become frames 4 and 6 after row-major order.)",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=155 (decoded centroid spread -0.62..+0.07 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=310 (decoded bottom solid rows 308-309 (dy -2..-1)). Jump note: f5 is the airborne windup leap — its leading boot toe reaches source y=1517, 16 px below the standing foot line (1501), so after baseline alignment its body sits about 8 scaled px higher than the ground line (intended jump lift). f6 boots end at source y=1495 (no ground FX) and are aligned directly on the boot baseline.",
+    "Scale: built on the source-resolution canvas (cell 700x663, anchor 322,645) with premultiplied LANCZOS downscale x0.48 -> cell 336x318 (sheet 1344x636). The same x0.48 factor was used for all four batch-21 hero sheets (and hero batches 4-9, 18) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 25/49/45/8, f1 44/63/34/8, f2 23/41/45/8, f3 44/64/38/8, f4 32/80/53/8, f5 45/70/7/8, f6 8/7/61/7, f7 59/27/45/8.",
+    "Frame 4 ready: orange fire swirl arcs curling around the body plus small embers (left margin 32 px). Frame 5 windup: both blades raised overhead with pink-orange flying embers (top margin 7 px, not clipped). Frame 6 strike: large red-orange flame crescent arcs sweeping up-right with flying ember/leaf sparks, kept with the source alpha, reaches 7-8 px from the left/right cell edges (7-8 px is just the 16 source-px canvas padding — not clipped), top margin 61 px. Frame 7 follow-through: low sword stance with sheath ends.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 194,420 bytes (189.9 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1344x636 RGBA, alpha==0 px 610,233, max alpha 255; bright edge pixels adjacent to transparency 486 / 17,147 (2.83%) are the source's own light anti-aliased edge pixels (light cloth/blade/FX glow), dark edge pixels 2,307 (13.45%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}
