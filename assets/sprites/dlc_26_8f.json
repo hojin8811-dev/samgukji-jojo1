@@ -1,0 +1,49 @@
+{
+  "name": "dlc_26_8f",
+  "file": "assets/sprites/dlc_26_8f.webp",
+  "format": "webp",
+  "sheetW": 1736,
+  "sheetH": 678,
+  "cellW": 434,
+  "cellH": 339,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 182,
+  "anchorY": 330,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 181.79 / 330.19).",
+  "baselineY": 330,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 일본도를 왼쪽 아래로 쥐고 화승총을 오른쪽 앞으로 겨눈 채 다리를 벌려 선 자세, 붉은 안감의 검은 망토가 왼쪽 뒤로 펄럭임",
+    "5": "windup - 일본도를 머리 위로 높이 치켜들고 화승총을 세워 들어 총구와 총열에서 자주빛 불꽃·연기가 번쩍임",
+    "6": "strike - 앞으로 내달리며 화승총을 발사해 총구에서 자주빛 섬광이 터지고, 동시에 일본도로 커다란 자주빛 초승달 참격 아크를 그어 내림",
+    "7": "follow_through - 일본도를 오른쪽 아래로 내리고 화승총을 아래로 내려 잡은 채 서서 앞을 노려보는 자세"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_26_8f — 오다 노부나가(織田信長·Oda Nobunaga) 8-frame 4x2 sheet (DLC batch 8, paid DLC 장수 26번). 오다 노부나가 — 붉은 어깨 갑옷과 금빛 리벳의 남만(南蛮)풍 판금 갑옷, 안감이 붉은 검은 망토, 위로 묶은 검은 머리 꼬리와 콧수염, 금빛 칼자루의 일본도, 남만 화승총(조총). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch8_26_29-66695453094a42bd9b4680d5b6f58913.zip -> dlc_26_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (skin, eye whites, silver blades, gold trim, muzzle smoke, flame/glow cores) stay opaque exactly as drawn. Source alpha: 3,185,352 px fully transparent, 30,280 px semi-transparent (the artist's own anti-aliased edge), 937,712 px opaque; no alpha values below 130 (no faint halo ring); RGB under alpha==0 is 0,0,0; nothing touches the source image border (top/bottom/left/right border alpha>0 = 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core. Source had 14 dilated groups (8 frame groups + 6 detached FX groups); no group bridged two frames. 6 detached FX comps (326, 284, 96, 95, 79, 20 px: purple spark flecks around the f6 firing/slash burst) were attached to the nearest frame core.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=182 (exact 181.79; decoded centroid spread +0.21..+1.42 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=330 (exact 330.19; decoded bottom solid rows 330 for all 8 frames (dy 0); source bottom solid rows 747/751/747/751 (run) and 1501/1501/1495/1501 (attack f4-f7) are all boot soles (no ground FX below the feet; f6 stands in a slightly lower lunge, no override needed)).",
+    "Scale: built on the source-resolution canvas (cell 818x639, anchor 343,623) with premultiplied LANCZOS downscale x0.53 -> cell 434x339 (sheet 1736x678); standing height of f4 at final scale: 278 px (source f4 height 525 px). x0.52 encoded to 192,508 B and x0.53 to 199,934 B (195.2 KiB) at quality 88, while x0.54 reached 206,146 B (201.3 KiB, over the 200 KiB limit), so dlc_26 uses x0.53. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 9 px, right 8 px, top 8 px, bottom 7 px. Per-frame margins L/R/T/B: f0 39/88/43/7, f1 60/98/31/7, f2 38/93/43/7, f3 59/99/36/7, f4 45/105/52/7, f5 54/96/8/7, f6 9/8/50/7, f7 78/101/43/7.",
+    "Frame 4 ready: no detached FX — the cape sweeps out behind to the left (cell margins L45 R105). Frame 5 windup: the katana is raised overhead and the matchlock gun held upright glows purple at the muzzle — the raised blade tip reaches 8 px from the top cell edge (not clipped); no detached FX comps. Frame 6 strike: a purple muzzle burst blooms at the gun muzzle while a large purple crescent slash arc sweeps down to the right — the arc reaches 8 px from the right cell edge and the cape tail 9 px from the left cell edge (neither clipped); the arc crosses the nominal 1872-px column boundary of the 4x2 grid (reaches source x=2027) and was kept whole with f6 by the dilated-group split (not grid slicing); 6 detached purple spark flecks (326/284/96/95/79/20 px, around the arc x 1664..1854, y 1020..1468) stay with f6. Frame 7 follow-through: no detached FX — lowered sword and gun stay inside the cell (L78 R101).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 199,934 bytes (195.2 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1736x678 RGBA, alpha==0 px 891,826, max alpha 255; bright edge pixels adjacent to transparency 1,288 / 17,482 (7.37%) are the source's own light anti-aliased edge pixels (skin, eye whites, silver blade, gold trim, flame/glow), dark edge pixels 1,419 (8.12%); visual checks on green and dark fields show no white halo, no clipping and intact FX bursts."
+  ]
+}
