@@ -1,0 +1,49 @@
+{
+  "name": "zhangliao_8f",
+  "file": "assets/sprites/zhangliao_8f.webp",
+  "format": "webp",
+  "sheetW": 1296,
+  "sheetH": 638,
+  "cellW": 324,
+  "cellH": 319,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 158,
+  "anchorY": 311,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 158.4 / 310.6).",
+  "baselineY": 311,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - crouched stance, twin axes held low on both sides",
+    "5": "windup - leaps with both axes raised overhead, blue-white lightning sparks",
+    "6": "slash - forward step swinging twin axes down, cyan ice-blue crescent arc with ice shard sparks",
+    "7": "follow_through - axes lowered, small droplets trailing the front axe"
+  },
+  "notes": [
+    "Hero: 장료(張遼) 8-frame 4x2 sheet (batch 6). Row 0 (frames 0-3) = run cycle (f0/f2 forward-leaning stride, f1/f3 upright step); row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch6_sprites_4-696e4b037d0b4b8ca5bc34f3a7d1ad58.zip -> zhangliao_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 in 3,106,013 px, semi-transparent 36,201 px, min nonzero alpha 130), so the source alpha was used directly: no border flood-fill / white-to-alpha matting was needed and interior whites (blades, plumes, pale armour trim, FX cores) stay opaque exactly as drawn. Edge check on the source: pure-white pixels adjacent to transparency 0.0%, pale opaque pixels in the 1-px ring next to transparency 0.0-0.01%, so the source cutout is already zero-halo.",
+    "Frames: located as 8 major connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; every foreground pixel assigned to the nearest group seed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Small detached FX sparks/wisps (< 20,000 px) were attached to the major group with the nearest bounding box.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=158.4 (spread 157.5..158.1 px) and the bottom solid pixel row (foot contact) sits at anchorY=310.6 (bottom solid row 309..310 px across frames).",
+    "Scale: built on the source-resolution canvas (cell 676x665, anchor 330,647) with premultiplied LANCZOS downscale x0.48 -> cell 324x319 (sheet 1296x638). The same x0.48 factor was used for all four batch-6 hero sheets (and matches batch 5) so the heroes keep an identical on-screen scale; it keeps the heaviest sheet (luxun_8f) at 197.2 KiB, under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 28/23/45/8, f1 47/32/34/8, f2 26/18/45/8, f3 47/33/38/8, f4 26/71/52/8, f5 50/46/7/8, f6 7/7/59/7, f7 64/20/44/8.",
+    "Frame 6 FX: the cyan ice crescent and shard sparks are kept translucent from source alpha and stay inside the cell; the white helmet plume and silver axe blades stay fully opaque.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 197,636 bytes (193.0 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1296x638 RGBA, alpha==0 px 573,755, max alpha 255; bright edge pixels (>170 min-channel) 501 / 16887 (2.97%) are isolated light AA pixels inherited from the source's own anti-aliased edge, and visual checks on green and dark fields (incl. 2x zoom) show no white halo."
+  ]
+}

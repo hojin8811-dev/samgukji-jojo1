@@ -1,0 +1,50 @@
+{
+  "name": "dongzhuo_8f",
+  "file": "assets/sprites/dongzhuo_8f.webp",
+  "format": "webp",
+  "sheetW": 1380,
+  "sheetH": 698,
+  "cellW": 345,
+  "cellH": 349,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 173,
+  "anchorY": 312,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 172.8 / 312.5).",
+  "baselineY": 312,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - crouched stance, giant cleaver held low across the body, purple smoke wisps curling at both sides",
+    "5": "windup - cleaver raised high overhead in the right hand, left fist clenched, smoke swirling",
+    "6": "strike - lunges and slams the cleaver into the ground; orange-purple flare arc, ground crack and flying rock debris",
+    "7": "follow_through - cleaver lowered to the right, calm standing pose, smoke gone"
+  },
+  "notes": [
+    "Hero: 동탁(董卓) 8-frame 4x2 sheet (batch 6). Row 0 (frames 0-3) = run cycle (f0/f2 forward-leaning stride, f1/f3 upright step); row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch6_sprites_4-696e4b037d0b4b8ca5bc34f3a7d1ad58.zip -> dongzhuo_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 in 2,948,812 px, semi-transparent 38,973 px, min nonzero alpha 130), so the source alpha was used directly: no border flood-fill / white-to-alpha matting was needed and interior whites (blades, plumes, pale armour trim, FX cores) stay opaque exactly as drawn. Edge check on the source: pure-white pixels adjacent to transparency 0.0%, pale opaque pixels in the 1-px ring next to transparency 0.0-0.01%, so the source cutout is already zero-halo.",
+    "Frames: located as 8 major connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; every foreground pixel assigned to the nearest group seed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Small detached FX sparks/wisps (< 20,000 px) were attached to the major group with the nearest bounding box.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=172.8 (spread 172.4..172.9 px) and the bottom solid pixel row (foot contact) sits at anchorY=312.5 (bottom solid row 311..340 px across frames).",
+    "Frame 6 baseline override: the ground-crack/rock impact FX reaches y=1561 in the source, 60 px below the boots, so its foot baseline was manually set to y=1500 (boots' real ground contact, verified on a 3x zoom crop with guide lines); the cell was extended to 77 px below the anchor (61 px of debris beyond the baseline + 16 px pad) so the debris stays inside the cell.",
+    "Scale: built on the source-resolution canvas (cell 718x728, anchor 360,651) with premultiplied LANCZOS downscale x0.48 -> cell 345x349 (sheet 1380x698). The same x0.48 factor was used for all four batch-6 hero sheets (and matches batch 5) so the heroes keep an identical on-screen scale; it keeps the heaviest sheet (luxun_8f) at 197.2 KiB, under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px. Per-frame margins L/R/T/B: f0 44/69/51/35, f1 55/81/39/36, f2 42/61/50/36, f3 52/73/41/36, f4 40/67/62/36, f5 50/50/7/36, f6 8/7/51/7, f7 61/53/52/36.",
+    "Frame 6 FX: the flame/flare arc is kept translucent as drawn; the ground crack and rock debris reach 28 px below the foot baseline (row 340 of the 349 px cell) and stay inside the cell (bottom margin 7 px).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 197,418 bytes (192.8 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1380x698 RGBA, alpha==0 px 674,213, max alpha 255; bright edge pixels (>170 min-channel) 463 / 16036 (2.89%) are isolated light AA pixels inherited from the source's own anti-aliased edge, and visual checks on green and dark fields (incl. 2x zoom) show no white halo."
+  ]
+}
