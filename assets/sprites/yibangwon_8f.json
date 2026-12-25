@@ -1,0 +1,49 @@
+{
+  "name": "yibangwon_8f",
+  "file": "assets/sprites/yibangwon_8f.webp",
+  "format": "webp",
+  "sheetW": 1244,
+  "sheetH": 640,
+  "cellW": 311,
+  "cellH": 320,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 146,
+  "anchorY": 312,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 145.92 / 311.52).",
+  "baselineY": 312,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 검을 양손으로 몸 앞 낮게 비스듬히 쥐고 다리를 벌려 선 자세",
+    "5": "windup - 검을 머리 위로 높이 치켜들자 칼날에 붉은 기운과 금빛 반짝임이 번지는 자세",
+    "6": "strike - 몸을 앞으로 크게 내밀며 내려베어, 오른쪽으로 검붉은-주황 불꽃의 거대한 초승달 참격 아크가 크게 휘둘러지는 자세",
+    "7": "follow_through - 검을 오른쪽 아래로 길게 뻗어 내리고 굳은 표정으로 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: yibangwon_8f — 태종 이방원 8-frame 4x2 sheet (batch 26, Korean heroes S-rank batch 7). 조선 3대 왕 태종 이방원 — 금장식 검은 머리띠와 붉은 상투 장식, 가슴에 금빛 용이 새겨진 흑홍색 판금 갑옷과 금 테두리, 붉은 망토, 오른손에 검. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch26_kr7_4-8d0a30cad87947fd89368a5a62b3f4d0.zip -> yibangwon_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe, silver blades, gold trim, eye whites, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,240,695 px fully transparent, 22,334 px semi-transparent (the artist's own anti-aliased edge), 890,315 px opaque; no alpha values below 128 (0 px under 128). Nothing touches the source image border.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; one dilated group (240,536 px) held two frames (f6+f7 — f7’s trailing cape touched f6’s slash tip through the dilation radius); that group was split into its two eroded body cores (86,230 / 100,453 px) and each of its foreground pixels was assigned to the nearest core (f6 took the slash arc, f7 the cape). The other 7 groups each held one core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 8 detached FX comps were attached to the nearest frame core: f5 1 (64 px sparkle above the blade), f6 7 (228, 220, 200, 172, 140, 163, 24 px — ember sparks and arc wisps).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=146 (exact 145.92; decoded centroid spread -0.68..-0.19 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=312 (exact 311.52; decoded bottom solid rows 311 on all 8 frames (dy -1 vs anchorY 312; scaled anchor 311.52 rounds to 312 and the alpha>=180 sole edge lands 1 px above it)). Source bottom solid rows: run 747/751/747/751 (f2 planted boot toe), attack f4-f7 1501/1501/1497/1501 (f6 plants its back boot 4 source px higher in the lunge).",
+    "Scale: built on the source-resolution canvas (cell 648x667, anchor 304,649) with premultiplied LANCZOS downscale x0.48 -> cell 311x320 (sheet 1244x640); standing height of f4 at final scale: 251 px. The shared x0.48 factor used by hero batches 4-9, 18 and 20-24 keeps the heroes at an identical on-screen scale. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 17/29/53/8, f1 36/81/43/7, f2 14/33/52/8, f3 32/80/47/8, f4 24/83/61/8, f5 35/57/7/8, f6 7/13/48/8, f7 27/7/54/8.",
+    "Frame 5 windup: the raised blade has a warm red glow and small sparkles (top margin 7 px). Frame 6 strike: a large black-to-red/orange crescent slash arc sweeps the right side with ember sparks; it reaches 7 px from the left (red cape sweep) and 13 px from the right cell edge (not clipped — the arc stays inside the 16 source-px canvas padding, source x max 1873; f6 and f7 were one merged dilated group, split at their eroded body cores). Frame 7 follow-through: plain sword extended right (L27 R7).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 161,184 bytes (157.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1244x640 RGBA, alpha==0 px 576,342, semi-transparent 27,458, max alpha 255; bright edge pixels adjacent to transparency 376 / 13,396 (2.81%) are the source's own light anti-aliased edge pixels (light cloth/blades/FX glow), dark edge pixels 1,976 (14.75%); visual checks on green and dark navy fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

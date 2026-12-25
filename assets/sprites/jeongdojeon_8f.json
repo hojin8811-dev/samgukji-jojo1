@@ -1,0 +1,49 @@
+{
+  "name": "jeongdojeon_8f",
+  "file": "assets/sprites/jeongdojeon_8f.webp",
+  "format": "webp",
+  "sheetW": 1300,
+  "sheetH": 580,
+  "cellW": 325,
+  "cellH": 290,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 155,
+  "anchorY": 283,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 155.04 / 282.72).",
+  "baselineY": 283,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 두루마리를 펼쳐 들고(금빛 글자가 빛남) 오른손에 붓을 들어 올린 준비 자세",
+    "5": "windup - 붓을 머리 위로 높이 치켜들자 붓끝과 몸 좌우로 금빛 먹물 소용돌이가 휘감는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 붓을 크게 휘둘러, 남보라-금빛-흰빛의 거대한 먹붓 참격 아크가 오른쪽을 휘덮고 금빛 엽전들이 흩날리는 자세",
+    "7": "follow_through - 붓과 두루마리를 차분히 든 채 씩 웃으며 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: jeongdojeon_8f — 정도전(삼봉) 8-frame 4x2 sheet (batch 26, Korean heroes S-rank batch 7). 조선 건국을 설계한 삼봉 정도전 — 날개 달린 검은 사모, 학 흉배가 달린 남보라색 도포와 흰 속옷, 금색 허리띠, 오른손에 붓·왼손에 두루마리를 든 문신. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch26_kr7_4-8d0a30cad87947fd89368a5a62b3f4d0.zip -> jeongdojeon_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe, silver blades, gold trim, eye whites, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,164,768 px fully transparent, 47,115 px semi-transparent (the artist's own anti-aliased edge), 941,461 px opaque; no alpha values below 128 (0 px under 128). Nothing touches the source image border.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 17 detached FX comps were attached to the nearest frame core: f4 1 (24 px, sparkle beside the scroll), f5 6 (100, 69, 76, 128, 16, 41 px — golden swirl strands around brush and scroll), f6 10 (1,988, 422, 497, 160, 90, 72, 40, 32, 8, 8 px — coins and arc wisps around the slash). No dilated group bridged two frames.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=155 (exact 155.04; decoded centroid spread -0.63..+0.21 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=283 (exact 282.72; decoded bottom solid rows 282 on 7 frames and 281 on f5 (dy -2..-1 vs anchorY 283; scaled anchor 282.72 rounds to 283 and the alpha>=180 sole edge lands 1 px above it; f5’s boot toe is thinner)). Source bottom solid rows: run 747/751/745/751 (f2 planted boot toe reaches 6 px higher), attack f4-f7 1497/1497/1493/1497 (f6 plants its back boot 4 source px higher in the lunge).",
+    "Scale: built on the source-resolution canvas (cell 678x605, anchor 323,589) with premultiplied LANCZOS downscale x0.48 -> cell 325x290 (sheet 1300x580); standing height of f4 at final scale: 254 px. The shared x0.48 factor used by hero batches 4-9, 18 and 20-24 keeps the heroes at an identical on-screen scale. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 50/67/27/7, f1 67/75/7/7, f2 39/62/31/7, f3 72/80/19/7, f4 57/75/28/7, f5 26/47/8/7, f6 8/7/24/7, f7 82/97/25/7.",
+    "Frame 4 ready: the unrolled scroll glows pale gold with tiny sparkles above it. Frame 5 windup: golden ink swirls curl around the raised brush tip and both sides of the body (top margin 8 px). Frame 6 strike: a huge dark-indigo/gold/white ink-brush slash arc sweeps the right half with flying golden coins (round coins with square holes); it reaches 8 px from the left and 7 px from the right cell edge (not clipped — the 16 source-px canvas padding; f6 content runs to source x 1889, and the detached coins at x 1852..1896 were attached to f6). Frame 7 follow-through: plain brush and scroll, no FX (L82 R97).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 159,500 bytes (155.8 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1300x580 RGBA, alpha==0 px 516,077, semi-transparent 33,797, max alpha 255; bright edge pixels adjacent to transparency 598 / 15,240 (3.92%) are the source's own light anti-aliased edge pixels (light cloth/blades/FX glow), dark edge pixels 2,992 (19.63%); visual checks on green and dark navy fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

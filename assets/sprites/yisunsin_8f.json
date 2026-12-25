@@ -1,0 +1,49 @@
+{
+  "name": "yisunsin_8f",
+  "file": "assets/sprites/yisunsin_8f.webp",
+  "format": "webp",
+  "sheetW": 1308,
+  "sheetH": 658,
+  "cellW": 327,
+  "cellH": 329,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 161,
+  "anchorY": 312,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 160.80 / 312.48).",
+  "baselineY": 312,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 검을 몸 앞 낮게 쥐고 검 아래로 옅은 물빛 소용돌이가 이는 준비 자세",
+    "5": "windup - 검을 머리 위로 높이 치켜들자 칼날 주위로 푸른 물보라 소용돌이가 휘감는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 내려베어, 오른쪽으로 거대한 푸른-흰 물결 파도가 솟구치고 발밑으로 물보라가 튀어 오르는 자세",
+    "7": "follow_through - 검을 오른쪽 아래로 길게 뻗어 내리고 차분히 여운을 남기는 자세"
+  },
+  "notes": [
+    "Hero: yisunsin_8f — 충무공 이순신 8-frame 4x2 sheet (batch 26, Korean heroes S-rank batch 7). 임진왜란의 영웅 충무공 이순신 — 붉은 깃털이 꽂힌 남색 철제 투구, 남색 망토, 붉은 소매의 남색 판금 갑옷과 금 테두리, 오른손에 검, 물결·물보라 FX. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch26_kr7_4-8d0a30cad87947fd89368a5a62b3f4d0.zip -> yisunsin_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white robe, silver blades, gold trim, eye whites, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,148,256 px fully transparent, 38,691 px semi-transparent (the artist's own anti-aliased edge), 966,397 px opaque; no alpha values below 128 (0 px under 128). Nothing touches the source image border.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 23 detached FX comps were attached to the nearest frame core: f4 3 (52, 48, 3 px — spray specks beside the sword swirl), f5 7 (177, 80, 248, 25, 181, 144, 205 px — water-spray arcs and droplets around the raised blade), f6 13 (359, 285, 220, 198, 184, 148, 88, 51, 40, 36, 20, 17, 11 px — wave spray and droplets along the splash). No dilated group bridged two frames.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=161 (exact 160.80; decoded centroid spread -0.74..-0.26 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=312 (exact 312.48; decoded bottom solid rows 312 on f0-f5 and f7 (dy 0 vs anchorY 312; scaled anchor 312.48) and 321 on f6 (the water-splash puddle below the boots; f6’s boot sole itself is aligned at 312)). Source bottom solid rows: run 747/751/747/751 (f2 planted boot toe), attack f4-f7 1501/1501/1497/1501 — f6 BASELINE OVERRIDE: a water-splash puddle under the boots reaches source y=1515, 18 px below the sole; measured boot bottoms in f6: left (back) boot x 1290..1409 ends at y=1497, right boot ~1488, the splash occupies x 1410..1729 from y=1507 down (verified on a 4x zoom crop with y-ruler lines), so f6 is aligned on the boot sole at 1497 and the splash hangs below the baseline (decoded bottom solid row of f6 is the splash at 321 = anchorY 312 + 9).",
+    "Scale: built on the source-resolution canvas (cell 682x685, anchor 335,651) with premultiplied LANCZOS downscale x0.48 -> cell 327x329 (sheet 1308x658); standing height of f4 at final scale: 260 px. The shared x0.48 factor used by hero batches 4-9, 18 and 20-24 keeps the heroes at an identical on-screen scale. The baseline override also grows the cell: the splash extends 18 source px below the boot line, so the cell height is 685 source px (vs 667 without the splash) — the splash is kept whole. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (7-8 px = the 16 source-px canvas padding). Per-frame margins L/R/T/B: f0 32/70/43/15, f1 50/82/35/15, f2 28/36/43/15, f3 46/82/38/15, f4 38/63/52/15, f5 49/59/7/15, f6 7/19/48/7, f7 53/7/46/15.",
+    "Frame 4 ready: a pale water-gold swirl circles below the low sword. Frame 5 windup: white-blue water-spray arcs swirl around the raised blade (top margin 7 px). Frame 6 strike: a tall blue-white water wave crashes up the right side and a water-splash puddle swirls under and below the boots — kept whole with the source alpha, the splash hangs below the foot baseline (reaches source y 1515, 18 px below the boot sole) and the wave reaches 7 px from the left and 19 px from the right cell edge (not clipped). Frame 7 follow-through: plain sword extended right (L53 R7).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 186,720 bytes (182.3 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1308x658 RGBA, alpha==0 px 617,321, semi-transparent 35,714, max alpha 255; bright edge pixels adjacent to transparency 730 / 16,315 (4.47%) are the source's own light anti-aliased edge pixels (light cloth/blades/FX glow), dark edge pixels 1,656 (10.15%); visual checks on green and dark navy fields show no white halo, no clipping and intact FX bursts."
+  ]
+}
