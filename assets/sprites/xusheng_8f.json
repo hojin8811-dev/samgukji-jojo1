@@ -1,0 +1,49 @@
+{
+  "name": "xusheng_8f",
+  "file": "assets/sprites/xusheng_8f.webp",
+  "format": "webp",
+  "sheetW": 1256,
+  "sheetH": 640,
+  "cellW": 314,
+  "cellH": 320,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 148,
+  "anchorY": 312,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 148.32 / 312.48).",
+  "baselineY": 312,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 도를 왼쪽 어깨 위로 치켜든 넓은 자세, 망토와 목도리가 왼쪽으로 펄럭임",
+    "5": "windup - 도를 머리 위로 높이 치켜들자 도날 전체에 주황 불꽃이 휘감겨 오름",
+    "6": "strike - 몸을 앞으로 내밀며 도를 내리그어 오른쪽으로 거대한 주황 불꽃 초승달 참격이 터짐",
+    "7": "follow_through - 도를 오른쪽 아래로 길게 늘어뜨리고 고개를 돌린 자세"
+  },
+  "notes": [
+    "Hero: xusheng_8f — 서성(徐盛) 8-frame 4x2 sheet (batch 13, Momo). 서성(Xu Sheng) — Wu general: red neck scarf and red cape, steel-grey helmet and armor over a red lamellar skirt, wielding a broad single-edged dao (saber). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch13_sprites_4-0800fcbc44eb4840a0274706b5b1ab66.zip -> xusheng_8f.png (2496x1664 RGBA PNG, 4x2 grid at 624 px cells, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white armor, silver blades, eye whites, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,246,187 px fully transparent, 20,949 px semi-transparent (the artist's own anti-aliased edge), 886,208 px opaque; no alpha values below 128 (0 px under 128). Nothing touches the outer image border.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the frame whose full frame bbox is nearest. Source had 13 groups (8 frame groups + 5 detached slash sparks, largest 248 px, attached to f6). No dilated group bridged two frames.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=148 (exact 148.32; decoded centroid spread -0.80..-0.15 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=312 (exact 312.48; decoded bottom solid rows 312 on all 8 frames (dy 0 vs anchorY 312; f6 source bottom solid row 1497 = planted front boot toe)).",
+    "Scale: built on the source-resolution canvas (cell 654x667, anchor 309,651) with premultiplied LANCZOS downscale x0.48 -> cell 314x320 (sheet 1256x640). The same x0.48 factor was used for chengpu, gongsunzan and xusheng (and batches 4-26) so the heroes keep an identical on-screen scale; each of these sheets stays under 200 KiB at quality 88 (zhurong alone is x0.46, see its JSON). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (f5 raised flame blade top 7 px, f6 cape sweep left 7 px, f7 blade right 7 px, bottom 7 px on all 8 frames). Per-frame margins L/R/T/B: f0 47/86/47/7, f1 41/95/38/7, f2 46/82/47/7, f3 39/92/41/7, f4 29/82/54/7, f5 37/58/7/7, f6 7/19/49/7, f7 37/7/48/7.",
+    "Frame 5 windup: the raised saber is wreathed in orange flame (its tip reaches source y=866, 87 px above the run frames' ymin — the tallest reach of the batch, which is why this cell is 667 source px tall). Frame 6 strike: a tall orange fire crescent slash arc sweeps down the right side; detached embers (5 comps, 76-248 px) were attached to f6. Kept with the source alpha; the arc ends 7 px from the left cell edge (cape sweep) and 19 px from the right (not clipped). No ground FX below the boots: f6 lowest solid row 1497 is the planted front boot toe.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 162,504 bytes (158.7 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1256x640 RGBA, max alpha 255; bright edge pixels adjacent to transparency 354 / 14,040 (2.52%) are the source's own light anti-aliased edge pixels (white armor, silver blades, FX glow), dark edge pixels 1,185 (8.44%); visual checks on the green field and dark navy field previews show no white halo, no clipping and intact FX bursts."
+  ]
+}

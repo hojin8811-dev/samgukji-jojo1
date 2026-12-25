@@ -1,0 +1,49 @@
+{
+  "name": "gongsunzan_8f",
+  "file": "assets/sprites/gongsunzan_8f.webp",
+  "format": "webp",
+  "sheetW": 1296,
+  "sheetH": 584,
+  "cellW": 324,
+  "cellH": 292,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 143,
+  "anchorY": 285,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 143.04 / 284.64).",
+  "baselineY": 285,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 창을 비스듬히 든 채 발을 벌리고 선 자세, 흰 망토가 왼쪽으로 휘날림",
+    "5": "windup - 창을 머리 위로 높이 들자 창끝 얼음 결정에 푸른 빛깃이 모여듦",
+    "6": "strike - 앞으로 내달리며 창을 내질러 창끝에 얼음빛 푸른 초승달 소용돌이가 터짐",
+    "7": "follow_through - 창을 몸 옆에 길게 내리고 곧게 선 자세"
+  },
+  "notes": [
+    "Hero: gongsunzan_8f — 공손찬(公孫瓚) 8-frame 4x2 sheet (batch 13, Momo). 공손찬(Gongsun Zan) — the \"White Horse General\" warlord of Youzhou: white horsehair plume helmet, white cape, silver-white and gold cavalry armor, and a spear with an ice-crystal head. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch13_sprites_4-0800fcbc44eb4840a0274706b5b1ab66.zip -> gongsunzan_8f.png (2496x1664 RGBA PNG, 4x2 grid at 624 px cells, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white armor, silver blades, eye whites, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,151,545 px fully transparent, 43,800 px semi-transparent (the artist's own anti-aliased edge), 957,999 px opaque; no alpha values below 128 (0 px under 128). Nothing touches the outer image border.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the frame whose full frame bbox is nearest. Source had 9 groups (8 frame groups + 1 detached ice spark, 75 px, attached to f6). No dilated group bridged two frames.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=143 (exact 143.04; decoded centroid spread -0.59..-0.15 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=285 (exact 284.64; decoded bottom solid rows 283-284 (anchorY 285, dy -2..-1; f4 source bottom solid row 1495 = planted front boot toe)).",
+    "Scale: built on the source-resolution canvas (cell 676x609, anchor 298,593) with premultiplied LANCZOS downscale x0.48 -> cell 324x292 (sheet 1296x584). The same x0.48 factor was used for chengpu, gongsunzan and xusheng (and batches 4-26) so the heroes keep an identical on-screen scale; each of these sheets stays under 200 KiB at quality 88 (zhurong alone is x0.46, see its JSON). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px (f6 ice burst right 7 px, f1 raised spear+plume top 7 px, bottom 7 px on all 8 frames (f4 source bottom solid row 1495 = planted front boot toe)). Per-frame margins L/R/T/B: f0 15/48/18/7, f1 23/42/7/7, f2 11/47/17/7, f3 26/38/11/7, f4 18/40/25/7, f5 27/22/18/7, f6 8/7/32/7, f7 48/29/17/7.",
+    "Frame 5 windup: cyan ice-blue glints gather on the spearhead. Frame 6 strike: a bright ice-blue crescent swirl bursts around the spear tip — kept with the source alpha; the ice arc crosses the nominal 4-column grid border x=1872 and runs on to x=1885 (continuous in the source, no flat cut) and ends 7 px inside the right cell edge (not clipped). White armor and white cape stay fully opaque exactly as drawn; zoom check on the green field shows the artist's own grey outline, no white matte halo.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 182,836 bytes (178.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1296x584 RGBA, max alpha 255; bright edge pixels adjacent to transparency 484 / 14,972 (3.23%) are the source's own light anti-aliased edge pixels (white armor, silver blades, FX glow), dark edge pixels 1,089 (7.27%); visual checks on the green field and dark navy field previews show no white halo, no clipping and intact FX bursts."
+  ]
+}

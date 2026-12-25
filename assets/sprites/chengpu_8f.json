@@ -1,0 +1,49 @@
+{
+  "name": "chengpu_8f",
+  "file": "assets/sprites/chengpu_8f.webp",
+  "format": "webp",
+  "sheetW": 1364,
+  "sheetH": 580,
+  "cellW": 341,
+  "cellH": 290,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 154,
+  "anchorY": 282,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 153.60 / 281.76).",
+  "baselineY": 282,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 창을 몸 앞에 가로질러 두 손으로 든 자세, 붉은 망토가 왼쪽 뒤로 펄럭임",
+    "5": "windup - 창을 머리 위로 높이 치켜들자 창끝에 붉은 주황 불길이 오름",
+    "6": "strike - 앞으로 내달리며 창을 내질러 창끝에 하얗게 타오르는 주황 불꽃 충격이 터짐",
+    "7": "follow_through - 몸을 곧게 세우고 창을 몸 옆에 비스듬히 내린 자세"
+  },
+  "notes": [
+    "Hero: chengpu_8f — 정보(程普) 8-frame 4x2 sheet (batch 13, Momo). 정보(Cheng Pu) — veteran general of Wu: red-plumed helmet, red cape, red-and-gold lamellar armor, grey beard, and a spear with a red tassel. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch13_sprites_4-0800fcbc44eb4840a0274706b5b1ab66.zip -> chengpu_8f.png (2496x1664 RGBA PNG, 4x2 grid at 624 px cells, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white armor, silver blades, eye whites, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,190,890 px fully transparent, 21,705 px semi-transparent (the artist's own anti-aliased edge), 940,749 px opaque; no alpha values below 128 (0 px under 128). Nothing touches the outer image border.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the frame whose full frame bbox is nearest. Source had 10 groups (8 frame groups + 2 detached spear-flame sparks, largest 536 px, attached to the nearest frame (f6)). No dilated group bridged two frames.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=154 (exact 153.60; decoded centroid spread -0.86..+0.09 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=282 (exact 281.76; decoded bottom solid rows 281 on all 8 frames (dy -1 vs anchorY 282; scaled anchor exact 281.76 rounds to 282; f6 source bottom solid row 1495 = front boot toe)).",
+    "Scale: built on the source-resolution canvas (cell 710x605, anchor 320,587) with premultiplied LANCZOS downscale x0.48 -> cell 341x290 (sheet 1364x580). The same x0.48 factor was used for chengpu, gongsunzan and xusheng (and batches 4-26) so the heroes keep an identical on-screen scale; each of these sheets stays under 200 KiB at quality 88 (zhurong alone is x0.46, see its JSON). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (f6 thrust-flame burst left 7 px / right 7 px, f1 raised spear+plume top 7 px, f3 & f6 bottom 7 px). Per-frame margins L/R/T/B: f0 22/51/17/8, f1 33/49/7/8, f2 21/50/17/8, f3 38/45/12/7, f4 31/62/26/8, f5 42/37/18/8, f6 7/7/34/7, f7 58/36/19/8.",
+    "Frame 5 windup: an orange-red flame kindles along the raised spearhead. Frame 6 strike: a white-hot orange thrust burst flares at the spear tip — kept with the source alpha; the burst crosses the nominal 4-column grid border x=1872 and runs on to x=1919 (continuous in the source, no flat cut), ending 7 px inside the cell on both sides (not clipped; nothing crosses the outer image border). No ground FX below the boots: f6 lowest solid row 1495 is the planted front boot toe (the lunge plants it 6 source px higher than the 1501 sole line, same as the other heroes' lunge frames).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 168,580 bytes (164.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1364x580 RGBA, max alpha 255; bright edge pixels adjacent to transparency 476 / 14,426 (3.30%) are the source's own light anti-aliased edge pixels (white armor, silver blades, FX glow), dark edge pixels 1,303 (9.03%); visual checks on the green field and dark navy field previews show no white halo, no clipping and intact FX bursts."
+  ]
+}
