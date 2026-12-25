@@ -1,0 +1,49 @@
+{
+  "name": "dlc_14_8f",
+  "file": "assets/sprites/dlc_14_8f.webp",
+  "format": "webp",
+  "sheetW": 1588,
+  "sheetH": 644,
+  "cellW": 397,
+  "cellH": 322,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 157,
+  "anchorY": 313,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 156.96 / 313.44).",
+  "baselineY": 313,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 창을 비스듬히 두 손으로 들고 낮게 선 자세, 창끝에 옅은 청록 룬 빛이 감돎",
+    "5": "windup - 창을 머리 위로 높이 치켜들자 청록 룬 띠와 룬 문자, 반짝이가 몸을 휘감음",
+    "6": "strike - 창을 앞으로 내지르며 창끝에 커다란 청백색 섬광 폭발과 금빛 번개 잔상이 터짐",
+    "7": "follow_through - 창을 오른쪽 아래로 내리고 선 자세, 남색 망토가 잦아듦"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_14_8f — 오딘(Odin·Óðinn) 8-frame 4x2 sheet (DLC batch 4, DLC 유료 장수 14번 — 북유럽 신화의 신, 금 뿔투구·한쪽 안대·흰 수염, 짙은 남색 망토와 금장 갑옷, 룬 문양 창(궁니르), 청록 룬 마법). 오딘(Odin) — the Norse all-father: a gold-trimmed horned helmet, black eyepatch over one eye, long white beard and hair, gold-trimmed dark navy armour with a dark blue cape, wielding a long spear (Gungnir) whose blade is etched with glowing runes. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch4_14_16-27c282c9c1af43a198b1b77eb677cf1c.zip -> dlc_14_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white beard and hair, silver spear blade and rune glow) stay opaque exactly as drawn. Source alpha: 3,073,883 px fully transparent, 55,530 px semi-transparent (the artist's own anti-aliased edge), 1,023,931 px opaque; no alpha values below 131 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the frame seed of its own dilated group, detached FX specks are attached to the nearest frame core pixel, and a group that bridges two frames is split by raw connected components (see below). Source had 19 dilated groups (7 frame groups + 12 detached rune glints / sparks). One dilated group (279,019 fg px) bridged f6 (strike burst) and f7 (follow-through): inside it each raw 8-connected foreground component was given whole to the frame whose eroded core it overlaps — f7's whole body incl. its spear (120,088 px) and f6's body + burst (158,462 px) each overlapped their own core — and the 5 detached sparks inside the group (largest 248 px) went to the nearest core pixel (f6); 3 stray 1-px specks near f7 went to f7. The 12 detached rune glints outside the groups went to the nearest core pixel: 11 to f5 (largest 804 px) and 1 to f6 (80 px). Every foreground pixel was assigned (fg px == owned px, no orphan pixel dropped).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=157 (decoded centroid spread -0.73..-0.19 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=313 (decoded bottom solid rows 313 for f0 and f2-f6 (anchorY 313, dy 0); f1 and f7 312 (dy -1)). Every frame's bottom solid row was verified on 2x bottom-strip crops with guide lines to be the boot sole itself — no FX hangs below a boot in this batch, so no baseline override was needed (frame-to-frame differences of a few source px are the drawn foot positions and each was aligned to the shared line).",
+    "Scale: built on the source-resolution canvas (cell 828x671, anchor 327,653) with premultiplied LANCZOS downscale x0.48 -> cell 397x322 (sheet 1588x644). dlc_14 uses x0.48: x0.48 encodes to 199,496 B (194.8 KiB) and x0.49 would be 205,844 B (over the 200 KiB limit at quality 88). Standing height of f4 at final scale: 259 px (the renderer scales by bodyH, so the sheet resolution does not change on-screen size). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 7 px (f6 spear burst right 7 px / f6 cape+spear butt left 8 px, f5 raised spear tip + rune ring top 7 px, f2 f3 boots bottom 7 px). Per-frame margins L/R/T/B: f0 25/124/44/8, f1 53/123/34/8, f2 23/127/43/7, f3 47/117/38/7, f4 28/89/54/8, f5 17/126/7/8, f6 8/7/58/8, f7 62/87/45/8. The source 4-column grid lines (x=624/1248/1872) are crossed by some art (dlc_14 f4 spear tip and f6 cape/burst, dlc_15 f6 arrow shafts, dlc_16 f6 cape) — in the full-width source the art continues smoothly past the line; seam crops confirmed there is no flat clip there.",
+    "Frame 4 ready: a faint cyan rune shimmer on the spear blade. Frame 5 windup: two cyan rune bands (curving strips of rune glyphs) spiral around the raised spear and body with floating rune glints and tiny sparkles — detached glints attached to f5; the spear tip + rune ring reach 7 px from the cell top (not clipped). Frame 6 strike: a bright cyan-white starburst flash with pale-gold lightning streaks erupts at the spearhead and the thrust energy tapers to 7 px from the right cell edge (not clipped).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 199,496 bytes (194.8 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1588x644 RGBA, max alpha 255; bright edge pixels adjacent to transparency 944 / 16,850 (5.60%) are the source's own light anti-aliased edge pixels (beard, silver blade, cyan rune glow); visual checks on the green field and dark field previews show no white halo."
+  ]
+}

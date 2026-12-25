@@ -1,0 +1,49 @@
+{
+  "name": "dlc_16_8f",
+  "file": "assets/sprites/dlc_16_8f.webp",
+  "format": "webp",
+  "sheetW": 1312,
+  "sheetH": 664,
+  "cellW": 328,
+  "cellH": 332,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 165,
+  "anchorY": 324,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 165.00 / 324.50).",
+  "baselineY": 324,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 장검을 왼쪽 위로 비스듬히 들고 방패를 앞에 세운 자세",
+    "5": "windup - 장검을 머리 위로 치켜들자 검날에 청백색 빛과 작은 반짝이가 붙어 오름",
+    "6": "strike - 앞으로 내달아 내려베어 커다란 청백색 초승달 참격 아크와 잔상이 터짐",
+    "7": "follow_through - 장검을 오른쪽 아래로 내리고 방패를 앞에 둔 자세, 푸른 망토가 잦아듦"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_16_8f — 란슬롯(Lancelot) 8-frame 4x2 sheet (DLC batch 4, DLC 유료 장수 16번 — 원탁의 기사, 은빛 판금 갑옷·푸른 볏 투구·푸른 망토, 장검과 문장 방패, 청백 참격). 란슬롯(Lancelot) — a knight of the Round Table in silver plate armour with gold trim, a silver helm with a blue horsehair plume, a blue cape and blue neck-cloth/tabard, a longsword and a kite shield with a gold heraldic ornament and a blue gem. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch4_14_16-27c282c9c1af43a198b1b77eb677cf1c.zip -> dlc_16_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (silver armour and sword blade, blue plume highlight, icy slash glow) stay opaque exactly as drawn. Source alpha: 3,105,906 px fully transparent, 32,213 px semi-transparent (the artist's own anti-aliased edge), 1,015,225 px opaque; no alpha values below 131 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the frame seed of its own dilated group, detached FX specks are attached to the nearest frame core pixel, and a group that bridges two frames is split by raw connected components (see below). Source had 14 dilated groups (8 frame groups + 6 detached ice flecks / sparkles). Each of the 8 frame groups held exactly one eroded core (no bridged group); all 6 detached flecks went to the nearest core pixel, all to f6's slash burst (largest 253 px). Every foreground pixel was assigned (fg px == owned px, no orphan pixel dropped).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=165 (decoded centroid spread -2.37..-0.06 px across all 8 frames (f4 -2.37 px: the eroded core measured on the decoded half-size sheet is ~3% larger than at source resolution and its centroid sits ~5 source px left; the alignment shift itself was computed on the source-resolution centroid, identical to earlier batches)) and the bottom solid pixel row (foot contact) sits at anchorY=324 (decoded bottom solid rows 323 for all 8 frames (anchorY 324, dy -1)). Every frame's bottom solid row was verified on 2x bottom-strip crops with guide lines to be the boot sole itself — no FX hangs below a boot in this batch, so no baseline override was needed (frame-to-frame differences of a few source px are the drawn foot positions and each was aligned to the shared line).",
+    "Scale: built on the source-resolution canvas (cell 656x665, anchor 330,649) with premultiplied LANCZOS downscale x0.50 -> cell 328x332 (sheet 1312x664). dlc_16 uses x0.50: x0.50 encodes to 196,776 B (192.2 KiB); x0.51 would be 206,912 B (over the 200 KiB limit at quality 88). Standing height of f4 at final scale: 270 px (the renderer scales by bodyH, so the sheet resolution does not change on-screen size). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 8 px, bottom 7 px (f6 slash arc right 7 px, f6 cape left 8 px, f5 raised sword tip top 8 px, f0-f7 boots bottom 7 px). Per-frame margins L/R/T/B: f0 21/58/46/7, f1 41/67/37/7, f2 19/57/44/7, f3 38/68/40/7, f4 26/66/54/7, f5 39/53/8/7, f6 8/7/50/7, f7 41/11/48/7. The source 4-column grid lines (x=624/1248/1872) are crossed by some art (dlc_14 f4 spear tip and f6 cape/burst, dlc_15 f6 arrow shafts, dlc_16 f6 cape) — in the full-width source the art continues smoothly past the line; seam crops confirmed there is no flat clip there.",
+    "Frame 5 windup: an icy blue glow and a small white sparkle on the raised sword blade. Frame 6 strike: a large cyan-white crescent slash arc with trailing streaks and ice flecks sweeps down the right side — kept with the source alpha; the crescent reaches 7 px from the right cell edge (not clipped). Frame 7 follow_through: no FX. The blue cape stretches to 8 px from the left cell edge in f6 (not clipped).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 196,776 bytes (192.2 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1312x664 RGBA, max alpha 255; bright edge pixels adjacent to transparency 578 / 15,023 (3.85%) are the source's own light anti-aliased edge pixels (silver armour and blade, blue plume highlight, icy slash glow and flecks); visual checks on the green field and dark field previews show no white halo."
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "dlc_15_8f",
+  "file": "assets/sprites/dlc_15_8f.webp",
+  "format": "webp",
+  "sheetW": 1472,
+  "sheetH": 594,
+  "cellW": 368,
+  "cellH": 297,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 141,
+  "anchorY": 288,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 140.64 / 288.48).",
+  "baselineY": 288,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 활을 낮게 쥐고 오른손으로 등 뒤 화살통에서 화살을 뽑는 윙크 미소의 자세",
+    "5": "windup - 활을 활시위 끝까지 당겨 겨누는 자세, 화살촉에 금백색 반짝임과 빛줄기가 번짐",
+    "6": "strike - 외치며 두 번째 화살을 쏘아, 청백색 바람 소용돌이 아크와 빛나는 화살 두 대가 오른쪽으로 날아감",
+    "7": "follow_through - 활을 내리고 활시위에 화살을 걸어 아래로 향한 활시위 끝, 만족스러운 미소와 작은 반짝이·바람 결"
+  },
+  "notes": [
+    "Paid DLC hero: dlc_15_8f — 로빈 후드(Robin Hood) 8-frame 4x2 sheet (DLC batch 4, DLC 유료 장수 15번 — 활의 명수, 초록 후드·망토에 흰 깃털, 활과 등 뒤 화살통, 청록 에너지 화살). 로빈 후드(Robin Hood) — a cheerful young archer in a green hooded cloak and tunic with a white feather pinned to the hood, white shirt sleeves, brown leather bracers and a belt with a pouch, a quiver of arrows on his back, holding a wooden longbow. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/dlc_batch4_14_16-27c282c9c1af43a198b1b77eb677cf1c.zip -> dlc_15_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white feather, white shirt sleeves, bowstring and gold-white arrow glow) stay opaque exactly as drawn. Source alpha: 3,181,303 px fully transparent, 107,647 px semi-transparent (the artist's own anti-aliased edge), 864,394 px opaque; no alpha values below 130 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the frame seed of its own dilated group, detached FX specks are attached to the nearest frame core pixel, and a group that bridges two frames is split by raw connected components (see below). Source had 24 dilated groups (8 frame groups + 16 detached arrow sparks / light flecks). Each of the 8 frame groups held exactly one eroded core (no bridged group). All 16 detached flecks went to the nearest core pixel: 5 to f5 (largest 124 px), 5 to f6 (largest 73 px — incl. the 12-px fleck at x[1828..1848] y[1070..1090] that sits in f6's arrow trail and would be put on f7 by a frame-bbox centre distance), and 6 to f7 (largest 216 px). Every foreground pixel was assigned (fg px == owned px, no orphan pixel dropped).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=141 (decoded centroid spread -1.15..-0.13 px across all 8 frames (f2 -1.15 px: the eroded core measured on the decoded half-size sheet differs slightly from the source-resolution core; same rounding effect as other frames, tiny)) and the bottom solid pixel row (foot contact) sits at anchorY=288 (decoded bottom solid rows 288 for f0, f1 and f3-f7 (anchorY 288, dy 0); f2 287 (dy -1)). Every frame's bottom solid row was verified on 2x bottom-strip crops with guide lines to be the boot sole itself — no FX hangs below a boot in this batch, so no baseline override was needed (frame-to-frame differences of a few source px are the drawn foot positions and each was aligned to the shared line).",
+    "Scale: built on the source-resolution canvas (cell 766x619, anchor 293,601) with premultiplied LANCZOS downscale x0.48 -> cell 368x297 (sheet 1472x594). dlc_15 uses x0.48: x0.48 encodes to 204,158 B (199.4 KiB, just under 200 KiB = 204,800 B); x0.47 was 197,992 B. Standing height of f4 at final scale: 247 px (the renderer scales by bodyH, so the sheet resolution does not change on-screen size). No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (f6 arrow burst right 7 px, f2 cape left 7 px, f5 raised bow tip top 7 px, f0/f3/f5 boots bottom 7 px). Per-frame margins L/R/T/B: f0 10/97/35/7, f1 29/120/26/8, f2 7/98/34/8, f3 28/116/29/7, f4 31/105/41/8, f5 37/65/7/7, f6 43/7/17/8, f7 39/102/34/8. The source 4-column grid lines (x=624/1248/1872) are crossed by some art (dlc_14 f4 spear tip and f6 cape/burst, dlc_15 f6 arrow shafts, dlc_16 f6 cape) — in the full-width source the art continues smoothly past the line; seam crops confirmed there is no flat clip there.",
+    "Frame 4 ready: no FX (pulling an arrow from the quiver). Frame 5 windup: the nocked arrowhead glows gold-white with light streaks and sparkles curling around the fully drawn bow. Frame 6 strike: two glowing arrows fly to the right wrapped in a cyan-white wind swirl arc and light streaks around the bow — kept with the source alpha; the arrow tips reach 7 px from the right cell edge (not clipped). Frame 7 follow_through: small white sparkles and wind wisps trail off the lowered bow and arrow.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 204,158 bytes (199.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1472x594 RGBA, max alpha 255; bright edge pixels adjacent to transparency 1726 / 20,199 (8.54%) are the source's own light anti-aliased edge pixels (feather edge, bowstring/arrow reflections, gold-white arrow glow); visual checks on the green field and dark field previews show no white halo."
+  ]
+}
