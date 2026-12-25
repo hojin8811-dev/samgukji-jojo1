@@ -1,0 +1,49 @@
+{
+  "name": "jiangwei_8f",
+  "file": "assets/sprites/jiangwei_8f.webp",
+  "format": "webp",
+  "sheetW": 1320,
+  "sheetH": 568,
+  "cellW": 330,
+  "cellH": 284,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 141,
+  "anchorY": 276,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 140.64 / 276.00).",
+  "baselineY": 276,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - spear held low across the body in a guarded stance",
+    "5": "windup - spear head lifted to the upper right, a pale blue wind swirl spiraling around the tip",
+    "6": "strike - lunging spear thrust with a bright blue-white energy burst and slashing streaks",
+    "7": "follow_through - straightened up, spear held upright in front, white cape settling behind him"
+  },
+  "notes": [
+    "Hero: jiangwei_8f — 강유(姜維) 8-frame 4x2 sheet (batch 7). Hero: Jiang Wei (강유) — Shu general in silver-trimmed teal armor, white cape, teal head band and a leaf-bladed spear with a green tassel. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch7_sprites_4-5628f5c2e3f54e8e903d9ae91c0263da.zip -> jiangwei_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Unlike the JPG batches, Momo delivered this batch already cut out on a transparent background, so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (robe linings, white capes, fur, silver blades, fan paper, FX cores) stay opaque exactly as drawn. Source alpha: 3,252,785 px fully transparent, 73,465 px semi-transparent (the artist's own anti-aliased edge), 827,094 px opaque; no alpha values below 131 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16; every foreground pixel assigned to the nearest group seed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Source had 10 connected groups (8 frame groups + 2 tiny detached sparks, largest 43 px, assigned to the nearest frame).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=141 (decoded centroid spread -0.23..+0.02 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=276 (decoded bottom solid rows 275-276 (anchorY 276, dy -1..0)).",
+    "Scale: built on the source-resolution canvas (cell 687x591, anchor 293,575) with premultiplied LANCZOS downscale x0.48 -> cell 330x284 (sheet 1320x568). The same x0.48 factor was used for all four batch-7 hero sheets (and batches 4-6) so the heroes keep an identical on-screen scale; it keeps every batch-7 sheet at or under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 6 px (f2 spear butt left 8 px, f6 thrust burst right 7 px, f1 raised spear top 7 px). Per-frame margins L/R/T/B: f0 12/92/18/7, f1 24/105/7/7, f2 8/59/18/7, f3 25/100/10/7, f4 27/74/25/7, f5 26/43/9/6, f6 19/7/34/6, f7 46/32/17/7.",
+    "Frame 5 swirl and frame 6 thrust burst are kept with the source alpha; the white cape on f3/f4/f5/f6 and the pale armor highlights stay fully opaque.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 181,902 bytes (177.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1320x568 RGBA, alpha==0 px 530,241, max alpha 255; bright edge pixels adjacent to transparency 753 / 16,019 (4.70%) are the source's own light anti-aliased edge pixels (fur, cape, FX glow), dark edge pixels 1,679 (10.48%); visual checks on green and dark fields (incl. 2x zoom) show no white halo."
+  ]
+}

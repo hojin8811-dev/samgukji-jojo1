@@ -1,0 +1,49 @@
+{
+  "name": "guojia_8f",
+  "file": "assets/sprites/guojia_8f.webp",
+  "format": "webp",
+  "sheetW": 1260,
+  "sheetH": 582,
+  "cellW": 315,
+  "cellH": 291,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 156,
+  "anchorY": 284,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 155.52 / 283.68).",
+  "baselineY": 284,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - fan held low at his side, blade-hand raised to the chest, eyes locked forward",
+    "5": "windup - feather fan lifted high overhead, a cyan wind swirl spiraling around his whole body",
+    "6": "strike - fan swept forward, a burst of blue-white wind blades exploding ahead of the fan",
+    "7": "follow_through - standing upright again, fan brought back to the chest, a faint cyan wisp at the hem"
+  },
+  "notes": [
+    "Hero: guojia_8f — 곽가(郭嘉) 8-frame 4x2 sheet (batch 7). Hero: Guo Jia (곽가) — Wei strategist with a topknot/blue hair ribbon, white fur collar, blue robe and a green feather fan. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch7_sprites_4-5628f5c2e3f54e8e903d9ae91c0263da.zip -> guojia_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Unlike the JPG batches, Momo delivered this batch already cut out on a transparent background, so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (robe linings, white capes, fur, silver blades, fan paper, FX cores) stay opaque exactly as drawn. Source alpha: 3,174,261 px fully transparent, 56,867 px semi-transparent (the artist's own anti-aliased edge), 922,216 px opaque; no alpha values below 131 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16; every foreground pixel assigned to the nearest group seed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Source had 12 connected groups (8 frame groups + 4 detached FX specks, largest 598 px, assigned to the nearest frame).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=156 (decoded centroid spread -0.43..+0.20 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=284 (decoded bottom solid rows 282-283 (anchorY 284, dy -2..-1)).",
+    "Scale: built on the source-resolution canvas (cell 656x607, anchor 324,591) with premultiplied LANCZOS downscale x0.48 -> cell 315x291 (sheet 1260x582). The same x0.48 factor was used for all four batch-7 hero sheets (and batches 4-6) so the heroes keep an identical on-screen scale; it keeps every batch-7 sheet at or under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 8 px, right 7 px, top 7 px, bottom 6 px (f6 wind burst left 8 px / right 7 px, f1 fan-tip top 10 px and f5 raised fan+swirl top 7 px). Per-frame margins L/R/T/B: f0 41/36/21/7, f1 73/97/10/6, f2 42/26/22/6, f3 74/94/13/7, f4 42/63/29/6, f5 34/32/7/7, f6 8/7/31/7, f7 78/87/22/7.",
+    "Frame 6 FX: the blue-white wind-blade burst (fan-shaped shards + curling streaks) is kept with the source alpha; its white-hot core stays opaque and the outer sparks stay translucent, all inside the cell (7-8 px margin).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 171,598 bytes (167.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1260x582 RGBA, alpha==0 px 496,680, max alpha 255; bright edge pixels adjacent to transparency 467 / 15,820 (2.95%) are the source's own light anti-aliased edge pixels (fur, cape, FX glow), dark edge pixels 2,498 (15.79%); visual checks on green and dark fields (incl. 2x zoom) show no white halo."
+  ]
+}

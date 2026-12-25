@@ -1,0 +1,49 @@
+{
+  "name": "pangtong_8f",
+  "file": "assets/sprites/pangtong_8f.webp",
+  "format": "webp",
+  "sheetW": 1468,
+  "sheetH": 654,
+  "cellW": 367,
+  "cellH": 327,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 166,
+  "anchorY": 319,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 166.08 / 319.20).",
+  "baselineY": 319,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - staff held in both hands, the gourd hanging from its crook at the left",
+    "5": "windup - staff raised overhead, orange fire swirls curling around the crook and his body",
+    "6": "strike - staff thrust forward, a blazing fire phoenix bursting out from the staff head",
+    "7": "follow_through - calm smile, staff lowered, a small flame wisp curling beside the gourd"
+  },
+  "notes": [
+    "Hero: pangtong_8f — 방통(龐統) 8-frame 4x2 sheet (batch 7). Hero: Pang Tong (방통, 봉추) — strategist in a woven straw hat, dark green robe with an orange feather mantle and cape, and a staff whose crook hangs a gourd. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch7_sprites_4-5628f5c2e3f54e8e903d9ae91c0263da.zip -> pangtong_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Unlike the JPG batches, Momo delivered this batch already cut out on a transparent background, so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (robe linings, white capes, fur, silver blades, fan paper, FX cores) stay opaque exactly as drawn. Source alpha: 3,034,547 px fully transparent, 34,247 px semi-transparent (the artist's own anti-aliased edge), 1,084,550 px opaque; no alpha values below 131 (no faint halo ring).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16; every foreground pixel assigned to the nearest group seed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Source had 25 connected groups (8 frame groups + 17 detached embers/sparks, largest 1864 px — the floating ember beside f5 — assigned to the nearest frame).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid sits at anchorX=166 (decoded centroid spread -0.50..+0.31 px across all 8 frames) and the bottom solid pixel row (foot contact) sits at anchorY=319 (decoded bottom solid rows 318-319 (anchorY 319, dy -1..0)).",
+    "Scale: built on the source-resolution canvas (cell 764x681, anchor 346,665) with premultiplied LANCZOS downscale x0.48 -> cell 367x327 (sheet 1468x654). The same x0.48 factor was used for all four batch-7 hero sheets (and batches 4-6) so the heroes keep an identical on-screen scale; it keeps every batch-7 sheet at or under 200 KB at quality 88. No frame pixels are clipped: minimum margins inside the cell over all 8 frames are left 7 px, right 7 px, top 7 px, bottom 7 px (f6 fire phoenix head right 7 px / cloak left 7 px, f5 raised staff-crook top 7 px, f4 staff crook left 39 px). Per-frame margins L/R/T/B: f0 35/65/69/7, f1 54/77/56/7, f2 32/63/69/7, f3 57/76/59/7, f4 39/107/77/7, f5 35/89/7/7, f6 7/7/62/7, f7 71/79/69/7.",
+    "Frame 5 fire swirl and frame 6 fire-phoenix burst are kept with their drawn orange/yellow/white-hot colours from the source alpha (no white matting); the phoenix head reaches 7 px from the right cell edge and the f5 staff-crook 7 px from the top — not clipped.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 203,920 bytes (199.1 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1468x654 RGBA, alpha==0 px 688,085, max alpha 255; bright edge pixels adjacent to transparency 326 / 19,024 (1.71%) are the source's own light anti-aliased edge pixels (fur, cape, FX glow), dark edge pixels 803 (4.22%); visual checks on green and dark fields (incl. 2x zoom) show no white halo."
+  ]
+}
