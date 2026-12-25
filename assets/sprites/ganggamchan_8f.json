@@ -1,0 +1,49 @@
+{
+  "name": "ganggamchan_8f",
+  "file": "assets/sprites/ganggamchan_8f.webp",
+  "format": "webp",
+  "sheetW": 1348,
+  "sheetH": 646,
+  "cellW": 337,
+  "cellH": 323,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 162,
+  "anchorY": 314,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor (exact source anchor 337 / 655 x 0.48 = 161.76 / 314.40; decoded bottom solid row = 314).",
+  "baselineY": 314,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 검을 몸 앞 낮게 비스듬히 쥐고 두루마리를 든 채 다리를 벌린 자세, 검 옆에 옅은 금빛 기운",
+    "5": "windup - 검을 머리 위로 높이 치켜들고 두루마리를 든 양옆으로 금빛 별 반짝임과 소용돌이 기운이 휘감으며 도약하는 자세",
+    "6": "strike - 몸을 앞으로 크게 내밀며 내려베어 오른쪽 위로 청백-금빛 초승달 참격 아크가 크게 휘둘러지고 그 아래 금빛 불꽃이 터지는 자세",
+    "7": "follow_through - 검을 오른쪽 아래로 길게 내리고 두루마리를 몸 앞에 쥔 여운 자세 (작은 금빛 반짝임)"
+  },
+  "notes": [
+    "Hero: ganggamchan_8f — 강감찬(姜邯贊) 8-frame 4x2 sheet (batch 24, Korean heroes S-rank batch 5 (한국 위인 S급 5탄)). 고려 장군 강감찬 — 흰 수염·흰 머리에 흰 깃털 장식 은회색 투구, 청록-남색 판금 갑옷과 금 테두리, 남색 망토, 오른손에 검·왼손에 금빛 두루마리(책)를 든 노장. 금빛 별·기운 FX. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch24_kr5_4-eaf8b1da60c547caa89732cc21659c4f.zip -> ganggamchan_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white hair and beard, silver blades, eye whites, skin highlights, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,181,572 px fully transparent, 40,168 px semi-transparent (the artist's own anti-aliased edge), 931,604 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 17 tiny detached FX specks were attached to the nearest frame core by Euclidean distance to the nearest core pixel (f4: 100, 20 px; f5: 1,188, 204, 21, 20 px; f6: 325, 261, 171, 108, 52, 48, 36, 28, 24, 24, 20 px).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (6-px cross erosion, largest core) sits at source anchorX=337 (decoded eroded-core pixel-index centroid -0.55..-0.29 px vs anchorX=162; pixel indices carry a -0.5 px center bias, so the true decoded centroid is within about ±0.2 px of anchorX except f6 where the wide FX arc slightly pulls the coarse scaled core — source alignment itself is exact) and the bottom solid pixel row (boot/hoof foot contact) sits at source anchorY=655 (decoded bottom solid rows alpha>=128: 314-314, anchorY=314). Baseline = bottom row of the eroded body core + 6 px, which ignores thin stray/FX pixels hanging under the boots. Baseline note: f5 is the windup leap: its leading boot toe reaches source y=1517 (16 px below the standing foot line 1501), so f5 is aligned on that toe and its body sits about 8 scaled px higher than the ground line (intended jump lift, same convention as ondal f5 in batch 21).",
+    "Scale: built on the source-resolution canvas (cell 702x672, anchor 337,655), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 337x323 (sheet 1348x646); anchor in scaled pixels = round(anchorX src x0.48)=162, floor(anchorY src x0.48)=314 (decoded bottom solid row). The same x0.48 factor was used for all four batch-24 hero sheets (and hero batches 4-9, 18, 21) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 31/73/50/8, f1 50/79/40/8, f2 29/72/50/8, f3 50/81/42/8, f4 42/73/58/8, f5 54/42/8/8, f6 8/7/62/8, f7 64/28/49/8; minimum margins left 7 px, right 7 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f5 windup golden sparkles + swirls reach 16 source px (8 px scaled) from the top cell edge; f6 strike crescent arc spans nearly the whole cell, 17 source px from the left edge and 15 source px (7 px scaled) from the right edge — the 16 source-px canvas padding, not clipped.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 190,578 bytes (186.1 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1348x646 RGBA, alpha==0 px 632,182, semi-transparent 38,195, max alpha 255; visual checks on green field (120,160,120) and dark navy fields show no white halo, no clipping and intact FX bursts."
+  ]
+}

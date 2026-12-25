@@ -1,0 +1,49 @@
+{
+  "name": "seondeok_8f",
+  "file": "assets/sprites/seondeok_8f.webp",
+  "format": "webp",
+  "sheetW": 1256,
+  "sheetH": 630,
+  "cellW": 314,
+  "cellH": 315,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 151,
+  "anchorY": 306,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor (exact source anchor 314 / 639 x 0.48 = 150.72 / 306.72; decoded bottom solid row = 306).",
+  "baselineY": 306,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 두 손으로 홀을 가슴 앞에 세로로 들고 홀머리 금빛 원반이 빛나는 자세",
+    "5": "windup - 홀을 머리 위로 높이 치켜들어 홀 위로 금빛 별과 청록-금빛 고리 빛이 소용돌이치는 자세",
+    "6": "strike - 몸을 낮게 웅크리며 앞으로 내밀어 홀 끝에서 오른쪽 위로 금빛 초승달 빛줄기가 뻗고 홀머리에서 금빛 폭발이 터지는 자세",
+    "7": "follow_through - 홀을 오른쪽 위로 세우고 곁에 작은 금빛 별 반짝임이 남은 자세"
+  },
+  "notes": [
+    "Hero: seondeok_8f — 선덕여왕(善德女王) 8-frame 4x2 sheet (batch 24, Korean heroes S-rank batch 5 (한국 위인 S급 5탄)). 신라 선덕여왕 — 금빛 화염 장식 보관(왕관)과 금 귀걸이, 분홍-주홍 당의와 흰 치마 한복, 금빛 홀(지팡이), 금빛 별빛 FX. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-25/batch24_kr5_4-eaf8b1da60c547caa89732cc21659c4f.zip -> seondeok_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (white hair and beard, silver blades, eye whites, skin highlights, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,087,944 px fully transparent, 45,770 px semi-transparent (the artist's own anti-aliased edge), 1,019,630 px opaque; no alpha values below 128.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each group holds exactly one eroded body core — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups). Every foreground pixel is assigned to the seed of its OWN dilated group, and 13 tiny detached FX specks were attached to the nearest frame core by Euclidean distance to the nearest core pixel (f5: 4 px; f6: 232, 108, 99, 80, 32, 32 px; f7: 260, 228, 144, 24, 12, 8 px).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (6-px cross erosion, largest core) sits at source anchorX=314 (decoded eroded-core pixel-index centroid -1.07..-0.29 px vs anchorX=151; pixel indices carry a -0.5 px center bias, so the true decoded centroid is within about ±0.2 px of anchorX except f6 where the wide FX arc slightly pulls the coarse scaled core — source alignment itself is exact) and the bottom solid pixel row (boot/hoof foot contact) sits at source anchorY=639 (decoded bottom solid rows alpha>=128: 306-306, anchorY=306). Baseline = bottom row of the eroded body core + 6 px, which ignores thin stray/FX pixels hanging under the boots.",
+    "Scale: built on the source-resolution canvas (cell 654x656, anchor 314,639), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 314x315 (sheet 1256x630); anchor in scaled pixels = round(anchorX src x0.48)=151, floor(anchorY src x0.48)=306 (decoded bottom solid row). The same x0.48 factor was used for all four batch-24 hero sheets (and hero batches 4-9, 18, 21) so the heroes keep an identical on-screen scale; it keeps this sheet under 200 KiB. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 36/41/33/8, f1 44/55/17/8, f2 36/36/38/8, f3 46/57/24/8, f4 50/65/33/8, f5 57/59/8/8, f6 8/8/47/8, f7 50/60/29/8; minimum margins left 7 px, right 7 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f5 windup golden star ring reaches 16 source px (8 px scaled) from the top cell edge; f6 strike golden beam sweeps to the right cell edge and the burst touches both sides: 16 source px (8 px scaled) left and right — the 16 source-px canvas padding, not clipped.",
+    "Encoded lossy WebP (quality 88, alpha_quality 80, method 6, exact=False), 203,154 bytes (198.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1256x630 RGBA, alpha==0 px 528,551, semi-transparent 40,895, max alpha 255; visual checks on green field (120,160,120) and dark navy fields show no white halo, no clipping and intact FX bursts. Honest note: seondeok_8f uses alpha_quality 80 (other sheets 100) and still 88 for RGB — at quality 88 / alpha_quality 100 this richly coloured pastel sheet came out 214,902 bytes (209.9 KiB), over the 200 KiB limit; alpha_quality 80 brings it to 203,154 bytes (198.4 KiB) with alpha difference <= 1 level at semi-transparent edges only and zero alpha added where the source alpha was 0 (no halo)."
+  ]
+}
