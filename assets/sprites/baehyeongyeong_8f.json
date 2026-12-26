@@ -1,0 +1,49 @@
+{
+  "name": "baehyeongyeong_8f",
+  "file": "assets/sprites/baehyeongyeong_8f.webp",
+  "format": "webp",
+  "sheetW": 1276,
+  "sheetH": 634,
+  "cellW": 319,
+  "cellH": 317,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 140,
+  "anchorY": 308,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 139.68 / 307.68; source anchor 291 / 641 x 0.48). Decoded bottom solid rows (alpha>=180) = 307, 307, 307, 307, 307, 307, 307, 308 (anchorY 308 within 1 px rounding).",
+  "baselineY": 308,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 검을 왼쪽 위로 비스듬히 세워 쥐고 다리를 벌려 선 준비 자세",
+    "5": "windup - 검을 머리 위로 높이 치켜들고 왼손을 펼쳐 내민 자세",
+    "6": "strike - 몸을 앞으로 내밀며 검을 오른쪽 아래로 내리쳐, 검끝 앞에서 연노랑-하늘빛 초승달 참격이 오른쪽 위로 크게 솟는 자세",
+    "7": "follow_through - 검을 오른쪽 아래로 길게 늘어뜨리고 선 여운 자세"
+  },
+  "notes": [
+    "Hero: baehyeongyeong_8f — 배현경(裵玄慶) 8-frame 4x2 sheet (A-rank hero batch Part 9b — 아군 A급 영웅 10종 중 18번째 묶음, by Momo). 한국의 검병 — 붉은 술이 달린 철 투구(목 가리개), 금테 두른 회청색 판금 갑옷(어깨 갑옷·앞치마 갑옷), 붉은 망토, 한 손에 은빛 넓은 직검(금 십자 코등이·갈색 자루), 짙은 남색 바지·금테 갈색 장화, 짧은 콧수염과 뾰족한 턱수염. data/generals.json cross-check: id 311, 한국, tier A급, job 검병, skill '삼한 공신의 의기' (data/a_rank_units_manifest.json id 311 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part9b_10-da6ff370500b4247a1ee09af380ef4a4.zip -> baehyeongyeong_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,209,054 px fully transparent, 23,888 px semi-transparent (the artist's own anti-aliased edge and FX), 920,402 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; the f6 pale yellow-cyan crescent slash is drawn semi-transparent (f6 5,289 semi px vs 2,095-3,416 on the other frames; interior comp 152 px mean 223 @ x1727-1760,y1015-1067) and a soft highlight patch on f4 is semi-transparent (162 px mean 249 @ x81-114,y1030-1069), so on the magenta preview the background shows faintly through the slash and that highlight; interior semi-transparent 3,562 px, 1 enclosed transparent hole 6,140 px at source resolution (the gap enclosed by the raised sword and the helmet/plume on f5 @ x818-963,y988-1123); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives exactly 8 groups >= 20,000 px, each holding one frame body (no group merged two frames, no split needed, and there are no detached specks). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[4, 1, 3, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. No detached FX pixels exist in this sheet.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=291 and the bottom solid pixel row (foot contact) sits at source anchorY=641 (source-level body-core centroid spread after shift -0.53..-0.09 px vs anchorX=140; decoded body-core centroid spread -0.62..-0.22 px vs anchorX=140; decoded bottom solid rows alpha>=180: 307, 307, 307, 307, 307, 307, 307, 308, anchorY=308). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body on all 8 frames, 66,072-85,115 px — the f5 raised sword and the f6 slash are excluded). Source bottom solid rows (pre-shift): run 747, 753, 747, 753, attack 1501, 1501, 1497, 1501 — every frame's lowest solid row (f0-f7, including f6) is a boot / straw-sandal / horse-hoof sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 ground-FX pixel sits below the feet or hooves on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.67/0.63/0.66, f0-f2 0.83, f1-f3 0.82; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the broad sword carried low in one hand with the red cape streaming behind.",
+    "Scale: built on the source-resolution canvas (cell 664x660, anchor 291,641), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 319x317 (sheet 1276x634); anchor in scaled pixels = round(291 x0.48)=140, round(641 x0.48)=308 (exact 139.68 / 307.68). The same x0.48 factor was used for all Part 9b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 11/83/41/9, f1 29/96/33/9, f2 8/48/41/9, f3 25/95/36/9, f4 18/98/49/9, f5 29/71/8/9, f6 27/8/55/9, f7 33/20/44/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f2 trailing red cape reaches left 8 px (top 41 px); f5 raised sword reaches top 8 px (left 29 px); f6 pale yellow-cyan crescent slash reaches right 8 px (top 55 px); f0 top 41 px, f1 33 px, f3 36 px, f4 49 px, f7 44 px. No detached specks (dilation gives exactly 8 groups). Separate solid cores (excluded from the centroid by the largest-core rule): f5 raised sword 2,745 px @ x875-992,y899-998 (3.2% of the 85,115 px body core); f6 crescent slash 14,054 px @ x1685-1836,y1121-1413 (21.3% of the 66,072 px body core, above the old 8% union threshold) — under the old >=8% union rule the f6 centroid would have been pulled +23.9 scaled px (decoded union readback 163.89 vs anchorX=140). Pose note: shares the run/attack pose template with gyeonhwon_8f (aligned f6 mask IoU 0.65, mean colour difference 58) but is a separate redraw (blue armor + red cape + pale slash, cell 319x317).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 172,228 bytes (168.2 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1276x634 RGBA, alpha==0 px 575,763, semi-transparent 34,433, max alpha 255; bright edge pixels adjacent to transparency 24 / 9,395 (0.26%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (7,039); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots/hooves on anchorY in every frame."
+  ]
+}

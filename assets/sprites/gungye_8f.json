@@ -1,0 +1,49 @@
+{
+  "name": "gungye_8f",
+  "file": "assets/sprites/gungye_8f.webp",
+  "format": "webp",
+  "sheetW": 1316,
+  "sheetH": 634,
+  "cellW": 329,
+  "cellH": 317,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 152,
+  "anchorY": 308,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 151.68 / 307.68; source anchor 316 / 641 x 0.48). Decoded bottom solid rows (alpha>=180) = 307, 307, 307, 307, 307, 307, 307, 307 (anchorY 308 within 1 px rounding).",
+  "baselineY": 308,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 석장을 두 손으로 세워 왼쪽 위에 들고 다리를 낮게 벌려 선 준비 자세",
+    "5": "windup - 석장을 머리 위로 높이 치켜들며 왼쪽 아래에서 오른쪽 위로 금빛-자줏빛 초승달 기운이 휘감아 도는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 석장을 오른쪽 아래로 내리쳐, 금빛 고리 머리에서 노란-흰 불꽃이 크게 터지는 자세",
+    "7": "follow_through - 석장을 세워 들고 염주를 늘어뜨린 채 서 있는 여운 자세"
+  },
+  "notes": [
+    "Hero: gungye_8f — 궁예(弓裔) 8-frame 4x2 sheet (A-rank hero batch Part 9b — 아군 A급 영웅 10종 중 18번째 묶음, by Momo). 한국의 도사 — 삭발한 머리에 금빛 연꽃 관, 왼쪽 눈을 가린 검은 안대(검은 끈), 짙은 자줏빛-밤색 승복(금빛·붉은 테두리), 금빛 허리띠와 붉은 띠 매듭, 한 손에 고리 모양 금빛 머리의 중후한 승려 지팡이(석장), 다른 손에 굵은 갈색 염주, 짙은 자줏빛 바지·갈색 단화, 콧수염과 턱수염, 부릅뜬 표정. data/generals.json cross-check: id 307, 한국, tier A급, job 도사, skill '관심법의 위압' (data/a_rank_units_manifest.json id 307 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part9b_10-da6ff370500b4247a1ee09af380ef4a4.zip -> gungye_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,155,650 px fully transparent, 24,805 px semi-transparent (the artist's own anti-aliased edge and FX), 972,889 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; the f5 golden-violet crescent swirl is drawn semi-transparent (f5 5,138 semi px vs 2,427-2,882 on the other frames; interior 95 px) and the f6 staff-head burst carries a soft semi-transparent fringe (f6 3,383 semi px), so on magenta the background shows faintly through the swirl; interior semi-transparent 180 px (none in a comp >= 150 px), 38 enclosed transparent holes 30,320 px >=50 px at source resolution (normal gaps between staff, arms, robe and beads — the largest, 7,995 px @ x830-945,y980-1145, is the gap between the raised staff shaft and the head/crown on f5); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 10 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 1503, 623 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[4, 1, 2, 3, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 3 specks (444 px) [f6: 376 px @ x1801,y1167, 64 px @ x1703,y1149] (second-nearest frame was always >= 6.32x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=316 and the bottom solid pixel row (foot contact) sits at source anchorY=641 (source-level body-core centroid spread after shift -0.50..-0.11 px vs anchorX=152; decoded body-core centroid spread -0.87..-0.53 px vs anchorX=152; decoded bottom solid rows alpha>=180: 307, 307, 307, 307, 307, 307, 307, 307, anchorY=308). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body on all 8 frames, 71,091-94,688 px — the f6 staff-head + burst is the only other large core and is excluded). Source bottom solid rows (pre-shift): run 757, 757, 755, 753, attack 1501, 1501, 1495, 1505 — every frame's lowest solid row (f0-f7, including f6) is a boot / straw-sandal / horse-hoof sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 ground-FX pixel sits below the feet or hooves on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.73/0.67/0.71, f0-f2 0.83, f1-f3 0.84; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the ring-headed golden staff held upright in one hand and the prayer beads in the other.",
+    "Scale: built on the source-resolution canvas (cell 686x660, anchor 316,641), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 329x317 (sheet 1316x634); anchor in scaled pixels = round(316 x0.48)=152, round(641 x0.48)=308 (exact 151.68 / 307.68). The same x0.48 factor was used for all Part 9b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 48/90/33/9, f1 63/93/30/9, f2 39/89/31/8, f3 58/97/34/9, f4 30/81/47/9, f5 8/52/8/9, f6 39/8/65/9, f7 61/91/42/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f5 raised staff + golden-violet swirl reaches left 8 px and top 8 px; f6 staff-head golden burst reaches right 8 px (top 65 px); f0 top 33 px, f1 30 px, f2 31 px, f3 34 px, f4 47 px, f7 42 px. Detached flecks attached to f6: 3 comps (444 px: 376 px @ x1801,y1167, 64 px @ x1703,y1149, 4 px; dilated groups 1,503 px and 623 px re-attached to f6, second-nearest frame was >=6.32x farther, no near-tie). Separate solid core: f6 staff-head + burst 21,572 px @ x1676-1827,y1173-1447 (30.4% of the 71,091 px body core) — excluded from the centroid by the body-core (largest-core) rule; under the old >=8% union rule the f6 centroid would have been pulled +27.8 scaled px (decoded union readback 179.76 vs anchorX=152). f5 has no secondary core >= 1,500 px (the swirl is semi-transparent thin strokes).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 196,906 bytes (192.3 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1316x634 RGBA, alpha==0 px 584,037, semi-transparent 43,950, max alpha 255; bright edge pixels adjacent to transparency 86 / 12,396 (0.69%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (6,741); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots/hooves on anchorY in every frame."
+  ]
+}
