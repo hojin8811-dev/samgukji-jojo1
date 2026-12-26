@@ -583,6 +583,16 @@
       sy *= 1 + 0.045 * q;
       sx *= 1 - 0.02 * q;
     }
+    /* v7.61 — 짧은 피격 기울기: 맞은 순간 90ms 동안 맞은 쪽으로 툭 기울었다가 곧바로 선다
+       (stagger 자세는 240ms 동안 느리게 젖혀지므로, 그 앞에 90ms의 섬광성 반동을 따로 얹는다) */
+    if (u && u.hitTiltAt) {
+      const ht = performance.now() - u.hitTiltAt;
+      if (ht >= 0 && ht < 90) {
+        const q = 1 - ht / 90;
+        rot += (u.hitTiltDir || 1) * 0.17 * q;
+        sway += (u.hitTiltDir || 1) * q * 2.4;
+      }
+    }
     return { sx, sy, rot, lift, sway };
   }
 
@@ -4344,17 +4354,28 @@
       c.beginPath(); c.arc(X + hx * TILE, Y + hy * TILE, 3 + hx * 5, 0, Math.PI * 2); c.fill();
     }
     if (!ctWallish(ctAt(x, y - 1))) {
+      /* v7.61 — 2.5D 성가퀴(merlon) 띠: 낮은 여장 사이로 총안이 깜빡이며 성벽 윗면이 ‘서’ 보인다 */
       c.fillStyle = CT.stone1;
-      c.fillRect(X, Y, TILE, 7);
+      c.fillRect(X, Y, TILE, 8);
       c.fillStyle = 'rgba(60,58,50,0.55)';
-      c.fillRect(X, Y + 7, TILE, 2);
+      c.fillRect(X, Y + 8, TILE, 2);
       c.fillStyle = 'rgba(226,224,208,0.45)';
-      c.fillRect(X, Y, TILE, 2);
+      c.fillRect(X, Y, TILE, 1.8);
+      for (let k = 0; k < 4; k++) {
+        const mx = X + 2 + k * 16;
+        c.fillStyle = 'rgba(40,38,30,0.58)';         /* 여장 사이 총안 그늘 */
+        c.fillRect(mx + 0.5, Y + 1.4, 12.6, 6.6);
+        c.fillStyle = '#8f8b7c';                      /* 성가퀴 몸통 */
+        c.fillRect(mx + 2.1, Y + 0.4, 9.4, 7.4);
+        c.fillStyle = 'rgba(230,226,208,0.52)';       /* 윗면 빛 */
+        c.fillRect(mx + 2.1, Y + 0.4, 9.4, 1.8);
+        c.fillStyle = 'rgba(222,216,198,0.22)';       /* 왼면 밝게 */
+        c.fillRect(mx + 2.1, Y + 0.4, 1.6, 7.4);
+        c.fillStyle = 'rgba(24,22,14,0.36)';          /* 오른면 그늘 */
+        c.fillRect(mx + 9.8, Y + 1.2, 1.7, 6.6);
+      }
     }
-    if (!ctWallish(ctAt(x, y + 1))) {
-      c.fillStyle = CT.stone3;
-      c.fillRect(X, Y + TILE - 6, TILE, 6);
-    }
+    if (!ctWallish(ctAt(x, y + 1))) ctWallFace(c, X, Y, x, y);
     if (!ctWallish(ctAt(x - 1, y))) {
       c.fillStyle = 'rgba(52,50,44,0.35)';
       c.fillRect(X, Y, 2, TILE);
@@ -4362,6 +4383,69 @@
     if (!ctWallish(ctAt(x + 1, y))) {
       c.fillStyle = 'rgba(52,50,44,0.35)';
       c.fillRect(X + TILE - 2, Y, 2, TILE);
+    }
+  }
+
+  /* v7.61 — 2.5D 성벽 앞면: 벽칸 아래 1/2을 어두운 세로 돌벽(돌 켜·세로 이음·물때·이끼)으로 그어
+     성벽이 평평한 벽돌 무늬가 아니라 ‘서 있는 벽’으로 읽히게 한다. 빛은 왼쪽 위 → 왼쪽 밝고 오른쪽 그늘. */
+  function ctWallFace(c, X, Y, x, y) {
+    const fy = Y + Math.round(TILE * 0.46);
+    const fh = Y + TILE - fy;
+    /* 앞면 몸통 — 위는 밝고 아래로 갈수록 어둡게 */
+    const g = c.createLinearGradient(0, fy, 0, Y + TILE);
+    g.addColorStop(0, '#7c7768');
+    g.addColorStop(0.45, '#615c50');
+    g.addColorStop(1, '#454138');
+    c.fillStyle = g;
+    c.fillRect(X, fy, TILE, fh);
+    /* 앞면 윗선(성벽 꼭대기 돌 띠) 밝은 면 + 그 아래 그늘 */
+    c.fillStyle = 'rgba(232,226,208,0.62)';
+    c.fillRect(X, fy, TILE, 2.2);
+    c.fillStyle = 'rgba(26,24,18,0.5)';
+    c.fillRect(X, fy + 2.2, TILE, 2.2);
+    /* 돌 켜 3줄 — 가로 줄눈 + 켜마다 어긋난 세로 이음 */
+    const courses = 3, chh = (fh - 5) / courses;
+    for (let r = 0; r < courses; r++) {
+      const ry0 = fy + 5 + r * chh;
+      c.fillStyle = 'rgba(28,26,20,0.46)';
+      c.fillRect(X, ry0 - 0.8, TILE, 1.6);
+      c.fillStyle = 'rgba(214,208,188,0.12)';
+      c.fillRect(X, ry0 + 0.8, TILE, 1.1);
+      const off = (r % 2 ? 11 : 0) + (x % 2 ? 8 : 0);
+      for (let k = 0; k < 3; k++) {
+        const jx = X + ((off + k * 21 + (y % 3) * 3) % TILE);
+        if (jx < X + 1 || jx > X + TILE - 2) continue;
+        c.fillStyle = 'rgba(26,24,18,0.42)';
+        c.fillRect(jx, ry0, 1.5, chh);
+        c.fillStyle = 'rgba(216,210,190,0.10)';
+        c.fillRect(jx + 1.5, ry0, 1, chh);
+      }
+    }
+    /* 왼쪽 빛 · 오른쪽 그늘 (광원은 왼쪽 위) */
+    const hg = c.createLinearGradient(X, 0, X + TILE, 0);
+    hg.addColorStop(0, 'rgba(255,246,220,0.10)');
+    hg.addColorStop(0.45, 'rgba(255,246,220,0)');
+    hg.addColorStop(0.55, 'rgba(10,10,8,0)');
+    hg.addColorStop(1, 'rgba(10,10,8,0.26)');
+    c.fillStyle = hg;
+    c.fillRect(X, fy, TILE, fh);
+    /* 물때 세로 자국 */
+    for (let i = 0; i < 2; i++) {
+      const wx = X + 6 + ctHash(x, y, 4700 + i) * (TILE - 14);
+      const wh = fh * (0.35 + ctHash(x, y, 4710 + i) * 0.4);
+      const wg = c.createLinearGradient(0, fy + 2, 0, fy + 2 + wh);
+      wg.addColorStop(0, 'rgba(30,34,24,0.26)'); wg.addColorStop(1, 'rgba(30,34,24,0)');
+      c.fillStyle = wg;
+      c.fillRect(wx, fy + 2, 2.4 + ctHash(x, y, 4720 + i) * 2, wh);
+    }
+    /* 밑동 — 땅과 닿는 진한 띠 + 이끼 얼룩 */
+    c.fillStyle = 'rgba(20,18,12,0.46)';
+    c.fillRect(X, Y + TILE - 3, TILE, 3);
+    for (let i = 0; i < 3; i++) {
+      const px = X + 4 + ctHash(x, y, 4600 + i) * (TILE - 8);
+      const rr = 2 + ctHash(x, y, 4610 + i) * 3.2;
+      c.fillStyle = 'rgba(74,104,56,' + (0.20 + ctHash(x, y, 4620 + i) * 0.22).toFixed(2) + ')';
+      c.beginPath(); c.ellipse(px, Y + TILE - 4 - ctHash(x, y, 4630 + i) * 5, rr, rr * 0.6, 0, 0, Math.PI * 2); c.fill();
     }
   }
 
@@ -5391,6 +5475,25 @@
     Q: [13, 0.32], Y: [13, 0.32], N: [10, 0.26], O: [8, 0.20], U: [10, 0.24], M: [9, 0.22],
     I: [9, 0.22], Z: [10, 0.24],
   };
+  /* v7.61 — 방향성 지면 그림자: 광원은 왼쪽 위 → 그늘은 구조물 남쪽·오른쪽으로 비스듬히 넘긴다.
+     기존 ctShadow(새로 방향으로 수직)보다 기운 평행사변형이라 벽·건물이 지면에 ‘서’ 있는 느낌을 준다. */
+  function ctShadowDir(c, X, Y, h, a) {
+    if (h <= 0) return;
+    const g = c.createLinearGradient(0, Y + TILE - 1, 0, Y + TILE + h);
+    g.addColorStop(0, `rgba(14,22,14,${a})`);
+    g.addColorStop(0.55, `rgba(14,22,14,${(a * 0.42).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(14,22,14,0)');
+    c.save();
+    c.beginPath();
+    c.moveTo(X + 4, Y + TILE - 1);
+    c.lineTo(Math.min(WORLD_W, X + TILE + 6), Y + TILE - 1);
+    c.lineTo(Math.min(WORLD_W, X + TILE + 11), Y + TILE + h);
+    c.lineTo(X + 9, Y + TILE + h);
+    c.closePath();
+    c.fillStyle = g;
+    c.fill();
+    c.restore();
+  }
   function ctShadowPass(c) {
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
@@ -5408,6 +5511,9 @@
           cg.addColorStop(0, 'rgba(12,18,12,0.42)'); cg.addColorStop(1, 'rgba(12,18,12,0)');
           c.fillStyle = cg;
           c.fillRect(x * TILE, yb, TILE, 6);
+          /* v7.61 — 성벽·건물은 오른쪽 아래로 기운 방향 그림자를 한 겹 더 (왼쪽 위 광원과 일관) */
+          ctShadowDir(c, x * TILE, y * TILE, cfg[0], cfg[1]);
+          continue;
         }
         ctShadow(c, x * TILE, y * TILE, cfg[0], cfg[1]);
       }
@@ -5681,6 +5787,48 @@
       }
     };
     soft(1, 0); soft(-1, 0); soft(0, 1); soft(0, -1);
+    /* v7.61 — 성내 마당 판석의 결을 더 이리저리 흔든다: 닳은 모래 자리 · 긴 금 · 이끼 점 + 성벽 밑동 AO */
+    const hw = ctHash(x, y, 2460);
+    if (hw > 0.45) {
+      const px = X + 8 + ctHash(x, y, 2461) * (TILE - 16), py = Y + 8 + ctHash(x, y, 2462) * (TILE - 16);
+      const rr = 9 + ctHash(x, y, 2463) * 15;
+      const warm = hw > 0.72;
+      const sg = c.createRadialGradient(px, py, 1, px, py, rr);
+      sg.addColorStop(0, warm ? 'rgba(214,192,148,0.22)' : 'rgba(108,102,88,0.18)');
+      sg.addColorStop(1, warm ? 'rgba(214,192,148,0)' : 'rgba(108,102,88,0)');
+      c.fillStyle = sg;
+      c.beginPath(); c.ellipse(px, py, rr, rr * 0.62, ctHash(x, y, 2464) * 3, 0, Math.PI * 2); c.fill();
+    }
+    if (ctHash(x, y, 2470) > 0.62) {
+      const px = X + 6 + ctHash(x, y, 2471) * (TILE - 20), py = Y + 6 + ctHash(x, y, 2472) * (TILE - 20);
+      c.strokeStyle = 'rgba(70,62,50,0.30)'; c.lineWidth = 1.1; c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(px, py);
+      c.lineTo(px + 6 + ctHash(x, y, 2473) * 5, py + 3);
+      c.lineTo(px + 11 + ctHash(x, y, 2474) * 4, py + 8);
+      c.lineTo(px + 14, py + 15);
+      c.stroke();
+    }
+    for (let i = 0; i < 3; i++) {
+      const hx2 = ctHash(x, y, 2480 + i), hy2 = ctHash(x, y, 2490 + i);
+      c.fillStyle = `rgba(92,118,62,${(0.16 + hx2 * 0.16).toFixed(3)})`;
+      c.beginPath(); c.arc(X + 5 + hx2 * (TILE - 10), Y + 5 + hy2 * (TILE - 10), 1.2 + hy2 * 1.6, 0, Math.PI * 2); c.fill();
+    }
+    /* 성벽·관아에 맞닿은 변 — 밑동 그늘(접지 AO)을 한 겹 깐다 */
+    const aoWall = (dx2, dy2) => {
+      const ch2 = ctAt(x + dx2, y + dy2);
+      if (ch2 !== 'C' && ch2 !== 'G' && ch2 !== 'H') return;
+      if (dx2) {
+        const g = c.createLinearGradient(dx2 > 0 ? X + TILE : X, 0, dx2 > 0 ? X + TILE - 16 : X + 16, 0);
+        g.addColorStop(0, 'rgba(14,16,10,0.36)'); g.addColorStop(1, 'rgba(14,16,10,0)');
+        c.fillStyle = g; c.fillRect(dx2 > 0 ? X + TILE - 16 : X, Y, 16, TILE);
+      } else {
+        const g = c.createLinearGradient(0, dy2 > 0 ? Y + TILE : Y, 0, dy2 > 0 ? Y + TILE - 16 : Y + 16);
+        g.addColorStop(0, 'rgba(14,16,10,0.40)'); g.addColorStop(1, 'rgba(14,16,10,0)');
+        c.fillStyle = g; c.fillRect(X, dy2 > 0 ? Y + TILE - 16 : Y, TILE, 16);
+      }
+    };
+    aoWall(1, 0); aoWall(-1, 0); aoWall(0, 1); aoWall(0, -1);
   }
   /* 산허리 — 통이미지 전장의 산 칸(M)도 우리 팔레트로 덮는다 (밝은 그림이 남지 않게) */
   function vdMountainSlope(c, X, Y, x, y) {
@@ -8468,40 +8616,47 @@
     if (hoverTile && (hoverTile.x !== u.x || hoverTile.y !== u.y)) drawTerrainBadge(hoverTile.x, hoverTile.y, true);
   }
 
-  /* v6.56 — 부대 깃발. 창대 끝에 달린 작은 군기: 천이 물결치고 깃대에 매듭이 진다. */
-  function drawUnitPennant(u, bx, by, dw, dh) {
+  /* v6.56 — 부대 깃발. 창대 끝에 달린 작은 군기: 천이 물결치고 깃대에 매듭이 진다.
+     v7.61 — small=true 면 일반 부대의 소형 군기: 깃발 62% 크기·조금 낮게·옅은 채도로 그려
+     총대장·대장(boss/leader)의 큰 깃발이 한눈에 도드라진다. */
+  function drawUnitPennant(u, bx, by, dw, dh, small) {
     const t = performance.now() / 1000;
     const ph = unitPhase(u);
     const dir = (u.face || 1) > 0 ? 1 : -1;
-    const px = bx - dir * (dw * 0.46 + 3);
-    const topY = by - dh * 1.06;
-    const botY = by - dh * 0.42;
+    const k = small ? 0.62 : 1;
+    const px = bx - dir * (dw * (small ? 0.42 : 0.46) + 3);
+    const topY = by - dh * (small ? 0.88 : 1.06);
     ctx.save();
+    if (small) ctx.globalAlpha = 0.86;
     /* 깃대 */
-    ctx.strokeStyle = 'rgba(72,52,30,0.95)';
-    ctx.lineWidth = Math.max(1.4, dw * 0.045);
+    ctx.strokeStyle = small ? 'rgba(64,48,30,0.82)' : 'rgba(72,52,30,0.95)';
+    ctx.lineWidth = Math.max(1.1, dw * (small ? 0.032 : 0.045));
     ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(px, by - 1); ctx.lineTo(px, topY); ctx.stroke();
     /* 깃대 끝 창촉 */
-    ctx.fillStyle = '#c9b070';
+    ctx.fillStyle = small ? '#b39a62' : '#c9b070';
     ctx.beginPath();
-    ctx.moveTo(px, topY - dh * 0.11); ctx.lineTo(px + 2.2, topY - dh * 0.02);
-    ctx.lineTo(px - 2.2, topY - dh * 0.02); ctx.closePath(); ctx.fill();
-    /* 천 — 바람에 흔들리는 사각기 */
-    const cw = dw * 0.42, chh = dh * 0.30;
-    const wave = Math.sin(t * 3.4 + ph) * cw * 0.16;
-    const wave2 = Math.sin(t * 3.4 + ph + 1.1) * cw * 0.24;
+    ctx.moveTo(px, topY - dh * (small ? 0.075 : 0.11)); ctx.lineTo(px + (small ? 1.6 : 2.2), topY - dh * 0.02);
+    ctx.lineTo(px - (small ? 1.6 : 2.2), topY - dh * 0.02); ctx.closePath(); ctx.fill();
+    /* 천 — 바람에 흔들리는 사각기 (소형은 파동을 더 잔게) */
+    const cw = dw * 0.42 * k, chh = dh * 0.30 * k;
+    const wave = Math.sin(t * 3.4 + ph) * cw * (small ? 0.24 : 0.16);
+    const wave2 = Math.sin(t * 3.4 + ph + 1.1) * cw * (small ? 0.34 : 0.24);
     const x0 = px, x1 = px + dir * cw;
     const col = u.side === 'ally' ? ['#3f64a8', '#2c4a80'] : ['#a8403a', '#7f2a26'];
     ctx.fillStyle = (u.side === 'ally') ? 'rgba(24,32,52,0.28)' : 'rgba(40,16,14,0.28)';
     ctx.beginPath();
     ctx.moveTo(x0, topY + 1); ctx.lineTo(x1 + wave * 0.4, topY + 2); ctx.lineTo(x1 + wave2 * 0.4, topY + chh); ctx.lineTo(x0, topY + chh - 1);
     ctx.closePath(); ctx.fill();
-    const g = ctx.createLinearGradient(x0, topY, x1, topY + chh);
-    g.addColorStop(0, col[1]);
-    g.addColorStop(0.55, col[0]);
-    g.addColorStop(1, col[1]);
-    ctx.fillStyle = g;
+    if (!small) {
+      const g = ctx.createLinearGradient(x0, topY, x1, topY + chh);
+      g.addColorStop(0, col[1]);
+      g.addColorStop(0.55, col[0]);
+      g.addColorStop(1, col[1]);
+      ctx.fillStyle = g;
+    } else {
+      ctx.fillStyle = col[0];   /* 소형은 그라디언트 생략 (프레임당 부대 수만큼 그리므로 가볍게) */
+    }
     ctx.beginPath();
     ctx.moveTo(x0, topY);
     ctx.quadraticCurveTo(x0 + dir * cw * 0.5, topY + wave * 0.5, x1 + wave * 0.3, topY + 1);
@@ -8509,17 +8664,19 @@
     ctx.quadraticCurveTo(x0 + dir * cw * 0.5, topY + chh + wave2 * 0.3, x0, topY + chh - 1);
     ctx.closePath(); ctx.fill();
     /* 금테와 문양 */
-    ctx.strokeStyle = 'rgba(214,178,96,0.9)';
-    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = small ? 'rgba(214,178,96,0.5)' : 'rgba(214,178,96,0.9)';
+    ctx.lineWidth = small ? 0.8 : 0.9;
     ctx.stroke();
-    ctx.fillStyle = 'rgba(226,198,120,0.95)';
+    ctx.fillStyle = small ? 'rgba(226,198,120,0.7)' : 'rgba(226,198,120,0.95)';
     ctx.beginPath();
-    ctx.arc(x0 + dir * cw * 0.42, topY + chh * 0.48, Math.max(1.4, cw * 0.13), 0, Math.PI * 2);
+    ctx.arc(x0 + dir * cw * 0.42, topY + chh * 0.48, Math.max(1.0, cw * 0.13), 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(40,26,10,0.8)';
-    ctx.beginPath();
-    ctx.arc(x0 + dir * cw * 0.42, topY + chh * 0.48, Math.max(0.7, cw * 0.06), 0, Math.PI * 2);
-    ctx.fill();
+    if (!small) {
+      ctx.fillStyle = 'rgba(40,26,10,0.8)';
+      ctx.beginPath();
+      ctx.arc(x0 + dir * cw * 0.42, topY + chh * 0.48, Math.max(0.7, cw * 0.06), 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -9106,10 +9263,15 @@
     // 발밑 그림자 + 진영 발판 (아군 파랑 · 적군 빨강)
     /* v6.56 — 걸음에 맞춰 그림자가 줄었다 커진다 (몸이 떠 있으면 그림자가 작고 옅다) */
     const hip = clamp(Number(u.hop) || 0, 0, 1);
-    /* v7.37 — 넓고 옅은 접지 AO를 한 겹 더 깔아 발밑이 바닥에 닿아 있게 */
-    ctx.fillStyle = 'rgba(18,15,9,0.16)';
+    /* v7.37 — 넓고 옅은 접지 AO를 한 겹 더 깔아 발밑이 바닥에 닿아 있게
+       v7.61 — 광원(왼쪽 위)에 맞춰 옅은 그림자를 오른쪽 아래로 살짝 기울여 드리운다 */
+    ctx.fillStyle = 'rgba(16,14,8,0.18)';
     ctx.beginPath();
-    ctx.ellipse(bx + 2, by, TILE * (0.40 - hip * 0.05), TILE * (0.165 - hip * 0.03), 0, 0, Math.PI * 2);
+    ctx.ellipse(bx + TILE * 0.11, by + TILE * 0.012, TILE * (0.42 - hip * 0.05), TILE * (0.160 - hip * 0.03), 0.14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(18,15,9,0.13)';
+    ctx.beginPath();
+    ctx.ellipse(bx + 1, by, TILE * (0.33 - hip * 0.05), TILE * (0.14 - hip * 0.03), 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = `rgba(22,18,10,${(0.30 - hip * 0.13).toFixed(3)})`;
     ctx.beginPath();
@@ -9193,6 +9355,8 @@
       }
       /* v6.56 — 무관·대장의 깃발: 부대 뒤에 세워 두고 바람에 흔든다 */
       if (u.boss || u.leader) drawUnitPennant(u, bx, by, dw, dh);
+      /* v7.61 — 일반 부대에도 작은 진영색 군기 (대장 깃발보다 62% 크기·옅게). 탄 배는 뺄다 */
+      else if (!u.aboard) drawUnitPennant(u, bx, by, dw, dh, true);
       ctx.save();
       /* v6.56 — 보는 방향으로 몸을 돌린다 (발밑 축으로 좌우 반전) */
       if (u.face < 0) { ctx.translate(bx, 0); ctx.scale(-1, 1); ctx.translate(-bx, 0); }
@@ -11223,13 +11387,15 @@
      · 같은 순간에 여러 대가 꽂히면 한 번만, 110ms 안의 중복은 버린다.
      ══════════════════════════════════════════════════════════════ */
   let hitStopT = 0, lastHitStopAt = 0;
-  function hitStop(ms) {
+  /* v7.61 — force=true 면 110ms 중복 컷을 건너뛰고 더 긴 역경지를 덮어쓴다 (치명타·필살기 전용) */
+  function hitStop(ms, force) {
     if (headlessMode || skipMode || specPaused || !B || B.over) return false;
     const now = performance.now();
-    if (now - lastHitStopAt < 110) return false;
+    if (!force && now - lastHitStopAt < 110) return false;
     lastHitStopAt = now;
     const sp = Math.max(1, autoSpeed || 1);
-    const d = Math.round((ms || 52) / (1 + 0.45 * (sp - 1)));
+    /* v7.61 — 상한 140ms: 배속·연타가 겹쳐도 뚝뚝 끊기지 않는다 */
+    const d = Math.min(140, Math.round((ms || 52) / (1 + 0.45 * (sp - 1))));
     if (d < 12) return false;
     hitStopT = Math.max(hitStopT, d);
     /* v6.84 — 검수용: 실제로 몇 번·얼마나 멈췄는지 (화면 갱신 사이에 사라져 폴링으로는 안 잡힌다) */
@@ -14347,40 +14513,65 @@
     return moved;
   }
 
-  function impactAt(d, color, from, crit, heavy, dmg) {
-    addFx({ kind: 'burst', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.5) * TILE, life: 430, color });
+  /* v7.61 — 짧은 피격 기울기 표식 (90ms): 공격자 반대쪽으로 툭 기울었다가 선다.
+     unitMotionOf 가 발밑을 축으로 rot·sway 를 얹는다. (그림에 hit 프레임이 없어도 맞은 느낌이 산다) */
+  function markHitTilt(t, from) {
+    if (!t) return;
+    t.hitTiltAt = performance.now();
+    t.hitTiltDir = from ? (Math.sign(rxOf(t) - rxOf(from)) || (t.face || 1)) : (t.face || 1);
+  }
+  function impactAt(d, color, from, crit, heavy, dmg, opts) {
+    const ultHit = !!(opts && opts.ult);
+    addFx({ kind: 'burst', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.5) * TILE, life: crit ? 470 : 430, color });
     /* v7.17 — 치명타·특기는 별섬광(crit_flash)을 한 장 더 (그림만) */
     try {
-      if (window.SKAloFx && (crit || heavy)) {
-        SKAloFx.spawn('crit', (rxOf(d) + 0.5) * TILE, (ryOf(d) + 0.45) * TILE, { scale: crit ? 1.35 : 1.1 });
+      if (window.SKAloFx && (crit || heavy || ultHit)) {
+        SKAloFx.spawn('crit', (rxOf(d) + 0.5) * TILE, (ryOf(d) + 0.45) * TILE, { scale: ultHit ? 1.5 : (crit ? 1.35 : 1.1) });
       }
     } catch (e) { /* ignore */ }
     /* v5.30 — 타격감: 맞은 자리에서 튀는 불티와 짧은 화면 진동
        v6.6 — 크리티컬은 불티를 한 번 더 크게, 넉백도 세게 */
     addFx({ kind: 'spark', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.42) * TILE, life: crit ? 320 : 260, color });
+    /* v7.61 — 치명타·필살기는 불티 한 벌 더 + 충격 고리 한 줄 더 */
+    if (crit || ultHit) {
+      addFx({ kind: 'spark', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.38) * TILE, life: ultHit ? 400 : 360, color: '255,236,170' });
+      addFx({ kind: 'ring', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.5) * TILE, life: 340, color: '255,226,150' });
+    }
     /* v6.55 — 맞는 순간 하얀 충격 고리 한 줄 + 무거운 한 방은 역경직·진동 */
     addFx({ kind: 'ring', x: (rxOf(d) + 0.5) * TILE, y: (ryOf(d) + 0.5) * TILE, life: 240, color: crit ? '255,240,190' : '255,255,255' });
-    if (crit || heavy) {
-      hitStop(crit ? 80 : 70);
+    const hd = hitDirOf(d, from);
+    /* v7.61 — 평타 근접 타격에도 발밑 흙먼지 한 줌 (성문·병기만이 아니라 손맛 전반에) */
+    addFx({ kind: 'dust', x: (rxOf(d) + 0.5) * TILE + hd.x * TILE * 0.14, y: (ryOf(d) + 0.9) * TILE, life: (crit || ultHit) ? 420 : 320 });
+    /* v7.61 — 한 방의 무게 등급: 평타 < 큰 피해 < 치명타 < 필살기 (역경직·화면 흔들림·넉백 차등) */
+    if (ultHit) {
+      hitStop(120, true);
+      if (from && from.side === 'ally' && SK.vibrate) SK.vibrate('crit');
+    } else if (crit) {
+      hitStop(100, true);
       /* 폰 손맛: 내 부대가 때린 무거운 한 방에만 짧게 (미지원 기기는 SK.vibrate가 걸러 낸다) */
-      if (from && from.side === 'ally' && SK.vibrate) SK.vibrate(crit ? 'crit' : 'heavy');
+      if (from && from.side === 'ally' && SK.vibrate) SK.vibrate('crit');
+    } else if (heavy) {
+      hitStop(74);
+      if (from && from.side === 'ally' && SK.vibrate) SK.vibrate('heavy');
     } else {
-      /* v6.84 — 평타에도 맞는 순간 0.06초 멈칫 + 아주 짧은 진동 (내 부대가 때릴 때만) */
-      hitStop(60);
+      /* v6.84 — 평타에도 맞는 순간 멈칫 + 아주 짧은 진동 (내 부대가 때릴 때만) */
+      hitStop(44);
       if (from && from.side === 'ally' && SK.vibrate) SK.vibrate('hit');
     }
-    const hd = hitDirOf(d, from);
-    knockback(d, hd, crit ? 1.45 : (heavy ? 1.2 : 1));
+    knockback(d, hd, ultHit ? 1.7 : (crit ? 1.45 : (heavy ? 1.2 : 1)));
     /* v6.56 — 맞은 부대가 뒤로 젖혀졌다 돌아오는 몸놀림 (한 방의 무게)
        v6.60 — 방패병이거나 피해가 얇으면 '피격' 대신 '방어(막아냄)' 자세로 버틴다 */
     if (d && d.alive) {
       const light = (dmg != null && d.maxHp && dmg > 0 && dmg <= d.maxHp * 0.06);
-      const guarded = !crit && light;
-      setPose(d, guarded ? 'guard' : 'stagger', guarded ? 280 : (crit ? 300 : 240), hd.x >= 0 ? 1 : -1);
+      const guarded = !crit && !ultHit && light;
+      setPose(d, guarded ? 'guard' : 'stagger', guarded ? 280 : (ultHit ? 340 : (crit ? 300 : 240)), hd.x >= 0 ? 1 : -1);
+      /* v7.61 — 90ms 짧은 피격 기울기 표식 (unitMotionOf 가 발밑을 축으로 적용) */
+      d.hitTiltAt = performance.now();
+      d.hitTiltDir = hd.x >= 0 ? 1 : -1;
     }
     d.flash = 1;
-    d.shake = crit ? 300 : 240;
-    shakeScreen(crit ? 3.4 : 2.6, crit ? 180 : 140);
+    d.shake = ultHit ? 380 : (crit ? 320 : (heavy ? 280 : 230));
+    shakeScreen(ultHit ? 7.4 : (crit ? 6.0 : (heavy ? 3.6 : 2.1)), ultHit ? 240 : (crit ? 200 : (heavy ? 160 : 120)));
     /* v6.60 — 1:1 격돌 무대가 열려 있으면 맞는 순간을 그 무대에도 찍는다 */
     clashImpact(d, crit);
   }
@@ -16717,6 +16908,7 @@
             t.hp = Math.max(0, t.hp - dmg);
             addMagicDamage(u, t, dmg);
             t.flash = 1; t.shake = 240;
+            markHitTilt(t, u);
             addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.4) * TILE, String(dmg), '#ffb36a', { kind: 'skill', label: '계략!' });
             if (t.hp <= 0) { downUnit(t); creditKill(t, u); }
             else skillAilApply(u, t, sk);   // v5.31 — 낙뢰(기절)·독무술(중독)·천벌폭풍
@@ -16747,6 +16939,7 @@
         target.hp = Math.max(0, target.hp - dmg);
         addMagicDamage(u, target, dmg);
         target.flash = 1; target.shake = 240;
+        markHitTilt(target, u);
         addFloat((x + 0.5) * TILE, (y + 0.4) * TILE, String(dmg), '#ffb36a', { kind: 'skill', label: '화계!' });
         fireSpreadFrom(u, target, sk, 'magic');
         /* v6.20 — 화공이 닿은 자리 옆 기름통 폭발 · 군량고/봉화대 화공 */
@@ -16858,6 +17051,18 @@
   let ultShout = null;              // 캔버스 말풍선 (지금 떠 있는 필살기)
   let ultBubbleFrames = 0;          // 말풍선이 실제로 그려진 프레임 수 (검수용)
   let ultBanner = null;             // 컷인 배너 상태(색)
+  let ultEndT = null, ultAnimFn = null;   // v7.61 — 와이드 배너 종료 정리(animationend + 안전망 타이머)
+  /* v7.61 — 필살기 컷인 배너를 즉시 걷는다 (CSS skCutSweep 종료와 같은 순간, 잔상 없게) */
+  function hideUltCutin() {
+    const el = $('#ult-cutin');
+    if (ultEndT) { clearTimeout(ultEndT); ultEndT = null; }
+    if (!el) return;
+    if (ultAnimFn) { el.removeEventListener('animationend', ultAnimFn); ultAnimFn = null; }
+    el.classList.remove('show');
+    el.classList.remove('wide');
+    el.hidden = true;
+    el.setAttribute('aria-hidden', 'true');
+  }
   const ULT_AIL_N = { stun: '기절', fear: '공포', confuse: '혼란', poison: '중독', burn: '화상', slow: '둔화' };
 
   /* 장수의 등급 — 아군은 '장수 원본 등급'(h.tier), 적은 부대 등급(u.tier)을 본다.
@@ -17014,11 +17219,19 @@
     void el.offsetWidth;
     el.classList.add('show');
     clearTimeout(ultBanner);
-    ultBanner = wait(() => {
-      el.classList.remove('show');
-      el.classList.remove('wide');
-      ultBanner = wait(() => { el.hidden = true; el.setAttribute('aria-hidden', 'true'); }, 220);
-    }, 1350);
+    if (ultEndT) { clearTimeout(ultEndT); ultEndT = null; }
+    if (ultAnimFn) { el.removeEventListener('animationend', ultAnimFn); ultAnimFn = null; }
+    /* v7.61 — 와이드 배너의 수명을 CSS skCutSweep(1.15초)와 똑같이 맞춘다.
+       예전에는 wait(1350) 이 paceMs 를 타서 ×1에서 2.7초, ×4에서 ~0.7초 뒤에야 show 를 내렸다
+       (애니메이션이 끝난 뒤에도 DOM에 남아 피해 숫자·전장 위에 잔상처럼 겹쳤다).
+       이제 animationend(skCutSweep)가 오면 바로, 안 오면(모션 줄임·구형) 1.25초 안전망 타이머로 걷는다. */
+    ultAnimFn = (ev) => {
+      if (ev && ev.target !== el) return;
+      if (ev && ev.animationName && ev.animationName !== 'skCutSweep') return;
+      hideUltCutin();
+    };
+    el.addEventListener('animationend', ultAnimFn);
+    ultEndT = setTimeout(() => { ultEndT = null; if (el.classList.contains('show') && !el.classList.contains('minor')) hideUltCutin(); }, 1250);
     /* 장수 머리 위 전용 말풍선 — 카메라가 움직여도 따라간다 */
     ultShout = { uid: u.id, name: u.name, n: spec.n, q: spec.q || '', c: spec.c || '255,220,140',
       side: u.side, t: 0, life: 1750 };
@@ -17106,12 +17319,11 @@
     if (v === 'roar_shockwave' || v === 'royal_aura' || v === 'iron_wall' || v === 'wind_gale') {
       wait(() => { if (B && !B.over) addFx({ kind: 'ult', sub: v, x: cx, y: cy, tx: tx, ty: ty, color: c, r: rad, life: 700, delay2: 1 }); }, 230);
     }
-    /* 대상 위 타격감 */
+    /* 대상 위 타격감 — v7.61: 필살기 등급(ult: true)으로 역경지 120ms·화면 흔들림 7.4·넉백 1.7배 */
     if (tgt) {
       wait(() => {
         if (!B || B.over) return;
-        impactAt(tgt, c, u);
-        shakeScreen(6);
+        impactAt(tgt, c, u, false, true, null, { ult: true });
       }, 320);
     }
   }
@@ -17231,6 +17443,7 @@
     t.hp = Math.max(0, t.hp - dmg);
     addMagicDamage(u, t, dmg);
     t.flash = 1; t.shake = 240;
+    markHitTilt(t, u);
     addFloat((rxOf(t) + 0.5) * TILE, (ryOf(t) + 0.45) * TILE, String(dmg), '#ffb36a', { kind: 'ult', label: '필살기' });
     if (t.hp <= 0) { downUnit(t); creditKill(t, u); }
     return dmg;
@@ -23228,7 +23441,7 @@
       const dc = document.getElementById('duel-cutin');
       if (dc) dc.hidden = true;
       const uc = document.getElementById('ult-cutin');
-      if (uc) uc.hidden = true;
+      if (uc) { hideUltCutin(); if (uc.classList.contains('minor')) { uc.classList.remove('minor'); clearTimeout(sideCutinT); } clearTimeout(ultBanner); ultBanner = null; }
     } catch (e) { /* ignore */ }
   }
   SK.clearBattleVisuals = clearBattleVisuals;

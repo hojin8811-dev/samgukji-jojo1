@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var SK = window.SK = window.SK || {};
-  var VER = '332';
+  var VER = '333';
   var P = 'assets/sprites/';
   var REG = {}, CLS = { geombyung:'swordman', gunwoong:'swordman', mudoga:'swordman', yasubyung:'swordman', changbyung:'spearman', gibi:'cavalry', gunggi:'cavalry', gungsu:'archer', yeonnobyung:'crossbow', chaeksa:'strategist', pungsusa:'strategist', dosa:'strategist', muhui:'strategist', gunakdae:'strategist', pocha:'siege', balseokcha:'siege', sanjeok:'bandit', sujeok:'bandit', deunggabyung:'shieldman' };
   ('서서:xushu 조조:caocao 유비:liubei 손권:sunquan 하후돈:xiahoudun 하후연:xiahouyuan 장료:zhangliao 전위:dianwei 허저:xuchu 서황:xuhuang 장합:zhanghe 순욱:xunyu 순유:xunyou 곽가:guojia 가후:jiaxu 사마의:simayi 조인:caoren 조비:caopi 장비:zhangfei 조운:zhaoyun 마초:machao 황충:huangzhong 제갈량:zhugeliang 방통:pangtong 법정:fazheng 강유:jiangwei 위연:weiyan 손견:sunjian 손책:sunce 주유:zhouyu 노숙:lusu 여몽:lvmeng 육손:luxun 감녕:ganning 태사자:taishici 주태:zhoutai 황개:huanggai 정보:chengpu 서성:xusheng 정봉:dingfeng 엄안:yanyan 여포:lubu 초선:diaochan 동탁:dongzhuo 원소:yuanshao 안량:yanliang 문추:wenchou 장각:zhangjiao 맹획:menghuo 축융:zhurong 화웅:huaxiong 광개토대왕:gwanggaeto 을지문덕:eulji 연개소문:yeongaesomun 양만춘:yangmanchun 온달:ondal 계백:gyebaek 근초고왕:geunchogo 김유신:kimyushin 김춘추:kimchunchu 견희:zhenji 종회:zhonghui 등애:dengai 육항:lukang 손상향:sunshangxiang 원술:yuanshu 공손찬:gongsunzan 맹달:mengda 동명성왕:dongmyeong 장수왕:jangsu 온조왕:onjo 무령왕:muryeong 진흥왕:jinheung 선덕여왕:seondeok 문무왕:munmu 왕건:wanggeon 강감찬:ganggamchan 윤관:yungwan 척준경:cheokjungyeong 최무선:choemuseon 이성계:yiseonggye 정도전:jeongdojeon 이방원:yibangwon 세종대왕:sejong 이순신:yisunsin 정약용:jeongyakyong 최영:choeyeong 장보고:jangbogo 황진이:hwangjini 주창:zhoucang 방덕:pangde 안중근:ahnjunggeun 김좌진:kimjwajin 김구:kimgu 관우:guanyu_v2 손오공:dlc_01 알렉산더:dlc_02 잔다르크:dlc_03 아서왕:dlc_04 미야모토_무사시:dlc_05 칭기즈칸:dlc_06 클레오파트라:dlc_07 레오니다스:dlc_08 홍길동:dlc_09 전우치:dlc_10 아킬레우스:dlc_11 헤라클레스:dlc_12 토르:dlc_13 오딘:dlc_14 로빈_후드:dlc_15 란슬롯:dlc_16 멀린:dlc_17 나폴레옹:dlc_18 카이사르:dlc_19 한니발:dlc_20 삼장법사:dlc_21 저팔계:dlc_22 사오정:dlc_23 나타:dlc_24 항우:dlc_25 오다_노부나가:dlc_26 사나다_유키무라:dlc_27 블라드_체페슈:dlc_28 임꺽정:dlc_29 구미호:dlc_30').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; });
@@ -27,6 +27,13 @@
         · 남은 공용·옛 시트 4종: elite_cav(정예 기병)·naval(수군)·tiger_cav(호기병) 는 이에 해당하는 병과 키(cls)나
           부대 이름이 data/classes.json·battle 코드에 없어 붙이지 않았다(그림만 보관). guanyu_8f 는 위 참고. */
   ('조홍:caohong 우금:yujin 악진:yuejin 이전:lidian 관평:guanping 미방:mifang 손건:sunqian 간옹:jianyong 능통:lingtong 올돌골:wutugu 진궁:chengong 전풍:tianfeng 저수:jushou 유벽:liupi 흑치상지:heukchisangji 성충:seongchung 흥수:heungsu 관창:gwanchang 이사부:isabu 거칠부:geochilbu 김수로:kimsuro 허황옥:heohwangok 유엽:liuye 마균:majun 제갈첨:zhugezhan 진도:chendao 능조:lingcao 반장:panzhang 보연사:bulianshi 채문희:caiwenji 고순:gaoshun 학소:haozhao 조식:caozhi 조진:caozhen 조휴:caoxiu 하후상:xiahoushang 만총:manchong 문빙:wenpin 왕기:wangji 사마사:simashi 사마소:simazhao 양호:yanghu 두예:duyu 진군:chenqun 화흠:huaxin 종요:zhongyao 정욱:chengyu 유선:liushan 관흥:guanxing 장포:zhangbao 마대:madai 요화:liaohua 왕평:wangping 장완:jiangwan 비의:feiyi 동윤:dongyun 마속:masu 마량:maliang 이엄:liyan 오의:wuyi 황권:huangquan 유봉:liufeng 장익:zhangyi2 곽준:huojun 부첨:fuqian 장소:zhangzhao 장굉:zhanghong 제갈근:zhugejin 보즐:buzhi 고옹:guyong 주환:zhuhuan 주연:zhuran 반준:panjun 한당:handang 진무:chenwu 동습:dongxi 송겸:songqian 가화:jiahua 전종:quanzong 대교:daqiao 소교:xiaoqiao 우번:yufan 제갈각:zhugeke 기령:jiling 유표:liubiao 유장:liuzhang 마등:mateng 한수:hansui 장로:zhanglu 도겸:taoqian 공융:kongrong 심배:shenpei 봉기:pangji 곽도:guotu 허유:xuyou 장보:zhangbao2 장량:zhangliang 타사대왕:duosi 목록대왕:muludawang 이유:liru 왕윤:wangyun 유리명왕:yuri 대무신왕:daemusin 명림답부:myeongnimdapbu 을파소:eulpaso 고국천왕:gogukcheon 밀우:miru 유유:yuyu 성왕:seongwang 의자왕:uijawang 복신:boksin 사다함:sadaham 김인문:kiminmun 원효:wonhyo 하후현:xiahouxuan 장패:zangba 주령:zhuling 이통:litong 곽회:guohuai 진태:chentai 서질:xuzhi 손례:sunli 전예:tianyu 문흠:wenqin 관구검:guanqiujian 제갈탄:zhugedan 왕릉:wangling 가충:jiachong 모개:maojie 최염:cuiyan 양수:yangxiu 장수:zhangxiu').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; });
+
+  /* ══ v7.61 — A급 장수 전용 시트 Part 8a·8b 20종 + 장억(zhangyi_8f) 1종 추가 (REG 257 → 278 키) ══
+     · 8a(10) 진등·관색·관은병·황월영·미축·사마염·왕원희·신헌영·양의·장성채 — 각 *_8f.json 의 한글 이름·id 를 generals.json 과 대조.
+     · 8b(10) 등지·하제·장흠·감택·유파·나헌·여대·마충·손등·손환.
+     · '장억'(id 87 촉 야수병) ← zhangyi_8f (털망토·철퇴 그림 — v7.60a 주석의 보류 건을 이번에 연결).
+       '장익'(id 137 촉 창병)은 zhangyi2_8f 그대로라 이름이 서로 겹치지 않는다(등록 후 278키 중복 0 확인). */
+  ('진등:chendeng 관색:guansuo 관은병:guanyinping 황월영:huangyueying 미축:mizhu 사마염:simayan 왕원희:wangyuanji 신헌영:xinxianying 양의:yangyi 장성채:zhangxingcai 등지:dengzhi 하제:heqi 장흠:jiangqin 감택:kanze 유파:liuba 나헌:luoxian 여대:lvdai 마충:mazhong 손등:sundeng 손환:sunhuan 장억:zhangyi').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; });
   var sheets = {}, states = typeof WeakMap === 'function' ? new WeakMap() : null;
   var FADE = 70, IMPACT = 0.40;
 
@@ -106,6 +113,19 @@
     var s = f.s, sc = h / Math.max(1, s.bodyH), age = f.now - f.st.at, base = ctx.globalAlpha;
     var k = Math.min(1, age / FADE);
     var ease = k * k * (3 - 2 * k);
+    /* v7.61 — 대기 중 1칸 idle 시트도 아주 약하게 숨을 쉰다: ±1.5% 미세 상하 호흡(발밑 고정).
+       부대마다 위상을 달리해 여럿이 나란히 서 있어도 한 몸처럼 움직이지 않는다. */
+    var idleBreath = f.state === 'idle';
+    if (idleBreath) {
+      var phb = ((Math.round(x * 0.05) + Math.round(y * 0.07)) % 7) * 0.9;
+      var bob = 1 + 0.015 * Math.sin(f.now / 1000 * 2.4 + phb);
+      if (Math.abs(bob - 1) > 0.0002) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(1 - (bob - 1) * 0.5, bob);
+        ctx.translate(-x, -y);
+      } else idleBreath = false;
+    }
     /* 타격 칸은 바로 보여 주고, 나머지는 앞 칸을 아래에 남겨 부드럽게 넘긴다 */
     if (ease < 1 && !(f.state === 'attack' && f.st.p >= IMPACT && f.st.p < 0.64)) {
       ctx.globalAlpha = base * (1 - ease);
@@ -118,6 +138,7 @@
     }
     cell(ctx, s, f.i, x, y, sc);
     ctx.globalAlpha = base;
+    if (idleBreath) ctx.restore();
   }
   /* 흙먼지 · 충격파 · 타격 정지 · 미세 화면 흔들림 */
   function effects(ctx, f, x, y, h) {
