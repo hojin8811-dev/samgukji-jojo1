@@ -1,0 +1,49 @@
+{
+  "name": "wangyuanji_8f",
+  "file": "assets/sprites/wangyuanji_8f.webp",
+  "format": "webp",
+  "sheetW": 1276,
+  "sheetH": 622,
+  "cellW": 319,
+  "cellH": 311,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 131,
+  "anchorY": 302,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 130.56 / 301.92; source anchor 272 / 629 x 0.48). Decoded bottom solid rows (alpha>=180) = 302, 301, 301, 301, 301, 302, 301, 301 (anchorY 302 within 1 px rounding).",
+  "baselineY": 302,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 옥여의를 왼쪽 위로 비스듬히 두 손으로 쥔 준비 자세",
+    "5": "windup - 옥여의를 머리 위로 높이 치켜들고 왼손을 펼쳐 내민 자세",
+    "6": "strike - 몸을 앞으로 내밀며 옥여의를 오른쪽으로 수평으로 내질러, 여의 구름머리 둘레에 하늘빛 번개 고리와 금빛 별 섬광이 터지는 자세",
+    "7": "follow_through - 옥여의를 가슴 앞에 비스듬히 다시 쥔 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: wangyuanji_8f — 왕원희(王元姬) 8-frame 4x2 sheet (A-rank hero batch Part 8a — 아군 A급 영웅 10종 중 15번째 묶음, by Momo). 위나라의 무희 — 높이 틀어올린 검은 머리(금빛 봉황 비녀·옥 화장·노란 술·진주 귀걸이), 흰 넓은 소매의 도포(금테 두름)와 금테 두른 파란 앞치마 도포, 파란 허리띠, 흰 속치마, 양손에 구름머리 청록 옥여의, 파란 신. data/generals.json cross-check: id 236, 위, tier A급, job 무희, skill '문명황후의 혜안' (data/a_rank_units_manifest.json id 236 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part8a_10-8778450daf4b48ea886cb79db1c2331a.zip -> wangyuanji_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,231,197 px fully transparent, 49,774 px semi-transparent (the artist's own anti-aliased edge and FX), 872,373 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the artist drew the green jade ruyi that wangyuanji holds in EVERY frame with a semi-transparent face (interior comps: 626 px mean 181 @ x468-544,y411-484 on f0, 701 px mean 187 @ x1052-1150,y395-467 on f1, 644 px mean 183 @ x1683-1774,y413-486 on f2, 630 px mean 185 @ x2298-2388,y407-478 on f3, 903 px mean 176 @ x83-176,y1041-1159 on f4, 1,457 px mean 177 @ x804-970,y887-1055 on f5, 618 px mean 188 @ x1770-1858,y1209-1274 on f6, 657 px mean 185 @ x2279-2376,y1159-1232 on f7), so on the magenta preview the background shows through the ruyi face as delivered; the f6 cyan lightning ring is semi-transparent too (f6 13,366 semi px vs 4,261-7,950 on the other frames). Interior semi-transparent 13,032 px, 5 enclosed transparent holes 6,847 px >=50 px at source resolution (normal gaps between ruyi, sleeves, sash and skirt); kept exactly as delivered (same policy as sunqian in Part 1b), not re-filled because RGB under alpha 0 is 0,0,0 in the source.",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 11 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 1508, 531, 366 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 11 specks (407 px) [f6: 300 px @ x1705,y1388, 68 px @ x1676,y1207, 28 px @ x1844,y1302] (second-nearest frame was always >= 5.56x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=272 and the bottom solid pixel row (foot contact) sits at source anchorY=629 (source-level body-core centroid spread after shift -0.63..-0.32 px vs anchorX=131; decoded body-core centroid spread -0.76..-0.35 px vs anchorX=131; decoded bottom solid rows alpha>=180: 302, 301, 301, 301, 301, 302, 301, 301, anchorY=302). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body on all 8 frames, 72,811-90,580 px; no secondary large solid core). Source bottom solid rows (pre-shift): run 747, 753, 747, 753, attack 1499, 1497, 1495, 1499 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 ground-FX pixel sits below the boots on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.78/0.77/0.8, f0-f2 0.94, f1-f3 0.9; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the jade ruyi held diagonally in both hands (subtle sway: run mask IoU f0-f2 0.94).",
+    "Scale: built on the source-resolution canvas (cell 664x648, anchor 272,629), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 319x311 (sheet 1276x622); anchor in scaled pixels = round(272 x0.48)=131, round(629 x0.48)=302 (exact 130.56 / 301.92). The same x0.48 factor was used for all Part 8a sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 51/84/42/8, f1 60/87/31/9, f2 49/86/42/9, f3 59/86/35/9, f4 8/107/52/9, f5 26/83/8/8, f6 30/8/59/9, f7 59/79/42/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f4 trailing sleeve reaches left 8 px (top 52 px); f5 raised ruyi reaches top 8 px (scaled); f6 cyan lightning burst reaches right 8 px (top 59 px); f1 top 31 px, f3 top 35 px, f0/f2/f7 top 42 px. Detached flecks attached to f6: 11 comps (407 px: 300 px @ x1705,y1388, 68 px @ x1676,y1207, 28 px @ x1844,y1302; second-nearest frame was >=5.56x farther, no near-tie). No separate solid core >= 1,500 px on any frame (only tiny 53-494 px erosion pieces: f0 487 px, f4 494 px) — the decoded body-core readback equals the union readback on all 8 frames.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 176,274 bytes (172.1 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1276x622 RGBA, alpha==0 px 565,331, semi-transparent 39,636, max alpha 255; bright edge pixels adjacent to transparency 69 / 8,936 (0.77%) are the source's own light anti-aliased edge pixels (white cloth / fur / blades / FX glow), dark edge pixels are the source's dark outline (5,284); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots on anchorY in every frame."
+  ]
+}

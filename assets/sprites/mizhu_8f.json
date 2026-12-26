@@ -1,0 +1,49 @@
+{
+  "name": "mizhu_8f",
+  "file": "assets/sprites/mizhu_8f.webp",
+  "format": "webp",
+  "sheetW": 1404,
+  "sheetH": 612,
+  "cellW": 351,
+  "cellH": 306,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 144,
+  "anchorY": 297,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 143.52 / 297.12; source anchor 299 / 619 x 0.48). Decoded bottom solid rows (alpha>=180) = 296, 296, 296, 297, 297, 296, 297, 296 (anchorY 297 within 1 px rounding).",
+  "baselineY": 297,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 구름머리 옥여의를 왼쪽 위로 비스듬히 쥐고 죽간 두루마리를 옆에 든 준비 자세",
+    "5": "windup - 옥여의를 머리 위로 높이 치켜들고 죽간 두루마리를 낮게 쥔 자세",
+    "6": "strike - 몸을 앞으로 내밀며 옥여의를 수평으로 내질러, 여의 구름머리에서 노란-금빛 초승달 참격과 금빛 고리·반짝이가 터지는 자세",
+    "7": "follow_through - 옥여의를 허리 앞에 들고 죽간 두루마리를 쥔 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: mizhu_8f — 미축(麋竺) 8-frame 4x2 sheet (A-rank hero batch Part 8a — 아군 A급 영웅 10종 중 15번째 묶음, by Momo). 촉나라의 풍수사 — 금테 검은 세로줄 관모(앞의 옥 장식·왼쪽 노란 술), 콧수염과 짧은 턱수염, 청록빛이 도는 짙은 초록 도포(금테 두름·은빛 반짝이는 자수·금테 무늬 자락)와 흰 속치마, 넓은 금갈색 허리띠와 옥 노리개, 한 손에 구름머리 흰 옥여의(여의), 다른 손에 대나무 죽간 두루마리, 갈색 장화. data/generals.json cross-check: id 243, 촉, tier A급, job 풍수사, skill '거부의 군자금' (data/a_rank_units_manifest.json id 243 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part8a_10-8778450daf4b48ea886cb79db1c2331a.zip -> mizhu_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,168,866 px fully transparent, 137,007 px semi-transparent (the artist's own anti-aliased edge and FX), 847,471 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: Momo drew the green robe's silver-sparkle embroidery and the jade ruyi semi-transparent as delivered (f0-f7 semi px 14,172-22,416; the jade ruyi face is mostly alpha ~170-190: e.g. 1,632 px mean 186 @ x171-288,y375-501 on f0, 1,735 px mean 184 @ x779-910,y371-503 on f1, 1,933 px mean 180 @ x1399-1539,y367-524 on f2, 1,215 px mean 185 @ x1995-2138,y1147-1273 on f7; plus the silver speckle patches on the sleeves/skirt — 1,579 px mean 177 @ x101-213,y1107-1235 on f4, 690 px mean 176 @ x803-882,y1141-1202 on f5), so on magenta the background shows through the ruyi and the speckled robe areas; the f6 yellow-gold slash is semi-transparent too (f6 22,416 semi px). Interior semi-transparent 41,334 px, 99 enclosed transparent holes 21,920 px >=50 px at source resolution (the tiny speckle gaps inside the robe plus the normal gaps between ruyi, sleeves, sash and legs); kept exactly as delivered (same policy as sunqian in Part 1b), not re-filled because the art was delivered this way.",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 14 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 1571, 1187, 886, 596, 397, 268 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[4, 1, 3, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 10 specks (772 px) [f6: 344 px @ x1863,y1356, 168 px @ x1871,y1197, 144 px @ x1816,y1074, 48 px @ x1740,y1189, 36 px @ x1720,y1437] (second-nearest frame was always >= 2.34x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=299 and the bottom solid pixel row (foot contact) sits at source anchorY=619 (source-level body-core centroid spread after shift -0.71..-0.26 px vs anchorX=144; decoded body-core centroid spread -0.91..-0.41 px vs anchorX=144; decoded bottom solid rows alpha>=180: 296, 296, 296, 297, 297, 296, 297, 296, anchorY=297). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the LARGEST eroded component is taken as the body core even where the 14-px erosion splits the figure — largest core = whole body on f0-f5, lower body/legs 37,689 px on f6, upper body 30,346 px on f7); the other large pieces (upper torso on f6, lower robe on f7, the raised ruyi on f5, the ruyi-head flecks) are excluded as non-body cores, and the source-level body-core centroid spread after shift is only -0.71..-0.26 px vs anchorX=144. Source bottom solid rows (pre-shift): run 747, 751, 745, 751, attack 1499, 1499, 1493, 1499 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 ground-FX pixel sits below the boots on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.69/0.66/0.66, f0-f2 0.8, f1-f3 0.83; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the jade ruyi in one hand and the bamboo-slip scroll in the other.",
+    "Scale: built on the source-resolution canvas (cell 731x638, anchor 299,619), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 351x306 (sheet 1404x612); anchor in scaled pixels = round(299 x0.48)=144, round(619 x0.48)=297 (exact 143.52 / 297.12). The same x0.48 factor was used for all Part 8a sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 30/121/36/9, f1 42/127/24/9, f2 18/118/36/9, f3 47/129/28/8, f4 33/122/42/8, f5 8/115/8/9, f6 41/8/51/8, f7 57/122/35/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f5 raised ruyi reaches left 8 px and top 8 px (scaled); f6 pale yellow-gold crescent slash reaches right 8 px (top 51 px); f2 robe hem reaches left 18 px; f0 left 30 px, f4 top 42 px, f7 top 35 px. Detached flecks attached to f6: 10 comps (772 px: 344 px @ x1863,y1356, 168 px @ x1871,y1197, 144 px @ x1816,y1074, 48 px @ x1740,y1189, 36 px @ x1720,y1437; second-nearest frame was >=2.34x farther, no near-tie). Separate solid cores (14-px erosion splits the lunging figure): f5 raised ruyi 6,195 px @ x721-849,y1067-1231 (9.5% of the 65,415 px body core); f6 largest core = lower body/legs 37,689 px @ x1281-1624,y1224-1479 (chosen body core), upper torso+arm 25,405 px @ x1499-1646,y994-1249 (67% of it) and ruyi-head/slash fleck 4,887 px @ x1742-1835,y1236-1376; f7 largest core = upper body 30,346 px @ x2088-2235,y966-1326, lower robe/legs 18,611 px @ x2012-2245,y1273-1485 (61%) and fleck 2,380 px @ x2252-2331,y1248-1352. All are excluded from the centroid by the body-core (largest-core) rule; under the old >=8% union rule the f6 union readback would be 173.05 (+29.05 px vs anchorX=144) and f5 136.04 (-7.96 px).",
+    "Encoded lossy WebP (quality 84, alpha_quality 100, method 6, exact=False), 210,222 bytes (205.3 KiB) (q88 gave 228,256 bytes = 222.9 KiB, over the 210 KiB window, so the next step q84 was used). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1404x612 RGBA, alpha==0 px 610,692, semi-transparent 71,898, max alpha 255; bright edge pixels adjacent to transparency 367 / 12,637 (2.90%) are the source's own light anti-aliased edge pixels (white cloth / fur / blades / FX glow), dark edge pixels are the source's dark outline (6,649); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots on anchorY in every frame."
+  ]
+}
