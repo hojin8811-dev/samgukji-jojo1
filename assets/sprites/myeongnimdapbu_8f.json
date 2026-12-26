@@ -1,0 +1,49 @@
+{
+  "name": "myeongnimdapbu_8f",
+  "file": "assets/sprites/myeongnimdapbu_8f.webp",
+  "format": "webp",
+  "sheetW": 1244,
+  "sheetH": 608,
+  "cellW": 311,
+  "cellH": 304,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 116,
+  "anchorY": 295,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 115.68 / 295.2; source anchor 241 / 615 x 0.48). Decoded bottom solid rows (alpha>=180) = 294, 294, 294, 294, 295, 294, 294, 294 (anchorY 295 within 1 px rounding).",
+  "baselineY": 295,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 두루마리를 양손으로 펼쳐 들고 웃옷을 펄럭이는 준비 자세",
+    "5": "windup - 흰 깃털 부채를 머리 위로 높이 치켜들고 두루마리를 든 자세",
+    "6": "strike - 허리를 낮춰 부채를 앞으로 휘두르자 크고 푸른 하늘빛 바람 소용돌이 참격이 휘몰아치는 자세",
+    "7": "follow_through - 부채를 가슴께에 들고 두루마리를 든 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: myeongnimdapbu_8f — 명림답부(明臨答夫) 8-frame 4x2 sheet (A-rank hero batch Part 6b — 아군 A급 영웅 10종 중 12번째 묶음, by Momo). 한국의 책사 — 백발·흰 수염의 노신, 깃털 두 개를 꽂은 검은 관모와 금테, 짙은 남회색 도포와 금테 깃·띠, 흰 깃털 부채, 왼손의 두루마리. data/generals.json cross-check: id 185, 한국, tier A급, job 책사, skill '좌원 대첩' (data/a_rank_units_manifest.json has no entry for id 185 (checked by name and id; generals.json is the source of truth)). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part6b_10-1539b292c68142f4bd026a6cbb332556.zip -> myeongnimdapbu_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,172,174 px fully transparent, 27,598 px semi-transparent (the artist's own anti-aliased edge and FX), 953,572 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the artist's cutout is effectively opaque on the figure (interior semi-transparent 737 px along the edge band; 11 enclosed transparent holes 4,736 px >=50 px at source resolution; the holes are the normal gaps between arms, fan, scroll and robe); the f6 wind swirl is drawn with the artist's own semi-transparent alpha (5,745 semi px in f6 vs 2,500-3,760 on the other frames) and shows the background faintly through its thin tail, kept as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 12 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 1306, 627, 554, 418 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 9 specks (443 px) [f6: 247 px @ x1623,y1330, 87 px @ x1648,y1364, 70 px @ x1871,y1287, 31 px @ x1763,y1062] (second-nearest frame was always >= 6.10x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=241 and the bottom solid pixel row (foot contact) sits at source anchorY=615 (decoded body-core centroid spread -0.88..-0.40 px vs anchorX=116; decoded bottom solid rows alpha>=180: 294, 294, 294, 294, 295, 294, 294, 294, anchorY=295). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body). Centroid override (body core only): the separate solid core of myeongnimdapbu_8f f6 is the white-blue wind swirl slash (13,834 px @ x1689-1860,y1130-1345), not body — the plain union centroid (old >=8% rule) would have shifted the f6 body +42.6 src px (decoded union readback +20.46 px vs anchorX=116) right, so f6 is aligned on the body core centroid (79,703 px body core), exactly like the other 7 frames. Source bottom solid rows (pre-shift): run 747, 751, 745, 751, attack 1497, 1497, 1493, 1497 — every frame's lowest solid row (f0-f7, including f6) is a boot sole / hoof sole (checked on bottom crops with the baseline drawn; no f6 ground-FX pixel sits below the feet on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.76/0.73/0.77, f0-f2 0.86, f1-f3 0.84; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), feather fan and scroll in hand.",
+    "Scale: built on the source-resolution canvas (cell 648x634, anchor 241,615), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 311x304 (sheet 1244x608); anchor in scaled pixels = round(241 x0.48)=116, round(615 x0.48)=295 (exact 115.68 / 295.2). The same x0.48 factor was used for all Part 6b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 15/100/26/9, f1 32/105/14/9, f2 13/104/30/9, f3 35/106/21/9, f4 31/101/37/8, f5 13/85/8/9, f6 8/9/42/9, f7 47/105/26/9; minimum margins left 8 px, right 9 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f5 raised feather fan reaches top 8 px (scaled); f6 strike white-blue wind swirl slash reaches right 9 px (scaled) and top 42 px — its separate solid core is 13,834 px @ x1689-1860,y1130-1345; the fluttering robe hem reaches left 8 px; detached wind specks attached to f6: 9 comps (443 px; 247 @ x1623,y1330, 87 @ x1648,y1364, 70 @ x1871,y1287, 31 @ x1763,y1062).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 170,214 bytes (166.2 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1244x608 RGBA, alpha==0 px 515,641, semi-transparent 32,493, max alpha 255; bright edge pixels adjacent to transparency 6 / 8,499 (0.07%) are the source's own light anti-aliased edge pixels (white cloth / fur / blades / FX glow), dark edge pixels are the source's dark outline (5,595); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots/hooves on anchorY in every frame."
+  ]
+}

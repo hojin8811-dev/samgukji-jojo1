@@ -1,0 +1,49 @@
+{
+  "name": "sadaham_8f",
+  "file": "assets/sprites/sadaham_8f.webp",
+  "format": "webp",
+  "sheetW": 1308,
+  "sheetH": 562,
+  "cellW": 327,
+  "cellH": 281,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 158,
+  "anchorY": 272,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 158.4 / 272.16; source anchor 330 / 567 x 0.48). Decoded bottom solid rows (alpha>=180) = 271, 271, 271, 272, 271, 271, 271, 271 (anchorY 272 within 1 px rounding).",
+  "baselineY": 272,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 말 위에서 창을 비스듬히 들고 앞을 노려보는 준비 자세",
+    "5": "windup - 말 위에서 장검을 왼쪽 위로 높이 치켜든 자세",
+    "6": "strike - 말이 달려나가며 창을 앞으로 내질러, 창끝에서 하늘빛-금빛 섬광이 터지는 자세",
+    "7": "follow_through - 창을 비스듬히 들고 말 위에 선 여운 자세"
+  },
+  "notes": [
+    "Hero: sadaham_8f — 사다함(斯多含) 8-frame 4x2 sheet (A-rank hero batch Part 6b — 아군 A급 영웅 10종 중 12번째 묶음, by Momo). 한국의 기병 — 높게 묶은 갈색-검은 장발과 보석을 박은 금테 머리띠의 화랑, 청·흰 판금 갑옷과 어깨 갑옷, 크림빛 망토, 흰 군마(검은 갈기·꼬리), 은빛 장검과 파란 술 달린 창. data/generals.json cross-check: id 198, 한국, tier A급, job 기병, skill '전단량 돌파' (data/a_rank_units_manifest.json id 198 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part6b_10-1539b292c68142f4bd026a6cbb332556.zip -> sadaham_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,047,105 px fully transparent, 35,233 px semi-transparent (the artist's own anti-aliased edge and FX), 1,071,006 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the artist's cutout is effectively opaque here (interior semi-transparent 881 px; the f6 blue burst edges are semi-transparent, 5,366 semi px in f6 vs 4,200-4,600 on the other frames; 38 enclosed transparent holes 7,425 px >=50 px at source resolution; the holes are the normal gaps between reins, arms, spear and horse); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives exactly 8 groups >= 20,000 px, each holding one frame body (no group merged two frames, no split needed, and there are no detached specks). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[2, 1, 4, 3, 7, 6, 8, 5]); every foreground pixel belongs to its own dilated group. No detached FX pixels exist in this sheet.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=330 and the bottom solid pixel row (foot contact) sits at source anchorY=567 (decoded body-core centroid spread -0.23..+0.04 px vs anchorX=158; decoded bottom solid rows alpha>=180: 271, 271, 271, 272, 271, 271, 271, 271, anchorY=272). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body). The separate solid core of sadaham_8f f6 (the blue-white-gold spear-tip burst (plus the horse's flowing tail tuft forms separate 1,544-1,696 px cores on f3/f4/f6/f7), 3,888 px @ x1751-1846,y1153-1229) is 4.8% of the body core — below the old 8% union threshold — so it was never part of the centroid (excluded under the body-core-only rule as well). Source bottom solid rows (pre-shift): run 755, 753, 755, 749, attack 1505, 1503, 1507, 1511 — every frame's lowest solid row (f0-f7, including f6) is a boot sole / hoof sole (checked on bottom crops with the baseline drawn; no f6 ground-FX pixel sits below the feet on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.86/0.77/0.76, f0-f2 0.73, f1-f3 0.81; all 8 run/attack frames distinct). run cycle is a mounted gallop: horse legs, mane and rider bob (f0/f2 extended stride, f1/f3 gathered step).",
+    "Scale: built on the source-resolution canvas (cell 682x586, anchor 330,567), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 327x281 (sheet 1308x562); anchor in scaled pixels = round(330 x0.48)=158, round(567 x0.48)=272 (exact 158.4 / 272.16). The same x0.48 factor was used for all Part 6b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 34/65/8/9, f1 20/63/8/9, f2 15/61/10/9, f3 13/64/11/8, f4 24/61/15/9, f5 9/62/14/9, f6 9/8/18/9, f7 30/59/9/9; minimum margins left 9 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f6 strike blue-white-gold spear-tip burst reaches right 8 px (scaled) and top 18 px — its separate solid core is 3,888 px @ x1751-1846,y1153-1229; no detached specks; the white horse's flowing black mane reaches top 8 px on f0/f1; the horse gallops across the walk cycle (bottom solid row = hooves).",
+    "Encoded lossy WebP (quality 84, alpha_quality 100, method 6, exact=False), 207,820 bytes (202.9 KiB) (q88 gave 228,972 bytes = 223.6 KiB, over the 210 KiB window, so the next step q84 was used). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1308x562 RGBA, alpha==0 px 457,252, semi-transparent 51,360, max alpha 255; bright edge pixels adjacent to transparency 20 / 14,152 (0.14%) are the source's own light anti-aliased edge pixels (white cloth / fur / blades / FX glow), dark edge pixels are the source's dark outline (9,014); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots/hooves on anchorY in every frame."
+  ]
+}
