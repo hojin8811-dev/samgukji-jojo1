@@ -5765,12 +5765,21 @@
       c.strokeStyle = 'rgba(86,78,64,0.26)'; c.lineWidth = 1.1; c.lineCap = 'round';
       c.beginPath(); c.moveTo(px, py); c.lineTo(px + 8, py + 3); c.lineTo(px + 12, py + 8); c.stroke();
     }
-    /* 흙·풀과 맞닿은 변 — 부드럽게 스며들게 (칸 경계는 0.12로 아주 흐리게) */
+    /* v7.62 — 판석 마당이 '칸 상자'가 아니라 이어진 한 장의 돌바닥으로 읽히게.
+       예전에는 칸마다 네 변에 0.10 상자 테두리를 두르고, 안쪽 네 변에도 0.22 가장자리 그늘을 깔아
+       판석 칸 경계가 격자처럼 드러났다. 이제 판석이 '아닌' 칸과 맞닿은 변에만 긋는다. */
+    const paveN = (dx2, dy2) => ctAt(x + dx2, y + dy2) !== 'D';
     c.strokeStyle = 'rgba(80,72,58,0.10)';
     c.lineWidth = 1.2;
-    c.strokeRect(X + 0.6, Y + 0.6, TILE - 1.2, TILE - 1.2);
+    c.beginPath();
+    if (paveN(0, -1)) { c.moveTo(X + 0.6, Y + 0.6); c.lineTo(X + TILE - 0.6, Y + 0.6); }
+    if (paveN(0, 1)) { c.moveTo(X + 0.6, Y + TILE - 0.6); c.lineTo(X + TILE - 0.6, Y + TILE - 0.6); }
+    if (paveN(-1, 0)) { c.moveTo(X + 0.6, Y + 0.6); c.lineTo(X + 0.6, Y + TILE - 0.6); }
+    if (paveN(1, 0)) { c.moveTo(X + TILE - 0.6, Y + 0.6); c.lineTo(X + TILE - 0.6, Y + TILE - 0.6); }
+    c.stroke();
     const soft = (dx2, dy2) => {
       const ch2 = ctAt(x + dx2, y + dy2);
+      if (ch2 === 'D') return;   /* v7.62 — 판석-판석 안쪽 경계는 그늘을 넣지 않는다 (이어진 마당) */
       const green = ch2 === 'P' || ch2 === 'F';
       if (dx2) {
         const g = c.createLinearGradient(dx2 > 0 ? X + TILE : X, 0, dx2 > 0 ? X + TILE - 12 : X + 12, 0);
@@ -7111,7 +7120,9 @@
   }
 
   /* v6.1 — 격자선: 평소에는 아주 은은하게(눈금이 지형을 방해하지 않게) 깔고,
-     이동 가능 범위(파랑)·사거리(빨강) 하이라이트가 켜질 때만 또렷하게 강조한다. */
+     이동 가능 범위(파랑)·사거리(빨강) 하이라이트가 켜질 때만 또렷하게 강조한다.
+     v7.62 — 평소(선택·이동 범위 없음)에는 칸 격자선을 아예 긋지 않는다(조조전식 일러스트 전장).
+     지휘 중(이동 가능·사거리·책략 범위 하이라이트)에만 격자를 또렷하게 깐다. */
   function gridActive() {
     if (!B || !B.sel || !B.sel.alive) return false;
     if (mode === 'attack' || mode === 'skillTarget' || mode === 'ultTarget') return true;
@@ -7121,24 +7132,23 @@
   function drawGrid() {
     const act = gridActive();
     const s = Math.max(0.4, cam.s);
-    /* v7.37 — 평소 격자선은 더 옅게(엑셀 표 느낌 제거). ⤢ 전체 보기처럼 멀리 축소하면
-       더 연해지고, 이동 가능·공격 사거리·선택 칸 하이라이트만 또렷하게 남는다. */
-    const zf = act ? 1 : clamp((cam.s - 0.16) / 0.62, 0.34, 1);
     ctx.save();
-    /* ① 어두운 선 — 평소 0.075×zf, 하이라이트 중 0.24 */
-    ctx.strokeStyle = `rgba(38,30,18,${(act ? 0.24 : 0.075 * zf).toFixed(3)})`;
-    ctx.lineWidth = (act ? 1.3 : 1) / s;
-    ctx.beginPath();
-    for (let i = 0; i <= COLS; i++) { ctx.moveTo(i * TILE, 0); ctx.lineTo(i * TILE, WORLD_H); }
-    for (let i = 0; i <= ROWS; i++) { ctx.moveTo(0, i * TILE); ctx.lineTo(WORLD_W, i * TILE); }
-    ctx.stroke();
-    /* ② 한 픽셀 옆의 밝은 선 — 종이에 눌린 눈금처럼 결이 살아난다 */
-    ctx.strokeStyle = `rgba(255,246,214,${(act ? 0.16 : 0.042 * zf).toFixed(3)})`;
-    ctx.lineWidth = (act ? 1.2 : 0.9) / s;
-    ctx.beginPath();
-    for (let i = 0; i <= COLS; i++) { const px = i * TILE + 1 / s; ctx.moveTo(px, 0); ctx.lineTo(px, WORLD_H); }
-    for (let i = 0; i <= ROWS; i++) { const py = i * TILE + 1 / s; ctx.moveTo(0, py); ctx.lineTo(WORLD_W, py); }
-    ctx.stroke();
+    /* v7.62 — 평소 격자선은 0(안 그림). 하이라이트 중에만 어두운 선 0.24 + 밝은 선 0.16 */
+    if (act) {
+      ctx.strokeStyle = 'rgba(38,30,18,0.24)';
+      ctx.lineWidth = 1.3 / s;
+      ctx.beginPath();
+      for (let i = 0; i <= COLS; i++) { ctx.moveTo(i * TILE, 0); ctx.lineTo(i * TILE, WORLD_H); }
+      for (let i = 0; i <= ROWS; i++) { ctx.moveTo(0, i * TILE); ctx.lineTo(WORLD_W, i * TILE); }
+      ctx.stroke();
+      /* ② 한 픽셀 옆의 밝은 선 — 종이에 눌린 눈금처럼 결이 살아난다 */
+      ctx.strokeStyle = 'rgba(255,246,214,0.16)';
+      ctx.lineWidth = 1.2 / s;
+      ctx.beginPath();
+      for (let i = 0; i <= COLS; i++) { const px = i * TILE + 1 / s; ctx.moveTo(px, 0); ctx.lineTo(px, WORLD_H); }
+      for (let i = 0; i <= ROWS; i++) { const py = i * TILE + 1 / s; ctx.moveTo(0, py); ctx.lineTo(WORLD_W, py); }
+      ctx.stroke();
+    }
     // frame
     ctx.strokeStyle = `rgba(30,24,14,${act ? 0.6 : 0.5})`;
     ctx.lineWidth = 3 / s;
