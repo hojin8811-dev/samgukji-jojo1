@@ -1,0 +1,49 @@
+{
+  "name": "heukchisangji_8f",
+  "file": "assets/sprites/heukchisangji_8f.webp",
+  "format": "webp",
+  "sheetW": 1412,
+  "sheetH": 716,
+  "cellW": 353,
+  "cellH": 358,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 169,
+  "anchorY": 349,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 168.85 / 349.25; source anchor 307 / 635 x 0.55). Decoded bottom solid row (alpha>=180) = 349 (anchorY 349 is within 1 px rounding).",
+  "baselineY": 349,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 큰 검을 왼쪽 위로 비스듬히 세워 두 손으로 잡은 준비 자세",
+    "5": "windup - 검을 머리 위로 높이 치켜들고 왼손을 앞으로 뻗으며 입을 크게 벌려 외치는 자세",
+    "6": "strike - 몸을 앞으로 숙여 내밀며 검을 오른쪽 아래로 내리베어, 검끝에서 주홍빛-금빛 불꽃 초승달 참격이 솟구치는 자세",
+    "7": "follow_through - 검을 오른쪽 아래로 길게 내리고 선 여운 자세"
+  },
+  "notes": [
+    "Hero: heukchisangji_8f — 흑치상지(黑齒常之) 8-frame 4x2 sheet (A-rank hero batch Part 1a — 아군 A급 영웅 10종 중 1번째 묶음, by Momo). 한국(백제)의 산적 (generals.json id 72, tier A, 특기 '임존성의 유격') — 주홍 깃술이 달린 강철 철모, 짙은 회색 찰갑에 호피(호랑이 가죽) 견갑 망토, 붉은 바지, 큰 검. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part1a_10-6703c677542347acb15911b8634f0fe9.zip -> heukchisangji_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, white cloth, blades, paper, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,202,716 px fully transparent, 25,840 px semi-transparent (the artist's own anti-aliased edge and FX), 924,788 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA NOTE: the source PNG itself carries 17 enclosed fully-transparent comps (5,969 px — one 5,950 px gap between cape and body) and 25,840 semi-transparent px; kept exactly as delivered (no invented fill), consistent with how earlier Momo straight-alpha batches were handled; no white halo results from this.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[4, 1, 3, 2, 8, 5, 6, 7]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame full bbox: f6 224 px x1804..1827 y1054..1101, 168 px x1738..1745 y1224..1259 (total 2 detached comps, attached to their own frame's full bbox at distance 0.0).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=307 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=635 (decoded eroded-core centroid spread -0.69..+0.98 px vs anchorX=169; decoded bottom solid rows alpha>=180: 349, 349, 349, 349, 349, 349, 348, 349 vs anchorY=349, dy -1..+0). Source bottom solid rows (pre-shift): run 747, 751, 747, 751, attack 1501, 1501, 1497, 1501 — every frame's lowest solid row was verified on the bottom-row colour profile to be a boot/hoof sole (dark, 12-34 px wide), no ground FX reaches lower, so no baseline override was needed. run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3); f2 stretches the left arm forward pointing. Walk mask IoU (alpha>128) f0-1/f1-2/f2-3 = 0.68/0.66/0.69 (f0↔f2 0.9, f1↔f3 0.82) — four distinct poses, no static/duplicated walk frame.",
+    "Scale: built on the source-resolution canvas (cell 642x651, anchor 307,635), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.55 -> cell 353x358 (sheet 1412x716); anchor in scaled pixels = round(307 x0.55)=169, round(635 x0.55)=349 (exact 168.85 / 349.25). x0.55 is the largest 0.01 step that keeps this sheet under 200 KiB at quality 88 (x0.56 gave 203.0 KiB); Part 1a sheets run x0.48-x0.58 because each sheet's content extents differ (batch 16 also per-sheet 0.45-0.51). No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>16 px) = f0 23/74/44/8, f1 41/87/35/8, f2 22/71/42/8, f3 36/87/38/8, f4 29/91/52/8, f5 41/61/8/8, f6 9/19/48/8, f7 43/8/47/8; minimum margins left 9 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f6 strike decoded margins L9/R19/T48/B8 px — nothing clipped at the right or top cell edge. f6 spans source x=1270..1859 y=950..1497 (inside the nominal 1248-1872 column band). f5 raised sword reaches 8 px from the top edge; f7 blade tip reaches 8 px from the right edge; no other frame has FX.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 201,682 bytes (197.0 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1412x716 RGBA, alpha==0 px 711,957, semi-transparent 34,895, max alpha 255; bright edge pixels adjacent to transparency 637 / 15,809 (4.03%) are the source's own light anti-aliased edge pixels (steel/white cloth/FX glow), dark edge pixels are the source's dark outline (1,620); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) show no white halo, no clipping and intact FX."
+  ]
+}

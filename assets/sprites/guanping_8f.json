@@ -1,0 +1,49 @@
+{
+  "name": "guanping_8f",
+  "file": "assets/sprites/guanping_8f.webp",
+  "format": "webp",
+  "sheetW": 1288,
+  "sheetH": 672,
+  "cellW": 322,
+  "cellH": 336,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 146,
+  "anchorY": 327,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 145.86 / 326.91; source anchor 286 / 641 x 0.51). Decoded bottom solid row (alpha>=180) = 326 (anchorY 327 is within 1 px rounding).",
+  "baselineY": 327,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 대검을 왼쪽 위로 비스듬히 세워 두 손으로 잡은 준비 자세",
+    "5": "windup - 대검을 머리 위로 높이 치켜들고 왼손을 앞으로 뻗으며 입을 크게 벌려 외치는 자세",
+    "6": "strike - 몸을 앞으로 숙여 내밀며 대검을 오른쪽 아래로 내리베어, 검끝에서 연두빛-금빛 초승달 참격이 푸른 칼날 잔상과 함께 솟구치는 자세",
+    "7": "follow_through - 대검을 오른쪽 아래로 길게 내리고 차분히 선 여운 자세"
+  },
+  "notes": [
+    "Hero: guanping_8f — 관평(關平) 8-frame 4x2 sheet (A-rank hero batch Part 1a — 아군 A급 영웅 10종 중 1번째 묶음, by Momo). 촉(蜀)의 검병 (generals.json id 32, tier A, 특기 '청룡의 계승') — 붉은 머리띠(뒤로 날리는 띠끝)로 묶은 갈색 상투, 붉은 목도리, 초록-금테 판금 갑옷, 금테를 두른 대검. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part1a_10-6703c677542347acb15911b8634f0fe9.zip -> guanping_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, white cloth, blades, paper, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,339,325 px fully transparent, 85,661 px semi-transparent (the artist's own anti-aliased edge and FX), 728,358 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA NOTE: the source PNG itself carries 519 enclosed fully-transparent comps (33,346 px — the gaps sit along/in the armor scale plates (shoulder, chest, skirt plates), so on a magenta/other backdrop the background shows through those plate slots (on the green field it reads like green cloth)) and 85,661 semi-transparent px; kept exactly as delivered (no invented fill), consistent with how earlier Momo straight-alpha batches were handled; no white halo results from this.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[4, 1, 3, 2, 7, 5, 8, 6]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame full bbox: none (every foreground pixel sits in its own frame's dilated group). A secondary eroded core inside f5's dilated group (11,315 px, h=290 vs group h=642) is the raised sword arm, not a separate frame (below the 50%-of-group-height frame rule); the whole group stayed owned by f5.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=286 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=641 (decoded eroded-core centroid spread -4.11..-0.14 px vs anchorX=146 (all frames within ±1.1 px except f3 reads -4.0: at the scaled resolution the 7-8 px disk erosion splits the extended arm/fan sub-core from the body core; the alignment itself was computed at source resolution with the 14-px disk (guanping f3 keeps 3 cores 22,719/10,418/3,197 px; jianyong f5 one 83,896 px core) and the anchor guide lines confirm the body stands on anchorX); decoded bottom solid rows alpha>=180: 326, 327, 326, 327, 326, 326, 326, 326 vs anchorY=327, dy -1..+0). Source bottom solid rows (pre-shift): run 747, 751, 747, 751, attack 1501, 1501, 1497, 1501 — every frame's lowest solid row was verified on the bottom-row colour profile to be a boot/hoof sole (dark, 12-34 px wide), no ground FX reaches lower, so no baseline override was needed. run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3); f2 stretches the left arm forward pointing. Walk mask IoU (alpha>128) f0-1/f1-2/f2-3 = 0.58/0.52/0.56 (f0↔f2 0.78, f1↔f3 0.71) — four distinct poses, no static/duplicated walk frame.",
+    "Scale: built on the source-resolution canvas (cell 632x659, anchor 286,641), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.51 -> cell 322x336 (sheet 1288x672); anchor in scaled pixels = round(286 x0.51)=146, round(641 x0.51)=327 (exact 145.86 / 326.91). x0.51 is the largest 0.01 step that keeps this sheet under 200 KiB at quality 88 (x0.52 gave 204.0 KiB); Part 1a sheets run x0.48-x0.58 because each sheet's content extents differ (batch 16 also per-sheet 0.45-0.51). No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>16 px) = f0 26/94/53/8, f1 30/102/42/7, f2 26/57/52/8, f3 24/107/45/7, f4 19/89/61/8, f5 33/74/8/8, f6 8/8/68/8, f7 28/25/54/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 7 px; every cell border row/column is fully transparent.",
+    "FX: f6 strike decoded margins L8/R8/T68/B8 px — nothing clipped at the right or top cell edge. f6 spans source x=1270..1869 y=990..1497 (inside the nominal 1248-1872 column band). f5 raised sword reaches 8 px from the top edge; f7 blade tip reaches 25 px from the right edge; no other frame has FX.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 201,408 bytes (196.7 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1288x672 RGBA, alpha==0 px 639,620, semi-transparent 56,418, max alpha 255; bright edge pixels adjacent to transparency 1,025 / 19,321 (5.31%) are the source's own light anti-aliased edge pixels (steel/white cloth/FX glow), dark edge pixels are the source's dark outline (1,435); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) show no white halo, no clipping and intact FX."
+  ]
+}
