@@ -1,0 +1,49 @@
+{
+  "name": "liuye_8f",
+  "file": "assets/sprites/liuye_8f.webp",
+  "format": "webp",
+  "sheetW": 1380,
+  "sheetH": 580,
+  "cellW": 345,
+  "cellH": 290,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 139,
+  "anchorY": 281,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 139.2 / 280.8; source anchor 290 / 585 x 0.48). Decoded bottom solid row (alpha>=180) = 280 (anchorY 281 is within 1 px rounding).",
+  "baselineY": 281,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 두 손으로 설계도 두루마리를 펼쳐 앞에 들고 살펴보는 준비 자세",
+    "5": "windup - 부채를 펼쳐 들고 다른 손으로 설계도 두루마리를 높이 들어 올린 자세",
+    "6": "strike - 몸을 앞으로 내밀며 부채를 흔들어, 부채 앞에 청백색 톱니바퀴(벽력거 설계도) 문양이 번쩍 터지는 자세",
+    "7": "follow_through - 부채를 접어 가슴에 들고 두루마리를 옆에 든 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: liuye_8f — 유엽(劉曄) 8-frame 4x2 sheet (A-rank hero batch Part 2b — 아군 A급 영웅 10종 중 4번째 묶음, by Momo). 위(魏)의 책사 — 감청-금테 관모(뒤로 청록 술), 짧은 콧수염, 감청 도포, 왼손에 두루마리(설계도), 오른손에 부채. data/generals.json cross-check: id 83, 위(魏), tier A급, job 책사, skill '벽력거 설계'. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part2b_10-6526aeadd4e04479bc0daeaa73de4859.zip -> liuye_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, cloth, blades, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,208,935 px fully transparent, 24,223 px semi-transparent (the artist's own anti-aliased edge and FX), 920,186 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 6, 7, 8, 5]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core by Euclidean distance: none.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=290 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=585 (decoded eroded-core centroid spread -0.12..+1.08 px vs anchorX=139; decoded bottom solid rows alpha>=180: 280, 280, 280, 281, 281, 280, 281, 281, anchorY=281). Source bottom solid rows (pre-shift): run 747, 751, 745, 751, attack 1497, 1497, 1493, 1497 — every frame's lowest solid row is a boot sole (checked on bottom crops with the baseline drawn). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3).",
+    "Scale: built on the source-resolution canvas (cell 718x604, anchor 290,585), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 345x290 (sheet 1380x580); anchor in scaled pixels = round(290 x0.48)=139, round(585 x0.48)=281 (exact 139.2 / 280.8). The same x0.48 factor was used for all Part 2b sheets (and hero batches 4-9, 18, 20-28, Part 1a/1b/2a) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 35/108/28/9, f1 52/115/8/9, f2 24/105/32/9, f3 57/120/19/8, f4 70/121/31/8, f5 28/67/34/9, f6 8/8/39/8, f7 70/129/26/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f6 strike pale-blue gear/blueprint burst reaches right 8 px, top 39 px (left 8 px); f5 raised scroll top 34 px; no detached specks.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 172,096 bytes (168.1 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1380x580 RGBA, alpha==0 px 567,495, semi-transparent 32,401, max alpha 255; bright edge pixels adjacent to transparency 12 / 8,449 (0.14%) are the source's own light anti-aliased edge pixels (white cloth / blades / FX glow), dark edge pixels are the source's dark outline (6,530); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) show no white halo, no clipping and intact FX; run-cycle mask IoU f0-1/f1-2/f2-3 = 0.65/0.57/0.61."
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "zhoucang_v2_8f",
+  "file": "assets/sprites/zhoucang_v2_8f.webp",
+  "format": "webp",
+  "sheetW": 1188,
+  "sheetH": 648,
+  "cellW": 297,
+  "cellH": 324,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 139,
+  "anchorY": 315,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 138.72 / 315.36; source anchor 289 / 657 x 0.48). Decoded bottom solid row (alpha>=180) = 314 (anchorY 315 is within 1 px rounding).",
+  "baselineY": 315,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 도를 배 앞에 낮게 비스듬히 쥐고 다리를 벌린 준비 자세",
+    "5": "windup - 도를 왼쪽 위로 높이 치켜들며 오른 주먹을 앞으로 뻗어 기합을 넣는(한 발을 든) 자세",
+    "6": "strike - 몸을 앞으로 내밀며 대각선으로 내리베어 오른쪽에 금빛 불꽃 초승달 참격이 솟는 자세",
+    "7": "follow_through - 도를 오른쪽 아래로 길게 내리고 서서 웃는 여운 자세"
+  },
+  "notes": [
+    "Hero: zhoucang_v2_8f — 주창(周倉) — A급 리디자인 (v2) 8-frame 4x2 sheet (A-rank hero batch Part 2b — 아군 A급 영웅 10종 중 4번째 묶음, by Momo). 촉(蜀)의 산적 — 갈색 상투머리와 검은 머리띠, 짙은 수염, 초록 도포와 회색 판금 갑옷, 갈색 털깃 어깨, 커다란 외날 도. data/generals.json cross-check: id 31, 촉(蜀), tier S급, job 산적, skill '충의의 도끼'. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec. NAME: Momo's file is zhoucang_8f.png, but main already had an S-rank zhoucang_8f.{webp,json} (batch 18, 주창 in a red headband; registered as 주창:zhoucang in js/sprite_anim.js). That S-rank sheet was left untouched; this new, different A-rank-style design is published as zhoucang_v2_8f (same pattern as guanyu_v2_8f). zhoucang is not in data/a_rank_units_manifest.json (generals.json id 31, S tier).",
+    "Source: attachments/2026-12-26/a_part2b_10-6526aeadd4e04479bc0daeaa73de4859.zip -> zhoucang_8f.png (published as zhoucang_v2_8f) (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, cloth, blades, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,336,160 px fully transparent, 37,448 px semi-transparent (the artist's own anti-aliased edge and FX), 779,736 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core by Euclidean distance: f6 5 specks (512 px) (second-nearest frame was always >= 3.87x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=289 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=657 (decoded eroded-core centroid spread -0.87..-0.22 px vs anchorX=139; decoded bottom solid rows alpha>=180: 314, 314, 314, 314, 314, 314, 315, 314, anchorY=315). Source bottom solid rows (pre-shift): run 747, 751, 747, 751, attack 1501, 1517, 1495, 1501 — every frame's lowest solid row is a boot sole (checked on bottom crops with the baseline drawn). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3).",
+    "Scale: built on the source-resolution canvas (cell 618x676, anchor 289,657), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 297x324 (sheet 1188x648); anchor in scaled pixels = round(289 x0.48)=139, round(657 x0.48)=315 (exact 138.72 / 315.36). The same x0.48 factor was used for all Part 2b sheets (and hero batches 4-9, 18, 20-28, Part 1a/1b/2a) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 8/79/67/9, f1 27/25/57/9, f2 8/41/67/9, f3 28/23/60/9, f4 27/50/75/9, f5 14/62/8/9, f6 12/9/81/8, f7 49/8/67/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f5 raised blade reaches 8 px (scaled) from the top edge (jumping windup, lowest boot row y=1517); f6 strike golden flame crescent rises to 81 px below the top, left 12 px / right 9 px; f7 blade tip reaches 8 px from the right; detached ember flecks attached to f6 (5 comps, 512 px).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 162,554 bytes (158.7 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1188x648 RGBA, alpha==0 px 565,295, semi-transparent 37,994, max alpha 255; bright edge pixels adjacent to transparency 2 / 9,557 (0.02%) are the source's own light anti-aliased edge pixels (white cloth / blades / FX glow), dark edge pixels are the source's dark outline (8,065); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) show no white halo, no clipping and intact FX; run-cycle mask IoU f0-1/f1-2/f2-3 = 0.57/0.56/0.58."
+  ]
+}
