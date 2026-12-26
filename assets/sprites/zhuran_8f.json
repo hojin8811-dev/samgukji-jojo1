@@ -1,0 +1,49 @@
+{
+  "name": "zhuran_8f",
+  "file": "assets/sprites/zhuran_8f.webp",
+  "format": "webp",
+  "sheetW": 1104,
+  "sheetH": 590,
+  "cellW": 276,
+  "cellH": 295,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 116,
+  "anchorY": 286,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 116.16 / 285.6; source anchor 242 / 595 x 0.48). Decoded bottom solid row (alpha>=180) = 286 (anchorY 286 is within 1 px rounding).",
+  "baselineY": 286,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 포차 손잡이를 잡고 왼손에 불씨를 든 준비 자세",
+    "5": "windup - 무릎을 굽히고 포차 지렛대를 당기며 발사 준비를 하는 자세",
+    "6": "strike - 왼팔을 뻗어 지시하며 포차에서 불꽃 꼬리를 그리는 화염탄이 날아가는 자세",
+    "7": "follow_through - 포차 솥에서 흰 연기 한 줄기가 피어오르는 여운 자세"
+  },
+  "notes": [
+    "Hero: zhuran_8f — 주연(朱然) 8-frame 4x2 sheet (A-rank hero batch Part 4b — 아군 A급 영웅 10종 중 8번째 묶음, by Momo). 오(吳)의 포차 — 금관 상투에 붉은 머리띠(술), 수염, 붉은-금 판금 갑옷, 작은 나무 바퀴 포차(솥에 불씨·지렛대), 왼손에 불씨(화구). data/generals.json cross-check: id 148, 오(吳), tier A급, job 포차, skill '강릉 방어전'. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part4b_10-a14664415ee746b3817b3b3238c9693a.zip -> zhuran_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, cloth, blades, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,194,570 px fully transparent, 24,271 px semi-transparent (the artist's own anti-aliased edge and FX), 934,503 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 8, 5, 6, 7]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core by Euclidean distance: f6 1 specks (40 px) (second-nearest frame was always >= 14.52x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=242 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=595 (decoded eroded-core centroid spread -1.76..-0.11 px vs anchorX=116; decoded bottom solid rows alpha>=180: 286, 285, 286, 285, 285, 285, 285, 285, anchorY=286). Source bottom solid rows (pre-shift): run 777, 777, 777, 777, attack 1525, 1525, 1525, 1525 — every frame's lowest solid row is a boot sole / hoof (checked on bottom crops with the baseline drawn). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3); he pushes the cart with both hands.",
+    "Scale: built on the source-resolution canvas (cell 576x614, anchor 242,595), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 276x295 (sheet 1104x590); anchor in scaled pixels = round(242 x0.48)=116, round(595 x0.48)=286 (exact 116.16 / 285.6). The same x0.48 factor was used for all Part 4b sheets (and Part 1a/1b/2a/2b/3a/3b/4a and hero batches 4-9, 18, 20-28) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 26/40/17/8, f1 40/39/8/8, f2 23/40/17/8, f3 39/40/11/9, f4 24/26/24/9, f5 18/24/18/9, f6 8/8/19/9, f7 19/28/20/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f6 strike flaming fireball with spark trail reaches right 8 px (scaled) and top 19 px; f7 white smoke wisp above the cart; detached ember attached to f6 (1 comp, 40 px); bottom solid row = cart wheels.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 187,638 bytes (183.2 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1104x590 RGBA, alpha==0 px 412,647, semi-transparent 40,350, max alpha 255; bright edge pixels adjacent to transparency 1 / 11,571 (0.01%) are the source's own light anti-aliased edge pixels (glow FX / blades / white cloth), dark edge pixels are the source's dark outline (7,730); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) show no white halo, no clipping and intact FX; run-cycle mask IoU f0-1/f1-2/f2-3 = 0.76/0.76/0.82."
+  ]
+}

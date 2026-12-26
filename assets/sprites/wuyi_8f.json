@@ -1,0 +1,49 @@
+{
+  "name": "wuyi_8f",
+  "file": "assets/sprites/wuyi_8f.webp",
+  "format": "webp",
+  "sheetW": 1348,
+  "sheetH": 656,
+  "cellW": 337,
+  "cellH": 328,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 152,
+  "anchorY": 319,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 151.68 / 319.2; source anchor 316 / 665 x 0.48). Decoded bottom solid row (alpha>=180) = 318 (anchorY 319 is within 1 px rounding).",
+  "baselineY": 319,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 말 위에서 창을 대각선으로 들고 선 준비 자세",
+    "5": "windup - 말이 앞다리를 들며 창을 머리 위로 높이 치켜든 자세",
+    "6": "strike - 말이 앞으로 달려나가며 창을 앞으로 내질러, 창끝에서 금빛 창형 섬광이 퍼지는 자세",
+    "7": "follow_through - 창을 대각선으로 들고 말 위에 선 여운 자세"
+  },
+  "notes": [
+    "Hero: wuyi_8f — 오의(吳懿) 8-frame 4x2 sheet (A-rank hero batch Part 4b — 아군 A급 영웅 10종 중 8번째 묶음, by Momo). 촉(蜀)의 기병 — 녹-금테 투구(붉은 말총 술 + 흰 깃), 수염, 녹-은 판금 갑옷, 흰 망토, 갈색 군마(녹-금 마구), 붉은 술 단 긴 창. data/generals.json cross-check: id 133, 촉(蜀), tier A급, job 기병, skill '좌장군의 진격'. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part4b_10-a14664415ee746b3817b3b3238c9693a.zip -> wuyi_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, cloth, blades, FX glow cores) stay opaque exactly as drawn. Source alpha: 2,936,232 px fully transparent, 64,420 px semi-transparent (the artist's own anti-aliased edge and FX), 1,152,692 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: small parts of the cape/strap and a few pinholes are semi-transparent in the artist's cutout (alpha about 130-230; interior semi-transparent 11,901 px, 20 enclosed transparent holes 5,731 px >=50 px at source resolution); kept exactly as delivered (same policy as sunqian in Part 1b), not re-filled because RGB under alpha 0 is 0,0,0 in the source.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[1, 2, 3, 4, 8, 5, 7, 6]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core by Euclidean distance: none.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=316 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=665 (decoded eroded-core centroid spread -0.67..+0.90 px vs anchorX=152; decoded bottom solid rows alpha>=180: 318, 318, 318, 318, 318, 318, 319, 318, anchorY=319). Source bottom solid rows (pre-shift): run 765, 761, 753, 763, attack 1517, 1521, 1521, 1525 — every frame's lowest solid row is a boot sole / hoof (checked on bottom crops with the baseline drawn). ALIGNMENT NOTE: f6's golden flame is solid (alpha>=180) and stays attached to the eroded body core, which pulled the raw f6 centroid ~17 source px to the right; f6's alignment centroid was therefore computed on the eroded solid core excluding x >= 1750 (the flame part only), so the rider/horse body of f6 lines up with f4/f5/f7 (decoded eroded-core centroid 151.98 px vs anchorX=152; all 8 frames 151.33-152.90). run cycle is a mounted trot: horse legs and rider bob (f0/f2 trot, f1/f3 passing step; mask IoU differs frame to frame).",
+    "Scale: built on the source-resolution canvas (cell 702x684, anchor 316,665), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 337x328 (sheet 1348x656); anchor in scaled pixels = round(316 x0.48)=152, round(665 x0.48)=319 (exact 151.68 / 319.2). The same x0.48 factor was used for all Part 4b sheets (and Part 1a/1b/2a/2b/3a/3b/4a and hero batches 4-9, 18, 20-28) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 26/67/32/9, f1 16/68/34/9, f2 12/67/37/9, f3 21/66/34/9, f4 16/71/44/9, f5 8/68/8/9, f6 12/8/41/8, f7 25/68/33/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f5 raised spear reaches 8 px (scaled) from the top edge; f6 strike golden spear-head burst reaches right 8 px (scaled) and top 41 px, the extended hind legs reach left 12 px; the horse runs/rears across the walk cycle (bottom solid row = hooves).",
+    "Encoded lossy WebP (quality 82, alpha_quality 100, method 6, exact=False), 208,736 bytes (203.8 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1348x656 RGBA, alpha==0 px 581,656, semi-transparent 55,270, max alpha 255; bright edge pixels adjacent to transparency 7 / 13,643 (0.05%) are the source's own light anti-aliased edge pixels (glow FX / blades / white cloth), dark edge pixels are the source's dark outline (10,819); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) show no white halo, no clipping and intact FX; run-cycle mask IoU f0-1/f1-2/f2-3 = 0.83/0.84/0.81."
+  ]
+}
