@@ -1,0 +1,50 @@
+{
+  "name": "chengyu_8f",
+  "file": "assets/sprites/chengyu_8f.webp",
+  "format": "webp",
+  "sheetW": 1204,
+  "sheetH": 624,
+  "cellW": 301,
+  "cellH": 312,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 141,
+  "anchorY": 304,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 140.64 / 303.84; source anchor 293 / 633 x 0.48). Decoded bottom solid row (alpha>=180) = 303 (anchorY 304 is within 1 px rounding).",
+  "baselineY": 304,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 왼손에 부적 두 장을 부채처럼 들고 오른손의 목검을 낮게 비스듬히 든 준비 자세",
+    "5": "windup - 목검을 머리 위로 높이 치켜들고 왼손 부적에 금빛 기운이 번지는 자세",
+    "6": "strike - 몸을 앞으로 숙이며 목검을 오른쪽 아래로 내리쳐 칼끝에 금빛 불꽃과 보랏빛 기운이 솟고 부적들이 흩날리는 자세",
+    "7": "follow_through - 목검을 오른쪽 아래로 내리고 왼손에 부적을 다시 부채처럼 든 여운 자세"
+  },
+  "notes": [
+    "Hero: chengyu_8f — 정욱(程昱) 8-frame 4x2 sheet (A-rank hero batch Part 3a — A급 2차 40명(Part 3·4) 중 Part 3a 묶음 8종, by Momo). 위(魏)의 도사 — 소용돌이 장식 높은 검은 관모와 금빛 마름모 장식, 흰 눈썹과 긴 흰 수염, 남회색 금테 도포와 태극(음양) 허리띠, 오른손에 붉은빛 목검(도검), 왼손에 노란 부적. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part3a_8-35bd72e1f1f446548bcc69c2b1460167.zip -> chengyu_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, white cloth, blades, paper, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,152,200 px fully transparent, 26,543 px semi-transparent (the artist's own anti-aliased edge and FX), 974,601 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core by Euclidean distance: f5 1 specks (96 px), f6 5 specks (6,099 px) (closest call: the f6 flying-talisman scrap at 1.22x — every pixel of it is still nearer to f6 than to f5, 126 px vs 154 px — attached to f6).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=293 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=633 (decoded eroded-core centroid spread -1.09..-0.61 px vs anchorX=141; decoded bottom solid rows alpha>=180: 303, 303, 303, 303, 303, 303, 303, 303, anchorY=304). Source bottom solid rows (pre-shift): run 747, 751, 747, 751, attack 1501, 1501, 1495, 1501 — no ground-FX baseline override was needed: the bottom-most solid pixels of every frame are a boot sole (checked on bottom crops with the baseline drawn; bottom-most solid x-runs are 40-80 px wide and near the body center, not FX). run cycle alternates forward-leaning stride with talisman held out (f0/f2) and upright step (f1/f3) (mask IoU f0-1/f1-2/f2-3 = 0.68/0.66/0.68, f0-f2 0.86, f1-f3 0.88).",
+    "Scale: built on the source-resolution canvas (cell 628x650, anchor 293,633), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 301x312 (sheet 1204x624); anchor in scaled pixels = round(293 x0.48)=141, round(633 x0.48)=304 (exact 140.64 / 303.84). The same x0.48 factor was used for all Part 3a sheets (matching Part 1b/2a/2b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 23/58/43/8, f1 45/86/33/8, f2 23/70/43/8, f3 44/86/36/8, f4 29/66/51/8, f5 32/51/8/8, f6 8/8/60/8, f7 36/25/45/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f5 raised sword tip reaches 8 px (scaled) from the top edge; f6 gold flame + purple wisp + flying talismans span the cell: left 8 px, right 8 px, top 60 px (scaled); 1 detached speck attached to f5 (96 px) and 5 to f6 (6,099 px) = 6 detached talisman/flame pieces.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 179,374 bytes (175.2 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1204x624 RGBA, alpha==0 px 504,439, semi-transparent 35,940, max alpha 255; bright edge pixels adjacent to transparency 0 / 9,434 (0.00%) are the source's own light anti-aliased edge pixels (white cloth / blades / FX glow), dark edge pixels are the source's dark outline (6,912); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) show no white halo, no clipping and intact FX; run-cycle mask IoU f0-1/f1-2/f2-3 = 0.68/0.66/0.68.",
+    "NOTE: the paper talismans (f0-f7), the flying scraps in f6 and the f6 flame glow are drawn with the artist's semi-transparent alpha (alpha ~130-245), so the background shows slightly through the paper and glow (kept exactly as delivered; semi-transparent px 2.5% of foreground)."
+  ]
+}

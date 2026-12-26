@@ -1,0 +1,49 @@
+{
+  "name": "huaxin_8f",
+  "file": "assets/sprites/huaxin_8f.webp",
+  "format": "webp",
+  "sheetW": 1192,
+  "sheetH": 578,
+  "cellW": 298,
+  "cellH": 289,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 122,
+  "anchorY": 280,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 121.92 / 279.84; source anchor 254 / 583 x 0.48). Decoded bottom solid row (alpha>=180) = 279 (anchorY 280 is within 1 px rounding).",
+  "baselineY": 280,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 왼손에 청동 원반을 들어 올려 보이고 오른손에 접은 부채를 허리에 쥔 준비 자세",
+    "5": "windup - 원반에 금빛 무늬가 밝게 켜지며 오른손을 앞으로 펼쳐 기운을 모으는 자세",
+    "6": "strike - 몸을 앞으로 숙여 오른 손바닥을 내밀자 청록-금빛 팔괘 원반(여덟 괘 문양 고리)이 오른쪽으로 퍼지는 자세",
+    "7": "follow_through - 원반을 왼손에 든 채 부채를 오른손에 쥐고 차분히 선 여운 자세"
+  },
+  "notes": [
+    "Hero: huaxin_8f — 화흠(華歆) 8-frame 4x2 sheet (A-rank hero batch Part 3a — A급 2차 40명(Part 3·4) 중 Part 3a 묶음 8종, by Momo). 위(魏)의 풍수사 — 옆 핀과 노란 술이 달린 높은 검은 관모, 흰 눈썹과 긴 흰 수염, 회청색 금테 도포와 흰 속옷·남색 허리띠, 왼손에 청동 나침반 원반, 오른손에 접은 흰 부채(목홀). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part3a_8-35bd72e1f1f446548bcc69c2b1460167.zip -> huaxin_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, white cloth, blades, paper, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,156,766 px fully transparent, 37,727 px semi-transparent (the artist's own anti-aliased edge and FX), 958,851 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[4, 1, 3, 2, 6, 7, 8, 5]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core by Euclidean distance: none.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=254 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=583 (decoded eroded-core centroid spread -0.74..-0.26 px vs anchorX=122; decoded bottom solid rows alpha>=180: 279, 280, 279, 279, 280, 280, 279, 279, anchorY=280). Source bottom solid rows (pre-shift): run 747, 753, 747, 755, attack 1499, 1497, 1497, 1501 — no ground-FX baseline override was needed: the bottom-most solid pixels of every frame are a boot sole (checked on bottom crops with the baseline drawn; bottom-most solid x-runs are 40-80 px wide and near the body center, not FX). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3) (mask IoU f0-1/f1-2/f2-3 = 0.79/0.77/0.80, f0-f2 0.92, f1-f3 0.92 — the long robe keeps the silhouette close).",
+    "Scale: built on the source-resolution canvas (cell 621x602, anchor 254,583), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 298x289 (sheet 1192x578); anchor in scaled pixels = round(254 x0.48)=122, round(583 x0.48)=280 (exact 121.92 / 279.84). The same x0.48 factor was used for all Part 3a sheets (matching Part 1b/2a/2b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 31/73/19/9, f1 40/75/8/8, f2 28/72/19/9, f3 39/74/10/9, f4 33/74/21/8, f5 8/50/26/8, f6 12/8/31/9, f7 43/75/17/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f5 glowing disc reaches left 8 px (scaled); f6 cyan-gold bagua ring spans: right 8 px, top 31 px, left 12 px (scaled); no detached specks.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 172,692 bytes (168.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1192x578 RGBA, alpha==0 px 444,346, semi-transparent 35,539, max alpha 255; bright edge pixels adjacent to transparency 118 / 8,515 (1.39%) are the source's own light anti-aliased edge pixels (white cloth / blades / FX glow), dark edge pixels are the source's dark outline (5,239); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) show no white halo, no clipping and intact FX; run-cycle mask IoU f0-1/f1-2/f2-3 = 0.79/0.77/0.8."
+  ]
+}

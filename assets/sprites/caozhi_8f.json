@@ -1,0 +1,50 @@
+{
+  "name": "caozhi_8f",
+  "file": "assets/sprites/caozhi_8f.webp",
+  "format": "webp",
+  "sheetW": 1276,
+  "sheetH": 582,
+  "cellW": 319,
+  "cellH": 291,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 132,
+  "anchorY": 282,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 132.0 / 281.76; source anchor 275 / 587 x 0.48). Decoded bottom solid row (alpha>=180) = 282 (anchorY 282 is within 1 px rounding).",
+  "baselineY": 282,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 저를 가슴 높이로 가로로 들어 양손으로 쥔 준비 자세",
+    "5": "windup - 눈을 감고 저를 불며 금빛 음표(♪)와 소용돌이 음률이 주위에 떠오르는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 저를 힘차게 불어 금빛 동심원 음파 고리와 음표가 오른쪽으로 퍼지는 자세",
+    "7": "follow_through - 저를 오른손에 비스듬히 내리고 왼손에 두루마리를 든 채 미소 짓는 여운 자세"
+  },
+  "notes": [
+    "Hero: caozhi_8f — 조식(曹植) 8-frame 4x2 sheet (A-rank hero batch Part 3a — A급 2차 40명(Part 3·4) 중 Part 3a 묶음 8종, by Momo). 위(魏)의 군악대 — 남색-금테 작은 관을 얹은 상투와 두 가닥 긴 머리끈, 남청색 금테 도포와 흰 속옷, 허리춤 옥 노리개와 노란 술, 초록빛 대나무 저(피리)와 왼손의 두루마리. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part3a_8-35bd72e1f1f446548bcc69c2b1460167.zip -> caozhi_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, white cloth, blades, paper, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,268,875 px fully transparent, 52,993 px semi-transparent (the artist's own anti-aliased edge and FX), 831,476 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 6, 8, 5]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core by Euclidean distance: f5 22 specks (3,326 px), f6 7 specks (404 px) (second-nearest frame was always >= 3.03x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=275 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=587 (decoded eroded-core centroid spread -0.35..+0.08 px vs anchorX=132; decoded bottom solid rows alpha>=180: 282, 281, 281, 281, 281, 281, 281, 281, anchorY=282). Source bottom solid rows (pre-shift): run 747, 757, 747, 753, attack 1499, 1497, 1495, 1499 — no ground-FX baseline override was needed: the bottom-most solid pixels of every frame are a boot sole (checked on bottom crops with the baseline drawn; bottom-most solid x-runs are 40-80 px wide and near the body center, not FX). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3) (mask IoU f0-1/f1-2/f2-3 = 0.65/0.60/0.63, f0-f2 0.74, f1-f3 0.81).",
+    "Scale: built on the source-resolution canvas (cell 664x606, anchor 275,587), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 319x291 (sheet 1276x582); anchor in scaled pixels = round(275 x0.48)=132, round(587 x0.48)=282 (exact 132.0 / 281.76). The same x0.48 factor was used for all Part 3a sheets (matching Part 1b/2a/2b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 29/94/25/8, f1 46/102/8/9, f2 15/89/25/9, f3 46/101/15/9, f4 35/107/31/9, f5 9/69/26/9, f6 28/8/34/9, f7 51/102/23/9; minimum margins left 9 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f5 golden note swirl + notes reach left 9 px (scaled); f6 golden sound-wave rings + notes reach right 8 px (scaled); 22 detached specks attached to f5 (3,326 px: swirl flecks and notes) and 7 to f6 (404 px).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 192,806 bytes (188.3 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1276x582 RGBA, alpha==0 px 518,236, semi-transparent 46,943, max alpha 255; bright edge pixels adjacent to transparency 88 / 11,845 (0.74%) are the source's own light anti-aliased edge pixels (white cloth / blades / FX glow), dark edge pixels are the source's dark outline (6,993); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) show no white halo, no clipping and intact FX; run-cycle mask IoU f0-1/f1-2/f2-3 = 0.65/0.6/0.63.",
+    "NOTE: the bamboo flute (and its bead tassel) is drawn with the artist's semi-transparent alpha (alpha ~130-245) in all 8 frames, so the background shows through the flute on every frame (kept exactly as delivered, like Part 1b sunqian's talisman); the golden music FX are also semi-transparent by design (semi-transparent px 5.8% of foreground)."
+  ]
+}

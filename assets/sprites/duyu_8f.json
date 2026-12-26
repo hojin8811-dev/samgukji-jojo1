@@ -1,0 +1,49 @@
+{
+  "name": "duyu_8f",
+  "file": "assets/sprites/duyu_8f.webp",
+  "format": "webp",
+  "sheetW": 1208,
+  "sheetH": 584,
+  "cellW": 302,
+  "cellH": 292,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 132,
+  "anchorY": 284,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 132.0 / 283.68; source anchor 275 / 591 x 0.48). Decoded bottom solid row (alpha>=180) = 283 (anchorY 284 is within 1 px rounding).",
+  "baselineY": 284,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 왼손으로 돌덩이를 포차의 주머니에 올려놓고 오른손으로 막대를 잡은 준비 자세",
+    "5": "windup - 이를 악물고 양손으로 포차의 당김줄·막대를 뒤로 당겨 장전한 자세",
+    "6": "strike - 막대를 놓아 포차 팔이 튀어 오르며 주머니에 금빛 섬광이 터지고 돌덩이가 오른쪽 위로 날아가는 자세",
+    "7": "follow_through - 포차 옆에 서서 이마에 손을 대고 먼 곳을 바라보며 연기가 피어오르는 여운 자세"
+  },
+  "notes": [
+    "Hero: duyu_8f — 두예(杜預) 8-frame 4x2 sheet (A-rank hero batch Part 3a — A급 2차 40명(Part 3·4) 중 Part 3a 묶음 8종, by Momo). 위(魏)의 포차 — 남색 술 달린 높은 남색 관모와 금빛 띠, 청동빛 판금 갑옷과 남색 소매·망토, 네 바퀴 나무 투석 포차(줄·팔·돌 주머니), 손에 돌덩이와 당기는 막대. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part3a_8-35bd72e1f1f446548bcc69c2b1460167.zip -> duyu_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, white cloth, blades, paper, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,091,023 px fully transparent, 31,317 px semi-transparent (the artist's own anti-aliased edge and FX), 1,031,004 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 6, 8, 5]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core by Euclidean distance: none.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=275 and the bottom solid pixel row (catapult wheel foot contact) sits at source anchorY=591 (decoded eroded-core centroid spread -1.57..-0.12 px vs anchorX=132; decoded bottom solid rows alpha>=180: 283, 283, 283, 283, 283, 283, 283, 283, anchorY=284). Source bottom solid rows (pre-shift): run 767, 767, 767, 767, attack 1521, 1521, 1521, 1521 — no ground-FX baseline override was needed: the bottom-most solid pixels of every frame are the catapult's front wheel bottom (identical 767 / 1521 source px in every frame — the sprite is the general together with his wheeled catapult) (checked on bottom crops with the baseline drawn; bottom-most solid x-runs are 40-80 px wide and near the body center, not FX). cart-pushing walk cycle: boots alternate (f0/f2 stride, f1/f3 upright) while both hands push the catapult handle (mask IoU f0-1/f1-2/f2-3 = 0.80/0.73/0.75, f0-f2 0.79, f1-f3 0.89); foot baseline = the 4 catapult wheel bottoms (source bottom solid row 767 for all 4 run frames and 1521 for all 4 attack frames — identical).",
+    "Scale: built on the source-resolution canvas (cell 630x608, anchor 275,591), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 302x292 (sheet 1208x584); anchor in scaled pixels = round(275 x0.48)=132, round(591 x0.48)=284 (exact 132.0 / 283.68). The same x0.48 factor was used for all Part 3a sheets (matching Part 1b/2a/2b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 21/27/17/8, f1 29/34/8/8, f2 15/31/21/8, f3 27/34/13/8, f4 18/36/24/8, f5 19/31/21/8, f6 8/8/32/8, f7 27/34/16/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f6 boulder + gold flash ring + light trail: right 8 px, top 32 px, left 8 px (scaled); f7 small smoke puff above the catapult (semi-transparent, right 34 px); no detached specks (the whole catapult belongs to each frame group).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 199,736 bytes (195.1 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1208x584 RGBA, alpha==0 px 442,364, semi-transparent 42,048, max alpha 255; bright edge pixels adjacent to transparency 34 / 11,310 (0.30%) are the source's own light anti-aliased edge pixels (white cloth / blades / FX glow), dark edge pixels are the source's dark outline (8,416); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) show no white halo, no clipping and intact FX; run-cycle mask IoU f0-1/f1-2/f2-3 = 0.8/0.73/0.75."
+  ]
+}

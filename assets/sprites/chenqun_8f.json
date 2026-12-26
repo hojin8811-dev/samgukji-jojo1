@@ -1,0 +1,50 @@
+{
+  "name": "chenqun_8f",
+  "file": "assets/sprites/chenqun_8f.webp",
+  "format": "webp",
+  "sheetW": 1240,
+  "sheetH": 582,
+  "cellW": 310,
+  "cellH": 291,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 144,
+  "anchorY": 282,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 143.52 / 281.76; source anchor 299 / 587 x 0.48). Decoded bottom solid row (alpha>=180) = 281 (anchorY 282 is within 1 px rounding).",
+  "baselineY": 282,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 오른손에 붓을 왼쪽 위로 높이 들고 왼손에 죽간을 가슴에 쥔 준비 자세",
+    "5": "windup - 왼손의 죽간을 펼쳐 들고 붓을 가슴 앞으로 모은 자세",
+    "6": "strike - 몸을 앞으로 내밀며 붓을 크게 뻗어 푸른 붓질 소용돌이와 금빛 사각 인장(한자 '結' 글씨)이 터지는 자세",
+    "7": "follow_through - 죽간을 다시 말아 왼손에 들고 붓을 낮게 내린 여운 자세"
+  },
+  "notes": [
+    "Hero: chenqun_8f — 진군(陳群) 8-frame 4x2 sheet (A-rank hero batch Part 3a — A급 2차 40명(Part 3·4) 중 Part 3a 묶음 8종, by Momo). 위(魏)의 책사 — 옆 핀과 남색 술이 달린 높은 검은 관모, 짧은 수염, 남청색 금테 도포와 흰 속옷·남색 허리띠, 왼손에 죽간(대나무 쪽 묶음), 오른손에 큰 붓. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part3a_8-35bd72e1f1f446548bcc69c2b1460167.zip -> chenqun_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, white cloth, blades, paper, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,156,399 px fully transparent, 29,619 px semi-transparent (the artist's own anti-aliased edge and FX), 967,326 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 6, 7, 8, 5]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core by Euclidean distance: f6 3 specks (215 px) (second-nearest frame was always >= 6.82x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=299 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=587 (decoded eroded-core centroid spread -1.07..-0.55 px vs anchorX=144; decoded bottom solid rows alpha>=180: 281, 281, 281, 282, 282, 281, 281, 281, anchorY=282). Source bottom solid rows (pre-shift): run 747, 751, 745, 751, attack 1499, 1497, 1493, 1497 — no ground-FX baseline override was needed: the bottom-most solid pixels of every frame are a boot sole (checked on bottom crops with the baseline drawn; bottom-most solid x-runs are 40-80 px wide and near the body center, not FX). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3) (mask IoU f0-1/f1-2/f2-3 = 0.69/0.60/0.63, f0-f2 0.77, f1-f3 0.82).",
+    "Scale: built on the source-resolution canvas (cell 646x606, anchor 299,587), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 310x291 (sheet 1240x582); anchor in scaled pixels = round(299 x0.48)=144, round(587 x0.48)=282 (exact 143.52 / 281.76). The same x0.48 factor was used for all Part 3a sheets (matching Part 1b/2a/2b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 38/72/25/9, f1 54/77/8/9, f2 25/67/29/9, f3 57/78/16/8, f4 33/72/27/8, f5 37/48/29/9, f6 8/8/37/8, f7 69/83/23/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f6 brush swirl + gold seal frame with the hanja 結 spans: left 8 px, right 8 px, top 37 px (scaled); 3 detached speck pieces attached to f6 (215 px); f4/f5/f7 plain.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 178,052 bytes (173.9 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1240x582 RGBA, alpha==0 px 476,043, semi-transparent 35,801, max alpha 255; bright edge pixels adjacent to transparency 22 / 9,272 (0.24%) are the source's own light anti-aliased edge pixels (white cloth / blades / FX glow), dark edge pixels are the source's dark outline (6,827); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) show no white halo, no clipping and intact FX; run-cycle mask IoU f0-1/f1-2/f2-3 = 0.69/0.6/0.63.",
+    "NOTE: the calligraphy brush handle is drawn with the artist's semi-transparent alpha (alpha ~130-245) in all frames, so the background shows through the handle (kept exactly as delivered); the f6 brush-stroke swirl and seal glow are semi-transparent by design."
+  ]
+}
