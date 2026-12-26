@@ -1,0 +1,49 @@
+{
+  "name": "yuri_8f",
+  "file": "assets/sprites/yuri_8f.webp",
+  "format": "webp",
+  "sheetW": 1260,
+  "sheetH": 612,
+  "cellW": 315,
+  "cellH": 306,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 123,
+  "anchorY": 297,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 123.36 / 297.12; source anchor 257 / 619 x 0.48). Decoded bottom solid rows (alpha>=180) = 296, 296, 296, 296, 296, 297, 296, 296 (anchorY 297 within 1 px rounding).",
+  "baselineY": 297,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 금빛 두루마리를 왼쪽 위로 높이 들고 흰 깃털 부채를 앞에 낮게 든 준비 자세",
+    "5": "windup - 두루마리를 머리 위로 높이 치켜들고 부채를 뒤로 감춘 듯 빈손을 앞으로 뻗은 자세",
+    "6": "strike - 몸을 앞으로 내밀며 부채를 오른쪽 아래로 크게 휘둘러, 파란-흰 물결 참격과 깃털 한 조각이 솟아오르는 자세",
+    "7": "follow_through - 부채를 가슴에 모아 들고 두루마리를 든 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: yuri_8f — 유리명왕(琉璃明王) 8-frame 4x2 sheet (A-rank hero batch Part 6a — 아군 A급 영웅 10종 중 11번째 묶음, by Momo). 한국의 왕·책사 — 검은 머리에 금빛 날개(깃털 두 개) 장식 관모·금테 머리띠, 가는 수염, 푸른 겉도포(금테·구름 문양)와 붉은 속도포, 초록 허리띠, 흰 깃털 부채와 금빛 두루마리. data/generals.json cross-check: id 182, 한국, tier A급, job 책사, skill '황조가의 서정' (data/a_rank_units_manifest.json에는 이 id의 항목이 아직 없음). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part6a_10-1505389c6a7c4f9f83b880c650d730d5.zip -> yuri_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, hair, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,200,048 px fully transparent, 20,969 px semi-transparent (the artist's own anti-aliased edge and FX), 932,327 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: body is effectively opaque; only a few soft pixels remain semi-transparent inside the silhouette (interior semi-transparent 240 px, alpha 130-252 mean 224, along the f6 wave edge and feather-fan tips; 6 enclosed transparent holes 1,464 px >=50 px at source resolution are normal gaps between fan, arms and robe); kept exactly as delivered (same policy as sunqian in Part 1b), not re-filled because RGB under alpha 0 is 0,0,0 in the source.",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 13 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 1433, 575, 553, 415, 295 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 7 specks (550 px) [f6: 359 px @ x1725,y1124, 76 px @ x1752,y1041, 60 px @ x1703,y1077, 36 px @ x1729,y1200] (second-nearest frame was always >= 8.58x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=257 and the bottom solid pixel row (foot contact) sits at source anchorY=619 (source-resolution body-core centroid spread after shift +0.18..+0.59 px; decoded body-core centroid spread -0.10..+0.44 px vs anchorX=123; decoded bottom solid rows alpha>=180: 296, 296, 296, 296, 296, 297, 296, 296, anchorY=297). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body). Centroid override (body core only): the separate solid core of yuri_8f f6 is the blue-white water-wave slash (22,678 px @ x1650-1839,y1113-1436), not body — under the plain union centroid (old >=8% rule) the f6 body would have sat 61.8 src px (30.07 scaled px) LEFT of anchorX (the union centroid lies +30.07 px right of anchorX=123), so f6 is aligned on the body core centroid (75,622 px body core), exactly like the other 7 frames. Separate held-prop solid cores excluded by the same largest-core rule: f0/f1/f2 held-fan cores 4,488/4,377/4,373 px (f0 @ x473-548,y412-496, f1 @ x1060-1133,y363-452, f2 @ x1711-1786,y440-517). Source bottom solid rows (pre-shift): run 747, 751, 745, 751, attack 1501, 1499, 1495, 1499 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ crops with the baseline drawn; no f6 ground-FX pixel sits below the feet on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.67/0.57/0.59, f0-f2 0.73, f1-f3 0.77; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), feather fan and golden scroll in hand.",
+    "Scale: built on the source-resolution canvas (cell 656x638, anchor 257,619), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 315x306 (sheet 1260x612); anchor in scaled pixels = round(257 x0.48)=123, round(619 x0.48)=297 (exact 123.36 / 297.12). The same x0.48 factor was used for all Part 6a sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b and earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 21/75/21/9, f1 36/87/8/9, f2 10/68/25/9, f3 40/111/13/9, f4 26/97/28/9, f5 22/87/21/8, f6 8/8/33/9, f7 51/100/21/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f1 crown top reaches top 8 px (scaled); f6 water-wave slash reaches right 8 px and top 33 px, and the flowing robe tail reaches left 8 px; detached water/feather flecks attached to f6: 7 comps (550 px; 359 @ x1725,y1124, 76 @ x1752,y1041, 60 @ x1703,y1077, 36 @ x1729,y1200). f0/f1/f2 held-fan cores (4,488/4,377/4,373 px) and the f6 blue-white wave solid core (22,678 px = 30.0% of the body core) are separate from the torso and are excluded from the body centroid.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 179,634 bytes (175.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1260x612 RGBA, alpha==0 px 535,317, semi-transparent 34,331, max alpha 255; bright edge pixels adjacent to transparency 14 / 9,533 (0.15%) are the source's own light anti-aliased edge pixels (white hair/feathers/fan/blades/FX glow), dark edge pixels are the source's dark outline (5,548); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots on anchorY in every frame."
+  ]
+}

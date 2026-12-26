@@ -1,0 +1,49 @@
+{
+  "name": "duosi_8f",
+  "file": "assets/sprites/duosi_8f.webp",
+  "format": "webp",
+  "sheetW": 1292,
+  "sheetH": 620,
+  "cellW": 323,
+  "cellH": 310,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 135,
+  "anchorY": 301,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 135.36 / 300.96; source anchor 282 / 627 x 0.48). Decoded bottom solid rows (alpha>=180) = 300, 300, 300, 300, 300, 300, 301, 300 (anchorY 301 within 1 px rounding).",
+  "baselineY": 301,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 손도끼를 왼쪽 아래로 비스듬히 쥐고 다른 손의 유리 병에 초록 기운을 감도는 준비 자세",
+    "5": "windup - 손도끼를 머리 위로 높이 치켜들고 유리 병을 앞으로 든 자세",
+    "6": "strike - 허리를 낮춰 손도끼를 오른쪽으로 내지르자, 도끼날이 자루에서 떨어져 나가 초록빛 귀화(鬼火)와 함께 날아가는 자세",
+    "7": "follow_through - 손도끼를 오른쪽 아래로 내리고 유리 병을 든 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: duosi_8f — 타사대왕(朵思大王) 8-frame 4x2 sheet (A-rank hero batch Part 6a — 아군 A급 영웅 10종 중 11번째 묶음, by Momo). 남만의 야수병 — 흰-갈색 깃털 관모와 뿔 장식 머리띠, 땋은 흑발·붉은 얼굴 문양, 청록-갈색 짐승가죽 갑옷(흰 털 테두리), 표범무늬 가죽 망토, 어두운 바지·털 장화, 한 손의 초승달 날 손도끼와 다른 손의 반투명 유리 병. data/generals.json cross-check: id 177, 군웅, tier A급, job 야수병, skill '독천 함정' (data/a_rank_units_manifest.json id matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part6a_10-1505389c6a7c4f9f83b880c650d730d5.zip -> duosi_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, hair, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,256,432 px fully transparent, 46,705 px semi-transparent (the artist's own anti-aliased edge and FX), 850,207 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the artist drew the f6 green ghost-fire and the clear glass poison vial semi-transparent (alpha about 131-252; top f6 flame comps 3,887 px mean 164 + 2,667 px mean 177, f4 vial glow 1,683 px mean 190), so on magenta the background shows through the flame and glass as intended and on field/dark the fire glows; body is opaque. Interior semi-transparent 4,025 px, 24 enclosed transparent holes 16,082 px >=50 px at source resolution (normal gaps between braids, cape, arms and legs); kept exactly as delivered (same policy as sunqian in Part 1b), not re-filled because RGB under alpha 0 is 0,0,0 in the source.",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 15 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 963, 676, 534, 381, 362, 268, 214 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 19 specks (225 px) [f6: 96 px @ x1711,y1255, 20 px @ x1864,y1232, 20 px @ x1846,y1123] (second-nearest frame was always >= 1.80x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=282 and the bottom solid pixel row (foot contact) sits at source anchorY=627 (source-resolution body-core centroid spread after shift +0.15..+0.55 px; decoded body-core centroid spread -0.11..+0.33 px vs anchorX=135; decoded bottom solid rows alpha>=180: 300, 300, 300, 300, 300, 300, 301, 300, anchorY=301). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body; no secondary large solid core >= 8% of the body on f6). Source bottom solid rows (pre-shift): run 747, 751, 747, 751, attack 1501, 1501, 1495, 1501 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ crops with the baseline drawn; no f6 ground-FX pixel sits below the feet on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.65/0.63/0.65, f0-f2 0.88, f1-f3 0.81; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), hand-axe low and glass vial in the off hand.",
+    "Scale: built on the source-resolution canvas (cell 673x646, anchor 282,627), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 323x310 (sheet 1292x620); anchor in scaled pixels = round(282 x0.48)=135, round(627 x0.48)=301 (exact 135.36 / 300.96). The same x0.48 factor was used for all Part 6a sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b and earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 11/100/43/9, f1 28/109/32/9, f2 8/100/42/9, f3 26/109/36/9, f4 10/108/51/9, f5 34/88/8/9, f6 18/16/54/8, f7 37/48/44/9; minimum margins left 8 px, right 16 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f2 axe blade reaches left 8 px (scaled; top 42 px); f4 axe blade reaches left 10 px; f5 raised axe reaches top 8 px; f6 detached flying axe head + green ghost-fire reaches right 16 px and top 54 px (left 18 px), with 19 detached green embers (225 px; 96 @ x1711,y1255, 20 @ x1864,y1232, 20 @ x1846,y1123). The f6 axe blade is intentionally detached from its shaft in the artist's animation and flies ahead of the handle; the green ghost-fire is semi-transparent (see caveat).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 200,258 bytes (195.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1292x620 RGBA, alpha==0 px 574,573, semi-transparent 45,682, max alpha 255; bright edge pixels adjacent to transparency 74 / 11,642 (0.64%) are the source's own light anti-aliased edge pixels (white hair/feathers/fan/blades/FX glow), dark edge pixels are the source's dark outline (7,114); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots on anchorY in every frame."
+  ]
+}

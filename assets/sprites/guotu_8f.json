@@ -1,0 +1,49 @@
+{
+  "name": "guotu_8f",
+  "file": "assets/sprites/guotu_8f.webp",
+  "format": "webp",
+  "sheetW": 1260,
+  "sheetH": 580,
+  "cellW": 315,
+  "cellH": 290,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 130,
+  "anchorY": 281,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 129.6 / 280.8; source anchor 270 / 585 x 0.48). Decoded bottom solid rows (alpha>=180) = 280, 280, 280, 281, 280, 280, 280, 280 (anchorY 281 within 1 px rounding).",
+  "baselineY": 281,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 나침반 머리 지팡이를 왼쪽 위로 비스듬히 들고 다리를 벌린 준비 자세",
+    "5": "windup - 지팡이를 앞으로 기울여 머리의 나침반 둘레로 연금술 빛의 고리가 소용돌이치는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 지팡이를 오른쪽으로 내질러, 머리에서 하늘빛-금빛 소용돌이와 별가루가 크게 터지는 자세",
+    "7": "follow_through - 지팡이를 세워 들고 차분히 선 여운 자세"
+  },
+  "notes": [
+    "Hero: guotu_8f — 곽도(郭圖) 8-frame 4x2 sheet (A-rank hero batch Part 6a — 아군 A급 영웅 10종 중 11번째 묶음, by Momo). 군웅의 풍수사 — 검은 빗살관(금테·옥 장식, 회청색 관끈), 짧은 수염, 청록빛 회색 도포(금테·구름 문양)와 흰 속옷·남색 넓은 바지, 허리띠에 매단 청동 나침반 원반, 청동 나침반 머리가 달린 구불구불한 목지팡이. data/generals.json cross-check: id 173, 군웅, tier A급, job 풍수사, skill '참언의 화살' (data/a_rank_units_manifest.json id matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part6a_10-1505389c6a7c4f9f83b880c650d730d5.zip -> guotu_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, hair, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,194,616 px fully transparent, 75,749 px semi-transparent (the artist's own anti-aliased edge and FX), 882,979 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the artist's cutout draws the f5/f6 astrolabe vortex FX semi-transparent (alpha about 130-252, comps 4,851 px mean 189 + 4,017 px mean 189 on f6, and 2,501 + 1,667 + 1,541 px mean 186-188 on f5), so on magenta the pink background shows through the vortex exactly as the artist intended and on field/dark it glows; body is opaque apart from soft robe-edge shading. Interior semi-transparent 20,025 px, 20 enclosed transparent holes 11,181 px >=50 px at source resolution (normal gaps between staff, sleeves and legs); kept exactly as delivered (same policy as sunqian in Part 1b), not re-filled because RGB under alpha 0 is 0,0,0 in the source.",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 9 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 508 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 6, 8, 5]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f5 1 specks (52 px) [f5: 52 px @ x1195,y1188] (second-nearest frame was always >= 6.13x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=270 and the bottom solid pixel row (foot contact) sits at source anchorY=585 (source-resolution body-core centroid spread after shift -0.60..-0.32 px; decoded body-core centroid spread -1.12..-0.73 px vs anchorX=130; decoded bottom solid rows alpha>=180: 280, 280, 280, 281, 280, 280, 280, 280, anchorY=281). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body; no secondary large solid core >= 8% of the body on f6). Separate held-prop solid cores excluded by the same largest-core rule: f5 staff-orb core 2,543 px @ x1078-1136,y1100-1158. Source bottom solid rows (pre-shift): run 747, 751, 745, 751, attack 1499, 1497, 1493, 1497 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ crops with the baseline drawn; no f6 ground-FX pixel sits below the feet on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.61/0.53/0.57, f0-f2 0.7, f1-f3 0.73; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), staff held upright.",
+    "Scale: built on the source-resolution canvas (cell 657x604, anchor 270,585), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 315x290 (sheet 1260x580); anchor in scaled pixels = round(270 x0.48)=130, round(585 x0.48)=281 (exact 129.6 / 280.8). The same x0.48 factor was used for all Part 6a sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b and earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 26/58/28/9, f1 43/73/8/9, f2 14/48/32/9, f3 47/73/19/8, f4 8/96/37/9, f5 26/46/34/9, f6 24/8/44/9, f7 57/76/26/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f1 upright staff head reaches top 8 px (scaled); f4 staff head reaches left 8 px; f6 strike vortex reaches right 8 px and top 44 px (left 24 px); f5 has 1 detached spark (52 px @ x1195,y1188); f5 staff-orb core 2,543 px is a separate solid core below the 8% union threshold and is excluded from the body centroid.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 199,698 bytes (195.0 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1260x580 RGBA, alpha==0 px 489,959, semi-transparent 51,405, max alpha 255; bright edge pixels adjacent to transparency 203 / 11,214 (1.81%) are the source's own light anti-aliased edge pixels (white hair/feathers/fan/blades/FX glow), dark edge pixels are the source's dark outline (7,996); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots on anchorY in every frame."
+  ]
+}
