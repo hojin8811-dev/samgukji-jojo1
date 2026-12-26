@@ -1,0 +1,49 @@
+{
+  "name": "shenpei_8f",
+  "file": "assets/sprites/shenpei_8f.webp",
+  "format": "webp",
+  "sheetW": 1376,
+  "sheetH": 578,
+  "cellW": 344,
+  "cellH": 289,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 134,
+  "anchorY": 280,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 133.92 / 279.84; source anchor 279 / 583 x 0.48). Decoded bottom solid rows (alpha>=180) = 279, 279, 279, 279, 279, 279, 280, 279 (anchorY 280 within 1 px rounding).",
+  "baselineY": 280,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 연노를 오른쪽으로 겨누며 손을 방아쇠에 얹은 준비 자세",
+    "5": "windup - 몸을 살짝 뒤로 기울여 연노를 당겨 겨냥하는 자세",
+    "6": "strike - 방아쇠를 당겨 총구에서 금빛 섬광과 함께 두 발의 화살이 오른쪽으로 날아가는 자세",
+    "7": "follow_through - 연노를 내리고 차분히 선 여운 자세"
+  },
+  "notes": [
+    "Hero: shenpei_8f — 심배(審配) 8-frame 4x2 sheet (A-rank hero batch Part 5b — 아군 A급 영웅 10종 중 10번째 묶음, by Momo). 군웅의 연노병 — 붉은 말총 술 강철 투구와 짧은 수염의 장수, 금테 흉갑과 어두운 판금 갑옷·어깨 갑옷, 자주빛 망토, 양손에 나무 연발 석궁(연노). data/generals.json cross-check: id 171, 군웅, tier A급, job 연노병, skill '업성 사수' (data/a_rank_units_manifest.json id 171 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part5b_10-0dc1388b1ce14f0886ca64b0d0f00b77.zip -> shenpei_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,205,793 px fully transparent, 26,499 px semi-transparent (the artist's own anti-aliased edge and FX), 921,052 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the artist's cutout is effectively opaque here (interior semi-transparent 787 px, 22 enclosed transparent holes 22,472 px >=50 px at source resolution; the holes are the normal gaps between the crossbow frame, string, arms and legs); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives exactly 8 groups >= 20,000 px, each holding one frame body (no group merged two frames, no split needed, and there are no detached specks). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[4, 1, 3, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. No detached FX pixels exist in this sheet.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=279 and the bottom solid pixel row (foot contact) sits at source anchorY=583 (decoded body-core centroid spread -0.57..-0.18 px vs anchorX=134; decoded bottom solid rows alpha>=180: 279, 279, 279, 279, 279, 279, 280, 279, anchorY=280). The anchor centroid is the eroded BODY core (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body; no secondary large solid core). Source bottom solid rows (pre-shift): run 747, 751, 747, 751, attack 1501, 1501, 1495, 1501 — every frame's lowest solid row (f0-f7, including f6) is a boot sole / hoof sole (checked on bottom crops with the baseline drawn; no f6 ground-FX pixel sits below the feet on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.66/0.67/0.72, f0-f2 0.9, f1-f3 0.81; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), crossbow held to the right.",
+    "Scale: built on the source-resolution canvas (cell 717x602, anchor 279,583), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 344x289 (sheet 1376x578); anchor in scaled pixels = round(279 x0.48)=134, round(583 x0.48)=280 (exact 133.92 / 279.84). The same x0.48 factor was used for all Part 5b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 8/83/15/9, f1 26/79/8/9, f2 8/78/14/9, f3 22/80/11/9, f4 19/81/24/9, f5 23/81/16/9, f6 9/8/31/8, f7 26/81/18/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f6 strike golden muzzle flash + 2 flying bolts reaches right 8 px (scaled) and top 31 px; no detached specks; run f0/f2 crossbow tip reaches left 8 px (scaled); f1 topknot touches top 8 px.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 171,738 bytes (167.7 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1376x578 RGBA, alpha==0 px 561,256, semi-transparent 35,165, max alpha 255; bright edge pixels adjacent to transparency 0 / 9,678 (0.00%) are the source's own light anti-aliased edge pixels (white cloth / fur / blades / FX glow), dark edge pixels are the source's dark outline (8,004); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots/hooves on anchorY in every frame."
+  ]
+}

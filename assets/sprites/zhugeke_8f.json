@@ -1,0 +1,49 @@
+{
+  "name": "zhugeke_8f",
+  "file": "assets/sprites/zhugeke_8f.webp",
+  "format": "webp",
+  "sheetW": 1288,
+  "sheetH": 580,
+  "cellW": 322,
+  "cellH": 290,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 127,
+  "anchorY": 281,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 127.2 / 280.8; source anchor 265 / 585 x 0.48). Decoded bottom solid rows (alpha>=180) = 280, 281, 281, 280, 280, 280, 280, 281 (anchorY 281 within 1 px rounding).",
+  "baselineY": 281,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 오른손의 흰 깃털 부채를 왼쪽 위로 높이 들고 왼손에 두루마리를 쥔 준비 자세",
+    "5": "windup - 부채를 왼쪽 아래로 끌어내리며 몸을 웅크려 부채질을 준비하는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 부채를 앞으로 내질러 주황-붉은 불꽃과 주문 글자가 치솟으며 터지는 자세",
+    "7": "follow_through - 부채를 가슴 앞에 세우고 미소 짓는 여운 자세"
+  },
+  "notes": [
+    "Hero: zhugeke_8f — 제갈각(諸葛恪) 8-frame 4x2 sheet (A-rank hero batch Part 5b — 아군 A급 영웅 10종 중 10번째 묶음, by Momo). 오(吳)의 책사 — 갈색 머리를 금관에 높이 묶은 젊은 책사, 흰 도포 위 붉은-금테 조끼와 붉은 소매 끝동·붉은 띠, 오른손에 흰 깃털 부채(백우선), 왼손에 두루마리. data/generals.json cross-check: id 160, 오(吳), tier A급, job 책사, skill '동흥 대첩' (data/a_rank_units_manifest.json id 160 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part5b_10-0dc1388b1ce14f0886ca64b0d0f00b77.zip -> zhugeke_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,208,229 px fully transparent, 19,956 px semi-transparent (the artist's own anti-aliased edge and FX), 925,159 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the artist's cutout is effectively opaque here (interior semi-transparent 304 px, 2 enclosed transparent holes 1,656 px >=50 px at source resolution; the holes are the normal gaps between arm and robe/scroll); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 10 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 881, 753 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 5, 7, 8, 6]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 2 specks (284 px) [f6: 152 px @ x1694,y1103, 132 px @ x1870,y1265] (second-nearest frame was always >= 5.19x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=265 and the bottom solid pixel row (foot contact) sits at source anchorY=585 (decoded body-core centroid spread -0.33..+0.13 px vs anchorX=127; decoded bottom solid rows alpha>=180: 280, 281, 281, 280, 280, 280, 280, 281, anchorY=281). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body). Centroid override (body core only): the separate solid core of zhugeke_8f f6 is the orange-red flame burst with rune glyphs (16,442 px @ x1679-1834,y1120-1364), not body — the plain union centroid (old >=8% rule) would have shifted the f6 body +51.0 src px (decoded union readback +24.41 px vs anchorX=127) right, so f6 is aligned on the body core centroid (75,339 px body core), exactly like the other 7 frames. Source bottom solid rows (pre-shift): run 747, 751, 745, 751, attack 1499, 1497, 1495, 1497 — every frame's lowest solid row (f0-f7, including f6) is a boot sole / hoof sole (checked on bottom crops with the baseline drawn; no f6 ground-FX pixel sits below the feet on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.7/0.62/0.64, f0-f2 0.75, f1-f3 0.81; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3).",
+    "Scale: built on the source-resolution canvas (cell 671x604, anchor 265,585), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 322x290 (sheet 1288x580); anchor in scaled pixels = round(265 x0.48)=127, round(585 x0.48)=281 (exact 127.2 / 280.8). The same x0.48 factor was used for all Part 5b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 24/96/22/9, f1 39/105/8/8, f2 14/92/26/8, f3 42/103/14/9, f4 8/95/18/9, f5 14/92/28/9, f6 16/8/36/9, f7 53/105/22/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f4 raised feather fan reaches left 8 px (scaled; 16 source-px canvas padding); f6 strike orange-red flame + floating rune glyphs reaches right 8 px (scaled) and top 36 px; detached ember/glow specks attached to f6: 2 comps (284 px; 152 @ x1694,y1103, 132 @ x1870,y1265); f1 topknot touches top 8 px; f5 plain windup.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 174,702 bytes (170.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1288x580 RGBA, alpha==0 px 512,290, semi-transparent 35,532, max alpha 255; bright edge pixels adjacent to transparency 0 / 9,838 (0.00%) are the source's own light anti-aliased edge pixels (white cloth / fur / blades / FX glow), dark edge pixels are the source's dark outline (5,074); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots/hooves on anchorY in every frame."
+  ]
+}

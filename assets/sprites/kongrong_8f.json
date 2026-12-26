@@ -1,0 +1,49 @@
+{
+  "name": "kongrong_8f",
+  "file": "assets/sprites/kongrong_8f.webp",
+  "format": "webp",
+  "sheetW": 1264,
+  "sheetH": 590,
+  "cellW": 316,
+  "cellH": 295,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 129,
+  "anchorY": 286,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 128.64 / 285.6; source anchor 268 / 595 x 0.48). Decoded bottom solid rows (alpha>=180) = 285, 285, 285, 286, 285, 285, 285, 285 (anchorY 286 within 1 px rounding).",
+  "baselineY": 286,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 왼손에 대쪽 죽간을 펼쳐 들고 오른손의 옥 여의를 옆으로 낮춘 준비 자세",
+    "5": "windup - 옥 여의를 머리 위로 높이 치켜들고 죽간을 든 자세",
+    "6": "strike - 허리를 낮춰 옥 여의를 앞으로 휘두르자 청록-하늘빛 물결 참격과 구름 문양이 크게 휘도는 자세",
+    "7": "follow_through - 옥 여의를 허리께로 내리고 죽간을 가슴에 든 여운 자세"
+  },
+  "notes": [
+    "Hero: kongrong_8f — 공융(孔融) 8-frame 4x2 sheet (A-rank hero batch Part 5b — 아군 A급 영웅 10종 중 10번째 묶음, by Momo). 군웅의 군주 — 금테 관을 쓰고 푸른 술끈을 늘어뜨린 중년 문사, 하늘빛 청록-금테 도포와 흰 속옷·청록 띠, 오른손에 청록 옥 여의, 왼손에 펼친 대쪽 죽간. data/generals.json cross-check: id 170, 군웅, tier A급, job 군주, skill '북해의 문장' (data/a_rank_units_manifest.json id 170 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part5b_10-0dc1388b1ce14f0886ca64b0d0f00b77.zip -> kongrong_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,164,963 px fully transparent, 59,268 px semi-transparent (the artist's own anti-aliased edge and FX), 929,113 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the artist's cutout left the jade ruyi (head + shaft + tassel) and the f6 teal swirl FX semi-transparent (alpha about 131-249; 2,342 px of the bright pixels are alpha 128-179), so on the magenta preview the ruyi and swirl show the background through and on the green field they blend in; a few tiny alpha 134-249 dots sit on the sleeve/sash. Interior semi-transparent 13,235 px, 10 enclosed transparent holes 8,948 px >=50 px at source resolution. Kept exactly as delivered (same policy as sunqian in Part 1b / masu in Part 4b), not re-filled because RGB under alpha 0 is 0,0,0 in the source.",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 9 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 214 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 1 specks (2 px) [f6: ] (second-nearest frame was always >= 12.69x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=268 and the bottom solid pixel row (foot contact) sits at source anchorY=595 (decoded body-core centroid spread -0.75..-0.52 px vs anchorX=129; decoded bottom solid rows alpha>=180: 285, 285, 285, 286, 285, 285, 285, 285, anchorY=286). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body). The separate solid core of kongrong_8f f6 (the teal swirl FX cloud emblem, 3,848 px @ x1696-1802,y1335-1400) is 5.1% of the body core — below the old 8% union threshold — so it was never part of the centroid (excluded under the body-core-only rule as well). Source bottom solid rows (pre-shift): run 747, 751, 745, 751, attack 1501, 1497, 1493, 1497 — every frame's lowest solid row (f0-f7, including f6) is a boot sole / hoof sole (checked on bottom crops with the baseline drawn; no f6 ground-FX pixel sits below the feet on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.7/0.61/0.63, f0-f2 0.75, f1-f3 0.81; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3).",
+    "Scale: built on the source-resolution canvas (cell 658x614, anchor 268,595), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 316x295 (sheet 1264x590); anchor in scaled pixels = round(268 x0.48)=129, round(595 x0.48)=286 (exact 128.64 / 285.6). The same x0.48 factor was used for all Part 5b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 24/90/24/9, f1 38/94/8/9, f2 12/83/27/9, f3 40/95/15/8, f4 8/75/29/9, f5 8/72/18/9, f6 15/8/37/9, f7 53/99/24/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f4 lowered ruyi reaches left 8 px (scaled); f5 raised ruyi reaches left 8 px (its top sits 18 px below the top edge); f6 strike teal-blue swirl slash reaches right 8 px (scaled) and top 37 px — the swirl is drawn with the artist's own semi-transparent alpha (its solid core is 3,848 px); f6 has 1 tiny detached speck (2 px); f1 topknot touches top 8 px.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 193,952 bytes (189.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1264x590 RGBA, alpha==0 px 500,679, semi-transparent 43,373, max alpha 255; bright edge pixels adjacent to transparency 42 / 9,675 (0.43%) are the source's own light anti-aliased edge pixels (white cloth / fur / blades / FX glow), dark edge pixels are the source's dark outline (6,732); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots/hooves on anchorY in every frame."
+  ]
+}
