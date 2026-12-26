@@ -1,0 +1,49 @@
+{
+  "name": "yanjun_8f",
+  "file": "assets/sprites/yanjun_8f.webp",
+  "format": "webp",
+  "sheetW": 1248,
+  "sheetH": 572,
+  "cellW": 312,
+  "cellH": 286,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 124,
+  "anchorY": 277,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 123.84 / 276.96; source anchor 258 / 577 x 0.48). Decoded bottom solid rows (alpha>=180) = 276, 276, 277, 277, 277, 276, 276, 276 (anchorY 277 within 1 px rounding).",
+  "baselineY": 277,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 나침반 판을 왼손에 가슴 앞으로 들고 오른손을 쥔 준비 자세",
+    "5": "windup - 나침반 판을 왼쪽 위로 높이 치켜들고 오른손에 두루마리를 든 자세",
+    "6": "strike - 몸을 앞으로 내밀며 오른손을 펼쳐 내밀어, 그 앞 오른쪽에 금빛 팔괘 부적(태극과 여덟 괘·금빛 고리·반짝이)이 크게 떠오르는 자세 (나침반 판이 부적으로 바뀌고 왼손에는 두루마리)",
+    "7": "follow_through - 나침반 판을 다시 가슴 앞에 들고 두루마리를 옆에 쥔 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: yanjun_8f — 엄준(嚴畯) 8-frame 4x2 sheet (A-rank hero batch Part 9a — 아군 A급 영웅 10종 중 17번째 묶음, by Momo). 오나라의 풍수사 — 금테 두른 검은 세로줄 관모(앞의 금빛 장식과 양옆으로 늘어뜨린 자주빛 띠), 짙은 눈썹과 콧수염·뾰족한 턱수염, 다홍빛 도포(금테 두름·자락의 금빛 구름 무늬)와 흰 속치마·흰 속옷깃, 허리춤의 붉은 띠 매듭, 왼손에 든 네모난 나무 나침반 판(둥근 금빛 문양 접시), 오른손의 두루마리, 짙은 갈색 신발. data/generals.json cross-check: id 50, 오, tier A급, job 풍수사, skill '학자의 성정' (data/a_rank_units_manifest.json id 50 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part9a_10-df882a7964ef449895d4ba86d3e8aee2.zip -> yanjun_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,200,996 px fully transparent, 22,871 px semi-transparent (the artist's own anti-aliased edge and FX), 929,477 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; the f6 golden bagua talisman (태극·8괘 고리 and its sparkles) is drawn semi-transparent (f6 9,160 semi px vs 1,690-2,157 on the other frames), so on magenta the background shows through the talisman; interior semi-transparent 1,145 px (no interior comp >= 150 px), 12 enclosed transparent holes 5,832 px >=50 px at source resolution (normal gaps between sleeves, sash and legs); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives exactly 8 groups >= 20,000 px, each holding one frame body (no group merged two frames, no split needed, and there are no detached specks). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 6, 8, 5]); every foreground pixel belongs to its own dilated group. No detached FX pixels exist in this sheet.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=258 and the bottom solid pixel row (foot contact) sits at source anchorY=577 (source-level body-core centroid spread after shift -0.33..+0.02 px vs anchorX=124; decoded body-core centroid spread -0.83..-0.48 px vs anchorX=124; decoded bottom solid rows alpha>=180: 276, 276, 277, 277, 277, 276, 276, 276, anchorY=277). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body — 73,310-95,618 px on all 8 frames). Source bottom solid rows (pre-shift): run 747, 751, 745, 751, attack 1495, 1497, 1493, 1497 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 ground-FX pixel sits below the boots on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.69/0.61/0.62, f0-f2 0.75, f1-f3 0.87; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the compass plate in one hand and the scroll in the other.",
+    "Scale: built on the source-resolution canvas (cell 651x596, anchor 258,577), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 312x286 (sheet 1248x572); anchor in scaled pixels = round(258 x0.48)=124, round(577 x0.48)=277 (exact 123.84 / 276.96). The same x0.48 factor was used for all Part 9a sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 18/92/24/9, f1 38/99/8/9, f2 8/83/26/8, f3 40/101/13/8, f4 28/105/32/8, f5 30/84/24/9, f6 16/8/36/9, f7 48/95/22/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f1 cap top reaches top 8 px (scaled); f2 trailing sleeve reaches left 8 px (top 26 px); f6 golden bagua talisman reaches right 8 px (top 36 px); f0 top 24 px (left 18 px), f3 top 13 px, f4 top 32 px, f5 top 24 px, f7 top 22 px. No detached specks (dilation radius 8 on alpha > 16 gives exactly 8 groups >= 20,000 px). Separate solid core: f6 golden bagua talisman 3,631 px @ x1755-1844,y1125-1293 = 5.0% of the 73,310 px body core — excluded from the centroid by the body-core (largest-core) rule; at 5.0% it was also below the old >=8% union threshold, so the decoded union readback equals the body readback on all 8 frames.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 165,616 bytes (161.7 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1248x572 RGBA, alpha==0 px 479,698, semi-transparent 33,204, max alpha 255; bright edge pixels adjacent to transparency 0 / 8,629 (0.00%) are the source's own light anti-aliased edge pixels (white cloth / fur / blades / FX glow), dark edge pixels are the source's dark outline (5,584); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots on anchorY in every frame."
+  ]
+}
