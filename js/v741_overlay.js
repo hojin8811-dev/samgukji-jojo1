@@ -200,6 +200,22 @@
     st.textContent = '.v741-cut{position:fixed;left:8px;right:8px;top:64px;z-index:9998;display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid #c9a24b;border-radius:10px;background:rgba(24,16,8,.92);color:#f3e6c8;pointer-events:none;animation:v741in .25s ease-out,v741out .35s ease-in 2.6s forwards}.v741-cut img{width:44px;height:44px;border-radius:8px;object-fit:cover;object-position:top}.v741-cut b{display:block;font-size:12px;color:#e8c872}.v741-cut span{font-size:13px;line-height:1.35}@keyframes v741in{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}@keyframes v741out{to{opacity:0;transform:translateY(-8px)}}.v741-ev{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}.v741-face{width:72px;height:72px;border-radius:10px;object-fit:cover;object-position:top}.v741-ev p{flex:1 1 180px;margin:0}.v741-sub{font-size:12px;opacity:.75}.v741-cdx{margin:8px 0;padding:8px 10px;border:1px solid #c9a24b;border-radius:8px;font-size:12px;line-height:1.5}';
     document.head.appendChild(st);
   }
+  /* v7.60a — 참모 말풍선을 전장 머리줄(.battle-top)과 '아군 | 적군' 병력 띠(.battle-armies) **아래**로 내려 띄운다.
+     예전에는 fixed top:64px 이라 전투 시작·이어하기 때 병력 띠를 2~3초 덮었다(390×844).
+     실제 병력 띠의 아래 끝을 재서 그 밑 6px 에 앉히므로 세로·가로 배치가 달라도 겹치지 않는다. */
+  function placeCut(el) {
+    try {
+      var bar = document.querySelector('#screen-battle .battle-armies');
+      var r = bar ? bar.getBoundingClientRect() : null;
+      var top = (r && r.height > 0) ? Math.round(r.bottom) + 6 : 0;
+      if (!top) {
+        var hd = document.querySelector('#screen-battle .battle-top');
+        var rh = hd ? hd.getBoundingClientRect() : null;
+        if (rh && rh.height > 0) top = Math.round(rh.bottom) + 34;
+      }
+      if (top) el.style.top = top + 'px';
+    } catch (e) { /* ignore */ }
+  }
   function cutin(id, text) {
     try {
       css();
@@ -208,10 +224,14 @@
       var img = SK.stratFaceUrl ? SK.stratFaceUrl(id) : '';
       el.innerHTML = '<img src="' + img + '" alt="" onerror="this.style.display=\'none\'"><div><b>🌸 ' + (def.name || '') + ' · ' + (def.role || '') + '</b><span>' + text + '</span></div>';
       document.body.appendChild(el);
+      placeCut(el);
+      /* 화면이 아직 그려지기 전에 불렸을 수 있어 다음 프레임에 한 번 더 잰다 */
+      if (g.requestAnimationFrame) g.requestAnimationFrame(function () { placeCut(el); });
       setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3100);
     } catch (e) { /* 컷인이 깨져도 전투는 그대로 */ }
   }
   V.cutin = cutin;
+  V.placeCut = placeCut;
 
   var _aura = SK.stratBattleAura;
   SK.stratBattleAura = function (B, type) {

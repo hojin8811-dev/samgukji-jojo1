@@ -9544,8 +9544,16 @@
        v6.86 — 층 간격을 글자 높이(약 20px)에 맞춰 16 → 21px 로 벌리고, 마지막 층도 4→4칸 그대로 두되
        위 라벨(back — 함정·사기 사유처럼 부대 위 두 칸에 뜨는 글)과 다른 길을 쓴다.
        전에는 `사기↓ 10 · 함정`과 `함정! -180`이 같은 자리에서 겹쳐 읽을 수 없었다. */
+    /* v7.60a — 한글 상태 문구(`사기↓4·포위`, `공격 +15%` 등)는 숫자보다 길어 좁은 길목에서 이웃 칸의
+       병력 알약·얼굴까지 덮었다. 글자 5자 이상인 한글 문구(wordy)는
+         ① 그릴 때 글자를 작게(15 → 12px) · 튀는 폽도 작게
+         ② 옆 칸(약 1.45칸) 글자까지 한 줄기로 쌓아 위로
+         ③ 기본 12px 위로 띄워 머리·알약을 비켜 앉힌다. */
+    const txt = String(text == null ? '' : text);
+    const wordy = !o.back && !o.say && txt.length >= 5 && /[가-힣]/.test(txt);
     let lift = Math.max(0, Number(o.liftPx) || 0);
     let holdIt = !!o.hold;
+    if (wordy) lift += 12;
     if (!o.noLift) {   // v6.84 — `약점!` 판처럼 자리를 직접 잡은 팝업은 이 계산을 건너뛴다
       /* v7.27 — ② 부동 텍스트가 한 점에 뭉개지던 문제.
          예전에는 '같은 부대 근처에 몇 개 있나'만 세어 22px 씩 올렸다. 그런데
@@ -9560,6 +9568,8 @@
            ④ 8층이 넘으면 가장 높이 떠 있는 글자를 걷어 자리를 만든다.
          `약점! +35%` 판도 같은 줄기에 들어가 숫자 바로 위 24px 에 얹힌다. */
       const NEAR_X = 34, NEAR_Y = TILE * 1.6 + 44, CAP = 176, GAP = 24;
+      /* v7.60a — 상태 문구(wordy)가 끼면 가로 이웃 범위를 1.45칸으로 넓혀 옆 칸 글자와도 세로로 쌓는다 */
+      const WIDE_X = Math.max(NEAR_X, Math.round(TILE * cam.s * 1.45));
       const x0 = x * cam.s + cam.x;
       const y0 = y * cam.s + cam.y;
       const near = [];
@@ -9567,7 +9577,7 @@
       for (let i = 0; i < floats.length; i++) {
         const f = floats[i];
         if (f.say || f.back) continue;
-        if (Math.abs(f.x * cam.s + cam.x - x0) > NEAR_X) continue;
+        if (Math.abs(f.x * cam.s + cam.x - x0) > ((wordy || f.wordy) ? WIDE_X : NEAR_X)) continue;
         const fb = f.y * cam.s + cam.y;
         if (Math.abs(fb - y0) > NEAR_Y) continue;
         const rise = f.hold ? 0 : (f.t / f.life) * 30;
@@ -9594,7 +9604,7 @@
       if (near.length) { holdIt = true; near.forEach((n2) => { n2.f.hold = true; }); }
     }
     floatSeq = (floatSeq + 1) % 997;
-    floats.push({ x, y, text, color, life: 950, t: 0, back: !!o.back, kind, label: o.label || '', lift, hold: holdIt, seq: floatSeq });
+    floats.push({ x, y, text, color, life: 950, t: 0, back: !!o.back, kind, label: o.label || '', lift, hold: holdIt, wordy: wordy, seq: floatSeq });
   }
   /* v5.98 — 안내 말풍선: 부대/칸 위에 둥근 말풍선 한 줄을 띄운다.
      (빈 타일을 눌렀을 때 "거긴 아무도 없는데?!" 처럼 조작 안내를 숫자와 구분해 보여 준다) */
@@ -10758,14 +10768,16 @@
          치명타는 크게 기울어 금빛, 계략·필살기는 푸른 광, 회복은 초록 광, 반격은 보랏빛. */
       if (!isName && f.text.length <= 10) {
         const kind = f.kind || '';
-        let size = 15;
-        if (kind === 'crit') size = 19;
-        else if (kind === 'ult') size = 18;
-        else if (kind === 'skill' || kind === 'heal') size = 17;
-        else if (kind === 'counter') size = 16;
+        /* v7.60a — 상태 문구(wordy)는 한 단계 작게 · 폽도 작게(22px → 15px 안팍) */
+        const wordy = !!f.wordy;
+        let size = wordy ? 12 : 15;
+        if (kind === 'crit') size = wordy ? 14 : 19;
+        else if (kind === 'ult') size = wordy ? 14 : 18;
+        else if (kind === 'skill' || kind === 'heal') size = wordy ? 13 : 17;
+        else if (kind === 'counter') size = wordy ? 12.5 : 16;
         /* 0~20% 사이에서 1 → 1.45 → 1 로 튀는 팝 */
         const q = Math.min(1, p / 0.20);
-        const pop = q >= 1 ? 1 : 1 + 0.48 * Math.sin(q * Math.PI * 1.25) * (1 - q * 0.42);
+        const pop = q >= 1 ? 1 : 1 + (wordy ? 0.22 : 0.48) * Math.sin(q * Math.PI * 1.25) * (1 - q * 0.42);
         ctx.globalAlpha = p < 0.72 ? 1 : Math.max(0, 1 - (p - 0.72) / 0.28);
         ctx.translate(sx, sy);
         if (kind === 'crit') ctx.rotate(-0.05);
@@ -10777,7 +10789,7 @@
         else if (kind === 'ult') { ctx.shadowColor = 'rgba(255,214,120,0.75)'; ctx.shadowBlur = 9; }
         else if (kind === 'crit') { ctx.shadowColor = 'rgba(255,140,50,0.8)'; ctx.shadowBlur = 11; }
         ctx.font = `900 ${size}px "Noto Serif CJK KR", serif`;
-        ctx.lineWidth = kind === 'crit' ? 6.5 : 5;
+        ctx.lineWidth = kind === 'crit' ? 6.5 : (wordy ? 4 : 5);
         ctx.strokeStyle = 'rgba(26,14,6,0.94)';
         ctx.strokeText(f.text, 0, 0);
         ctx.fillStyle = f.color || '#fff2c8';
@@ -10798,9 +10810,10 @@
         ctx.restore();
         return;
       }
-      ctx.font = isName ? 'bold 11.5px "Noto Serif CJK KR", serif' : 'bold 15px "Noto Serif CJK KR", serif';
+      /* v7.60a — 10자 넘는 긴 문구도 15px → 12px (「…」 특기 이름은 그대로 11.5px) */
+      ctx.font = isName ? 'bold 11.5px "Noto Serif CJK KR", serif' : 'bold 12px "Noto Serif CJK KR", serif';
       ctx.textAlign = 'center';
-      ctx.lineWidth = 4.5;
+      ctx.lineWidth = 4;
       ctx.strokeStyle = 'rgba(24,18,8,0.92)';
       ctx.strokeText(f.text, sx, sy);
       ctx.fillStyle = f.color || '#fff2c8';
