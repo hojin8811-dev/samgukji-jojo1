@@ -1,0 +1,49 @@
+{
+  "name": "simazhao_8f",
+  "file": "assets/sprites/simazhao_8f.webp",
+  "format": "webp",
+  "sheetW": 1300,
+  "sheetH": 584,
+  "cellW": 325,
+  "cellH": 292,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 131,
+  "anchorY": 283,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 131.04 / 282.72; source anchor 273 / 589 x 0.48). Decoded bottom solid rows (alpha>=180) = 282, 282, 282, 282, 283, 283, 282, 283 (anchorY 283 within 1 px rounding).",
+  "baselineY": 283,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 오른손의 흰 깃털 부채를 왼쪽 위로 높이 들고 왼손에 두루마리를 든 준비 자세",
+    "5": "windup - 부채를 앞쪽으로 크게 휘둘러 흰 자락이 휘돌며 망토가 나부끼는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 부채를 앞으로 내질러 보랏빛-금빛 육망성 진법이 떠오르는 자세",
+    "7": "follow_through - 곧게 서서 부채를 가슴 앞에 모아 들고 미소 짓는 여운 자세"
+  },
+  "notes": [
+    "Hero: simazhao_8f — 사마소(司馬昭) 8-frame 4x2 sheet (A-rank hero batch Part 3b — 아군 A급 영웅 Part 3b 묶음 7종, by Momo). 위(魏)의 책사(策士) — 《삼국지》 A급, 특기 「진왕의 야망」. 보랏빛-금테 도포의 책사 — 금테 두른 보랏빛 관모와 보랏빛 관끈, 흰 털 깃 칼라, 보랏빛 도포·흰 속치마·금테 허리띠(옥 장식), 흰 깃털 부채(백우선)와 두루마리. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part3b_7-3de2ad6963864405bf89f651694cbcad.zip -> simazhao_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robe/horse, fur trim, feathers, blades, paper, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,136,892 px fully transparent, 29,724 px semi-transparent (the artist's own anti-aliased edge and FX), 986,728 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives exactly 8 groups >= 20,000 px, each holding one frame body (no group merged two frames, no split needed, and there are no detached specks). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 6, 8, 5]); every foreground pixel belongs to its own dilated group. No detached FX pixels exist in this sheet.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=273 and the bottom solid pixel row (foot contact) sits at source anchorY=589 (decoded body-core centroid spread -0.60..-0.20 px vs anchorX=131; decoded bottom solid rows alpha>=180: 282, 282, 282, 282, 283, 283, 282, 283, anchorY=283). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body). Centroid override (body core only): the separate large solid cores of simazhao f5 (raised feather fan, 6,456 px @ x1082-1181,y1075-1175) and f6 (magic sigil, 30,696 px @ x1673-1859,y1065-1354) are held prop / FX, not body — the plain union centroid would have shifted the f5 body +16.8 src px and the f6 body +82.9 src px (decoded union readback +7.4 / +39.2 px vs anchorX) right, so both frames are aligned on the body core centroid, exactly like f0-f4/f7 (their fan cores 5,624-6,294 px are under the old 8% threshold and were never part of the centroid). Source bottom solid rows (pre-shift): run 747, 751, 745, 751, attack 1499, 1497, 1495, 1497 — every frame's lowest solid row is a boot sole (f6's magic sigil stays above the ground line; checked on bottom crops with the baseline drawn; no ground-FX baseline override was needed). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3); run mask IoU f0-1/f1-2/f2-3 = 0.71/0.61/0.62, f0-f2 0.76, f1-f3 0.88.",
+    "Scale: built on the source-resolution canvas (cell 678x608, anchor 273,589), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 325x292 (sheet 1300x584); anchor in scaled pixels = round(273 x0.48)=131, round(589 x0.48)=283 (exact 131.04 / 282.72). The same x0.48 factor was used for all Part 3b sheets (matching Part 1b, Part 2a and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 32/72/19/9, f1 46/78/8/9, f2 19/62/22/9, f3 46/79/12/9, f4 8/108/27/8, f5 20/52/27/8, f6 17/8/34/9, f7 57/130/20/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f6 strike violet-gold magic sigil (hexagram + rune ring + glow) sits to the right of the fan: right 8 px (x316, y145 = the 16 source-px canvas padding); f4 raised feather fan reaches 8 px from the left edge (y61-67); f1 topknot reaches 8 px from the top; f5 fan sweep motion streaks; no detached specks; f7 plain fan. The sigil ring, rune strokes and glow use the artist's own semi-transparent alpha and are kept as delivered.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 187,004 bytes (182.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1300x584 RGBA, alpha==0 px 507,524, semi-transparent 38,621, max alpha 255; bright edge pixels adjacent to transparency 114 / 10,184 (1.12%) are the source's own light anti-aliased edge pixels (white cloth / fur / blades / FX glow), dark edge pixels are the source's dark outline (6,749); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 3x zoom show no white halo, no clipping, holes clean and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots/hooves on anchorY in every frame."
+  ]
+}
