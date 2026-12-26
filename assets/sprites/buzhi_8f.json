@@ -1,0 +1,49 @@
+{
+  "name": "buzhi_8f",
+  "file": "assets/sprites/buzhi_8f.webp",
+  "format": "webp",
+  "sheetW": 1212,
+  "sheetH": 578,
+  "cellW": 303,
+  "cellH": 289,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 136,
+  "anchorY": 280,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 135.84 / 279.84; source anchor 283 / 583 x 0.48). Decoded bottom solid row (alpha>=180) = 280 (anchorY 280 is within 1 px rounding).",
+  "baselineY": 280,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 흰 접부채를 펼쳐 왼쪽 위로 들어 올리고 두루마리를 길게 펼쳐 읽는 준비 자세",
+    "5": "windup - 무릎을 굽혀 몸을 낮추며 부채를 왼쪽 위에 더 높이 들고 두루마리를 오른쪽 앞으로 내미는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 펼친 부채를 오른쪽으로 내질러, 부채 앞에 주황-금빛 불꽃 소용돌이 문양이 터지는 자세",
+    "7": "follow_through - 일어서서 접은 부채를 가슴에 대고 두루마리를 옆에 든 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: buzhi_8f — 보즐(步騭) 8-frame 4x2 sheet (A-rank hero batch Part 4a — 아군 A급 영웅 Part 4a 묶음 10종, by Momo). 오(吳)의 책사 — 자주빛-금테 관모(앞 옥 장식, 가로 금비녀, 뒤쪽 술)와 짧은 수염, 자주빛 도포(금테 무늬·흰 소매), 허리 붉은 띠, 흰 바지, 검은 신발, 흰 접부채와 두루마리. data/generals.json cross-check: id 144, 오(吳), tier A급, job 책사, skill '교주 평정'. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part4a_10-8444657df904449cb96997fd35157bf0.zip -> buzhi_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, cloth, paper, feathers, blades, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,236,449 px fully transparent, 20,575 px semi-transparent (the artist's own anti-aliased edge and FX), 896,320 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 6, 7, 8, 5]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core by Euclidean distance: f6 2 specks (224 px) (second-nearest frame was always >= 8.12x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=283 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=583 (decoded eroded-core centroid spread -0.53..-0.18 px vs anchorX=136; decoded bottom solid rows alpha>=180: 280, 279, 279, 279, 280, 279, 279, 280, anchorY=280). Source bottom solid rows (pre-shift): run 747, 753, 747, 753, attack 1497, 1497, 1495, 1497 — every frame's lowest solid row is a boot sole (checked on bottom crops with the baseline drawn: the lowest solid pixels are dark boot leather ~40 px wide at the left boot; no ground FX reaches below the soles), so no baseline override was needed. Centroid note (components >= 8% of the largest eroded core): the raised fan in f4/f5 is a separate solid core of 5,464 / 5,412 px (6.4%) and stays below the threshold, so f4/f5 are aligned on the body core alone; the golden flame-swirl FX in f6 is a solid 13,396 px core (18.7% @ x1639-1835,y1168-1344) and is part of the f6 centroid, which shifts the f6 body 42 source px (20 px scaled) left of anchorX — matching the artist's own cell placement, where the f6 body is drawn 82 source px left of the cell centre to make room for the swirl (decoded f6 body-core centre +7.7 px vs anchorX, against -9.7/-9.1/+0.5 px in f4/f5/f7). Run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3); run mask IoU f0-1/f1-2/f2-3 = 0.71/0.64/0.67, f0-f2 0.78, f1-f3 0.86.",
+    "Scale: built on the source-resolution canvas (cell 631x602, anchor 283,583), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 303x289 (sheet 1212x578); anchor in scaled pixels = round(283 x0.48)=136, round(583 x0.48)=280 (exact 135.84 / 279.84). The same x0.48 factor was used for all Part 4a sheets (and hero batches 4-9, 18, 20-28, Part 1a/1b/2a/2b/3a/3b) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 40/74/27/8, f1 58/80/8/9, f2 29/72/30/9, f3 63/81/17/9, f4 9/61/25/8, f5 8/54/34/8, f6 29/8/36/9, f7 66/85/24/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f4/f5 raised open fan reaches left 9 / 8 px (scaled) = the 16 source-px canvas padding and fan top 25 / 34 px; f6 strike golden-orange flame swirl reaches right 8 px, top 36 px; detached embers attached to f6 (2 comps, 224 px).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 156,136 bytes (152.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1212x578 RGBA, alpha==0 px 475,418, semi-transparent 29,822, max alpha 255; bright edge pixels adjacent to transparency 1 / 7,785 (0.01%) are the source's own light anti-aliased edge pixels (white cloth / paper / pale FX glow), dark edge pixels are the source's dark outline (5,566); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255), plus 2x zoom on f5/f6/f7, show no white halo, no clipping, clean alpha and intact FX; run-cycle mask IoU f0-1/f1-2/f2-3 = 0.72/0.64/0.67."
+  ]
+}

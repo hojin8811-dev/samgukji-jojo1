@@ -1,0 +1,49 @@
+{
+  "name": "jiangwan_8f",
+  "file": "assets/sprites/jiangwan_8f.webp",
+  "format": "webp",
+  "sheetW": 1264,
+  "sheetH": 600,
+  "cellW": 316,
+  "cellH": 300,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 132,
+  "anchorY": 291,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 132.0 / 291.36; source anchor 275 / 607 x 0.48). Decoded bottom solid row (alpha>=180) = 290 (anchorY 291 is within 1 px rounding).",
+  "baselineY": 291,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 흰 깃털 부채를 허리 앞에 낮게 들고 두루마리를 오른쪽 위로 든 준비 자세",
+    "5": "windup - 깃털 부채를 머리 위로 높이 치켜들고 몸을 뒤로 젖히는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 깃털 부채를 오른쪽으로 찔러 내자, 부채 앞에 금빛 원형 마법진(고리와 문양)과 흰 바람 소용돌이가 터지는 자세",
+    "7": "follow_through - 일어서서 깃털 부채를 가슴에 대고 두루마리를 옆에 든 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: jiangwan_8f — 장완(蔣琬) 8-frame 4x2 sheet (A-rank hero batch Part 4a — 아군 A급 영웅 Part 4a 묶음 10종, by Momo). 촉(蜀)의 책사 — 검은-금테 관모(옥 장식, 가로 금비녀, 뒤로 남청 끈), 짧은 수염과 턱수염, 청록 도포(금테·흰 소매)와 남청 허리띠, 흰 바지, 오른손에 흰 깃털 부채, 왼손에 두루마리. data/generals.json cross-check: id 127, 촉(蜀), tier A급, job 책사, skill '승상부 안정'. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part4a_10-8444657df904449cb96997fd35157bf0.zip -> jiangwan_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, cloth, paper, feathers, blades, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,203,826 px fully transparent, 88,270 px semi-transparent (the artist's own anti-aliased edge and FX), 861,248 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the artist's cutout left parts of the teal robe, the chest/shoulder cloth and the hat cloth semi-transparent (alpha ~130-230; interior semi-transparent 23,118 px, 53 enclosed transparent holes 24,055 px at source resolution), so the background shows through the cloth on other than green ground (it blends into the green field). Kept exactly as delivered (same policy as zhangbao/zhugezhan in Part 2b and sunqian in Part 1b); not re-filled, because RGB under alpha 0 is 0,0,0 in the source.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core by Euclidean distance: f6 8 specks (476 px) (second-nearest frame was always >= 6.14x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=275 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=607 (decoded eroded-core centroid spread -0.82..-0.19 px vs anchorX=132; decoded bottom solid rows alpha>=180: 290, 290, 290, 290, 291, 290, 290, 290, anchorY=291). Source bottom solid rows (pre-shift): run 747, 751, 747, 751, attack 1495, 1497, 1493, 1497 — every frame's lowest solid row is a boot sole (checked on bottom crops with the baseline drawn: the lowest solid pixels are dark boot leather ~40 px wide at the left boot; no ground FX reaches below the soles), so no baseline override was needed. Centroid note (components >= 8% of the largest eroded core): in f6 the body is split by the 14-px erosion into a lower-body core (43,541 px) and an upper-torso/head core (21,550 px = 49.5% @ x1470-1616,y1005-1201), plus the feather fan (6,044 px = 13.9% @ x1669-1787,y1170-1247); all three are >= 8% and form the f6 centroid exactly like the single whole-figure core (fan included) of f4/f5/f7. Decoded body-core centres vs anchorX: f4 -1.6, f5 -2.1, f6 +7.6, f7 -3.4 px. A small separate fan-plume core in f2 (2,375 px = 3.6%) stays below 8% and is excluded. Run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3); run mask IoU f0-1/f1-2/f2-3 = 0.67/0.62/0.63, f0-f2 0.76, f1-f3 0.76.",
+    "Scale: built on the source-resolution canvas (cell 659x626, anchor 275,607), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 316x300 (sheet 1264x600); anchor in scaled pixels = round(275 x0.48)=132, round(607 x0.48)=291 (exact 132.0 / 291.36). The same x0.48 factor was used for all Part 4a sheets (and hero batches 4-9, 18, 20-28, Part 1a/1b/2a/2b/3a/3b) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 22/91/37/9, f1 41/101/18/9, f2 8/93/40/9, f3 44/104/29/9, f4 26/69/46/8, f5 30/72/8/9, f6 8/8/50/8, f7 55/105/35/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f5 raised feather fan reaches 8 px (scaled) from the top edge; f6 strike golden circular magic-circle + white gust swirl spans the cell: left 8 px / right 8 px (scaled) = the 16 source-px canvas padding, top 50 px; detached swirl flecks attached to f6 (8 comps, 476 px).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 195,252 bytes (190.7 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1264x600 RGBA, alpha==0 px 521,405, semi-transparent 53,562, max alpha 255; bright edge pixels adjacent to transparency 181 / 11,069 (1.64%) are the source's own light anti-aliased edge pixels (white cloth / paper / pale FX glow), dark edge pixels are the source's dark outline (6,929); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255), plus 2x zoom on f5/f6/f7, show no white halo, no clipping, clean alpha and intact FX; run-cycle mask IoU f0-1/f1-2/f2-3 = 0.67/0.62/0.63."
+  ]
+}

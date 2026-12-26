@@ -1,0 +1,49 @@
+{
+  "name": "guyong_8f",
+  "file": "assets/sprites/guyong_8f.webp",
+  "format": "webp",
+  "sheetW": 1140,
+  "sheetH": 576,
+  "cellW": 285,
+  "cellH": 288,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 130,
+  "anchorY": 279,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 129.6 / 278.88; source anchor 270 / 581 x 0.48). Decoded bottom solid row (alpha>=180) = 278 (anchorY 279 is within 1 px rounding).",
+  "baselineY": 279,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 북채를 북 위에 비스듬히 얹고 북을 한 손으로 받친 차분한 준비 자세",
+    "5": "windup - 오른손 북채를 왼쪽 위로 높이 들어 올리고 북을 받친 채 몸을 낮추는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 북채로 북을 내리쳐, 북 오른쪽에 주황-붉은 불꽃 초승달 음파와 별 모양 섬광이 솟는 자세",
+    "7": "follow_through - 일어서서 북채를 북 위에 다시 얹고 선 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: guyong_8f — 고옹(顧雍) 8-frame 4x2 sheet (A-rank hero batch Part 4a — 아군 A급 영웅 Part 4a 묶음 10종, by Momo). 오(吳)의 군악대 — 검은-금테 관모(옥 장식, 금비녀와 노란 술), 턱수염, 자주빛 도포(금테·흰 소매), 가슴에 멘 북과 북채, 흰 바지. data/generals.json cross-check: id 145, 오(吳), tier A급, job 군악대, skill '과묵한 재상'. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part4a_10-8444657df904449cb96997fd35157bf0.zip -> guyong_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, cloth, paper, feathers, blades, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,191,060 px fully transparent, 18,918 px semi-transparent (the artist's own anti-aliased edge and FX), 943,366 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 6, 7, 8, 5]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core by Euclidean distance: none.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=270 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=581 (decoded eroded-core centroid spread -1.00..-0.54 px vs anchorX=130; decoded bottom solid rows alpha>=180: 278, 279, 278, 278, 278, 278, 278, 278, anchorY=279). Source bottom solid rows (pre-shift): run 745, 751, 745, 751, attack 1499, 1499, 1497, 1499 — every frame's lowest solid row is a boot sole (checked on bottom crops with the baseline drawn: the lowest solid pixels are dark boot leather ~40 px wide at the left boot; no ground FX reaches below the soles), so no baseline override was needed. Centroid note (components >= 8% of the largest eroded core): the flame-crescent FX in f6 is a solid 8,871 px core (10.0% @ x1754-1845,y1102-1359) and is part of the f6 centroid, shifting the f6 body 25 source px (12 px scaled) left of anchorX (decoded f6 body-core centre -12.3 px vs anchorX against -2.4/-5.3/-1.6 px in f4/f5/f7); the head still sits +2.9 px from anchorX like the other frames. Run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3); run mask IoU f0-1/f1-2/f2-3 = 0.76/0.71/0.73, f0-f2 0.87, f1-f3 0.92 (the upright step f1/f3 repeats closely).",
+    "Scale: built on the source-resolution canvas (cell 594x600, anchor 270,581), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 285x288 (sheet 1140x576); anchor in scaled pixels = round(270 x0.48)=130, round(581 x0.48)=279 (exact 129.6 / 278.88). The same x0.48 factor was used for all Part 4a sheets (and hero batches 4-9, 18, 20-28, Part 1a/1b/2a/2b/3a/3b) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 32/74/22/9, f1 41/73/8/8, f2 27/73/25/9, f3 36/72/12/9, f4 40/73/25/9, f5 18/71/24/9, f6 8/8/34/9, f7 49/72/21/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f6 strike red-orange flame-like crescent sound wave + two star sparks reach right 8 px (scaled) = the 16 source-px canvas padding, top 34 px; f5 raised stick top 24 px; no detached specks.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 163,730 bytes (159.9 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1140x576 RGBA, alpha==0 px 420,512, semi-transparent 30,281, max alpha 255; bright edge pixels adjacent to transparency 0 / 8,061 (0.00%) are the source's own light anti-aliased edge pixels (white cloth / paper / pale FX glow), dark edge pixels are the source's dark outline (4,350); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255), plus 2x zoom on f5/f6/f7, show no white halo, no clipping, clean alpha and intact FX; run-cycle mask IoU f0-1/f1-2/f2-3 = 0.76/0.71/0.74."
+  ]
+}

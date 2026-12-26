@@ -1,0 +1,49 @@
+{
+  "name": "huangquan_8f",
+  "file": "assets/sprites/huangquan_8f.webp",
+  "format": "webp",
+  "sheetW": 1252,
+  "sheetH": 570,
+  "cellW": 313,
+  "cellH": 285,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 141,
+  "anchorY": 276,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 141.12 / 276.0; source anchor 294 / 575 x 0.48). Decoded bottom solid row (alpha>=180) = 275 (anchorY 276 is within 1 px rounding).",
+  "baselineY": 276,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 부채를 왼쪽 위로 크게 펼쳐 들고 두루마리를 허리께에 쥔 준비 자세",
+    "5": "windup - 몸을 낮춰 부채를 오른쪽으로 휘두르며 몸 주위에 청백색 바람 아크가 감기는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 부채를 오른쪽으로 밀어내자 부채 앞에 금빛 바람 소용돌이가 폭발하는 자세",
+    "7": "follow_through - 일어서서 반쯤 접은 부채를 허리께에 들고 두루마리를 든 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: huangquan_8f — 황권(黃權) 8-frame 4x2 sheet (A-rank hero batch Part 4a — 아군 A급 영웅 Part 4a 묶음 10종, by Momo). 촉(蜀)의 책사 — 검은-금테 관모(옥 장식, 뒤로 남청 헝겊 끈), 짧은 수염, 청록 도포(금테·흰 소매)와 남청 허리띠, 흰 바지, 오른손에 활짝 펴는 흰 종이 부채(옅은 수묵 자국, 반투명), 왼손에 두루마리. data/generals.json cross-check: id 134, 촉(蜀), tier A급, job 책사, skill '강북 통찰'. Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part4a_10-8444657df904449cb96997fd35157bf0.zip -> huangquan_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, cloth, paper, feathers, blades, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,169,814 px fully transparent, 52,304 px semi-transparent (the artist's own anti-aliased edge and FX), 931,226 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the artist's cutout left the white paper fan semi-transparent (alpha ~170-230; interior semi-transparent 11,956 px, 15 enclosed transparent holes 2,567 px at source resolution), so the background shows through the fan paper on other than green ground (it blends into the green field). Kept exactly as delivered (same policy as sunqian in Part 1b); not re-filled, because RGB under alpha 0 is 0,0,0 in the source.",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 6, 8, 5]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core by Euclidean distance: f6 3 specks (196 px) (second-nearest frame was always >= 6.12x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=294 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=575 (decoded eroded-core centroid spread -0.36..+0.12 px vs anchorX=141; decoded bottom solid rows alpha>=180: 275, 276, 276, 275, 275, 275, 276, 276, anchorY=276). Source bottom solid rows (pre-shift): run 749, 749, 745, 751, attack 1501, 1497, 1493, 1497 — every frame's lowest solid row is a boot sole (checked on bottom crops with the baseline drawn: the lowest solid pixels are dark boot leather ~40 px wide at the left boot; no ground FX reaches below the soles), so no baseline override was needed. Centroid note (components >= 8% of the largest eroded core): the spread paper fan is a separate solid core in f4 (7,924 px = 8.5% @ x73-223,y1013-1114) and f6 (7,861 px = 9.9% @ x1721-1803,y1173-1323) — both >= 8%, so they are part of the f4/f6 centroid (f4 body +16 source px, f6 body -24 source px vs body-core-only); the f5 fan core (5,754 px = 7.6%) is below the threshold and excluded. Decoded body-core centres vs anchorX: f4 -5.0, f5 +10.2, f6 +8.4, f7 +0.1 px. Run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3); run mask IoU f0-1/f1-2/f2-3 = 0.73/0.64/0.65, f0-f2 0.76, f1-f3 0.88.",
+    "Scale: built on the source-resolution canvas (cell 652x594, anchor 294,575), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 313x285 (sheet 1252x570); anchor in scaled pixels = round(294 x0.48)=141, round(575 x0.48)=276 (exact 141.12 / 276.0). The same x0.48 factor was used for all Part 4a sheets (and hero batches 4-9, 18, 20-28, Part 1a/1b/2a/2b/3a/3b) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 38/78/19/9, f1 56/82/8/8, f2 25/73/24/8, f3 55/85/12/9, f4 8/62/27/9, f5 35/31/26/9, f6 16/8/36/8, f7 68/85/19/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f4 raised spread fan reaches left 8 px, top 27 px; f5 sweep top 26 px; f6 strike golden wind-vortex burst reaches right 8 px (scaled) = the 16 source-px canvas padding, top 36 px; detached wind flecks attached to f6 (3 comps, 196 px).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 185,670 bytes (181.3 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1252x570 RGBA, alpha==0 px 469,516, semi-transparent 42,065, max alpha 255; bright edge pixels adjacent to transparency 213 / 10,224 (2.08%) are the source's own light anti-aliased edge pixels (white cloth / paper / pale FX glow), dark edge pixels are the source's dark outline (6,833); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255), plus 2x zoom on f5/f6/f7, show no white halo, no clipping, clean alpha and intact FX; run-cycle mask IoU f0-1/f1-2/f2-3 = 0.73/0.64/0.65."
+  ]
+}
