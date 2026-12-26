@@ -1,0 +1,49 @@
+{
+  "name": "wutugu_8f",
+  "file": "assets/sprites/wutugu_8f.webp",
+  "format": "webp",
+  "sheetW": 1196,
+  "sheetH": 652,
+  "cellW": 299,
+  "cellH": 326,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 138,
+  "anchorY": 304,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 138.24 / 303.84; source anchor 288 / 633 x 0.48). Decoded bottom solid row (alpha>=180) = 303 (anchorY 304 is within 1 px rounding); f6 bottom solid row is the ground-crack FX below the baseline (baseline override).",
+  "baselineY": 304,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 철퇴를 왼쪽 위로 비스듬히 세워 양손으로 움켜쥔 준비 자세",
+    "5": "windup - 철퇴를 머리 위로 높이 치켜들고 포효하는 자세",
+    "6": "strike - 몸을 앞으로 숙여 철퇴를 지면에 내리찍어 암석 파편·금빛 불티·땅 균열이 터지는 자세",
+    "7": "follow_through - 철퇴를 오른쪽 아래로 내리고 선 여운 자세"
+  },
+  "notes": [
+    "Hero: wutugu_8f — 올돌골(兀突骨) 8-frame 4x2 sheet (A-rank hero batch Part 1b — 아군 A급 영웅 10종 중 2번째 묶음, by Momo). 군웅의 등갑병왕 — 깃털 장식 황금 등갑 투구와 비늘 등갑, 갈색 수염, 양손에 철퇴(모닝스타). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part1b_10-b631bff64ff7434c9ec6374fd9a9136e.zip -> wutugu_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, skin/metal highlights, white cloth, blades, paper, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,312,385 px fully transparent, 22,103 px semi-transparent (the artist's own anti-aliased edge and FX), 818,856 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0).",
+    "Frames: located as 8 connected sprite groups (dilation radius 8 on alpha > 16, groups >= 20,000 px; each of the 8 groups holds one frame body — no group merged two frames, no split needed), not by blind grid slicing; row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]). Every foreground pixel is assigned to the seed of its OWN dilated group, and detached FX specks were attached to the nearest frame core by Euclidean distance: f6 3 specks (412 px) (second-nearest frame was always >= 3.38x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body centroid (solid alpha >= 180 eroded with a 14-px disk, components >= 8% of the largest kept) sits at source anchorX=288 and the bottom solid pixel row (boot sole foot contact) sits at source anchorY=633 (decoded eroded-core centroid spread -0.10..+0.60 px vs anchorX=138; decoded bottom solid rows alpha>=180: 303, 303, 303, 303, 303, 303, 317, 303, anchorY=304). Source bottom solid rows (pre-shift): run 747, 751, 747, 751, attack 1501, 1501, 1525, 1501 — every frame's lowest solid row is a boot sole except the f6 override below (checked on bottom crops with the baseline drawn). BASELINE OVERRIDE: boot sole (left/back boot) while the spiked-mace ground-crack FX reaches y=1525, 30 px below the sole — f6 is aligned on the boot sole row 1495 instead of the lowest solid row 1525, so the crack FX hangs below the baseline (decoded bottom solid row of f6 is the FX at 317 = anchorY 304 + 13). run cycle: f0/f2 stride are near-identical silhouettes (IoU 0.93) and f1/f3 also close (IoU 0.80) - the 4-frame cycle behaves like a 2-pose cycle repeated; still not a static frame (f0-f3 all differ, IoU 0.63-0.67).",
+    "Scale: built on the source-resolution canvas (cell 622x680, anchor 288,633), auto-sized per sheet to the content extents + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 299x326 (sheet 1196x652); anchor in scaled pixels = round(288 x0.48)=138, round(633 x0.48)=304 (exact 138.24 / 303.84). The same x0.48 factor was used for all Part 1b sheets (and hero batches 4-9, 18, 20-28) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 35/81/35/22, f1 50/91/25/22, f2 34/82/34/22, f3 53/89/28/22, f4 10/88/43/22, f5 42/64/8/22, f6 8/8/47/8, f7 54/24/37/22; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px; every cell border row/column is fully transparent.",
+    "FX: f5 windup spiked mace reaches 8 px (scaled) from the top edge; f6 strike ground-crack + rock-shard burst sits right/below the boots: right 8 px, bottom 8 px (scaled) = the 16 source-px canvas padding, top 47 px; the crack FX hangs below the foot baseline (f6 baseline override); 3 detached shard/smoke flecks attached to f6 (412 px).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 177,702 bytes (173.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1196x652 RGBA, alpha==0 px 569,200, semi-transparent 35,962, max alpha 255; bright edge pixels adjacent to transparency 2 / 10,265 (0.02%) are the source's own light anti-aliased edge pixels (white cloth / blades / FX glow), dark edge pixels are the source's dark outline (6,238); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) show no white halo, no clipping and intact FX; run-cycle mask IoU f0-1/f1-2/f2-3 = 0.64/0.63/0.67."
+  ]
+}
