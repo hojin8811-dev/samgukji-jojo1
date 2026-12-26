@@ -1,0 +1,49 @@
+{
+  "name": "yangxiu_8f",
+  "file": "assets/sprites/yangxiu_8f.webp",
+  "format": "webp",
+  "sheetW": 1420,
+  "sheetH": 586,
+  "cellW": 355,
+  "cellH": 293,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 122,
+  "anchorY": 284,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 122.4 / 283.68; source anchor 255 / 591 x 0.48). Decoded bottom solid rows (alpha>=180) = 283, 283, 284, 284, 283, 283, 283, 283 (anchorY 284 within 1 px rounding).",
+  "baselineY": 284,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 연노를 가슴 앞에 수평으로 들어 곧게 겨눈 준비 자세",
+    "5": "windup - 연노를 아래로 기울여 한 손으로 시위를 뒤로 당겨 장전하는 자세",
+    "6": "strike - 연노 앞에서 노란-주황 총구 섬광이 번쩍이며 하늘빛 은빛 화살이 오른쪽으로 날아가는 자세",
+    "7": "follow_through - 연노를 내리고 씩 웃는 여운 자세"
+  },
+  "notes": [
+    "Hero: yangxiu_8f — 양수(楊修) 8-frame 4x2 sheet (A-rank hero batch Part 7b — 아군 A급 영웅 10종 중 14번째 묶음, by Momo). 위나라의 연노병 — 수염 없는 젊은 맨얼굴, 파란 관(금테 띠·옆으로 낀 금 핀, 위가 둥글게 솟은 모양), 금테 파란 도포와 흰 속옷깃, 띠 장식, 갈색 장화, 양손에 나무 탄창 상자가 달린 연노(쇠뇌)와 장전된 은빛 쇠화살. data/generals.json cross-check: id 228, 위, tier A급, job 연노병, skill '계륵의 통찰' (data/a_rank_units_manifest.json id 228 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part7b_10-7de3bde691f845da838e81da4875972a.zip -> yangxiu_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,269,513 px fully transparent, 27,844 px semi-transparent (the artist's own anti-aliased edge and FX), 855,987 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; the f6 muzzle flash is drawn semi-transparent (f6 4,003 semi px vs 3,196-3,545 on the other frames), so on magenta a little background shows through the flash edge; interior semi-transparent 755 px (no comp >= 100 px), 20 enclosed transparent holes 10,499 px >=50 px at source resolution (normal gaps between crossbow, arms, sash and legs); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 10 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 775, 538 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 8, 6, 7, 5]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 2 specks (172 px) [f6: 116 px @ x1837,y1167, 56 px @ x1835,y1255] (second-nearest frame was always >= 5.52x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=255 and the bottom solid pixel row (foot contact) sits at source anchorY=591 (source-level body-core centroid spread after shift +0.17..+0.50 px vs anchorX=122; decoded body-core centroid spread -0.19..+0.20 px vs anchorX=122; decoded bottom solid rows alpha>=180: 283, 283, 284, 284, 283, 283, 283, 283, anchorY=284). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body). The separate solid core of yangxiu_8f f6 (the orange-gold crossbow muzzle flash, 1,572 px @ x1746-1807,y1188-1232) is 2.1% of the body core — below the old 8% union threshold — so it was never part of the centroid (excluded under the body-core-only rule as well). Source bottom solid rows (pre-shift): run 745, 753, 743, 751, attack 1501, 1501, 1495, 1501 — every frame's lowest solid row (f0-f7, including f6) is a boot sole / hoof sole (checked on the view_bottom/ crops with the baseline drawn; no f6 ground-FX pixel sits below the feet on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.71/0.66/0.7, f0-f2 0.83, f1-f3 0.83; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the box-magazine crossbow carried level at the chest with a bolt loaded.",
+    "Scale: built on the source-resolution canvas (cell 740x610, anchor 255,591), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 355x293 (sheet 1420x586); anchor in scaled pixels = round(255 x0.48)=122, round(591 x0.48)=284 (exact 122.4 / 283.68). The same x0.48 factor was used for all Part 7b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 9/115/20/9, f1 25/114/8/9, f2 8/111/21/8, f3 25/115/12/8, f4 17/111/32/9, f5 17/112/24/9, f6 10/8/32/9, f7 40/120/18/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f5 cocked crossbow reaches top 24 px (scaled); f6 orange-gold muzzle flash at the crossbow's front + flying cyan-silver bolt reach right 8 px (top 32 px) and the sash tails trail left 10 px; detached flecks attached to f6: 2 comps (172 px; 116 @ x1837,y1167, 56 @ x1835,y1255); the f6 muzzle flash is a separate solid core (1,572 px @ x1746-1807,y1188-1232 = 2.1% of the 73,152 px body core), excluded from the body centroid by the largest-core rule.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 170,722 bytes (166.7 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1420x586 RGBA, alpha==0 px 611,894, semi-transparent 36,723, max alpha 255; bright edge pixels adjacent to transparency 0 / 9,689 (0.00%) are the source's own light anti-aliased edge pixels (white cloth / fur / blades / FX glow), dark edge pixels are the source's dark outline (6,946); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots/hooves on anchorY in every frame."
+  ]
+}

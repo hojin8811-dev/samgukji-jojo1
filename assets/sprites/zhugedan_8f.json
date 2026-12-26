@@ -1,0 +1,49 @@
+{
+  "name": "zhugedan_8f",
+  "file": "assets/sprites/zhugedan_8f.webp",
+  "format": "webp",
+  "sheetW": 1272,
+  "sheetH": 578,
+  "cellW": 318,
+  "cellH": 289,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 139,
+  "anchorY": 280,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 139.2 / 279.84; source anchor 290 / 583 x 0.48). Decoded bottom solid rows (alpha>=180) = 279, 279, 279, 279, 279, 279, 279, 279 (anchorY 280 within 1 px rounding).",
+  "baselineY": 280,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 창을 오른쪽 아래로 비스듬히 내려 쥐고 다리를 벌린 준비 자세",
+    "5": "windup - 창대를 어깨 위로 넘겨 왼쪽 위로 높이 치켜들어 창날이 오른쪽 아래를 향한 자세",
+    "6": "strike - 몸을 앞으로 내밀며 창을 수평으로 내질러, 창끝에서 하늘빛-흰 돌격 섬광이 부챗살처럼 오른쪽으로 터지는 자세",
+    "7": "follow_through - 창을 오른쪽 아래로 내려 쥔 여운 자세"
+  },
+  "notes": [
+    "Hero: zhugedan_8f — 제갈탄(諸葛誕) 8-frame 4x2 sheet (A-rank hero batch Part 7b — 아군 A급 영웅 10종 중 14번째 묶음, by Momo). 위나라의 창병 — 짙은 남색 말총 술과 뺨가리개가 달린 금테 은회색 투구, 구레나룻의 장수, 금테 짙은 남색 판금 갑옷과 어깨 갑옷, 파란 망토, 붉은 술을 단 은빛 창날에 자루 끝 금 장식이 달린 긴 창, 짙은 남색 바지·갈색 장화. data/generals.json cross-check: id 222, 위, tier A급, job 창병, skill '수춘 결사항전' (data/a_rank_units_manifest.json id 222 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part7b_10-7de3bde691f845da838e81da4875972a.zip -> zhugedan_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,206,948 px fully transparent, 30,020 px semi-transparent (the artist's own anti-aliased edge and FX), 916,376 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; the f6 thrust burst is drawn semi-transparent (f6 4,644 semi px vs 3,331-3,904 on the other frames), so on magenta the background shows through the outer ray tips; interior semi-transparent 1,674 px (no comp >= 100 px), 1 enclosed transparent hole 88 px >=50 px at source resolution (a tiny 14x10 px gap inside the f4 figure); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives exactly 8 groups >= 20,000 px, each holding one frame body (no group merged two frames, no split needed, and there are no detached specks). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. No detached FX pixels exist in this sheet.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=290 and the bottom solid pixel row (foot contact) sits at source anchorY=583 (source-level body-core centroid spread after shift +0.15..+0.40 px vs anchorX=139; decoded body-core centroid spread -0.03..+0.34 px vs anchorX=139; decoded bottom solid rows alpha>=180: 279, 279, 279, 279, 279, 279, 279, 279, anchorY=280). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body). Centroid override (body core only): the separate solid core of zhugedan_8f f6 is the pale blue-white spear-tip thrust burst (8,278 px @ x1703-1840,y1276-1386), not body — the plain union centroid (old >=8% rule) would have shifted the f6 body +31.5 src px (decoded union readback +15.27 px vs anchorX=139) right, so f6 is aligned on the body core centroid (62,652 px body core), exactly like the other 7 frames. Source bottom solid rows (pre-shift): run 747, 751, 747, 751, attack 1501, 1501, 1497, 1501 — every frame's lowest solid row (f0-f7, including f6) is a boot sole / hoof sole (checked on the view_bottom/ crops with the baseline drawn; no f6 ground-FX pixel sits below the feet on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.63/0.61/0.65, f0-f2 0.87, f1-f3 0.81; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the red-tasseled spear carried diagonally across the body, left fist clenched.",
+    "Scale: built on the source-resolution canvas (cell 662x602, anchor 290,583), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 318x289 (sheet 1272x578); anchor in scaled pixels = round(290 x0.48)=139, round(583 x0.48)=280 (exact 139.2 / 279.84). The same x0.48 factor was used for all Part 7b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 12/26/16/9, f1 31/34/8/9, f2 8/19/16/9, f3 27/32/11/8, f4 19/36/24/9, f5 28/27/16/9, f6 28/8/30/9, f7 35/20/18/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f1 dark-blue plume reaches top 8 px (scaled; f3 top 11 px); f5 raised spear butt + plume reach top 16 px; f6 pale blue-white thrust burst at the spear tip reaches right 8 px (top 30 px); no detached specks. The f6 thrust burst is a separate solid core (8,278 px @ x1703-1840,y1276-1386 = 13.2% of the 62,652 px body core) — excluded from the body centroid by the largest-core rule; under the old >=8% union rule it would have pulled the f6 centroid +31.5 src px (+15.1 scaled px; decoded union readback 154.27 px vs anchorX=139). Smaller separate cores never part of the centroid: the helmet crest above the dark gap under the crown, 804-915 px per frame (e.g. f6 879 px @ x1502-1586,y991-1027).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 181,774 bytes (177.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1272x578 RGBA, alpha==0 px 499,982, semi-transparent 37,592, max alpha 255; bright edge pixels adjacent to transparency 2 / 9,978 (0.02%) are the source's own light anti-aliased edge pixels (white cloth / fur / blades / FX glow), dark edge pixels are the source's dark outline (7,395); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots/hooves on anchorY in every frame."
+  ]
+}

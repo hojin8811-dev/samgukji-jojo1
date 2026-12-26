@@ -1,0 +1,49 @@
+{
+  "name": "maojie_8f",
+  "file": "assets/sprites/maojie_8f.webp",
+  "format": "webp",
+  "sheetW": 1200,
+  "sheetH": 564,
+  "cellW": 300,
+  "cellH": 282,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 115,
+  "anchorY": 274,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 115.2 / 274.08; source anchor 240 / 571 x 0.48). Decoded bottom solid rows (alpha>=180) = 273, 273, 273, 273, 273, 273, 273, 273 (anchorY 274 within 1 px rounding).",
+  "baselineY": 274,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 팔각 팔괘판을 왼쪽 위로 들고 죽간 두루마리를 쥔 준비 자세",
+    "5": "windup - 팔괘판을 머리 위로 높이 치켜들고 두루마리를 낮게 쥔 자세",
+    "6": "strike - 몸을 앞으로 내밀며 빈 손바닥을 밀어내듯 뻗어, 앞쪽 허공에 하늘빛 발광 팔괘 문양(여덟 괘가 둘린 원반)이 크게 떠오르는 자세",
+    "7": "follow_through - 팔괘판을 가슴 앞에 내리고 두루마리를 든 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: maojie_8f — 모개(毛玠) 8-frame 4x2 sheet (A-rank hero batch Part 7b — 아군 A급 영웅 10종 중 14번째 묶음, by Momo). 위나라의 풍수사 — 검은 베 학자 두건(뒤로 두 가닥 끈이 날림), 짧은 콧수염·턱수염, 청회색 도포와 회색 속치마(허리끈 매듭), 한 손에 태극·팔괘를 새긴 갈색 팔각 목제 팔괘판, 다른 손에 끈 장식이 달린 대나무 죽간 두루마리, 갈색 장화. data/generals.json cross-check: id 226, 위, tier A급, job 풍수사, skill '청렴한 인사' (data/a_rank_units_manifest.json id 226 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-26/a_part7b_10-7de3bde691f845da838e81da4875972a.zip -> maojie_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,213,606 px fully transparent, 25,471 px semi-transparent (the artist's own anti-aliased edge and FX), 914,267 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; the f6 cyan bagua glyph is drawn semi-transparent (f6 6,912 semi px vs 2,339-3,099 on the other frames; interior comp 114 px mean 241 @ x1671-1686,y1189-1231), so on magenta the background shows through the glyph; interior semi-transparent 1,241 px, 16 enclosed transparent holes 10,457 px >=50 px at source resolution (normal gaps between sleeves, sash, scroll and legs); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives exactly 8 groups >= 20,000 px, each holding one frame body (no group merged two frames, no split needed, and there are no detached specks). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 6, 8, 5]); every foreground pixel belongs to its own dilated group. No detached FX pixels exist in this sheet.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=240 and the bottom solid pixel row (foot contact) sits at source anchorY=571 (source-level body-core centroid spread after shift -0.03..+0.27 px vs anchorX=115; decoded body-core centroid spread -0.43..-0.16 px vs anchorX=115; decoded bottom solid rows alpha>=180: 273, 273, 273, 273, 273, 273, 273, 273, anchorY=274). The anchor centroid is the eroded BODY core (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body; no secondary large solid core). Source bottom solid rows (pre-shift): run 747, 751, 745, 751, attack 1501, 1499, 1495, 1499 — every frame's lowest solid row (f0-f7, including f6) is a boot sole / hoof sole (checked on the view_bottom/ crops with the baseline drawn; no f6 ground-FX pixel sits below the feet on any of the 10), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.69/0.63/0.65, f0-f2 0.83, f1-f3 0.83; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the octagonal wooden bagua plate in one hand and the bamboo-slip scroll in the other.",
+    "Scale: built on the source-resolution canvas (cell 626x588, anchor 240,571), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 300x282 (sheet 1200x564); anchor in scaled pixels = round(240 x0.48)=115, round(571 x0.48)=274 (exact 115.2 / 274.08). The same x0.48 factor was used for all Part 7b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 10/77/22/8, f1 36/94/8/8, f2 8/75/24/8, f3 39/95/14/8, f4 12/80/29/8, f5 17/79/21/8, f6 9/8/35/8, f7 53/98/21/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f5 raised octagonal bagua plate reaches top 21 px (scaled); f6 glowing cyan bagua glyph (eight trigrams around a central oval) reaches right 8 px (top 35 px) and the trailing robe hem reaches left 9 px; f1 hood top reaches top 8 px (f2 left 8 px where the robe hem trails; f2/f3 top 24/14 px); no detached specks; no separate solid FX core on f6 (largest eroded core is the body, 76,616 px; the glyph strokes are thin/semi-transparent, a 566 px glyph piece @ x1719-1747,y1134-1179 erodes apart).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 159,478 bytes (155.7 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1200x564 RGBA, alpha==0 px 444,518, semi-transparent 35,800, max alpha 255; bright edge pixels adjacent to transparency 0 / 9,683 (0.00%) are the source's own light anti-aliased edge pixels (white cloth / fur / blades / FX glow), dark edge pixels are the source's dark outline (6,509); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the boots/hooves on anchorY in every frame."
+  ]
+}
