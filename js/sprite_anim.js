@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var SK = window.SK = window.SK || {};
-  var VER = '333';
+  var VER = '334';
   var P = 'assets/sprites/';
   var REG = {}, CLS = { geombyung:'swordman', gunwoong:'swordman', mudoga:'swordman', yasubyung:'swordman', changbyung:'spearman', gibi:'cavalry', gunggi:'cavalry', gungsu:'archer', yeonnobyung:'crossbow', chaeksa:'strategist', pungsusa:'strategist', dosa:'strategist', muhui:'strategist', gunakdae:'strategist', pocha:'siege', balseokcha:'siege', sanjeok:'bandit', sujeok:'bandit', deunggabyung:'shieldman' };
   ('서서:xushu 조조:caocao 유비:liubei 손권:sunquan 하후돈:xiahoudun 하후연:xiahouyuan 장료:zhangliao 전위:dianwei 허저:xuchu 서황:xuhuang 장합:zhanghe 순욱:xunyu 순유:xunyou 곽가:guojia 가후:jiaxu 사마의:simayi 조인:caoren 조비:caopi 장비:zhangfei 조운:zhaoyun 마초:machao 황충:huangzhong 제갈량:zhugeliang 방통:pangtong 법정:fazheng 강유:jiangwei 위연:weiyan 손견:sunjian 손책:sunce 주유:zhouyu 노숙:lusu 여몽:lvmeng 육손:luxun 감녕:ganning 태사자:taishici 주태:zhoutai 황개:huanggai 정보:chengpu 서성:xusheng 정봉:dingfeng 엄안:yanyan 여포:lubu 초선:diaochan 동탁:dongzhuo 원소:yuanshao 안량:yanliang 문추:wenchou 장각:zhangjiao 맹획:menghuo 축융:zhurong 화웅:huaxiong 광개토대왕:gwanggaeto 을지문덕:eulji 연개소문:yeongaesomun 양만춘:yangmanchun 온달:ondal 계백:gyebaek 근초고왕:geunchogo 김유신:kimyushin 김춘추:kimchunchu 견희:zhenji 종회:zhonghui 등애:dengai 육항:lukang 손상향:sunshangxiang 원술:yuanshu 공손찬:gongsunzan 맹달:mengda 동명성왕:dongmyeong 장수왕:jangsu 온조왕:onjo 무령왕:muryeong 진흥왕:jinheung 선덕여왕:seondeok 문무왕:munmu 왕건:wanggeon 강감찬:ganggamchan 윤관:yungwan 척준경:cheokjungyeong 최무선:choemuseon 이성계:yiseonggye 정도전:jeongdojeon 이방원:yibangwon 세종대왕:sejong 이순신:yisunsin 정약용:jeongyakyong 최영:choeyeong 장보고:jangbogo 황진이:hwangjini 주창:zhoucang 방덕:pangde 안중근:ahnjunggeun 김좌진:kimjwajin 김구:kimgu 관우:guanyu_v2 손오공:dlc_01 알렉산더:dlc_02 잔다르크:dlc_03 아서왕:dlc_04 미야모토_무사시:dlc_05 칭기즈칸:dlc_06 클레오파트라:dlc_07 레오니다스:dlc_08 홍길동:dlc_09 전우치:dlc_10 아킬레우스:dlc_11 헤라클레스:dlc_12 토르:dlc_13 오딘:dlc_14 로빈_후드:dlc_15 란슬롯:dlc_16 멀린:dlc_17 나폴레옹:dlc_18 카이사르:dlc_19 한니발:dlc_20 삼장법사:dlc_21 저팔계:dlc_22 사오정:dlc_23 나타:dlc_24 항우:dlc_25 오다_노부나가:dlc_26 사나다_유키무라:dlc_27 블라드_체페슈:dlc_28 임꺽정:dlc_29 구미호:dlc_30').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; });
@@ -34,6 +34,14 @@
      · '장억'(id 87 촉 야수병) ← zhangyi_8f (털망토·철퇴 그림 — v7.60a 주석의 보류 건을 이번에 연결).
        '장익'(id 137 촉 창병)은 zhangyi2_8f 그대로라 이름이 서로 겹치지 않는다(등록 후 278키 중복 0 확인). */
   ('진등:chendeng 관색:guansuo 관은병:guanyinping 황월영:huangyueying 미축:mizhu 사마염:simayan 왕원희:wangyuanji 신헌영:xinxianying 양의:yangyi 장성채:zhangxingcai 등지:dengzhi 하제:heqi 장흠:jiangqin 감택:kanze 유파:liuba 나헌:luoxian 여대:lvdai 마충:mazhong 손등:sundeng 손환:sunhuan 장억:zhangyi').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; });
+
+  /* ══ v7.63 — A급 장수 전용 시트 Part 9a·9b 20종 추가 (REG 278 → 298 키) ══
+     · 9a(10) 엄준(50·오 풍수사)·장연(288·군웅 산적)·근초고태자(291)·고이왕(292)·동천왕(293)·미천왕(294)·
+       법흥왕(296)·지증왕(297)·진덕여왕(298)·월명사(300) — 각 *_8f.json 의 한글 이름·id 를 data/generals.json 과 대조.
+     · 9b(10) 고선지(301)·서희(304)·궁예(307)·견훤(308)·신숭겸(309)·복지겸(310)·배현경(311)·홍유(312)·
+       최치원(313)·도선국사(314).
+     · 기존 278키와 이름 겹침 0 (등록 후 298키). */
+  ('엄준:yanjun 장연:zhangyan 근초고태자:geunchogo_prince 고이왕:goiwang 동천왕:dongcheonwang 미천왕:micheonwang 법흥왕:beopheungwang 지증왕:jijeungwang 진덕여왕:jindeok 월명사:wolmyeongsa 고선지:goseonji 서희:seohui 궁예:gungye 견훤:gyeonhwon 신숭겸:sinsunggyeom 복지겸:bokjigyeom 배현경:baehyeongyeong 홍유:hongyu 최치원:choechiwon 도선국사:doseon').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; });
   var sheets = {}, states = typeof WeakMap === 'function' ? new WeakMap() : null;
   var FADE = 70, IMPACT = 0.40;
 

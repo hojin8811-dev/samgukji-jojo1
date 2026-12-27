@@ -3411,6 +3411,7 @@
     drawWaterWaves();
     drawBattleProps();
     drawBrokenGates();
+    drawGateDamage();        // v7.63 — 수채화 성문 피해(그을음·금) 표시
     drawKeyProps();
     drawSites();
     drawGrid();
@@ -3510,25 +3511,39 @@
       ctx.globalAlpha = 0.75;
       ctx.drawImage(sp, px - gh, py - 16 - gh, gh * 2, gh * 2);
       ctx.globalAlpha = 1;
-      /* 화로 받침 */
-      ctx.strokeStyle = '#4a3a26';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(px, py - 4); ctx.lineTo(px + p2.s * 2, py - 16); ctx.stroke();
-      ctx.fillStyle = '#5d4a2e';
-      ctx.beginPath(); ctx.ellipse(px + p2.s * 2, py - 17, 5, 2.6, 0, 0, Math.PI * 2); ctx.fill();
-      /* 불꽃 — 세 겹 */
+      /* v7.63 — 수채화 화로 그림이 있으면 그것을 받침으로 깔고, 불꽃·빛무리는 그대로 캔버스로 그린다.
+         그림이 없으면 v7.62 까지의 작은 코드 화로 받침. */
+      const bz = siegeArt('brazier');
+      let fcx = px + p2.s * 2, fby = py - 17;
+      if (bz) {
+        const bh = TILE * 0.74, bw = bh * (bz.naturalWidth / bz.naturalHeight);
+        const bcx = px + p2.s * 4, bby = py + 11;
+        /* 접지 그림자 → 화로 */
+        ctx.fillStyle = 'rgba(16,12,8,0.28)';
+        ctx.beginPath(); ctx.ellipse(bcx, bby - 2, bw * 0.36, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.drawImage(bz, bcx - bw * 0.5, bby - bh, bw, bh);
+        fcx = bcx; fby = bby - bh * 0.66;
+      } else {
+        /* 화로 받침 */
+        ctx.strokeStyle = '#4a3a26';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px, py - 4); ctx.lineTo(px + p2.s * 2, py - 16); ctx.stroke();
+        ctx.fillStyle = '#5d4a2e';
+        ctx.beginPath(); ctx.ellipse(px + p2.s * 2, py - 17, 5, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      /* 불꽃 — 두 겹 */
       const fw = 5.0 * fl;
       ctx.fillStyle = 'rgba(255,196,72,0.95)';
       ctx.beginPath();
-      ctx.moveTo(px + p2.s * 2, py - 30 - 5 * fl);
-      ctx.quadraticCurveTo(px + p2.s * 2 + fw, py - 22, px + p2.s * 2, py - 17);
-      ctx.quadraticCurveTo(px + p2.s * 2 - fw, py - 22, px + p2.s * 2, py - 30 - 5 * fl);
+      ctx.moveTo(fcx, fby - 13 - 5 * fl);
+      ctx.quadraticCurveTo(fcx + fw, fby - 5, fcx, fby);
+      ctx.quadraticCurveTo(fcx - fw, fby - 5, fcx, fby - 13 - 5 * fl);
       ctx.fill();
       ctx.fillStyle = 'rgba(255,244,196,0.95)';
       ctx.beginPath();
-      ctx.moveTo(px + p2.s * 2, py - 27 - 3 * fl);
-      ctx.quadraticCurveTo(px + p2.s * 2 + fw * 0.45, py - 20, px + p2.s * 2, py - 17.4);
-      ctx.quadraticCurveTo(px + p2.s * 2 - fw * 0.45, py - 20, px + p2.s * 2, py - 27 - 3 * fl);
+      ctx.moveTo(fcx, fby - 10 - 3 * fl);
+      ctx.quadraticCurveTo(fcx + fw * 0.45, fby - 3, fcx, fby - 0.4);
+      ctx.quadraticCurveTo(fcx - fw * 0.45, fby - 3, fcx, fby - 10 - 3 * fl);
       ctx.fill();
       ctx.restore();
     });
@@ -3689,6 +3704,53 @@
       const bh = (y1 - y0 + 1 + up) * TILE;
       ctx.save();
       ctx.drawImage(img, bx, by, bw, bh);
+      ctx.restore();
+    });
+  }
+
+  /* v7.63 — 수채화 성문의 피해 단계: 체력이 72% 아래로 내려가면 그을음·금이 서서히 번진다.
+     문 그림 자체는 바탕 레이어에 구워져 있으므로, 매 프레임 위에 옅게 덧칠하는 순수 시각 연출이다.
+     체력 0(파손)은 지금처럼 drawBrokenGates 의 부서진 문 그림이 맡는다. */
+  function drawGateDamage() {
+    if (!ctx || !B || !B.tiles) return;
+    if (!siegeArt('gate')) return;
+    const list = B.gates && B.gates.length ? B.gates : (B.gate ? [B.gate] : []);
+    list.forEach((g) => {
+      if (!g || !g.tiles || !g.tiles.length || g.hp <= 0) return;
+      const r = clamp(g.hp / Math.max(1, g.maxHp), 0, 1);
+      if (r >= 0.72) return;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      g.tiles.forEach((t) => {
+        x0 = Math.min(x0, t.x); x1 = Math.max(x1, t.x);
+        y0 = Math.min(y0, t.y); y1 = Math.max(y1, t.y);
+      });
+      if (!isFinite(x0)) return;
+      const gx = x0 * TILE, gy = y0 * TILE;
+      const gw = (x1 - x0 + 1) * TILE, gh = (y1 - y0 + 1) * TILE;
+      const k = (0.72 - r) / 0.72;   // 0..1 — 피해가 클수록 진하게
+      ctx.save();
+      ctx.beginPath(); ctx.rect(gx + 2, gy + 3, gw - 4, gh - 5); ctx.clip();
+      /* ① 그을음 — 문 아래·가운데에 검붉은 그늘이 번진다 */
+      const sg = ctx.createRadialGradient(gx + gw * 0.5, gy + gh * 0.62, 2, gx + gw * 0.5, gy + gh * 0.62, gw * 0.62);
+      sg.addColorStop(0, `rgba(26,16,9,${(0.14 + k * 0.34).toFixed(3)})`);
+      sg.addColorStop(1, 'rgba(26,16,9,0)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(gx, gy, gw, gh);
+      /* ② 금 — 체력이 낮을수록 갈래가 늘어난다 (해시 고정이라 깜빡이지 않는다) */
+      const n = 1 + Math.round(k * 4);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < n; i++) {
+        const h1 = ctHash(x0 + i, y0, 3100 + i), h2 = ctHash(x1, y1 + i, 3110 + i);
+        const sx = gx + gw * (0.24 + 0.52 * h1), sy = gy + gh * (0.10 + 0.22 * h2);
+        ctx.strokeStyle = `rgba(20,12,7,${(0.45 + 0.4 * k).toFixed(3)})`;
+        ctx.lineWidth = 1.3 + k * 1.1;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + (h2 - 0.5) * gw * 0.22, sy + gh * 0.14);
+        ctx.lineTo(sx + (h1 - 0.5) * gw * 0.32, sy + gh * 0.30);
+        ctx.lineTo(sx + (h2 - 0.5) * gw * 0.18, sy + gh * 0.46);
+        ctx.stroke();
+      }
       ctx.restore();
     });
   }
@@ -4449,9 +4511,49 @@
     }
   }
 
-  /* 성문 — 성벽 위에 나무 문 두 짝 */
+  /* 성문 — 성벽 위에 나무 문 두 짝.
+     v7.63 — 수채화 성문 그림(assets/bg/siege_gate.webp)이 있으면 성문 묶음(2×2 정문·1×2 샛문·2×1 문)
+     전체에 한 장을 덮어 그린다. 묶음의 마지막 칸(오른쪽 아래)에서 한 번만 그려, 앞 칸들의 벽·문짝을 덮는다.
+     그림이 없으면 아래 코드 그림(v7.62) 그대로. */
   function ctGate(c, X, Y, x, y) {
     ctWall(c, X, Y, x, y);
+    const cl = gateCluster(x, y);
+    const gateIm = siegeArt('gate');
+    if (gateIm) {
+      if (x === cl.x1 && y === cl.y1) {
+        const gx = cl.x0 * TILE, gy = cl.y0 * TILE;
+        const gw = (cl.x1 - cl.x0 + 1) * TILE, gh = (cl.y1 - cl.y0 + 1) * TILE;
+        /* 성문 밑 접지 그늘 — 문 앞 마당에 살짝 */
+        const gsh = c.createLinearGradient(0, gy + gh - 14, 0, gy + gh + 5);
+        gsh.addColorStop(0, 'rgba(10,10,8,0)');
+        gsh.addColorStop(1, 'rgba(10,10,8,0.42)');
+        c.fillStyle = gsh;
+        c.fillRect(gx, gy + gh - 14, gw, 19);
+        /* 묶음 상자에 꽉 차게(cover) — 비율은 지키고, 넘치는 쪽만 잘라 낸다. 아래(문턱)에 붙임 */
+        const iw = gateIm.naturalWidth, ih = gateIm.naturalHeight;
+        const sc = Math.max(gw / iw, gh / ih);
+        const dw = iw * sc, dh = ih * sc;
+        const dx = gx + (gw - dw) * 0.5, dy = gy + gh - dh;
+        c.save();
+        c.beginPath(); c.rect(gx + 1, gy, gw - 2, gh); c.clip();
+        c.drawImage(gateIm, dx, dy, dw, dh);
+        c.restore();
+        /* 문틀 위 성벽 그림자 — 성문이 벽에 박힌 느낌 */
+        const top = c.createLinearGradient(0, gy, 0, gy + 7);
+        top.addColorStop(0, 'rgba(18,16,12,0.46)');
+        top.addColorStop(1, 'rgba(18,16,12,0)');
+        c.fillStyle = top;
+        c.fillRect(gx + 1, gy, gw - 2, 7);
+        const side = c.createLinearGradient(gx, 0, gx + gw, 0);
+        side.addColorStop(0, 'rgba(18,16,12,0.30)');
+        side.addColorStop(0.10, 'rgba(18,16,12,0)');
+        side.addColorStop(0.90, 'rgba(18,16,12,0)');
+        side.addColorStop(1, 'rgba(18,16,12,0.30)');
+        c.fillStyle = side;
+        c.fillRect(gx + 1, gy, gw - 2, gh);
+      }
+      return;
+    }
     const dw = TILE - 18, dh = TILE - 16;
     const dx = X + 9, dy = Y + 9;
     c.fillStyle = CT.stone3;
@@ -5702,10 +5804,125 @@
      ⤢ 전체 보기에서 64px 정사각형이 엑셀 표처럼 줄지어 보였다.
      이제 바탕은 한 가지 돌빛으로 고르게 깔고, 해시 고정으로 흔든 판석 덩어리·가는 이음·
      흠집·자갈·이끼만 옅게 얹는다. 칸 경계의 줄눈은 거의 지운다. */
+  /* ══════════ v7.63 — 공성전 수채화 배경·성문·소품 (assets/bg/siege_*.webp) ══════════
+     · siege_courtyard_bg.webp : 성 안 판석 마당(D) 바탕으로 월드 전체에 한 장을 이어 깐다.
+       D 칸 마스크 안에서만 그려지므로 강·성벽·길·건물 좌표는 하나도 바뀌지 않는다.
+     · siege_gate.webp : 성문(G) 묶음(2×2칸 정문 · 1×2칸 샛문 · 2×1칸 요새 문) 전체에 한 장으로 얹는 수채화 성문.
+     · siege_brazier / siege_banner / siege_debris : 문 양옆 화로 · 마당 군기 · 부서진 목재·돌 (판정 없는 장식).
+     그림이 아직 안 왔거나 못 읽으면 v7.62 까지의 코드 그림을 그대로 그린다. */
+  const SIEGE_ART = {
+    bg: 'assets/bg/siege_courtyard_bg.webp?v=335',
+    gate: 'assets/bg/siege_gate.webp?v=335',
+    brazier: 'assets/bg/siege_brazier.webp?v=335',
+    banner: 'assets/bg/siege_banner.webp?v=335',
+    debris: 'assets/bg/siege_debris.webp?v=335',
+  };
+  const _siegeArtWired = {};
+  /* 그림이 도착하면 한 번만 다시 굽는다 (바탕 레이어는 캐시라서) */
+  function siegeArt(key) {
+    const im = loadImg(SIEGE_ART[key]);
+    if (!_siegeArtWired[key]) {
+      _siegeArtWired[key] = 1;
+      im.addEventListener('load', () => { if (B) dropTerrainCache(); });
+      im.addEventListener('error', () => { /* 파일이 없으면 코드 그림 폴백 */ });
+    }
+    return (im && im.complete && im.naturalWidth) ? im : null;
+  }
+  /* v7.63 — 성문(G) 묶음: 상하좌우로 이어진 G 칸의 경계 상자 */
+  function gateCluster(x, y) {
+    const seen = {}, q = [[x, y]];
+    let x0 = x, x1 = x, y0 = y, y1 = y;
+    seen[x + ',' + y] = 1;
+    while (q.length) {
+      const pt = q.pop(), cx2 = pt[0], cy2 = pt[1];
+      if (cx2 < x0) x0 = cx2;
+      if (cx2 > x1) x1 = cx2;
+      if (cy2 < y0) y0 = cy2;
+      if (cy2 > y1) y1 = cy2;
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let i = 0; i < 4; i++) {
+        const nx = cx2 + nb[i][0], ny = cy2 + nb[i][1];
+        if (ctAt(nx, ny) === 'G' && !seen[nx + ',' + ny]) { seen[nx + ',' + ny] = 1; q.push([nx, ny]); }
+      }
+    }
+    return { x0: x0, x1: x1, y0: y0, y1: y1 };
+  }
+  /* v7.63 — 공성 마당 장식(수채화 소품): 군기 깃대·부서진 목재·돌.
+     성벽·건물에 맞닿은 가장자리 D 칸에만, 칸 12개에 하나꼴(약 8%)로 놓는다.
+     판정 없는 순수 장식이고 부대 아래(바탕 레이어)에 깔리므로 가독성을 해치지 않는다. */
+  function ctSiegeDecor(c) {
+    if (!B || !pavingMode) return;
+    const banner = siegeArt('banner'), debris = siegeArt('debris');
+    if (!banner && !debris) return;
+    /* 성벽·건물에 맞닿은 안쪽 가장자리 D 칸만 후보 (지도 밖 경계·성문 옆칸은 제외) */
+    const pick = (x, y) => {
+      if (x < 0 || y < 0 || x >= COLS || y >= ROWS || ctAt(x, y) !== 'D') return null;
+      let edge = false;
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let i = 0; i < 4; i++) {
+        const nx = x + nb[i][0], ny = y + nb[i][1];
+        if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+        const ch2 = ctAt(nx, ny);
+        if (ch2 === 'G') return null;            /* 성문 바로 옆·위아래 칸에는 놓지 않는다 */
+        if (ch2 !== 'D') edge = true;
+      }
+      if (!edge) return null;
+      const h = ctHash(x, y, 3200);
+      return h < 0.030 ? 'banner' : (h < 0.062 ? 'debris' : null);
+    };
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const kind = pick(x, y);
+        if (!kind) continue;
+        if (pick(x - 1, y) || pick(x, y - 1)) continue;   /* 옆 칸과 나란히 붙지 않게 */
+        const img = kind === 'banner' ? banner : debris;
+        if (!img) continue;
+        const X = x * TILE, Y = y * TILE;
+        const jx = (ctHash(x, y, 3201) - 0.5) * TILE * 0.24;
+        if (kind === 'banner') {
+          const hh = TILE * 1.02, ww = hh * (img.naturalWidth / img.naturalHeight);
+          const bx = X + TILE * 0.5 + jx, by = Y + TILE - 3;
+          /* 접지 그림자 → 깃대 */
+          c.fillStyle = 'rgba(20,16,10,0.28)';
+          c.beginPath(); c.ellipse(bx, by - 1, ww * 0.34, 4.2, 0, 0, Math.PI * 2); c.fill();
+          c.drawImage(img, bx - ww * 0.5, by - hh, ww, hh);
+        } else {
+          const ww = TILE * 0.92, hh = ww * (img.naturalHeight / img.naturalWidth);
+          const bx = X + TILE * 0.5 + jx, by = Y + TILE * 0.94;
+          c.fillStyle = 'rgba(20,16,10,0.22)';
+          c.beginPath(); c.ellipse(bx, by - hh * 0.30, ww * 0.46, hh * 0.30, 0, 0, Math.PI * 2); c.fill();
+          c.drawImage(img, bx - ww * 0.5, by - hh, ww, hh);
+        }
+      }
+    }
+  }
+
   function vdPaving(c, X, Y, x, y) {
     const h0 = ctHash(x, y, 2400);
-    c.fillStyle = CT.pave;
-    c.fillRect(X, Y, TILE, TILE);
+    const art = siegeArt('bg');
+    if (art) {
+      /* v7.63 — 수채화 판석 바탕: 월드 전체에 한 장을 이어 깐다(칸마다 제 몫만 잘라 그려 이음매 0).
+         가장자리 0.35px 겹침으로 칸 경계 실금을 막는다. */
+      const nw = art.naturalWidth, nh = art.naturalHeight;
+      const sx = (X - 0.35) / WORLD_W * nw, sy = (Y - 0.35) / WORLD_H * nh;
+      const sw = (TILE + 0.7) / WORLD_W * nw, sh = (TILE + 0.7) / WORLD_H * nh;
+      c.drawImage(art, sx, sy, sw, sh, X - 0.35, Y - 0.35, TILE + 0.7, TILE + 0.7);
+      /* 다른 지형(풀·길)과 같은 톤으로 한 겹 눌러 준다 */
+      c.fillStyle = 'rgba(164,155,134,0.10)';
+      c.fillRect(X, Y, TILE, TILE);
+      c.save();
+      c.globalAlpha = 0.30;
+      vdPavingGrain(c, X, Y, x, y, h0);
+      c.restore();
+    } else {
+      c.fillStyle = CT.pave;
+      c.fillRect(X, Y, TILE, TILE);
+      vdPavingGrain(c, X, Y, x, y, h0);
+    }
+    vdPavingEdges(c, X, Y, x, y);
+  }
+  /* 판석 알갱이 — 해시 고정. 수채화 바탕 위에서는 0.3 알파로 옅게 얹어 결을 살린다 */
+  function vdPavingGrain(c, X, Y, x, y, h0) {
     /* 칸마다 아주 옅은 명암 차이 — 체커보드가 보이지 않을 만큼만 */
     c.fillStyle = h0 > 0.5 ? `rgba(214,206,186,${(0.02 + (h0 - 0.5) * 0.07).toFixed(3)})`
                            : `rgba(96,88,74,${(0.02 + (0.5 - h0) * 0.07).toFixed(3)})`;
@@ -5765,6 +5982,9 @@
       c.strokeStyle = 'rgba(86,78,64,0.26)'; c.lineWidth = 1.1; c.lineCap = 'round';
       c.beginPath(); c.moveTo(px, py); c.lineTo(px + 8, py + 3); c.lineTo(px + 12, py + 8); c.stroke();
     }
+  }
+  /* 칸 경계 처리 — v7.62 규칙 그대로: 판석이 아닌 칸과 맞닿은 변만 긋고, 판석끼리는 이어 붙인다 */
+  function vdPavingEdges(c, X, Y, x, y) {
     /* v7.62 — 판석 마당이 '칸 상자'가 아니라 이어진 한 장의 돌바닥으로 읽히게.
        예전에는 칸마다 네 변에 0.10 상자 테두리를 두르고, 안쪽 네 변에도 0.22 가장자리 그늘을 깔아
        판석 칸 경계가 격자처럼 드러났다. 이제 판석이 '아닌' 칸과 맞닿은 변에만 긋는다. */
@@ -6661,7 +6881,8 @@
         else if (ch === 'S') vdShallow(c, x * TILE, y * TILE, x, y);
         else if (ch === 'M') vdMountain(c, x * TILE, y * TILE, x, y);
         if (ch === 'C') { ctWall(c, x * TILE, y * TILE, x, y); vdWallMood(c, x * TILE, y * TILE, x, y); }
-        else if (ch === 'G') { ctGate(c, x * TILE, y * TILE, x, y); vdWallMood(c, x * TILE, y * TILE, x, y); }
+        /* v7.63 — 수채화 성문 그림이 있으면 성문 칸에는 벽 장식(vdWallMood)을 얹지 않는다 (그림이 문을 대신한다) */
+        else if (ch === 'G') { ctGate(c, x * TILE, y * TILE, x, y); if (!siegeArt('gate')) vdWallMood(c, x * TILE, y * TILE, x, y); }
         else if (ch === 'H') {
           /* v7.37 — H(관아·민가) 블록은 아래 ctHBlocks 가 통째로 그린다 */
         }
@@ -6688,6 +6909,8 @@
     }
     /* ③-b v7.37 — 관아·민가 블록(관아 대청 + 지붕색·마당이 다른 성내 마을) */
     ctHBlocks(c);
+    /* ③-c v7.63 — 공성 마당 수채화 소품(군기 깃대·부서진 목재) — 판정 없는 장식 */
+    ctSiegeDecor(c);
     /* ④ 입체 그림자 */
     ctShadowPass(c);
     if (B) B._detailMs = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - __t0);
@@ -6979,6 +7202,8 @@
     ctMacroTint(c);
     /* ①-c v7.37 — 관아·민가 블록(관아 대청 + 지붕색·마당이 다른 성내 마을) */
     ctHBlocks(c);
+    /* ①-d v7.63 — 공성 마당 수채화 소품(군기 깃대·부서진 목재) — 판정 없는 장식 */
+    ctSiegeDecor(c);
     /* ② 전략 지형 — 다른 칸을 다 칠한 뒤에 얹는다.
        v6.94b — 군량고·무기고 그림은 칸보다 넓어서(지붕이 위 칸까지 올라간다) 먼저 그리면
        옆 칸이 덮어 자른다. */
@@ -7235,10 +7460,12 @@
           if (ch === 'C') {
             ctx.fillStyle = 'rgba(44,36,24,0.10)';
             ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
-          } else if (ch === 'G') {
+          } else if (ch === 'G' && !siegeArt('gate')) {
             const gate = (B.gates || []).find((g) => g.tiles.some((t) => t.x === x && t.y === y));
             const broken = gate && gate.hp <= 0;
-            /* 문이 살아 있으면 금테만, 부서졌으면 초록 점선으로 "지나갈 수 있음"을 보인다 */
+            /* 문이 살아 있으면 금테만, 부서졌으면 초록 점선으로 "지나갈 수 있음"을 보인다.
+               v7.63 — 수채화 성문 그림이 있으면 칸마다 금테를 그리지 않는다 (그림을 네 칸으로 가르지 않게).
+               대신 drawObjective 가 성문 묶음 전체를 한 틀로 둘러 준다. */
             ctx.strokeStyle = broken ? 'rgba(126,224,138,0.85)' : 'rgba(255,200,90,0.9)';
             ctx.lineWidth = 2.6;
             if (broken) ctx.setLineDash([5, 4]);
@@ -7287,11 +7514,30 @@
     if (!gates.length) return;
     const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 420);
     ctx.save();
-    gates.forEach((g) => {
-      ctx.strokeStyle = `rgba(226,180,72,${0.35 + pulse * 0.4})`;
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(g.x * TILE + 5, g.y * TILE + 5, TILE - 10, TILE - 10);
-    });
+    if (siegeArt('gate')) {
+      /* v7.63 — 수채화 성문은 2×2·1×2·2×1 묶음 전체를 한 틀로 (칸마다 네모를 그으면 문 그림이 네 조각난다) */
+      const glist = B.gates && B.gates.length ? B.gates : (B.gate ? [B.gate] : []);
+      glist.forEach((gate) => {
+        if (!gate || !gate.tiles || !gate.tiles.length) return;
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+        gate.tiles.forEach((t) => {
+          x0 = Math.min(x0, t.x); x1 = Math.max(x1, t.x);
+          y0 = Math.min(y0, t.y); y1 = Math.max(y1, t.y);
+        });
+        if (!isFinite(x0)) return;
+        ctx.strokeStyle = gate.hp <= 0 ? 'rgba(126,224,138,0.85)' : `rgba(226,180,72,${0.35 + pulse * 0.4})`;
+        ctx.lineWidth = 2.5;
+        if (gate.hp <= 0) ctx.setLineDash([5, 4]);
+        ctx.strokeRect(x0 * TILE + 5, y0 * TILE + 5, (x1 - x0 + 1) * TILE - 10, (y1 - y0 + 1) * TILE - 10);
+        ctx.setLineDash([]);
+      });
+    } else {
+      gates.forEach((g) => {
+        ctx.strokeStyle = `rgba(226,180,72,${0.35 + pulse * 0.4})`;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(g.x * TILE + 5, g.y * TILE + 5, TILE - 10, TILE - 10);
+      });
+    }
     /* v5.2 — 성문 내구도 HP 바 (성문 타일 **안**에 그려 위층 적 부대에 가리지 않게)
        v5.11 — 겹성벽은 성벽 줄마다 바를 그린다 */
     const gateList = B.gates && B.gates.length ? B.gates : (B.gate ? [B.gate] : []);
