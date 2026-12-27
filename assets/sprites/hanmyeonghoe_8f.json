@@ -1,0 +1,49 @@
+{
+  "name": "hanmyeonghoe_8f",
+  "file": "assets/sprites/hanmyeonghoe_8f.webp",
+  "format": "webp",
+  "sheetW": 1256,
+  "sheetH": 580,
+  "cellW": 314,
+  "cellH": 290,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 122,
+  "anchorY": 281,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 121.92 / 280.8; source anchor 254 / 585 x 0.48). Decoded bottom solid rows (alpha>=180) = 281, 280, 280, 280, 280, 281, 280, 280 (anchorY 281 within 1 px rounding).",
+  "baselineY": 281,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 팔괘 거울을 왼쪽 어깨 높이로 치켜들고 두루마리를 오른손에 쥔 준비 자세",
+    "5": "windup - 팔괘 거울을 머리 위로 높이 치켜들며 두루마리를 든 채 앞으로 내미는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 왼 손바닥을 앞으로 내질러, 앞쪽에 자줏빛 보석이 박힌 금빛 팔괘 원형 환(八卦輪)과 금빛 괘 조각이 크게 퍼지는 자세",
+    "7": "follow_through - 팔괘 거울을 가슴 앞에 들고 두루마리를 늘어뜨린 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: hanmyeonghoe_8f — 한명회(韓明澮) 8-frame 4x2 sheet (A-rank hero batch Part 11a — 아군 A급 영웅 10종 중 19번째 묶음, by Momo). 한국의 풍수사 — 뒤로 두 가닥 띠가 날리는 검은 복두(관모), 금테 두른 자줏빛-밤색 도포(흰 속옷깃·금빛 무늬 자락), 어두운 남색 바지·금빛 버클 허리띠·검은 장화, 한 손에 팔괘 문양이 음각된 팔각 청동 거울(팔괘경·금빛 테두리), 다른 손에 흰 종이 두루마리, 짧은 콧수염과 뾰족한 턱수염. data/generals.json cross-check: id 352, 한국, tier A급, job 풍수사, skill '책사의 정국 운영' (data/a_rank_units_manifest.json id 352 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part11a_10-a866b4ee84df4609a5b95eb1dbc602b4.zip -> hanmyeonghoe_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,172,579 px fully transparent, 20,740 px semi-transparent (the artist's own anti-aliased edge and FX), 960,025 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; the f6 golden bagua-wheel FX (purple jewel centre, trigram bars, eight golden points and small ray flecks) is drawn semi-transparent (f6 5,206 semi px vs 1,864-2,611 on the other frames; the wheel strokes are thin so interior semi-transparent px = 62, none in a comp >= 150 px), so on the magenta preview the background shows through the wheel; interior semi-transparent 191 px, 3 enclosed transparent holes 3,540 px >=50 px at source resolution (the 2,444 px @ x842-915,y1078-1149 one is the gap enclosed by the raised arm and the hat wing on f5; the 552 px @ x1702-1737,y1230-1263 and 544 px @ x1704-1737,y1164-1197 ones are gaps between the f6 wheel's trigram bars); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 9 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 566 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 6, 8, 5]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 2 specks (66 px) [f6: 64 px @ x1658,y1308] (second-nearest frame was always >= 11.38x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=254 and the bottom solid pixel row (foot contact) sits at source anchorY=585 (source-level body-core centroid spread after shift -0.29..+0.07 px vs anchorX=122; decoded body-core centroid spread -0.62..-0.11 px vs anchorX=122; decoded bottom solid rows alpha>=180: 281, 280, 280, 280, 280, 281, 280, 280, anchorY=281). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/robe on all 8 frames, 69,707-100,952 px — the f6 bagua-wheel jewel/ring is the only other core >= 1,500 px and is excluded). Source bottom solid rows (pre-shift): run 747, 751, 747, 751, attack 1501, 1499, 1495, 1499 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the feet), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.74/0.65/0.68, f0-f2 0.81, f1-f3 0.81; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the octagonal bagua mirror in one hand and the scroll in the other; f5 lifts the mirror overhead and f6 thrusts the free palm forward.",
+    "Scale: built on the source-resolution canvas (cell 654x604, anchor 254,585), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 314x290 (sheet 1256x580); anchor in scaled pixels = round(254 x0.48)=122, round(585 x0.48)=281 (exact 121.92 / 280.8). The same x0.48 factor was used for all Part 11a sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 18/94/18/8, f1 26/95/8/9, f2 11/90/20/9, f3 28/100/12/9, f4 19/100/27/9, f5 26/78/20/8, f6 8/8/33/9, f7 54/99/19/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f1 black official-hat top reaches top 8 px; f2 gold-trimmed robe hem reaches left 11 px (top 20 px); f3 top 12 px; f6 trailing robe hem reaches left 8 px and the golden bagua-wheel FX reaches right 8 px (top 33 px); f0 top 18 px, f4 27 px, f5 20 px, f7 19 px. Detached flecks attached to f6: 2 comps (66 px: 64 px @ x1658,y1308, 2 px; dilated group 566 px re-attached to f6, second-nearest frame was >=11.38x farther, no near-tie). Separate solid core: f6 bagua-wheel jewel/ring 4,235 px @ x1709-1795,y1166-1260 (5.5% of the 77,394 px body core — below the old 8% union threshold) — excluded from the centroid; decoded union readback equals the body-core readback on all 8 frames.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 166,440 bytes (162.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1256x580 RGBA, alpha==0 px 486,787, semi-transparent 33,287, max alpha 255; bright edge pixels adjacent to transparency 2 / 8,910 (0.02%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (6,133); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}

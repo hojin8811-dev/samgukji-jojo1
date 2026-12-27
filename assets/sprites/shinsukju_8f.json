@@ -1,0 +1,49 @@
+{
+  "name": "shinsukju_8f",
+  "file": "assets/sprites/shinsukju_8f.webp",
+  "format": "webp",
+  "sheetW": 1248,
+  "sheetH": 578,
+  "cellW": 312,
+  "cellH": 289,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 132,
+  "anchorY": 280,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 132.0 / 279.84; source anchor 275 / 583 x 0.48). Decoded bottom solid rows (alpha>=180) = 279, 279, 280, 279, 279, 280, 279, 279 (anchorY 280 within 1 px rounding).",
+  "baselineY": 280,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 접부채를 왼쪽 아래로 비스듬히 쥐고 책을 다른 손에 든 준비 자세",
+    "5": "windup - 접부채를 머리 위로 높이 치켜들며 다리를 굽혀 몸을 낮춘 자세",
+    "6": "strike - 몸을 앞으로 내밀며 접부채를 앞으로 내질러, 부채 끝에서 하늘빛-흰-연노랑 초승달 참격이 크게 휘둘러 퍼지는 자세",
+    "7": "follow_through - 접부채를 가슴 앞에 들고 책을 든 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: shinsukju_8f — 신숙주(申叔舟) 8-frame 4x2 sheet (A-rank hero batch Part 11a — 아군 A급 영웅 10종 중 19번째 묶음, by Momo). 한국의 책사 — 뒤로 두 가닥 띠가 날리는 검은 복두(관모), 가슴에 금빛 흉배 무늬가 있는 쪽빛 남색 관복(흰 속옷깃·연하늘빛 속바지), 금빛 버클 갈색 허리띠, 검은 장화, 한 손에 흰 부챗살 접부채(금빛 살), 다른 손에 갈색 표지의 책, 짧은 콧수염과 뾰족한 턱수염. data/generals.json cross-check: id 351, 한국, tier A급, job 책사, skill '해동제국기 통찰' (data/a_rank_units_manifest.json id 351 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part11a_10-a866b4ee84df4609a5b95eb1dbc602b4.zip -> shinsukju_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,214,693 px fully transparent, 24,435 px semi-transparent (the artist's own anti-aliased edge and FX), 914,216 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; the f6 pale blue-cyan crescent slash FX is drawn semi-transparent (f6 5,356 semi px vs 2,047-3,307 on the other frames; the arc is thin strokes so interior semi-transparent px = 473, none in a comp >= 150 px), so on the magenta preview the background shows through the slash, and the wide indigo sleeves carry soft shading (f4 3,250 / f5 3,307 semi px); interior semi-transparent 1,622 px, 11 enclosed transparent holes 12,447 px >=50 px at source resolution (the 9,127 px @ x1560-1707,y1254-1383 opening is enclosed by the fan, sleeve, robe and the f6 slash arc; the 1,953 px @ x850-921,y1088-1147 one is the gap between the hat wing and shoulder on f5; the rest are small gaps); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 9 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 2165 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 9 specks (637 px) [f6: 628 px @ x1702,y1404] (second-nearest frame was always >= 10.63x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=275 and the bottom solid pixel row (foot contact) sits at source anchorY=583 (source-level body-core centroid spread after shift -0.22..+0.12 px vs anchorX=132; decoded body-core centroid spread -0.49..+0.17 px vs anchorX=132; decoded bottom solid rows alpha>=180: 279, 279, 280, 279, 279, 280, 279, 279, anchorY=280). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/robe on all 8 frames, 72,732-92,282 px — the f5 raised fan and the f6 crescent slash are excluded). Source bottom solid rows (pre-shift): run 747, 751, 743, 751, attack 1501, 1499, 1495, 1501 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the feet), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.74/0.67/0.66, f0-f2 0.82, f1-f3 0.85; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the folding fan carried low in one hand and the brown book in the other; f5 raises the fan high and f6 swings it forward.",
+    "Scale: built on the source-resolution canvas (cell 650x602, anchor 275,583), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 312x289 (sheet 1248x578); anchor in scaled pixels = round(275 x0.48)=132, round(583 x0.48)=280 (exact 132.0 / 279.84). The same x0.48 factor was used for all Part 11a sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 37/100/20/9, f1 43/107/8/9, f2 25/89/23/8, f3 50/101/12/9, f4 35/91/26/9, f5 8/85/8/8, f6 21/8/35/9, f7 63/101/18/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f1 black official-hat top reaches top 8 px; f3 top 12 px; f5 raised folding fan reaches left 8 px and top 8 px; f6 pale blue-cyan crescent slash reaches right 8 px (top 35 px); f0 top 20 px, f2 23 px, f4 26 px, f7 18 px. Detached flecks attached to f6: 9 comps (637 px: 628 px @ x1702,y1404 and 8 small flecks; dilated group 2,165 px re-attached to f6, second-nearest frame was >=10.63x farther, no near-tie). Separate solid cores excluded from the centroid by the largest-core rule: f5 raised fan 9,205 px @ x691-874,y948-1036 (10.0% of the 92,282 px body core, above the old 8% union threshold — union readback 125.12 vs anchorX=132) and f6 crescent slash 15,742 px @ x1665-1842,y1147-1378 (20.9% of the 75,353 px body core — union readback 153.20 vs anchorX=132).",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 150,840 bytes (147.3 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1248x578 RGBA, alpha==0 px 490,698, semi-transparent 31,283, max alpha 255; bright edge pixels adjacent to transparency 2 / 8,347 (0.02%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (6,421); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}

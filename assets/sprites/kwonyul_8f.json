@@ -1,0 +1,49 @@
+{
+  "name": "kwonyul_8f",
+  "file": "assets/sprites/kwonyul_8f.webp",
+  "format": "webp",
+  "sheetW": 1224,
+  "sheetH": 578,
+  "cellW": 306,
+  "cellH": 289,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 139,
+  "anchorY": 280,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 139.2 / 279.84; source anchor 290 / 583 x 0.48). Decoded bottom solid rows (alpha>=180) = 279, 279, 279, 279, 280, 279, 279, 279 (anchorY 280 within 1 px rounding).",
+  "baselineY": 280,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 점화 봉을 쥔 채 화차 손잡이에 다른 손을 올린 준비 자세",
+    "5": "windup - 점화 봉을 머리 위로 높이 치켜들고 불이 붙어 연기가 오르는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 화차 상자에 불을 붙여, 상자 앞에서 주황-노랑 불꽃과 연기, 날아가는 화살(신기전) 여러 대가 오른쪽으로 퍼지는 자세",
+    "7": "follow_through - 점화 봉을 내리고 상자에서 연기가 모락모락 오르는 여운 자세"
+  },
+  "notes": [
+    "Hero: kwonyul_8f — 권율(權慄) 8-frame 4x2 sheet (A-rank hero batch Part 11a — 아군 A급 영웅 10종 중 19번째 묶음, by Momo). 한국의 포차 — 붉은 술과 금빛 꽃 장식 이마띠가 달린 회색 철 투구(목 가리개), 금테 두른 회청색 판금 갑옷(어깨 갑옷·앞치마 갑옷), 붉은 목 스카프와 붉은 망토, 짙은 갈색 바지·목긴 갈색 장화, 한 손에 든 점화 봉(횃불), 옆에 세워 둔 두 바퀴 나무 수레 — 수레 위에 5x6 발사 구멍이 뚫린 나무 화차 상자와 바퀴·손잡이 막대, 짧은 콧수염과 뾰족한 턱수염. data/generals.json cross-check: id 355, 한국, tier A급, job 포차, skill '행주산성 투석전' (data/a_rank_units_manifest.json has no entry for id 355 (checked by name and id; generals.json is the source of truth)). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part11a_10-a866b4ee84df4609a5b95eb1dbc602b4.zip -> kwonyul_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 2,958,328 px fully transparent, 25,900 px semi-transparent (the artist's own anti-aliased edge and FX), 1,169,116 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; the f7 smoke puff from the rocket box is drawn semi-transparent (f7 4,343 semi px vs 2,826-3,422 on the other frames; interior 356 px) and the f6 smoke/flame edge carries a soft fringe (f6 3,646 semi px, interior 44 px), so on the magenta preview the background shows through the smoke; interior semi-transparent 948 px, 101 enclosed transparent holes 20,096 px >=50 px at source resolution (the 696 px @ x1586-1621,y518-557, 642 px @ x968-1003,y516-557, 598 px @ x2206-2239,y518-557 and 553 px @ x344-375,y520-557 ones are the gap enclosed by the cart handle, arm and box on f0-f3; the rest are wheel-spoke openings and small gaps between the cart frame, boots and legs); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 11 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 857, 468, 386 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 4 specks (176 px) [f6: 104 px @ x1834,y1188, 40 px @ x1852,y1267, 28 px @ x1808,y1385] (second-nearest frame was always >= 3.87x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=290 and the bottom solid pixel row (foot contact) sits at source anchorY=583 (source-level body-core centroid spread after shift +0.05..+0.36 px vs anchorX=139; decoded body-core centroid spread -0.56..-0.02 px vs anchorX=139; decoded bottom solid rows alpha>=180: 279, 279, 279, 279, 280, 279, 279, 279, anchorY=280). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the armored torso on all 8 frames, 95,566-104,197 px; no secondary solid core >= 1,500 px). Source bottom solid rows (pre-shift): run 753, 753, 753, 753, attack 1505, 1505, 1507, 1507 — every frame's lowest solid row (f0-f7, including f6) is the bottom of a wooden cart wheel or a boot sole (the two sit on the same ground line; checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 smoke/FX pixel sits below the boots or wheels), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.94/0.93/0.89, f0-f2 0.9, f1-f3 0.92; all 8 run/attack frames distinct). run/advance cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), one hand on the wooden fire-cart handle and the lighting rod in the other; f5 raises the torch, f6 fires the box.",
+    "Scale: built on the source-resolution canvas (cell 638x602, anchor 290,583), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 306x289 (sheet 1224x578); anchor in scaled pixels = round(290 x0.48)=139, round(583 x0.48)=280 (exact 139.2 / 279.84). The same x0.48 factor was used for all Part 11a sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 13/42/11/9, f1 9/43/10/9, f2 8/40/12/9, f3 12/41/10/8, f4 11/48/21/8, f5 12/39/8/9, f6 8/8/22/9, f7 21/37/10/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f0 red helmet plume reaches top 11 px; f1 red cape tip reaches left 9 px (top 10 px); f2 cape tip reaches left 8 px (top 12 px); f3 cape tip left 12 px (top 10 px); f4 cape tip left 11 px (top 21 px); f5 cape tip left 12 px and the torch smoke reaches top 8 px; f6 cape tip reaches left 8 px and the flying rocket reaches right 8 px (top 22 px); f7 top 10 px. Detached flecks attached to f6: 4 comps (176 px: 104 px @ x1834,y1188, 40 px @ x1852,y1267, 28 px @ x1808,y1385 and one 4 px; dilated groups 857/468/386 px re-attached to f6, second-nearest frame was >=3.87x farther, no near-tie). No secondary solid core >= 1,500 px on any frame (largest is 1,178 px on f4) — decoded body-core readback equals the union readback on all 8 frames.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 210,336 bytes (205.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1224x578 RGBA, alpha==0 px 414,249, semi-transparent 42,029, max alpha 255; bright edge pixels adjacent to transparency 45 / 11,854 (0.38%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (7,143); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}

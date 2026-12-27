@@ -1,0 +1,49 @@
+{
+  "name": "jangyeongsil_8f",
+  "file": "assets/sprites/jangyeongsil_8f.webp",
+  "format": "webp",
+  "sheetW": 1124,
+  "sheetH": 572,
+  "cellW": 281,
+  "cellH": 286,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 101,
+  "anchorY": 277,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 101.28 / 276.96; source anchor 211 / 577 x 0.48). Decoded bottom solid rows (alpha>=180) = 276, 276, 276, 276, 277, 277, 277, 277 (anchorY 277 within 1 px rounding).",
+  "baselineY": 277,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 수레 손잡이를 두 손으로 잡고 혼천의를 앞에 둔 준비 자세(구슬이 고리 안에 놓여 있음)",
+    "5": "windup - 나무 망치 자루를 왼쪽 위로 높이 치켜들며 활짝 웃는 자세",
+    "6": "strike - 망치로 혼천의 꼭대기를 내리쳐, 금빛-흰 불꽃이 튀며 놋쇠 구슬이 오른쪽 위로 날아가는 자세",
+    "7": "follow_through - 이마에 손을 대고 땀을 닦으며 환하게 웃는 자세(구슬이 고리 안으로 돌아옴)"
+  },
+  "notes": [
+    "Hero: jangyeongsil_8f — 장영실(蔣英實) 8-frame 4x2 sheet (A-rank hero batch Part 11a — 아군 A급 영웅 10종 중 19번째 묶음, by Momo). 한국의 포차 — 금빛 장식 띠와 뒤로 날리는 두 가닥 청록 띠가 달린 청록 천 두건(검은 머리), 흰 소매 저고리 위에 청록 배자(흰 깃), 갈색 가죽 주머니·검은 허리띠·팔 토시, 회색 바지·갈색 장화, 양손으로 손잡이를 잡고 미는 두 바퀴 나무 수레 — 수레 위에 놋쇠 혼천의(겹겹의 둥근 고리와 중심 구슬), 나무 톱니바퀴·받침대·네 바퀴와 손잡이 막대, 한 손에 든 나무 망치 자루. data/generals.json cross-check: id 347, 한국, tier A급, job 포차, skill '천문 기기 발명' (data/a_rank_units_manifest.json has no entry for id 347 (checked by name and id; generals.json is the source of truth)). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part11a_10-a866b4ee84df4609a5b95eb1dbc602b4.zip -> jangyeongsil_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,066,512 px fully transparent, 44,707 px semi-transparent (the artist's own anti-aliased edge and FX), 1,042,125 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the light-blue headwrap, vest and robe carry soft semi-transparent shading streaks in every frame (e.g. f0 257 px mean 230 @ x207-300,y209-249 headwrap top and 208 px mean 244 @ x113-159,y359-374; f3 391 px mean 228 @ x2070-2197,y205-293; f4 379 px mean 228 @ x228-341,y982-1077) and the f6 strike spark is drawn with a soft semi-transparent edge (f6 6,543 semi px vs 5,167-5,942 on the other frames; interior 1,050 px), so on the magenta preview the background shows faintly through those cloth highlights; interior semi-transparent 9,398 px, 132 enclosed transparent holes 50,080 px >=50 px at source resolution (mostly the openings of the armillary sphere's brass rings — one ~3,070-3,490 px ring opening per frame, e.g. f7 3,486 px @ x2154-2245,y1302-1361, f2 3,226 px @ x1536-1631,y548-607, f3 3,168 px @ x2152-2247,y548-605 — plus gear gaps and normal gaps between arms, robe and cart handle); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 11 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 655, 572, 429 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 8, 7, 6, 5]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 3 specks (228 px) [f6: 104 px @ x1664,y1150, 84 px @ x1768,y1274, 40 px @ x1784,y1221] (second-nearest frame was always >= 6.57x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=211 and the bottom solid pixel row (foot contact) sits at source anchorY=577 (source-level body-core centroid spread after shift +0.16..+0.44 px vs anchorX=101; decoded body-core centroid spread -0.34..+0.16 px vs anchorX=101; decoded bottom solid rows alpha>=180: 276, 276, 276, 276, 277, 277, 277, 277, anchorY=277). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the boy's torso/robe on all 8 frames, 71,588-77,193 px — the brass armillary sphere ring is the only secondary core >= 1,500 px and is excluded). Source bottom solid rows (pre-shift): run 765, 763, 763, 761, attack 1517, 1517, 1517, 1517 — every frame's lowest solid row (f0-f7, including f6) is the bottom of a wooden cart wheel (the boots sit on the same ground line; checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the wheels), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.93/0.89/0.87, f0-f2 0.88, f1-f3 0.92; all 8 run/attack frames distinct). run cycle alternates forward-leaning push stride (f0/f2) and upright step (f1/f3), both hands on the wooden cart handle dragging the wheeled armillary sphere along; the headwrap ribbons trail left.",
+    "Scale: built on the source-resolution canvas (cell 586x596, anchor 211,577), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 281x286 (sheet 1124x572); anchor in scaled pixels = round(211 x0.48)=101, round(577 x0.48)=277 (exact 101.28 / 276.96). The same x0.48 factor was used for all Part 11a sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 17/30/9/9, f1 12/30/8/9, f2 8/30/11/9, f3 17/29/9/9, f4 19/31/18/8, f5 16/24/17/8, f6 11/8/14/8, f7 17/25/8/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f0 headwrap top reaches top 9 px; f1 headwrap top reaches top 8 px (back boot toe left 12 px); f2 trailing headwrap ribbon reaches left 8 px (top 11 px); f3 headwrap top reaches top 9 px; f4 top 18 px; f5 top 17 px; f6 back boot toe reaches left 11 px and the flying brass orb reaches right 8 px (top 14 px); f7 headwrap top reaches top 8 px. Detached flecks attached to f6: 3 comps (228 px: 104 px @ x1664,y1150, 84 px @ x1768,y1274, 40 px @ x1784,y1221; dilated groups 655/572/429 px re-attached to f6, second-nearest frame was >=6.57x farther, no near-tie) — the flying orb itself stays inside the f6 group (it is the right-edge content of the f6 cell, xmax 1851). Separate solid cores (excluded from the centroid by the largest-core rule): the brass armillary sphere ring is a second solid core on 7 frames, 1,822-2,288 px (2.5-3.0% of the 71,588-77,193 px body core; e.g. f6 2,288 px @ x1664-1728,y1207-1262; f5 has none >= 1,500 px) — all below the old 8% union threshold; decoded union readback equals the body-core readback on all 8 frames.",
+    "Encoded lossy WebP (quality 86, alpha_quality 100, method 6, exact=False), 207,570 bytes (202.7 KiB) (q88 gave 218,858 bytes = 213.7 KiB, over the 210 KiB window, so the next step q86 was used to land inside 140-210 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1124x572 RGBA, alpha==0 px 372,414, semi-transparent 51,201, max alpha 255; bright edge pixels adjacent to transparency 23 / 13,638 (0.17%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (8,732); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}
