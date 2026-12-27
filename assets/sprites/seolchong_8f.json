@@ -1,0 +1,49 @@
+{
+  "name": "seolchong_8f",
+  "file": "assets/sprites/seolchong_8f.webp",
+  "format": "webp",
+  "sheetW": 1244,
+  "sheetH": 572,
+  "cellW": 311,
+  "cellH": 286,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 125,
+  "anchorY": 277,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 124.8 / 276.96; source anchor 260 / 577 x 0.48). Decoded bottom solid rows (alpha>=180) = 276, 276, 276, 277, 277, 277, 276, 276 (anchorY 277 within 1 px rounding).",
+  "baselineY": 277,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 붓을 한손에 들고 나무 홍패를 다른 손에 세워 든 준비 자세",
+    "5": "windup - 홍패를 머리 위로 높이 치켜들고 붓을 옆에 든 자세",
+    "6": "strike - 몸을 앞으로 내밀며 붓을 오른쪽 아래로 휘둘러, 붓끝에서 연노랑-하늘빛-흰 소용돌이와 금빛 글자 조각이 크게 퍼지는 자세",
+    "7": "follow_through - 홍패를 가슴 앞에 들고 붓을 비스듬히 든 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: seolchong_8f — 설총(薛聰) 8-frame 4x2 sheet (A-rank hero batch Part 12a — 아군 A급 영웅 10종 중 21번째 묶음, by Momo). 한국의 책사 — 금빛 띠를 두른 높은 검은 관모(두 가닥 검은 띠가 뒤로 날림), 금빛 단과 흰 깃의 청록 도포(밤색-자주빛 앞자락 천), 금빛 버클 허리띠, 흰 바지·검은 신발, 한 손에 금빛 테두리의 나무 홍패, 다른 손에 붓(검은 자루·흰 뿌리·검은 먹 끝), 짧은 콧수염과 뾰족한 턱수염. data/generals.json cross-check: id 373, 한국, tier A급, job 책사, skill '화왕계 직언' (data/a_rank_units_manifest.json id 373 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part12a_10-ccf8f75893154b398bb89f429df2be4d.zip -> seolchong_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,209,927 px fully transparent, 43,314 px semi-transparent (the artist's own anti-aliased edge and FX), 900,103 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the f6 pale yellow-cyan-white brush swirl FX (with golden glyph flecks) is drawn semi-transparent (f6 13,229 semi px vs 3,051-5,879 on the other frames; interior comps 1,395 px mean 173 @ x1701-1828,y1113-1254 and 265 px mean 176 @ x1665-1709,y1359-1402), and the teal robe carries wide soft semi-transparent shading washes in every frame (interior 1,141-2,920 px per frame, e.g. f0 585 px mean 236 @ x128-303,y417-545, f2 537 px mean 229 @ x1341-1543,y412-483), so on the magenta preview the background shows through the swirl and faintly through the robe washes; interior semi-transparent 11,903 px, 5 enclosed transparent holes 2,625 px >=50 px at source resolution (the 981 px @ x1464-1497,y486-537 and 460 px @ x882-913,y1110-1147 ones are gaps between the sleeve/arm and body; 444 px @ x1822-1839,y1262-1303 sits inside the f6 swirl; the rest small gaps); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 11 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 571, 549, 340 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 4 specks (132 px) [f6: 64 px @ x1763,y1187, 48 px @ x1712,y1111] (second-nearest frame was always >= 10.22x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=260 and the bottom solid pixel row (foot contact) sits at source anchorY=577 (source-level body-core centroid spread after shift -0.43..-0.04 px vs anchorX=125; decoded body-core centroid spread -0.68..-0.26 px vs anchorX=125; decoded bottom solid rows alpha>=180: 276, 276, 276, 277, 277, 277, 276, 276, anchorY=277). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/robe on all 8 frames, 73,107-90,689 px; no secondary solid core >= 1,500 px). Source bottom solid rows (pre-shift): run 747, 751, 745, 751, attack 1499, 1497, 1493, 1497 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the feet), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.7/0.62/0.61, f0-f2 0.76, f1-f3 0.85; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the wooden tablet held upright in one hand and the brush in the other; f5 lifts the tablet overhead and f6 sweeps the brush forward.",
+    "Scale: built on the source-resolution canvas (cell 648x596, anchor 260,577), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 311x286 (sheet 1244x572); anchor in scaled pixels = round(260 x0.48)=125, round(577 x0.48)=277 (exact 124.8 / 276.96). The same x0.48 factor was used for all Part 12a sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b/11a/11b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 24/88/20/9, f1 39/97/8/9, f2 11/85/23/9, f3 42/99/12/8, f4 19/90/26/8, f5 23/80/21/8, f6 8/8/36/8, f7 54/103/20/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f1 black hat crown reaches top 8 px; f2 teal hat ribbon/sleeve reaches left 11 px; f3 hat crown reaches top 12 px; f6 teal hat ribbon reaches left 8 px and the pale yellow-cyan swirl FX reaches right 8 px (top 36 px); f0 L24 T20 R88, f4 L19 T26, f5 L23 T21, f7 L54 T20 R103. Detached flecks attached to f6: 4 comps (132 px: 64 px @ x1763,y1187, 48 px @ x1712,y1111 + 2 small; dilated groups 340/549/571 px re-attached to f6, second-nearest frame was >=10.22x farther, no near-tie). No separate solid core >= 1,500 px on any frame (largest secondary 1,009 px on f6) — decoded body-core readback equals the union readback on all 8 frames.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 173,474 bytes (169.4 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1244x572 RGBA, alpha==0 px 478,202, semi-transparent 38,915, max alpha 255; bright edge pixels adjacent to transparency 166 / 9,320 (1.78%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (6,018); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}
