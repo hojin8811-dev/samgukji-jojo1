@@ -4012,9 +4012,9 @@
       else c.fillRect(X, dy2 > 0 ? Y + TILE - 12 : Y - 8, TILE, 20);
     };
     dust(1, 0); dust(-1, 0); dust(0, 1); dust(0, -1);
-    /* ② 길 몸통 — 흙 바탕 위에 물감 번짐 */
+    /* ② 길 몸통 — 흙 바탕 위에 물감 번짐 (v7.66 — 수채화 바탕 위에서는 옅게) */
     shape();
-    c.fillStyle = CT.dirt;
+    c.fillStyle = fieldSoftColor(CT.dirt, 0.44);
     c.fill();
     c.save();
     shape();
@@ -4100,7 +4100,7 @@
   /* 강물 — v7.64 수채화 물: 큰 붓결로 물빛이 흐르고, 잔물결·윤슬은 부드럽게,
      물가에는 젖은 모래 → 마른 모래로 번지는 띠 · 가는 물거품 · 갈대 · 자갈. */
   function ctWaterTile(c, X, Y, x, y) {
-    c.fillStyle = CT.water;
+    c.fillStyle = fieldSoftColor(CT.water, 0.52);   /* v7.66 — 수채화 바탕 위에서는 물빛만 옅게 */
     c.fillRect(X, Y, TILE, TILE);
     /* 큰 물빛 얼룩 — 칸을 넘어 번지며 깊고 얕은 물결이 흐른다 */
     for (let i = 0; i < 3; i++) {
@@ -4223,10 +4223,13 @@
 
   /* 여울 — 얕은 물 + 모래톱 + 잔 자갈 + 흐르는 물금 (v7.64 수채화 물톤에 맞춤) */
   function ctShallow(c, X, Y, x, y) {
-    const g0 = c.createLinearGradient(0, Y, 0, Y + TILE);
-    g0.addColorStop(0, '#4f8196'); g0.addColorStop(1, '#437389');
-    c.fillStyle = g0;
-    c.fillRect(X, Y, TILE, TILE);
+    if (fieldMapCur) { c.fillStyle = FIELD_MAP_TINT.shallow; c.fillRect(X, Y, TILE, TILE); }
+    else {
+      const g0 = c.createLinearGradient(0, Y, 0, Y + TILE);
+      g0.addColorStop(0, '#4f8196'); g0.addColorStop(1, '#437389');
+      c.fillStyle = g0;
+      c.fillRect(X, Y, TILE, TILE);
+    }
     c.save();
     for (let i = 0; i < 2; i++) {
       const hx = ctHash(x, y, 380 + i * 3), hy = ctHash(x, y, 381 + i * 3), hr = ctHash(x, y, 382 + i * 3);
@@ -4553,6 +4556,8 @@
     const bg = c.createLinearGradient(0, Y, 0, Y + TILE);
     bg.addColorStop(0, up ? '#8b7d68' : '#94856f');
     bg.addColorStop(1, '#6f6353');
+    c.save();
+    if (fieldMapCur) c.globalAlpha = 0.55;   /* v7.66 — 수채화 바탕 위에서는 암반 톤만 옅게 얹는다 */
     c.fillStyle = bg;
     if (up) {
       c.fillRect(X - 1, Y - 1, TILE + 2, TILE + 2);
@@ -4569,6 +4574,7 @@
       c.closePath();
       c.fill();
     }
+    c.restore();
     /* 암반 결 — 큰 얼룩과 금 간 자국 */
     for (let i = 0; i < 4; i++) {
       const hx = ctHash(x, y, 510 + i * 3), hy = ctHash(x, y, 511 + i * 3), hr = ctHash(x, y, 512 + i * 3);
@@ -5320,11 +5326,29 @@
     c.strokeStyle = 'rgba(78,70,54,0.42)'; c.lineWidth = 1.6;
     c.strokeRect(X + 1.2, Y + 1.2, W - 2.4, H - 2.4);
   }
-  /* H 블록 하나 — 크기에 맞춰 관아 대청 + 민가 마을로 조합한다 */
+  /* H 블록 하나 — v7.66: 통일 수채화 관아·민가 묶음(h_house_cluster.webp)이 있으면 블록 상자 안에
+     비율 그대로(contain) 담아 그린다. 없으면(미로드) v7.65 까지의 절차 그림으로 폴백. */
   function ctVillageBlock(c, bx, by, w, h) {
     const X = bx * TILE, Y = by * TILE, W = w * TILE, H = h * TILE;
     const seed = bx * 131 + by * 37 + w * 17 + h * 7;
     ctBlockGround(c, X, Y, W, H, seed);
+    const hc = bldgArt('hcluster');
+    if (hc) {
+      const iw = hc.naturalWidth, ih = hc.naturalHeight;
+      const padX = Math.max(3, TILE * 0.06), padTop = Math.max(2, TILE * 0.04), padBot = Math.max(3, TILE * 0.06);
+      const sc = Math.min((W - padX * 2) / iw, (H - padTop - padBot) / ih);
+      const dw = iw * sc, dh = ih * sc;
+      const dx = X + (W - dw) / 2, dy = Y + H - padBot - dh;
+      /* 접지 그림자 → 묶음 그림 */
+      c.save();
+      const sg = c.createRadialGradient(dx + dw / 2, dy + dh * 0.93, 4, dx + dw / 2, dy + dh * 0.93, dw * 0.56);
+      sg.addColorStop(0, 'rgba(18,14,8,0.30)'); sg.addColorStop(1, 'rgba(18,14,8,0)');
+      c.fillStyle = sg;
+      c.beginPath(); c.ellipse(dx + dw / 2, dy + dh * 0.93, dw * 0.55, dh * 0.16, 0, 0, Math.PI * 2); c.fill();
+      c.drawImage(hc, dx, dy, dw, dh);
+      c.restore();
+      return;
+    }
     if (w >= 6 && h >= 3) {
       /* 윗줄(2줄) 관아 대청 + 좌우 익랑, 아래는 민가 마을 */
       const wide = w >= 8;
@@ -5705,7 +5729,7 @@
     const lfW = ctAt(x - 1, y) === 'W', rtW = ctAt(x + 1, y) === 'W';
     /* 건너는 방향 — 강물이 좌우에 있으면 위아래로 건너는 다리, 위아래에 있으면 좌우로 */
     const vertical = (lfW || rtW) ? true : ((upW || dnW) ? false : !lfL && !rtL);
-    c.fillStyle = CT.water; c.fillRect(X, Y, T, T);
+    c.fillStyle = fieldSoftColor(CT.water, 0.52); c.fillRect(X, Y, T, T);
     c.fillStyle = 'rgba(150,206,228,0.10)'; c.fillRect(X, Y, T, T);
     /* 통나무 부표 — 다리 끝(물에 닿는 첫 칸)에만 띄운다 */
     if ((vertical && (!up || !dn)) || (!vertical && (!lfL || !rtL))) {
@@ -5765,7 +5789,7 @@
 
   /* 포구 — 물가에 놓인 나무 선착장 */
   function ntPort(c, X, Y, x, y) {
-    c.fillStyle = CT.water; c.fillRect(X, Y, TILE, TILE);
+    c.fillStyle = fieldSoftColor(CT.water, 0.52); c.fillRect(X, Y, TILE, TILE);
     c.fillStyle = 'rgba(120,190,220,0.10)'; c.fillRect(X, Y, TILE, TILE);
     c.fillStyle = 'rgba(10,26,36,0.30)';
     c.fillRect(X + 6, Y + TILE * 0.17, TILE - 8, TILE * 0.70);
@@ -6136,6 +6160,11 @@
     armory: 'assets/bg/bldg_armory.webp?v=336',
     hq: 'assets/bg/bldg_hq.webp?v=336',
     village: 'assets/battle/village.webp?v=313',
+    /* v7.66 — 통일 수채화 소품: 성내 관아·민가(H 블록)·야전 군막·충차·공성탑 */
+    hcluster: 'assets/bg/h_house_cluster.webp?v=338',
+    camp_tent: 'assets/bg/camp_tent.webp?v=338',
+    siege_ram: 'assets/bg/siege_ram.webp?v=338',
+    siege_tower: 'assets/bg/siege_tower.webp?v=338',
   };
   const _bldgArtWired = {};
   function bldgArt(key) {
@@ -6158,6 +6187,101 @@
       im.addEventListener('error', () => { /* 파일이 없으면 코드 그림 폴백 */ });
     }
     return (im && im.complete && im.naturalWidth) ? im : null;
+  }
+  /* ══════════ v7.66 — 전장맵 수채화 바탕 4종 (assets/bg/map_*_bg.webp) ══════════
+     평야·숲·산악·수상 전장의 통짜 수채화 바탕. 공성 마당(vdPaving)과 같은 방식으로 월드 전체에
+     한 장을 펼쳐 칸마다 자기 몫만 잘라 깔고, 그 위에 지형별 옅은 색조(잔디·흙길·물·숲·암반)를
+     겹쳐 통행·판정 구분은 하나도 바꾸지 않는다. 그림이 없으면 v7.65 까지의 바탕 그대로. */
+  const FIELD_MAP_ART = {
+    plains: 'assets/bg/map_plains_bg.webp?v=338',
+    forest: 'assets/bg/map_forest_bg.webp?v=338',
+    mountain: 'assets/bg/map_mountain_bg.webp?v=338',
+    river: 'assets/bg/map_river_bg.webp?v=338',
+  };
+  const FIELD_MAP_TINT = {
+    grass: 'rgba(96,110,58,0.30)', dirt: 'rgba(166,138,100,0.42)', road: 'rgba(168,136,96,0.42)',
+    water: 'rgba(30,64,88,0.50)', forest: 'rgba(44,64,36,0.50)', stone: 'rgba(116,108,94,0.44)',
+    shallow: 'rgba(84,142,160,0.46)',
+  };
+  const _fieldMapWired = {};
+  function fieldMapImg(key) {
+    if (!key || !FIELD_MAP_ART[key]) return null;
+    const im = loadImg(FIELD_MAP_ART[key]);
+    if (!_fieldMapWired[key]) {
+      _fieldMapWired[key] = 1;
+      im.addEventListener('load', () => { if (B) dropTerrainCache(); });
+      im.addEventListener('error', () => { /* 없으면 옛 바탕 그대로 */ });
+    }
+    return (im && im.complete && im.naturalWidth) ? im : null;
+  }
+  /* 지금 전장의 수채화 바탕 키 — 공성·수성·요새(성 안 판석 바탕)는 제외한다 */
+  function fieldMapKey() {
+    if (!B || !B.tiles) return null;
+    const t = B.type;
+    if (SK.isSiegeType && SK.isSiegeType(t)) return null;
+    if (t === 'fortress') return null;
+    if (t === 'plain' || t === 'steppe' || t === 'camp' || t === 'convoy' || t === 'arena') return 'plains';
+    if (t === 'forest' || t === 'ambush') return 'forest';
+    if (t === 'mountain' || t === 'gorge') return 'mountain';
+    if (t === 'ford' || t === 'naval' || t === 'bridge') return 'river';
+    /* 열전 등 커스텀 무대 — 깔린 지형 비율로 고른다 (물 많으면 수상·적벽, 산 많으면 산악 …) */
+    let wet = 0, mtn = 0, fr = 0, n = 0;
+    for (let y = 0; y < ROWS; y++) {
+      const row = B.tiles[y] || [];
+      for (let x = 0; x < COLS; x++) {
+        const ch = row[x];
+        if (!ch) continue;
+        n++;
+        if (ch === 'W' || ch === 'S' || ch === 'B' || ch === 'L' || ch === 'O') wet++;
+        else if (ch === 'M') mtn++;
+        else if (ch === 'F') fr++;
+      }
+    }
+    if (!n) return 'plains';
+    if (wet / n >= 0.07) return 'river';
+    if (mtn / n >= 0.10) return 'mountain';
+    if (fr / n >= 0.10) return 'forest';
+    return 'plains';
+  }
+  /* 굽는 동안만 유효한 현재 바탕 이미지 (bakeDetailLayer·buildCustomTerrain 이 세팅하고 끝에서 비운다) */
+  let fieldMapCur = null;
+  function fieldMapSet() {
+    fieldMapCur = null;
+    const k = fieldMapKey();
+    const im = k ? fieldMapImg(k) : null;
+    if (im) fieldMapCur = im;
+    return fieldMapCur;
+  }
+  /* 칸 하나 몫의 수채화 바탕 + 지형 색조 (vdPaving 과 같은 월드 정렬 좌표) */
+  function fieldMapFill(c, X, Y, tint) {
+    const im = fieldMapCur;
+    if (!im) return false;
+    const nw = im.naturalWidth, nh = im.naturalHeight;
+    const sx = (X - 0.35) / WORLD_W * nw, sy = (Y - 0.35) / WORLD_H * nh;
+    const sw = (TILE + 0.7) / WORLD_W * nw, sh = (TILE + 0.7) / WORLD_H * nh;
+    c.drawImage(im, sx, sy, sw, sh, X - 0.35, Y - 0.35, TILE + 0.7, TILE + 0.7);
+    if (tint) { c.fillStyle = tint; c.fillRect(X, Y, TILE, TILE); }
+    return true;
+  }
+  function fieldMapTintOf(ch) {
+    if (!fieldMapCur) return null;
+    if (ch === 'M') return FIELD_MAP_TINT.stone;
+    const grp = GROUND_GROUP[ch];
+    return grp ? FIELD_MAP_TINT[grp] : null;
+  }
+  /* v7.66 — 수채화 바탕 위에서는 바탕 칸의 단색 칠을 옅게만 얹는다 (바탕이 없으면 원래 단색 그대로) */
+  function softFill(c, X, Y, color, a) {
+    if (!fieldMapCur) { c.fillStyle = color; c.fillRect(X, Y, TILE, TILE); return; }
+    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+    if (m) c.fillStyle = `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})`;
+    else c.fillStyle = color;
+    c.fillRect(X, Y, TILE, TILE);
+  }
+  function fieldSoftColor(color, a, fb) {
+    if (!fieldMapCur) return fb || color;
+    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color);
+    if (!m) return fb || color;
+    return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})`;
   }
   /* v7.63 — 성문(G) 묶음: 상하좌우로 이어진 G 칸의 경계 상자 */
   function gateCluster(x, y) {
@@ -6226,6 +6350,46 @@
         }
       }
     }
+  }
+
+  /* ══════════ v7.66 — 진영·공성 병기 수채화 소품 (camp_tent·siege_ram·siege_tower) ══════════
+     v5.11 의 B.props 자리·크기를 그대로 써서(판정·좌표 무관) 바탕 레이어에 깐다.
+     새 그림이 아직 안 왔으면 옛 아이콘(assets/battle/*.webp)으로, 그것도 없으면 건너뛴다. */
+  const BATTLE_PROP_ART = {
+    camp: { key: 'camp_tent', fb: 'assets/battle/camp.webp?v=258', hw: 1.24, by: 0.88 },
+    ram: { key: 'siege_ram', fb: 'assets/battle/ram.webp?v=258', hw: 1.18, by: 0.88 },
+    siege_tower: { key: 'siege_tower', fb: 'assets/battle/siege_tower.webp?v=258', hh: 1.34, by: 0.90 },
+  };
+  function ctBattleProps(c) {
+    if (!B || !B.props || !B.props.length) return;
+    /* v7.66 — 겹성벽(2·3중) 성은 v5.11 자리(14~16행)가 성 안 외성 마당이라,
+       바깥 성문 줄(outer)에서 11행을 뺀 만큼 내려 바깥 들판에 판다 (1중 성·요새는 그대로). */
+    let pdy = 0;
+    if (SK.isSiegeType(B.type) || B.type === 'fortress') {
+      let outer = -1;
+      for (let yy = 0; yy < ROWS; yy++) for (let xx = 0; xx < COLS; xx++) if (B.tiles[yy][xx] === 'G') outer = Math.max(outer, yy);
+      if (outer > 11) pdy = outer - 11;
+    }
+    const order = B.props.slice().sort((a, b) => (a.y - b.y) || (a.x - b.x));
+    order.forEach((p) => {
+      const cfg = p && BATTLE_PROP_ART[p.k];
+      if (!cfg) return;
+      const img = bldgArt(cfg.key) || loadImg(cfg.fb);
+      if (!img || !img.complete || !img.naturalWidth) return;
+      const s = Number(p.s) || 1;
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      let w, h;
+      if (cfg.hh) { h = TILE * cfg.hh * s; w = h * (iw / ih); }
+      else { w = TILE * cfg.hw * s; h = w * (ih / iw); }
+      const py2 = Math.min(ROWS - 2, (Number(p.y) || 0) + pdy);
+      const cx = (p.x + 0.5) * TILE, by = (py2 + cfg.by) * TILE;
+      /* 접지 그림자 → 소품 */
+      const sg = c.createRadialGradient(cx, by - 2, 2, cx, by - 2, w * 0.52);
+      sg.addColorStop(0, 'rgba(16,12,8,0.30)'); sg.addColorStop(1, 'rgba(16,12,8,0)');
+      c.fillStyle = sg;
+      c.beginPath(); c.ellipse(cx, by - 2, w * 0.52, Math.max(4, h * 0.13), 0, 0, Math.PI * 2); c.fill();
+      c.drawImage(img, cx - w / 2, by - h, w, h);
+    });
   }
 
   function vdPaving(c, X, Y, x, y) {
@@ -6395,8 +6559,7 @@
   /* 산허리 — 통이미지 전장의 산 칸(M)도 우리 팔레트로 덮는다 (밝은 그림이 남지 않게) */
   function vdMountainSlope(c, X, Y, x, y) {
     const h0 = ctHash(x, y, 2500);
-    c.fillStyle = ['#7c7365', '#79705f', '#837a6a', '#756c5e'][(h0 * 4) | 0];
-    c.fillRect(X, Y, TILE, TILE);
+    softFill(c, X, Y, ['#7c7365', '#79705f', '#837a6a', '#756c5e'][(h0 * 4) | 0], 0.50);
     vdWash(c, X, Y, x, y, ['rgba(160,150,132,A)', 'rgba(72,66,54,A)'], 3, 2510);
     /* 암반 결 — 비스듬한 갈라진 선과 그늘 */
     for (let i = 0; i < 4; i++) {
@@ -6541,8 +6704,7 @@
      넓은 단색 면이 되지 않게 톤 얼룩 → 밟힌 자국 → 자갈 → 갈라진 결 순으로 얹는다. */
   function vdDirt(c, X, Y, x, y, yardTone) {
     const h0 = ctHash(x, y, 1300);
-    c.fillStyle = yardTone ? ['#b3a888', '#b8ae90', '#aca283', '#bcb294'][(h0 * 4) | 0] : DIRT_TONES[(h0 * DIRT_TONES.length) | 0];
-    c.fillRect(X, Y, TILE, TILE);
+    softFill(c, X, Y, yardTone ? ['#b3a888', '#b8ae90', '#aca283', '#bcb294'][(h0 * 4) | 0] : DIRT_TONES[(h0 * DIRT_TONES.length) | 0], 0.44);
     vdWash(c, X, Y, x, y, ['rgba(198,174,132,A)', 'rgba(126,100,62,A)', 'rgba(170,146,102,A)'], 3, 1310);
     /* 밟혀 닳은 옅은 자국 — 큰 원 두 개 */
     for (let i = 0; i < 2; i++) {
@@ -6694,8 +6856,8 @@
        (예전에는 통이미지의 밝은 수관이 나무 사이로 비쳐 나무가 두 겹으로 보였다)
        v7.64 — 칸마다 다른 불투명 톤을 깔면 숲 가장자리에 사각 톤 차이가 남아서, 한 톤으로 깔고
        둥근 붓결로만 밝고 어둡게 흔든다. */
-    c.fillStyle = '#46552f';
-    c.fillRect(X, Y, TILE, TILE);
+    /* v7.66 — 수채화 바탕 위에서는 숲 바탕색을 옅게만 얹는다 */
+    softFill(c, X, Y, '#46552f', 0.50);
     vdWash(c, X, Y, x, y, ['rgba(104,124,64,A)', 'rgba(22,38,18,A)', 'rgba(80,98,46,A)'], 3, 1505);
     /* 숲 그늘 — 칸이 어두운 쪽과 밝은 쪽이 섞이게 */
     const g = c.createLinearGradient(0, Y, 0, Y + TILE);
@@ -6749,8 +6911,7 @@
     const up = ctRoadish(ctAt(x, y - 1)), dn = ctRoadish(ctAt(x, y + 1));
     const lf = ctRoadish(ctAt(x - 1, y)), rt = ctRoadish(ctAt(x + 1, y));
     const h0 = ctHash(x, y, 1600);
-    c.fillStyle = ['#a98a60', '#a4855b', '#ae8f65', '#9f8155'][(h0 * 4) | 0];
-    c.fillRect(X, Y, TILE, TILE);
+    softFill(c, X, Y, ['#a98a60', '#a4855b', '#ae8f65', '#9f8155'][(h0 * 4) | 0], 0.40);
     vdWash(c, X, Y, x, y, ['rgba(206,184,142,A)', 'rgba(128,100,62,A)'], 3, 1610);
     /* 납작한 조약돌 */
     for (let i = 0; i < 12; i++) {
@@ -7173,13 +7334,21 @@
     c.scale(DETAIL_SCALE, DETAIL_SCALE);
     /* v6.94 — 성 안(공성·수성·요새)은 판석 마당 */
     pavingMode = !!(B && (SK.isSiegeType(B.type) || B.type === 'fortress'));
-    /* ① 바탕색 — 지형별 단색을 먼저 전부 깐다 (체커보드 방지) */
+    /* ① 바탕색 — 지형별 단색을 먼저 전부 깐다 (체커보드 방지)
+       v7.66 — 전장 유형에 맞는 수채화 바탕(평야·숲·산악·수상)이 있으면 단색 대신 그 바탕을 깔고
+       지형별 옅은 색조를 겹친다. 바탕이 없으면(공성·요새 등) 지금까지의 단색 그대로. */
+    fieldMapSet();
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const ch = ctAt(x, y);
         /* v6.94b — 함정·기름통 칸은 밑에 깔린 원래 바닥색으로 깔아 둔다 (네모 흔적 방지) */
         const bch = (ch === 'I' || ch === 'X') ? gimmickUnderOf(objAt(x, y) || { x, y }) : ch;
         const base = GROUND_BASE[bch];
+        /* 여울(S)·다리(B)는 수채화 바탕일 때만 직접 칠한다(예전에는 통이미지가 보여 줬다) */
+        const ftint = bch === 'S' ? FIELD_MAP_TINT.shallow
+          : (bch === 'B' ? FIELD_MAP_TINT.water
+            : ((bch !== 'T' && bch !== 'K') ? fieldMapTintOf(bch) : null));
+        if (fieldMapCur && ftint && fieldMapFill(c, x * TILE, y * TILE, ftint)) continue;
         if (!base) continue;
         c.fillStyle = base;
         c.fillRect(x * TILE, y * TILE, TILE, TILE);
@@ -7199,6 +7368,7 @@
         }
         if (vdGround(c, x * TILE, y * TILE, x, y, ch)) { /* 바탕을 새로 칠했다 */ }
         else if (ch === 'S') vdShallow(c, x * TILE, y * TILE, x, y);
+        else if (ch === 'B' && fieldMapCur) ctBridge(c, x * TILE, y * TILE, x, y);   /* v7.66 — 수채화 바탕 위의 다리 */
         else if (ch === 'M') vdMountain(c, x * TILE, y * TILE, x, y);
         if (ch === 'C') { ctWall(c, x * TILE, y * TILE, x, y); vdWallMood(c, x * TILE, y * TILE, x, y); }
         /* v7.63 — 수채화 성문 그림이 있으면 성문 칸에는 벽 장식(vdWallMood)을 얹지 않는다 (그림이 문을 대신한다) */
@@ -7231,8 +7401,11 @@
     ctHBlocks(c);
     /* ③-c v7.63 — 공성 마당 수채화 소품(군기 깃대·부서진 목재) — 판정 없는 장식 */
     ctSiegeDecor(c);
+    /* ③-d v7.66 — 진영·공성 병기 수채화 소품(군막·충차·공성탑) — 판정 없는 장식 */
+    ctBattleProps(c);
     /* ④ 입체 그림자 */
     ctShadowPass(c);
+    fieldMapCur = null;
     if (B) B._detailMs = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - __t0);
     return cv;
   }
@@ -7487,8 +7660,17 @@
     /* ① 바탕 — 한 장에 풀밭을 깔고 경계 없는 큰 얼룩으로 명암을 준다
        (칸마다 단색을 채우면 체커보드처럼 보인다) */
     pavingMode = !!(B && (SK.isSiegeType(B.type) || B.type === 'fortress'));
-    c.fillStyle = CT.grass;
-    c.fillRect(0, 0, WORLD_W, WORLD_H);
+    /* v7.66 — 전장 유형에 맞는 수채화 바탕(평야·숲·산악·수상)이 있으면 통이미지 대신 그 바탕을 깐다.
+       나중에 칠하는 풀·길·물·숲·산 그림은 바탕이 있을 때만 옅게 얹어(softFill·fieldSoftColor) 결을 살린다. */
+    fieldMapSet();
+    if (fieldMapCur) {
+      c.drawImage(fieldMapCur, 0, 0, WORLD_W, WORLD_H);
+      c.fillStyle = FIELD_MAP_TINT.grass;
+      c.fillRect(0, 0, WORLD_W, WORLD_H);
+    } else {
+      c.fillStyle = CT.grass;
+      c.fillRect(0, 0, WORLD_W, WORLD_H);
+    }
     for (let i = 0; i < 26; i++) {
       const hx = ctHash(i, 0, 950), hy = ctHash(i, 1, 951), hr = ctHash(i, 2, 952), ht = ctHash(i, 3, 953);
       const px = hx * WORLD_W, py = hy * WORLD_H, r = TILE * (1.4 + hr * 2.2);
@@ -7528,6 +7710,8 @@
     ctHBlocks(c);
     /* ①-d v7.63 — 공성 마당 수채화 소품(군기 깃대·부서진 목재) — 판정 없는 장식 */
     ctSiegeDecor(c);
+    /* ①-e v7.66 — 진영·공성 병기 수채화 소품(군막·충차·공성탑) — 판정 없는 장식 */
+    ctBattleProps(c);
     /* ② 전략 지형 — 다른 칸을 다 칠한 뒤에 얹는다.
        v6.94b — 군량고·무기고 그림은 칸보다 넓어서(지붕이 위 칸까지 올라간다) 먼저 그리면
        옆 칸이 덮어 자른다. */
@@ -7539,6 +7723,7 @@
     }
     /* ③ 입체 그림자 — 지형이 다음 칸 위로 드리우는 그늘 */
     ctShadowPass(c);
+    fieldMapCur = null;
     return cv;
   }
   function drawCustomTerrain() {
@@ -7929,14 +8114,15 @@
   }
   function drawKeyProps() {
     if (!B || !B.tiles) return;
-    const tower = loadImg(TOWER_SRC);
+    const towerV2 = towerV2Img();            /* v7.66 — 수채화 망루 우선, 로드 전이면 옛 스프라이트 */
+    const tower = towerV2 || loadImg(TOWER_SRC);
     const keep = loadImg('assets/battle/hq_pavilion.webp?v=313');
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const ch = B.tiles[y][x];
         if (ch === 'T') {
           drawSoftShadow(x, y, 0.36, 0.12, 0.32);
-          drawPropTall(tower, x, y, 0.94, 0.96);
+          drawPropTall(tower, x, y, towerV2 ? 0.98 : 0.94, 0.96);
         } else if (ch === 'K') {
           /* v7.64 — K 묶음을 궁궐 전각 한 채로: 비율을 지키고 묶음 상자 폭에 맞춰 한 번만 그린다
              (예전에는 칸마다 정사각으로 눌러 그려 전각이 두 채로 찌그러져 보였다). */
@@ -24887,6 +25073,17 @@
      · 살아 있는 망루 위에는 500/500 내구도 바를 그대로 얹는다. */
   const TOWER_SRC = 'assets/battle/watchtower.webp?v=313';   // v6.94 — 재채색 반영
   const TOWER_SRC_ALLY = 'assets/battle/watchtower_ally.webp?v=313';   // v6.94 — 재채색 반영
+  /* v7.66 — 통일 수채화 망루(정상·파손). 로드 전에는 옛 스프라이트로 폴백 */
+  const TOWER_SRC_V2 = 'assets/bg/watchtower_v2.webp?v=338';
+  const TOWER_BROKEN_V2_SRC = 'assets/bg/watchtower_broken_v2.webp?v=338';
+  function towerV2Img() {
+    const im = loadImg(TOWER_SRC_V2);
+    return (im && im.complete && im.naturalWidth) ? im : null;
+  }
+  function towerBrokenV2Img() {
+    const im = loadImg(TOWER_BROKEN_V2_SRC);
+    return (im && im.complete && im.naturalWidth) ? im : null;
+  }
   function towerSprite(side) {
     const ally = loadImg(TOWER_SRC_ALLY);
     if (side === 'ally' && ally.complete && ally.naturalWidth) return ally;
@@ -24914,7 +25111,8 @@
       const cx = px + TILE * 0.5;
       const base = py + TILE * 0.92;                 /* 망루 발이 닿는 줄 */
       const h = TILE * 1.04;                          /* 한 칸보다 살짝 크게 */
-      const img = towerSprite(t.side);
+      const v2 = towerV2Img();                       /* v7.66 — 수채화 망루 우선, 없으면 옛 스프라이트 */
+      const img = v2 || towerSprite(t.side);
       const ready = !!(img && img.complete && img.naturalWidth);
       const w = ready ? h * (img.naturalWidth / img.naturalHeight) : h;
       ctx.save();
@@ -24926,6 +25124,22 @@
       ctx.fill();
       if (t.alive) {
         if (ready) ctx.drawImage(img, cx - w / 2, base - h, w, h);
+        /* v7.66 — 수채화 망루(v2)는 진영 구분이 없어 아군 망루에는 푸른 깃발을 꽂는다 */
+        if (v2 && t.side === 'ally') {
+          const fx = cx + w * 0.30, fy1 = base - h * 0.965;
+          ctx.strokeStyle = 'rgba(30,22,12,0.92)';
+          ctx.lineWidth = Math.max(1.4, TILE * 0.03);
+          ctx.beginPath(); ctx.moveTo(fx, base - h * 0.78); ctx.lineTo(fx, fy1); ctx.stroke();
+          ctx.fillStyle = '#5aa0ff';
+          ctx.beginPath();
+          ctx.moveTo(fx, fy1);
+          ctx.lineTo(fx + w * 0.24, fy1 + h * 0.045);
+          ctx.lineTo(fx, fy1 + h * 0.095);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(20,40,80,0.9)';
+          ctx.lineWidth = Math.max(1, TILE * 0.018);
+          ctx.stroke();
+        }
         /* 내구도 바 + 500/500 — 부대 병력 라벨과 같은 방식으로 화면 배율에 맞춰 크기를 잡고,
            도트 위에서도 읽히게 검은 반침·글자 외곽선을 준다 */
         const k = clamp(1 / Math.max(0.5, cam.s), 1, 1.6);
@@ -24949,11 +25163,14 @@
       } else {
         /* 파괴 — 부러진 윗면을 남긴 성벽 몸통(그을린 스프라이트) + 발치의 돌무더기 */
         const cut = base - TILE * 0.42;
-        /* v7.43 — 파괴된 망루는 전용 스프라이트(watchtower_broken.webp)로 교체. 로드 전이면 기존 잔해 그리기 폴백 */
-        const brk = loadImg('assets/battle/watchtower_broken.webp?v=313');
+        /* v7.43 — 파괴된 망루는 전용 스프라이트(watchtower_broken.webp)로 교체. 로드 전이면 기존 잔해 그리기 폴백
+           v7.66 — 통일 수채화 파손 망루(watchtower_broken_v2.webp) 우선 (파편까지 그림에 있어 캔버스 잔해는 건너뛴다) */
+        const brk2 = towerBrokenV2Img();
+        const brk = brk2 || loadImg('assets/battle/watchtower_broken.webp?v=313');
         if (brk.complete && brk.naturalWidth) {
           const bw2 = h * (brk.naturalWidth / brk.naturalHeight);
           ctx.drawImage(brk, cx - bw2 / 2, base - h, bw2, h);
+          if (brk2) { ctx.restore(); return; }
         } else if (ready) {
           const x0 = cx - w / 2, x1 = cx + w / 2;
           ctx.save();
