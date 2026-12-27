@@ -1,0 +1,49 @@
+{
+  "name": "mayunlu_8f",
+  "file": "assets/sprites/mayunlu_8f.webp",
+  "format": "webp",
+  "sheetW": 1264,
+  "sheetH": 616,
+  "cellW": 316,
+  "cellH": 308,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 148,
+  "anchorY": 299,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 148.32 / 299.04; source anchor 309 / 623 x 0.48). Decoded bottom solid rows (alpha>=180) = 298, 298, 298, 298, 298, 298, 298, 299 (anchorY 299 within 1 px rounding).",
+  "baselineY": 299,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 말 위에서 활을 왼손에 세워 들고 오른손으로 화살을 시위에 걸어 오른쪽을 겨누는 준비 자세",
+    "5": "windup - 활을 오른쪽으로 길게 뻗어 시위를 볼까지 당겨 화살을 겨누는 자세",
+    "6": "strike - 활시위를 놓아 화살을 쏘아, 화살촉 끝에서 노란-흰 별 모양 불꽃이 크게 번쩍이며 화살이 오른쪽으로 날아가는 자세",
+    "7": "follow_through - 말을 달리며 활을 왼손에 다시 세워 든 여운 자세"
+  },
+  "notes": [
+    "Hero: mayunlu_8f — 마운록(馬雲騄) 8-frame 4x2 sheet (A-rank hero batch Part 12b — 아군 A급 영웅 10종 중 22번째 묶음, by Momo). 촉의 궁기 — 은빛 날개 장식으로 높이 묶은 짙은 갈색 긴 말총머리와 금빛·청록 보석 이마 머리띠, 붉은 목 스카프와 붉은 망토, 금테 두른 청록빛 비늘 갑옷(어깨 갑옷·가슴 금빛 원형 장식), 금빛 버클의 갈색 허리띠, 등 뒤의 갈색 화살통(깃 달린 화살 한 다발), 금빛 활끝의 갈색 활, 짙은 남회색 바지·갈색 장화; 금빛 고삐·굴레와 초록 안장천(금빛 술 장식)을 두른 흰 말(크림빛 갈기·꼬리), 밝게 웃는 소녀 궁기. data/generals.json cross-check: id 432, 촉, tier A급, job 궁기, skill '서량 여장군의 질주' (data/a_rank_units_manifest.json id 432 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part12b_10-8ea73ba98b2f4b9495ef8cce0d755282.zip -> mayunlu_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,018,409 px fully transparent, 39,615 px semi-transparent (the artist's own anti-aliased edge and FX), 1,095,320 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; the f6 arrow-tip star flash is drawn semi-transparent (f6 6,779 semi px vs 4,077-5,757 on the other frames; no interior comp >= 150 px) and the drawn bowstring on f5 is a thin soft-alpha line (f5 interior comp 157 px mean 210 @ x958-1018,y1159-1180), so on magenta the background shows faintly through the star flash; interior semi-transparent 3,269 px, 45 enclosed transparent holes 46,943 px >=50 px at source resolution (normal gaps between the bow, bowstring, arms, reins and horse — the largest, 8,336 px @ x960-1057,y970-1117 and 4,890 px @ x956-1059,y1148-1253, are the openings enclosed by the drawn bow and its string on f5; 8,072 px @ x1558-1653,y972-1119 and 5,596 px @ x1558-1659,y1148-1255 are the same openings on f6); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives exactly 8 groups >= 20,000 px, each holding one frame body (no group merged two frames, no split needed, and there are no detached specks). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[1, 2, 3, 4, 8, 5, 6, 7]); every foreground pixel belongs to its own dilated group. No detached FX pixels exist in this sheet.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=309 and the bottom solid pixel row (foot contact) sits at source anchorY=623 (source-level body-core centroid spread after shift +0.16..+0.50 px vs anchorX=148; decoded body-core centroid spread -0.18..+2.14 px vs anchorX=148; decoded bottom solid rows alpha>=180: 298, 298, 298, 298, 298, 298, 298, 299, anchorY=299). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the rider + horse body, 78,992-83,303 px on all 8 frames — the f2/f7 horse tail tuft is the only other core >= 1,500 px and is excluded). Source bottom solid rows (pre-shift): run 765, 765, 759, 767, attack 1531, 1533, 1537, 1539 — every frame's lowest solid row (f0-f7, including f6) is a horse-hoof sole (the hooves on the ground line; checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the hooves), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.87/0.87/0.81, f0-f2 0.81, f1-f3 0.86; all 8 run/attack frames distinct). run cycle alternates forward-leaning gallop (f0/f2) and upright stride (f1/f3), the bow carried upright in the leading hand with the quiver of arrows on the back; the white horse wears a green gold-trimmed saddlecloth with tassels.",
+    "Scale: built on the source-resolution canvas (cell 658x642, anchor 309,623), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 316x308 (sheet 1264x616); anchor in scaled pixels = round(309 x0.48)=148, round(623 x0.48)=299 (exact 148.32 / 299.04). The same x0.48 factor was used for all Part 12b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 14/53/23/9, f1 12/52/24/9, f2 12/51/26/9, f3 12/53/22/9, f4 9/53/25/9, f5 13/48/10/9, f6 15/8/8/9, f7 25/52/16/8; minimum margins left 9 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f4 horse tail reaches left 9 px; f5 drawn bow reaches top 10 px (left 13 px); f6 arrow-tip star flash reaches right 8 px and top 8 px; f0 top 23 px, f1 24 px, f2 26 px, f3 22 px, f7 16 px. No detached specks (dilation gives exactly 8 groups, none dropped). Separate solid cores (excluded from the body centroid by the largest-core rule): the white horse's tail tuft f2 1,514 px @ x1327-1404,y517-609 (1.9% of the 79,134 px body core), f7 1,562 px @ x1979-2027,y1283-1394 (2.0% of the 79,938 px body core) — both below the old 8% union threshold; no other secondary core >= 1,500 px; decoded union readback equals the body-core readback on all 8 frames.",
+    "Encoded lossy WebP (quality 82, alpha_quality 100, method 6, exact=False), 207,842 bytes (203.0 KiB) (q88 gave 237,550 bytes = 232.0 KiB and q86 gave 225,864 bytes = 220.6 KiB and q90 gave 251,046 bytes = 245.2 KiB and q84 gave 215,600 bytes = 210.5 KiB and q92 gave 263,832 bytes = 257.6 KiB, all over the 210 KiB window, so q82 was used to land inside 140-210 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1264x616 RGBA, alpha==0 px 491,887, semi-transparent 55,931, max alpha 255; bright edge pixels adjacent to transparency 72 / 15,368 (0.47%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (8,054); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}

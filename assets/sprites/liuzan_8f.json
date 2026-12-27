@@ -1,0 +1,49 @@
+{
+  "name": "liuzan_8f",
+  "file": "assets/sprites/liuzan_8f.webp",
+  "format": "webp",
+  "sheetW": 1336,
+  "sheetH": 580,
+  "cellW": 334,
+  "cellH": 290,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 146,
+  "anchorY": 281,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 146.4 / 280.8; source anchor 305 / 585 x 0.48). Decoded bottom solid rows (alpha>=180) = 280, 280, 280, 280, 280, 280, 281, 280 (anchorY 281 within 1 px rounding).",
+  "baselineY": 281,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 북채 한 자루를 왼손에 높이 들고 다른 자루는 북면에 올려놓은 준비 자세",
+    "5": "windup - 북채를 머리 위로 더 높이 치켜들며 북 오른쪽 테두리에서 작은 노란 불꽃이 튀는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 두 손으로 북채를 내리쳐 북면을 때려, 북에서 주황-붉은-노란 불꽃 줄기가 크게 솟아오르는 자세",
+    "7": "follow_through - 북채를 다시 높이 들고 활짝 웃는 여운 자세"
+  },
+  "notes": [
+    "Hero: liuzan_8f — 유찬(留贊) 8-frame 4x2 sheet (A-rank hero batch Part 12b — 아군 A급 영웅 10종 중 22번째 묶음, by Momo). 오의 군악대 — 금테 두른 짙은 강철빛 철 투구(금빛 이마 장식·꼭지·붉은 술·볼 가리개), 금테 두른 흑회색 비늘 갑옷(어깨 갑옷·앞치마 갑옷·붉은 가슴 띠), 붉은 망토와 붉은 목 스카프, 가슴을 가로질러 허리 앞에 매단 붉은 통북(놋쇠 고리·가죽 테두리, 북면은 크림빛), 나무 북채 두 자루, 짙은 회색 바지, 금테 갈색 장화, 풍성한 검은 수염과 콧수염, 활짝 웃는 얼굴. data/generals.json cross-check: id 462, 오, tier A급, job 군악대, skill '군가 제창의 기세' (data/a_rank_units_manifest.json id 462 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part12b_10-8ea73ba98b2f4b9495ef8cce0d755282.zip -> liuzan_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,117,248 px fully transparent, 20,081 px semi-transparent (the artist's own anti-aliased edge and FX), 1,016,015 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; only the f6 flame is drawn semi-transparent at its tips (f6 3,486 semi px vs 1,959-2,836 on the other frames; interior semi-transparent only 33 px on f6); interior semi-transparent 206 px, 12 enclosed transparent holes 5,892 px >=50 px at source resolution (normal gaps between arms, drum strap, cape and legs — the largest, 1,672 px @ x2234-2285,y1234-1293, is between the raised stick arm and the cape on f7; 1,036 px @ x392-441,y486-527 and 1,004 px @ x1626-1675,y486-525 are the gaps enclosed by the bent arm and the body on f0/f2; 882 px @ x988-1031,y1246-1291 is between the arm and drum on f5); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 10 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 508, 308 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 2 specks (64 px) [f6: 48 px @ x1731,y1227] (second-nearest frame was always >= 2.73x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=305 and the bottom solid pixel row (foot contact) sits at source anchorY=585 (source-level body-core centroid spread after shift +0.22..+0.64 px vs anchorX=146; decoded body-core centroid spread -0.08..+0.44 px vs anchorX=146; decoded bottom solid rows alpha>=180: 280, 280, 280, 280, 280, 280, 281, 280, anchorY=281). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body on all 8 frames, 66,976-90,661 px — the f6 drum + flame burst is the only other core >= 1,500 px and is excluded). Source bottom solid rows (pre-shift): run 747, 751, 747, 751, attack 1501, 1501, 1495, 1501 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (on f6 the barrel drum's bottom rim sits on the same ground line as the boot; checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the feet or drum), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.66/0.66/0.68, f0-f2 0.93, f1-f3 0.88; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), one drumstick raised in one hand and the other held low over the barrel drum slung at the waist; f5 winds up with a spark at the drum rim and f6 strikes the drum head in a burst of flame.",
+    "Scale: built on the source-resolution canvas (cell 696x604, anchor 305,585), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 334x290 (sheet 1336x580); anchor in scaled pixels = round(305 x0.48)=146, round(585 x0.48)=281 (exact 146.4 / 280.8). The same x0.48 factor was used for all Part 12b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 10/79/15/9, f1 29/93/8/9, f2 8/78/15/9, f3 27/93/11/9, f4 26/96/25/9, f5 26/59/15/9, f6 32/8/32/8, f7 31/85/19/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f1 helmet plume reaches top 8 px; f2 trailing red cape reaches left 8 px (top 15 px); f6 flaming drum burst reaches right 8 px (top 32 px); f0 top 15 px, f3 11 px, f4 25 px, f5 15 px, f7 19 px. Detached flecks attached to f6: 2 comps (64 px; the larger 48 px @ x1731,y1227, the other 16 px; dilated groups 508 and 308 px re-attached to f6, second-nearest frame was >=2.73x farther, no near-tie). Separate solid core: f6 drum + flame burst 25,232 px @ x1655-1825,y1143-1481 (37.7% of the 66,976 px body core, above the old 8% union threshold) — excluded from the centroid by the body-core (largest-core) rule; under the old >=8% union rule the f6 centroid would have been pulled +33.3 scaled px (union readback 179.29 vs anchorX=146). No secondary core >= 1,500 px on the other 7 frames.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 188,632 bytes (184.2 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1336x580 RGBA, alpha==0 px 519,213, semi-transparent 36,185, max alpha 255; bright edge pixels adjacent to transparency 1 / 10,135 (0.01%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (5,781); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}

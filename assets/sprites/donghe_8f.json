@@ -1,0 +1,49 @@
+{
+  "name": "donghe_8f",
+  "file": "assets/sprites/donghe_8f.webp",
+  "format": "webp",
+  "sheetW": 1200,
+  "sheetH": 578,
+  "cellW": 300,
+  "cellH": 289,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 126,
+  "anchorY": 280,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 126.24 / 279.84; source anchor 263 / 583 x 0.48). Decoded bottom solid rows (alpha>=180) = 279, 279, 279, 279, 279, 280, 279, 280 (anchorY 280 within 1 px rounding).",
+  "baselineY": 280,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 나무 나침반 판을 가슴 앞에 수평으로 들고 죽간을 다른 손에 쥔 준비 자세",
+    "5": "windup - 나침반 판을 왼쪽 위로 높이 치켜들고 죽간을 쥔 채 몸을 앞으로 기울이는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 죽간을 한 손에 쥔 채 다른 손바닥을 앞으로 내질러, 앞쪽에 금빛 팔괘 문양 고리(팔괘 나침반 환)가 크게 떠오르는 자세",
+    "7": "follow_through - 나침반 판을 다시 가슴 앞에 들고 죽간을 쥔 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: donghe_8f — 동화(董和) 8-frame 4x2 sheet (A-rank hero batch Part 12b — 아군 A급 영웅 10종 중 22번째 묶음, by Momo). 촉의 풍수사 — 검푸른 관모(금빛 앞장식·가로 금빛 비녀·양옆으로 늘어뜨린 청록 술), 청록빛 도포(소매·자락의 금빛 구름 무늬와 갈색 깃·소맷단), 허리에 묶은 청록 띠 매듭, 흰 속옷과 흰 속치마, 짙은 갈색 장화, 짧은 콧수염과 뾰족한 턱수염, 한 손에 원형 나침반 눈금이 음각된 네모난 나무 풍수판(나침반 판), 다른 손에 대나무 죽간 두루마리. data/generals.json cross-check: id 434, 촉, tier A급, job 풍수사, skill '청렴한 서무 행정' (data/a_rank_units_manifest.json id 434 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part12b_10-8ea73ba98b2f4b9495ef8cce0d755282.zip -> donghe_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,214,202 px fully transparent, 73,107 px semi-transparent (the artist's own anti-aliased edge and FX), 866,035 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque but the green robe/sleeve carries scattered soft semi-transparent wash patches in every frame (interior comps up to 998 px, mean alpha 152-244: e.g. f0 998 px mean 185 @ x133-305,y416-545, f3 814 px mean 201 @ x1999-2134,y408-577), and the f6 golden bagua ring FX is drawn semi-transparent (f6 16,715 semi px vs 6,585-9,584 on the other frames; interior comps 268 px mean 213 @ x1379-1428,y1117-1138, 229 px mean 214 @ x1279-1331,y1308-1371, 214 px mean 238 @ x1429-1468,y1141-1168) with a 26,137 px enclosed transparent centre, so on magenta the background shows faintly through those robe patches and clearly through the ring; interior semi-transparent 20,353 px, 7 enclosed transparent holes 29,108 px >=50 px at source resolution (the 26,137 px hole @ x1680-1845,y1070-1377 is the centre of the f6 bagua ring; 1,451 px @ x846-893,y1042-1131 and 884 px @ x874-917,y1096-1153 are gaps between the raised board, sleeve and arm on f5; 368 px @ x1472-1497,y486-509 is the gap between the board and sleeve on f2; the rest are gaps between arms, sleeves and legs); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives exactly 8 groups >= 20,000 px, each holding one frame body (no group merged two frames, no split needed, and there are no detached specks). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. No detached FX pixels exist in this sheet.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=263 and the bottom solid pixel row (foot contact) sits at source anchorY=583 (source-level body-core centroid spread after shift +0.01..+0.47 px vs anchorX=126; decoded body-core centroid spread -0.54..+0.03 px vs anchorX=126; decoded bottom solid rows alpha>=180: 279, 279, 279, 279, 279, 280, 279, 280, anchorY=280). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/robe on all 8 frames, 66,826-95,743 px; no secondary large solid core). Source bottom solid rows (pre-shift): run 747, 751, 745, 751, attack 1499, 1497, 1495, 1497 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the feet), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.67/0.6/0.62, f0-f2 0.77, f1-f3 0.8; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the square compass board held flat in front of the chest and the bamboo-slip scroll in the other hand; f5 lifts the board high and f6 pushes an open palm forward instead of the board.",
+    "Scale: built on the source-resolution canvas (cell 626x602, anchor 263,583), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 300x289 (sheet 1200x578); anchor in scaled pixels = round(263 x0.48)=126, round(583 x0.48)=280 (exact 126.24 / 279.84). The same x0.48 factor was used for all Part 12b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 27/82/27/9, f1 42/86/8/9, f2 18/76/31/9, f3 44/89/18/9, f4 25/78/33/9, f5 8/66/25/8, f6 16/8/40/9, f7 49/88/26/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f1 article-hat crown reaches top 8 px; f2 trailing robe hem reaches left 18 px; f5 raised compass board reaches left 8 px; f6 golden bagua ring reaches right 8 px (top 40 px); f0 top 27 px, f3 18 px, f4 33 px, f7 26 px. No detached specks (dilation gives exactly 8 groups, none dropped). No separate solid core >= 1,500 px on any frame — decoded body-core readback equals the union readback on all 8 frames.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 181,796 bytes (177.5 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1200x578 RGBA, alpha==0 px 459,922, semi-transparent 46,530, max alpha 255; bright edge pixels adjacent to transparency 60 / 10,566 (0.57%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (6,741); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}
