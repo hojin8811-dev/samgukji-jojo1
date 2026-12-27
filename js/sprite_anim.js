@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var SK = window.SK = window.SK || {};
-  var VER = '334';
+  var VER = '335';
   var P = 'assets/sprites/';
   var REG = {}, CLS = { geombyung:'swordman', gunwoong:'swordman', mudoga:'swordman', yasubyung:'swordman', changbyung:'spearman', gibi:'cavalry', gunggi:'cavalry', gungsu:'archer', yeonnobyung:'crossbow', chaeksa:'strategist', pungsusa:'strategist', dosa:'strategist', muhui:'strategist', gunakdae:'strategist', pocha:'siege', balseokcha:'siege', sanjeok:'bandit', sujeok:'bandit', deunggabyung:'shieldman' };
   ('서서:xushu 조조:caocao 유비:liubei 손권:sunquan 하후돈:xiahoudun 하후연:xiahouyuan 장료:zhangliao 전위:dianwei 허저:xuchu 서황:xuhuang 장합:zhanghe 순욱:xunyu 순유:xunyou 곽가:guojia 가후:jiaxu 사마의:simayi 조인:caoren 조비:caopi 장비:zhangfei 조운:zhaoyun 마초:machao 황충:huangzhong 제갈량:zhugeliang 방통:pangtong 법정:fazheng 강유:jiangwei 위연:weiyan 손견:sunjian 손책:sunce 주유:zhouyu 노숙:lusu 여몽:lvmeng 육손:luxun 감녕:ganning 태사자:taishici 주태:zhoutai 황개:huanggai 정보:chengpu 서성:xusheng 정봉:dingfeng 엄안:yanyan 여포:lubu 초선:diaochan 동탁:dongzhuo 원소:yuanshao 안량:yanliang 문추:wenchou 장각:zhangjiao 맹획:menghuo 축융:zhurong 화웅:huaxiong 광개토대왕:gwanggaeto 을지문덕:eulji 연개소문:yeongaesomun 양만춘:yangmanchun 온달:ondal 계백:gyebaek 근초고왕:geunchogo 김유신:kimyushin 김춘추:kimchunchu 견희:zhenji 종회:zhonghui 등애:dengai 육항:lukang 손상향:sunshangxiang 원술:yuanshu 공손찬:gongsunzan 맹달:mengda 동명성왕:dongmyeong 장수왕:jangsu 온조왕:onjo 무령왕:muryeong 진흥왕:jinheung 선덕여왕:seondeok 문무왕:munmu 왕건:wanggeon 강감찬:ganggamchan 윤관:yungwan 척준경:cheokjungyeong 최무선:choemuseon 이성계:yiseonggye 정도전:jeongdojeon 이방원:yibangwon 세종대왕:sejong 이순신:yisunsin 정약용:jeongyakyong 최영:choeyeong 장보고:jangbogo 황진이:hwangjini 주창:zhoucang 방덕:pangde 안중근:ahnjunggeun 김좌진:kimjwajin 김구:kimgu 관우:guanyu_v2 손오공:dlc_01 알렉산더:dlc_02 잔다르크:dlc_03 아서왕:dlc_04 미야모토_무사시:dlc_05 칭기즈칸:dlc_06 클레오파트라:dlc_07 레오니다스:dlc_08 홍길동:dlc_09 전우치:dlc_10 아킬레우스:dlc_11 헤라클레스:dlc_12 토르:dlc_13 오딘:dlc_14 로빈_후드:dlc_15 란슬롯:dlc_16 멀린:dlc_17 나폴레옹:dlc_18 카이사르:dlc_19 한니발:dlc_20 삼장법사:dlc_21 저팔계:dlc_22 사오정:dlc_23 나타:dlc_24 항우:dlc_25 오다_노부나가:dlc_26 사나다_유키무라:dlc_27 블라드_체페슈:dlc_28 임꺽정:dlc_29 구미호:dlc_30').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; });
@@ -42,6 +42,24 @@
        최치원(313)·도선국사(314).
      · 기존 278키와 이름 겹침 0 (등록 후 298키). */
   ('엄준:yanjun 장연:zhangyan 근초고태자:geunchogo_prince 고이왕:goiwang 동천왕:dongcheonwang 미천왕:micheonwang 법흥왕:beopheungwang 지증왕:jijeungwang 진덕여왕:jindeok 월명사:wolmyeongsa 고선지:goseonji 서희:seohui 궁예:gungye 견훤:gyeonhwon 신숭겸:sinsunggyeom 복지겸:bokjigyeom 배현경:baehyeongyeong 홍유:hongyu 최치원:choechiwon 도선국사:doseon').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; });
+  /* ══ v7.65 — A급 장수 전용 시트 Part 10a·10b·11a·11b·12a·12b·13 67종 추가 (REG 298 → 365 키 · 전용 시트 381장 전수 연결) ══
+     · 10a(10) 양규(315)·김숙흥(316)·지채문(317)·이자연(318)·김부식(319)·묘청(320)·정중부(321)·경대승(323)·최충헌(324)·김취려(325)
+     · 10b(10) 박서(326)·김경손(327)·배중손(329)·김통정(330)·공민왕(332)·정지(335)·정몽주(339)·남은(341)·조준(342)·하륜(343)
+     · 11a(10) 황희(344)·장영실(347)·김종서(348)·이징옥(349)·성삼문(350)·신숙주(351)·한명회(352)·세조(353)·권율(355)·곽재우(356)
+     · 11b(10) 김시민(357)·조헌(358)·고경명(359)·정발(360)·이억기(362)·김덕령(363)·서산대사(364)·사명대사(365)·유성룡(366)·이황(368)
+     · 12a(10) 이이(369)·이규보(371)·설총(373)·임경업(374)·김응하(375)·검모잠(378)·이각(388)·곽사(389)·왕준(416)·문앙(418)
+     · 12b(10) 마운록(432)·동화(434)·이밀(449)·유찬(462)·여거(460)·오언(464)·손분(453)·시적(463)·도황(465)·주이(461)
+     · 13(7)   공손연(475)·사섭(480)·채모(493)·괴량(495)·괴월(496)·초고왕(586)·홍범도(594)
+     각 *_8f.json 의 한글 이름·id·세력·tier(A급)·병과·특기를 data/generals.json 과 대조(67/67 일치), 기존 298키와 이름 겹침 0(등록 후 365키).
+     남은 16장은 병종·이름 규칙 공용 시트(swordman·spearman·cavalry·archer·crossbow·strategist·siege·bandit·shieldman·yellowturban·imperial)와
+     보류한 옛 시트(elite_cav·naval·tiger_cav·guanyu·zhoucang_v2) — REG 에 넣지 않는다. */
+  ('양규:yanggyu 김숙흥:kimsukheung 지채문:jichaemun 이자연:ijayeon 김부식:kimbusik 묘청:myocheong 정중부:jeongjungbu 경대승:gyeongdaeseung 최충헌:choechungheon 김취려:kimchwihyeo').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; }); /* Part 10a (10) */
+  ('박서:bakseo 김경손:kimgyeongson 배중손:baejungson 김통정:kimtongjeong 공민왕:gongminwang 정지:jeongji 정몽주:jeongmongju 남은:nameun 조준:jojun 하륜:haryun').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; }); /* Part 10b (10) */
+  ('황희:hwanghui 장영실:jangyeongsil 김종서:kimjongseo 이징옥:yijingok 성삼문:seongsammun 신숙주:shinsukju 한명회:hanmyeonghoe 세조:sejo 권율:kwonyul 곽재우:gwakjaewoo').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; }); /* Part 11a (10) */
+  ('김시민:kimsimin 조헌:joheon 고경명:gogyeongmyeong 정발:jeongbal 이억기:yieokgi 김덕령:kimdeokryeong 서산대사:seosandaesa 사명대사:samyeongdaesa 유성룡:yuseongryong 이황:yihwang').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; }); /* Part 11b (10) */
+  ('이이:yiyi 이규보:yigyubo 설총:seolchong 임경업:imgyeongeop 김응하:kimeungha 검모잠:geommojam 이각:lijue 곽사:guosi 왕준:wangjun 문앙:wenyang').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; }); /* Part 12a (10) */
+  ('마운록:mayunlu 동화:donghe 이밀:limi 유찬:liuzan 여거:luju 오언:wuyan 손분:sunben 시적:shiji 도황:taohuang 주이:zhuyi').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; }); /* Part 12b (10) */
+  ('공손연:gongsunyuan 사섭:shixie 채모:caimao 괴량:kuailiang 괴월:kuaiyue 초고왕:chogowang 홍범도:hongbeomdo').split(' ').forEach(function (p) { var a = p.split(':'); REG[a[0].replace(/_/g, ' ')] = P + a[1] + '_8f'; }); /* Part 13 (7) */
   var sheets = {}, states = typeof WeakMap === 'function' ? new WeakMap() : null;
   var FADE = 70, IMPACT = 0.40;
 
