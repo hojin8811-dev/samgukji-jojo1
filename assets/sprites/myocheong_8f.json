@@ -1,0 +1,49 @@
+{
+  "name": "myocheong_8f",
+  "file": "assets/sprites/myocheong_8f.webp",
+  "format": "webp",
+  "sheetW": 1336,
+  "sheetH": 638,
+  "cellW": 334,
+  "cellH": 319,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 142,
+  "anchorY": 310,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 141.6 / 309.6; source anchor 295 / 645 x 0.48). Decoded bottom solid rows (alpha>=180) = 310, 309, 309, 309, 309, 309, 309, 309 (anchorY 310 within 1 px rounding).",
+  "baselineY": 310,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 지팡이를 몸 앞에 비스듬히 세워 두 손으로 쥐고 염주를 늘어뜨린 준비 자세",
+    "5": "windup - 지팡이를 머리 위로 높이 치켜들고 왼손을 앞으로 뻗어 염주를 흔드는 자세",
+    "6": "strike - 지팡이를 수평으로 오른쪽에 내질러, 금강저 장두에서 노란-주황빛 불꽃 고리(광륜)가 크게 번지는 자세",
+    "7": "follow_through - 지팡이를 다시 비스듬히 세워 두 손으로 쥔 여운 자세"
+  },
+  "notes": [
+    "Hero: myocheong_8f — 묘청(妙淸) 8-frame 4x2 sheet (A-rank hero batch Part 10a — 아군 A급 영웅 10종 중 23번째 묶음, by Momo). 고려의 도사 — 삭발한 머리, 금빛 무늬 테두리의 황토색 승복(도복) 위 왼쪽 어깨에 걸친 적갈색 가사, 금빛 둥근 버클의 띠와 무늬 수놓인 적갈색 앞자락, 목에 건 큼직한 나무 염주와 왼손에 늘어뜨린 염주 고리, 금빛 원형 고리와 고리가 달린 금강저 장두의 나무 지팡이(자루 끝 금빛 장식), 흰 행전·갈색 승려화; 미간을 찌푸린 앳된 얼굴의 승려 도사. data/generals.json cross-check: id 320, 한국, tier A급, job 도사, skill '서경 천도 주술' (data/a_rank_units_manifest.json id 320 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part10a_10-c111994f14c64d489b63549aab098add.zip -> myocheong_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,239,173 px fully transparent, 19,415 px semi-transparent (the artist's own anti-aliased edge and FX), 894,756 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is fully opaque (interior semi-transparent 0-6 px per frame; only the artist's anti-aliased edge is semi-transparent, 1,758-2,820 px per frame), and the f6 golden flame ring is drawn nearly opaque with a thin soft fringe, so on magenta no background shows through the body and only a fringe at the ring edge; interior semi-transparent 15 px, 46 enclosed transparent holes 31,116 px >=50 px at source resolution (normal gaps between the staff, the bead loop, the arms and the robe — the largest, 3,348 px @ x1714-1777,y1114-1219 and 2,476 px @ x1718-1785,y1238-1315, are the openings enclosed by the flame ring and staff on f6; 2,189 px @ x198-269,y480-573 on f3, 1,824 px @ x1448-1505,y474-535 on f2 and 1,736 px @ x130-193,y534-577 on f0 are gaps between the staff and the body); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives exactly 8 groups >= 20,000 px, each holding one frame body (no group merged two frames, no split needed, and there are no detached specks). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 6, 5, 8, 7]); every foreground pixel belongs to its own dilated group. No detached FX pixels exist in this sheet.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=295 and the bottom solid pixel row (foot contact) sits at source anchorY=645 (source-level body-core centroid spread after shift -0.56..-0.18 px vs anchorX=142; decoded body-core centroid spread -0.95..-0.44 px vs anchorX=142; decoded bottom solid rows alpha>=180: 310, 309, 309, 309, 309, 309, 309, 309, anchorY=310). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/robe body on all 8 frames, 66,158-81,682 px; no other core >= 1,500 px). Pose note: not a pose-template match with any other sheet in this batch — the staff-plant stance and overhead windup are its own (highest mask IoU with kimbusik_8f, mean 0.68 across 8 frames). Source bottom solid rows (pre-shift): run 745, 751, 747, 751, attack 1503, 1501, 1495, 1501 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the feet), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.64/0.61/0.63, f0-f2 0.76, f1-f3 0.72; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the staff carried diagonally across the body with the bead loop hanging from the left hand; f4 plants the staff, f5 raises it overhead and f6 thrusts it out so a golden flame ring curls around the finial.",
+    "Scale: built on the source-resolution canvas (cell 696x664, anchor 295,645), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 334x319 (sheet 1336x638); anchor in scaled pixels = round(295 x0.48)=142, round(645 x0.48)=310 (exact 141.6 / 309.6). The same x0.48 factor was used for all Part 10a sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 23/62/76/8, f1 43/77/52/9, f2 15/101/75/9, f3 43/69/68/9, f4 31/109/59/9, f5 8/85/8/9, f6 35/8/92/9, f7 34/55/75/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f5 raised staff reaches left 8 px and top 8 px; f6 golden flame ring reaches right 8 px; f2 left 15 px, f1 left 43 px, f3 left 43 px; f1 top 52 px, f4 59 px, f3 68 px, f2/f7 75 px, f0 76 px. No detached specks (dilation gives exactly 8 groups, none dropped); no secondary solid core >= 1,500 px on any frame (the f6 golden ring is drawn as thin semi-transparent strokes); decoded union readback equals the body-core readback on all 8 frames.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 181,122 bytes (176.9 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1336x638 RGBA, alpha==0 px 622,499, semi-transparent 40,745, max alpha 255; bright edge pixels adjacent to transparency 0 / 11,494 (0.00%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (4,465); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}

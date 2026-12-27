@@ -1,0 +1,49 @@
+{
+  "name": "choechungheon_8f",
+  "file": "assets/sprites/choechungheon_8f.webp",
+  "format": "webp",
+  "sheetW": 1308,
+  "sheetH": 606,
+  "cellW": 327,
+  "cellH": 303,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 163,
+  "anchorY": 295,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 163.2 / 295.2; source anchor 340 / 615 x 0.48). Decoded bottom solid rows (alpha>=180) = 294, 294, 294, 294, 294, 294, 294, 294 (anchorY 295 within 1 px rounding).",
+  "baselineY": 295,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 언월도를 몸 앞에 비스듬히 쥐어 칼날이 오른쪽 아래를 향한 준비 자세",
+    "5": "windup - 언월도를 머리 위로 높이 치켜들어 칼날이 왼쪽 위를 향하는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 언월도를 오른쪽 아래로 내리쳐, 칼날을 따라 주황-붉은-흰 불꽃 참격이 크게 번지는 자세",
+    "7": "follow_through - 언월도를 다시 비스듬히 들고 말을 달리는 여운 자세"
+  },
+  "notes": [
+    "Hero: choechungheon_8f — 최충헌(崔忠獻) 8-frame 4x2 sheet (A-rank hero batch Part 10a — 아군 A급 영웅 10종 중 23번째 묶음, by Momo). 고려의 기병 — 붉은 술이 달린 금테 강철 투구(금빛 이마 판), 검은 망토, 금빛 테두리와 둥근 가슴 장식·금빛 띠를 두른 짙은 회갈색 판금 갑옷, 금빛 버클의 허리띠, 회색 바지·짙은 갈색 장화, 한 손에 든 금빛 자루 테의 넓고 굽은 은빛 언월도(긴 손잡이 도끼창); 짙은 회색 굴레와 금빛 원형 장식·붉은 술 장식 가슴띠, 금테 붉은 안장천을 두른 짙은 갈색 말(검은 갈기·꼬리); 콧수염과 턱수염이 있는 말 탄 장수. data/generals.json cross-check: id 324, 한국, tier A급, job 기병, skill '교정도감 장악' (data/a_rank_units_manifest.json id 324 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part10a_10-c111994f14c64d489b63549aab098add.zip -> choechungheon_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 2,976,437 px fully transparent, 36,509 px semi-transparent (the artist's own anti-aliased edge and FX), 1,140,398 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; the f6 flame slash is drawn nearly opaque with a soft fringe (f6 4,169 semi px vs 4,020-4,984 on the other frames; interior semi-transparent 137 px on f6) and the helmet plume/cloak carry small soft shading patches (interior comps up to 100 px), so on magenta no background shows through the body and only a faint fringe at the slash edge; interior semi-transparent 3,372 px, 25 enclosed transparent holes 6,499 px >=50 px at source resolution (normal gaps between the glaive, reins, arms and the horse — the largest, 1,504 px @ x1036-1085,y644-699 on f1, 368 px @ x1722-1753,y526-545 on f2, 348 px @ x2338-2365,y516-535 on f3 and 348 px @ x1090-1119,y512-531 on f1); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 9 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 1070 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 2, 4, 1, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 1 specks (168 px) [f6: 168 px @ x1765,y1153] (second-nearest frame was always >= 8.31x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=340 and the bottom solid pixel row (foot contact) sits at source anchorY=615 (source-level body-core centroid spread after shift -0.04..+0.39 px vs anchorX=163; decoded body-core centroid spread -0.48..+0.18 px vs anchorX=163; decoded bottom solid rows alpha>=180: 294, 294, 294, 294, 294, 294, 294, 294, anchorY=295). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the rider + horse body, 82,658-87,230 px on all 8 frames — the f6 flame slash is the only other core >= 1,500 px and is excluded). Pose note: loosely shares the mounted-lancer gallop/ready layout with kimchwihyeo_8f in this same batch (Part 10a) — aligned mask IoU 0.74-0.89 on the run/ready frames (f4 0.89) but f6 differs (0.65: flamed glaive slam vs spear thrust spark); mean 0.77, mean colour difference 42.1/255. Source bottom solid rows (pre-shift): run 763, 763, 757, 763, attack 1523, 1521, 1523, 1523 — every frame's lowest solid row (f0-f7, including f6) is a horse-hoof sole (the hooves on the ground line; checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the hooves), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.91/0.66/0.65, f0-f2 0.67, f1-f3 0.85; all 8 run/attack frames distinct). run cycle alternates forward-leaning gallop (f0/f2) and upright stride (f1/f3), the glaive carried diagonally across the body with the blade high at the right; f4 lowers it across the horse, f5 raises it overhead and f6 slams it down in an orange-red flame arc.",
+    "Scale: built on the source-resolution canvas (cell 682x632, anchor 340,615), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 327x303 (sheet 1308x606); anchor in scaled pixels = round(340 x0.48)=163, round(615 x0.48)=295 (exact 163.2 / 295.2). The same x0.48 factor was used for all Part 10a sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 32/51/16/8, f1 28/50/15/8, f2 18/45/22/8, f3 27/50/8/8, f4 26/47/22/8, f5 8/52/16/8, f6 28/8/28/8, f7 33/51/16/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f5 raised glaive blade reaches left 8 px; f6 flame slash reaches right 8 px; f3 top 8 px, f1 15 px, f0/f7 16 px, f2/f4 22 px, f6 28 px. Detached flecks attached to f6: 1 comp (168 px @ x1765,y1153; the detached dilated group 1,070 px re-attached to f6, second-nearest frame >= 8.31x farther, no near-tie). Separate solid cores (excluded from the body centroid by the largest-core rule): the f6 flame slash 9,159 px @ x1699-1843,y1149-1415 (10.5% of the 87,230 px body core; decoded union readback 174.49 = +11.5 px) — above the 8% union threshold; no other secondary core >= 1,500 px; decoded union readback equals the body-core readback on the other 7 frames.",
+    "Encoded lossy WebP (quality 86, alpha_quality 100, method 6, exact=False), 214,024 bytes (209.0 KiB) (q88 gave 225,820 bytes = 220.5 KiB, over the 210 KiB window, so the next step q86 was used to land inside 140-210 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1308x606 RGBA, alpha==0 px 499,231, semi-transparent 51,444, max alpha 255; bright edge pixels adjacent to transparency 0 / 14,067 (0.00%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (11,855); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}

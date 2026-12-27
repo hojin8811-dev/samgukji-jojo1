@@ -1,0 +1,49 @@
+{
+  "name": "ijayeon_8f",
+  "file": "assets/sprites/ijayeon_8f.webp",
+  "format": "webp",
+  "sheetW": 1216,
+  "sheetH": 574,
+  "cellW": 304,
+  "cellH": 287,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 127,
+  "anchorY": 279,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 126.72 / 278.88; source anchor 264 / 581 x 0.48). Decoded bottom solid rows (alpha>=180) = 278, 278, 278, 278, 278, 278, 278, 278 (anchorY 279 within 1 px rounding).",
+  "baselineY": 279,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 나무 패를 왼쪽 위로 비스듬히 들어 올리고 두루마리를 쥔 준비 자세",
+    "5": "windup - 패를 머리 위로 높이 치켜들고 두루마리를 앞으로 내민 자세",
+    "6": "strike - 패를 오른쪽 앞으로 내지르며, 패 앞에 크림-흰빛 동심원과 십자 별이 그어진 둥근 마법진이 번지는 자세",
+    "7": "follow_through - 패를 가슴 앞에 내리고 두루마리를 옆에 든 여운 자세"
+  },
+  "notes": [
+    "Hero: ijayeon_8f — 이자연(李子淵) 8-frame 4x2 sheet (A-rank hero batch Part 10a — 아군 A급 영웅 10종 중 23번째 묶음, by Momo). 고려의 문신 풍수사 — 금빛 관 장식이 달린 검은 두 단 사모(양쪽으로 뻗은 관 날개), 금테 두른 자줏빛 도포와 청록빛 속옷·청록 소매 테두리, 금빛 띠와 금빛 문양이 수놓인 자주색 앞자락, 짙은 갈색 관화; 한 손에 둥근 나침반 문양이 새겨진 금빛 나무 패(문양 목판), 다른 손에 둘둘 만 크림빛 두루마리; 콧수염과 염소수염이 있는 문신 풍수사. data/generals.json cross-check: id 318, 한국, tier A급, job 풍수사, skill '문벌 외교 안정' (data/a_rank_units_manifest.json id 318 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part10a_10-c111994f14c64d489b63549aab098add.zip -> ijayeon_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,206,972 px fully transparent, 29,560 px semi-transparent (the artist's own anti-aliased edge and FX), 916,812 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; the f6 magic ring is drawn semi-transparent (f6 10,677 semi px vs 2,174-3,363 on the other frames, interior semi-transparent 960 px) and the robe hem carries soft semi-transparent wash patches on every frame (interior comps 309-379 px, mean alpha ~206-219), so on magenta the background shows faintly through the ring strokes and the robe hem; interior semi-transparent 4,118 px, 10 enclosed transparent holes 9,516 px >=50 px at source resolution (normal gaps — the largest, 2,801 px @ x1736-1827,y1082-1149, 2,634 px @ x1722-1817,y1312-1375, 1,068 px @ x1746-1805,y1290-1327, 945 px @ x1706-1727,y1238-1313 and 592 px @ x1718-1737,y1140-1217, are the openings enclosed between the magic-ring strokes on f6); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives exactly 8 groups >= 20,000 px, each holding one frame body (no group merged two frames, no split needed, and there are no detached specks). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 6, 8, 5]); every foreground pixel belongs to its own dilated group. No detached FX pixels exist in this sheet.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=264 and the bottom solid pixel row (foot contact) sits at source anchorY=581 (source-level body-core centroid spread after shift -0.41..-0.07 px vs anchorX=127; decoded body-core centroid spread -0.85..-0.46 px vs anchorX=127; decoded bottom solid rows alpha>=180: 278, 278, 278, 278, 278, 278, 278, 278, anchorY=279). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/robe body on all 8 frames, 74,327-92,631 px; no other core >= 1,500 px). Pose note: shares the scholar run/ready silhouette with kimbusik_8f in this same batch (Part 10a) — aligned mask IoU 0.83-0.87 on the run frames (f0-f3) and 0.72-0.85 on attack, but f6 differs (0.55: wooden tablet + magic ring vs fan sweep); mean 0.78, mean colour difference 53.0/255. Source bottom solid rows (pre-shift): run 747, 751, 745, 751, attack 1501, 1499, 1495, 1501 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the feet), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.7/0.63/0.65, f0-f2 0.79, f1-f3 0.89; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the wooden tablet held in one hand and the rolled scroll in the other; f4 holds the tablet out diagonally, f5 raises it overhead and f6 thrusts it forward so a cream-white concentric magic ring flashes in front of it.",
+    "Scale: built on the source-resolution canvas (cell 634x598, anchor 264,581), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 304x287 (sheet 1216x574); anchor in scaled pixels = round(264 x0.48)=127, round(581 x0.48)=279 (exact 126.72 / 278.88). The same x0.48 factor was used for all Part 10a sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 24/82/19/8, f1 41/88/8/8, f2 11/75/22/8, f3 41/89/12/8, f4 35/97/27/8, f5 26/64/21/8, f6 8/8/35/8, f7 55/80/19/8; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f6 magic ring reaches right 8 px and the pushed tablet hand reaches left 8 px; f1 top 8 px, f3 top 12 px, f0/f7 top 19 px, f5 21 px, f2 22 px, f4 27 px. No detached specks (dilation gives exactly 8 groups, none dropped); no secondary solid core >= 1,500 px on any frame (the f6 magic ring is drawn as thin semi-transparent strokes); decoded union readback equals the body-core readback on all 8 frames.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 163,434 bytes (159.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1216x574 RGBA, alpha==0 px 464,665, semi-transparent 35,258, max alpha 255; bright edge pixels adjacent to transparency 2 / 8,972 (0.02%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (6,167); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}
