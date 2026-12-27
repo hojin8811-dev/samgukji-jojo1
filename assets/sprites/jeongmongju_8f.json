@@ -1,0 +1,49 @@
+{
+  "name": "jeongmongju_8f",
+  "file": "assets/sprites/jeongmongju_8f.webp",
+  "format": "webp",
+  "sheetW": 1276,
+  "sheetH": 576,
+  "cellW": 319,
+  "cellH": 288,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 112,
+  "anchorY": 279,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 112.32 / 278.88; source anchor 234 / 581 x 0.48). Decoded bottom solid rows (alpha>=180) = 279, 278, 278, 278, 278, 278, 278, 278 (anchorY 279 within 1 px rounding).",
+  "baselineY": 279,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 죽간 두루마리를 오른손에 쥐고 네모난 나무 풍수판을 왼손에 들어 가슴 앞에 세운 준비 자세",
+    "5": "windup - 나무 풍수판을 높이 들어 올려 앞쪽으로 내밀며 죽간을 다른 손에 쥔 자세",
+    "6": "strike - 몸을 앞으로 내밀며 풍수판을 앞으로 내질러, 판 앞에서 연노랑-흰 팔괘 문양 환(사괘 글자와 중심 빛구슬)이 크게 떠오르는 자세",
+    "7": "follow_through - 풍수판을 가슴 앞에 다시 들고 죽간을 쥔 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: jeongmongju_8f — 정몽주(鄭夢周) 8-frame 4x2 sheet (A-rank hero batch Part 10b — 아군 A급 영웅 10종 중 한국 고려~조선 초 20종(Part 10a·10b) 중 후반 10종, by Momo). 한국의 풍수사 — 양옆으로 길게 늘어뜨린 두 날개가 달린 흑색 유건, 청록빛 도포(짙은 남색 깃·소맷단·자락 끝), 흰 속옷과 흰 속치마, 금빛 네모 버클의 갈색 허리띠, 짙은 갈색 신발, 짧은 콧수염과 뾰족한 턱수염, 한 손에 든 대나무 죽간 두루마리, 다른 손에 든 금빛 나침반 문양이 음각된 네모난 나무 풍수판. data/generals.json cross-check: id 339, 한국, tier A급, job 풍수사, skill '단심가의 충의' (data/a_rank_units_manifest.json has no entry for id 339 (checked by name and id; generals.json is the source of truth)). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part10b_10-6148e5abff194c65ab960b11b52b4377.zip -> jeongmongju_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,294,207 px fully transparent, 45,207 px semi-transparent (the artist's own anti-aliased edge and FX), 813,930 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque but the teal robe/sleeve carries scattered soft semi-transparent wash patches in every frame (interior comps 175-427 px, mean alpha 176-241: e.g. f0 424 px mean 225.8 @ x175-303,y419-508 and 249 px mean 187.4 @ x391-449,y436-502, f2 427 px mean 225.5 @ x1375-1541,y415-470), and the f6 pale-yellow trigram rune circle (four trigram bars around a glowing central orb) is drawn semi-transparent (f6 16,633 semi px vs 3,186-4,675 on the other frames; interior comps 443 px mean 187.1 @ x1681-1705,y1178-1281, 334 px mean 198.7 @ x1680-1715,y1120-1184, 282 px mean 176.4 @ x1757-1790,y1181-1240, 267 px mean 178.5 @ x1712-1748,y1300-1342, 238 px mean 204.7 @ x1840-1894,y1193-1221), so on magenta the background shows faintly through the robe patches and clearly through the rune circle; interior semi-transparent 10,750 px, 6 enclosed transparent holes 2,010 px >=50 px at source resolution (the 994 px @ x1460-1497,y488-537 is the gap enclosed by the bent arm on f2; 312 px @ x1752-1783,y1168-1209, 272 px @ x1752-1779,y1212-1247 and 52 px @ x1734-1743,y1260-1271 are the openings between the rune strokes on f6; 240 px @ x1030-1059,y1162-1177 and 140 px @ x994-1005,y1130-1149 are gaps between the raised tablet and the arm on f5); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 9 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 355 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 6, 8, 5]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 1 specks (20 px) [f6: 20 px @ x1893,y1180] (second-nearest frame was always >= 6.06x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=234 and the bottom solid pixel row (foot contact) sits at source anchorY=581 (source-level body-core centroid spread after shift +0.19..+0.39 px vs anchorX=112; decoded body-core centroid spread +0.10..+0.53 px vs anchorX=112; decoded bottom solid rows alpha>=180: 279, 278, 278, 278, 278, 278, 278, 278, anchorY=279). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/robe on all 8 frames, 68,444-78,419 px; no secondary large solid core). Pose note: shares the scholar run/ready layout loosely with haryun_8f in this same batch (Part 10b) — aligned mask IoU 0.76-0.88 over the 8 frames (run 0.79-0.85, f4 0.78, f5 0.84, f7 0.88, f6 0.76), mean colour difference 42.5-53.1/255 — a different re-draw (jeongmongju: teal robe + black winged hat + square tablet + trigram rune circle; haryun: plum robe with teal trim + round compass disc + concentric rune ring). Source bottom solid rows (pre-shift): run 745, 753, 745, 753, attack 1497, 1497, 1493, 1497 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the feet), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.67/0.64/0.64, f0-f2 0.74, f1-f3 0.89; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3) with the bamboo scroll in one hand and the tablet held up in the other, robe tail streaming; f5 lifts the tablet high and f6 thrusts it forward, opening a pale-yellow trigram rune circle with a bright central orb.",
+    "Scale: built on the source-resolution canvas (cell 664x600, anchor 234,581), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 319x288 (sheet 1276x576); anchor in scaled pixels = round(234 x0.48)=112, round(581 x0.48)=279 (exact 112.32 / 278.88). The same x0.48 factor was used for all Part 10b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b, Part 11a/11b/12a/12b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 15/94/24/8, f1 30/132/8/9, f2 8/124/27/9, f3 32/132/12/9, f4 26/100/29/9, f5 21/102/26/9, f6 12/8/35/9, f7 46/109/22/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f1 hat top reaches top 8 px; f2 robe tail reaches left 8 px; f6 trigram rune circle reaches right 8 px; f0 top 24 px, f3 12 px, f4 29 px, f5 26 px, f7 22 px. Detached fleck attached to f6: 1 comp (20 px @ x1893,y1180; dilated group 355 px re-attached to f6, second-nearest frame was >=6.06x farther, no near-tie). No separate solid core >= 1,500 px on any frame — decoded body-core readback equals the union readback on all 8 frames.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 145,344 bytes (141.9 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1276x576 RGBA, alpha==0 px 522,267, semi-transparent 35,518, max alpha 255; bright edge pixels adjacent to transparency 310 / 8,109 (3.82%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (5,750); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}

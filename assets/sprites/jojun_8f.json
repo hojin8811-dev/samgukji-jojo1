@@ -1,0 +1,49 @@
+{
+  "name": "jojun_8f",
+  "file": "assets/sprites/jojun_8f.webp",
+  "format": "webp",
+  "sheetW": 1184,
+  "sheetH": 580,
+  "cellW": 296,
+  "cellH": 290,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 141,
+  "anchorY": 281,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 141.12 / 280.8; source anchor 294 / 585 x 0.48). Decoded bottom solid rows (alpha>=180) = 280, 280, 281, 280, 281, 280, 280, 280 (anchorY 281 within 1 px rounding).",
+  "baselineY": 281,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 펼친 접부채를 배 앞에 대고 두루마리를 다른 손에 쥔 준비 자세",
+    "5": "windup - 접부채를 머리 위로 높이 치켜들고 두루마리를 든 자세",
+    "6": "strike - 몸을 앞으로 내밀며 부채를 오른쪽으로 크게 휘둘러, 몸 둘레와 부채 앞으로 하늘빛-노란 바람 소용돌이 두 줄기가 크게 휘감는 자세",
+    "7": "follow_through - 부채를 다시 배 앞에 들고 두루마리를 쥔 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: jojun_8f — 조준(趙浚) 8-frame 4x2 sheet (A-rank hero batch Part 10b — 아군 A급 영웅 10종 중 한국 고려~조선 초 20종(Part 10a·10b) 중 후반 10종, by Momo). 한국의 책사 — 양옆으로 뻗은 두 날개가 달린 흑색 사모, 파란 관복(금빛 구름 무늬가 있는 노란빛 넓은 소매와 깃, 가슴의 금빛 흉배), 금빛 버클의 갈색 허리띠, 흰 속바지, 짙은 갈색 관화, 콧수염과 뾰족한 턱수염, 한 손에 든 흰 접부채(자줏빛 살), 다른 손에 든 붉은 끈 술이 달린 종이 두루마리. data/generals.json cross-check: id 342, 한국, tier A급, job 책사, skill '과전법 개혁' (data/a_rank_units_manifest.json id 342 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part10b_10-6148e5abff194c65ab960b11b52b4377.zip -> jojun_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,207,319 px fully transparent, 23,481 px semi-transparent (the artist's own anti-aliased edge and FX), 922,544 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; the f6 swirling blue-white wind arcs (two ribbons, one sweeping from behind the back and one curling around the swept fan) are drawn semi-transparent (f6 5,848 semi px vs 2,169-3,426 on the other frames; interior semi 433 px on f6 and 37 px on f5, spread over comps < 150 px, and only 1-13 px on the run frames), so on magenta the background shows through the wind arcs; interior semi-transparent 508 px, 4 enclosed transparent holes 618 px >=50 px at source resolution (280 px @ x1472-1491,y498-521 on f2 and 226 px @ x248-263,y508-535 on f0 are the gaps enclosed by the bent arm; 60 px @ x756-761,y1080-1093 and 52 px @ x768-773,y1080-1093 are tiny gaps in the raised fan on f5); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives exactly 8 groups >= 20,000 px, each holding one frame body (no group merged two frames, no split needed, and there are no detached specks). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 6, 7, 8, 5]); every foreground pixel belongs to its own dilated group. No detached FX pixels exist in this sheet.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=294 and the bottom solid pixel row (foot contact) sits at source anchorY=585 (source-level body-core centroid spread after shift -0.02..+0.35 px vs anchorX=141; decoded body-core centroid spread -0.41..+0.01 px vs anchorX=141; decoded bottom solid rows alpha>=180: 280, 280, 281, 280, 281, 280, 280, 280, anchorY=281). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/robe on all 8 frames, 74,499-91,973 px — the f5 raised fan is the only other core >= 1,500 px and is excluded). Pose note: shares the run-cycle and sleeve layout loosely with haryun_8f in this same batch (Part 10b) — aligned mask IoU 0.85-0.92 on the 4 run frames and f4/f7 (f0 0.87, f1 0.85, f2 0.86, f3 0.87, f4 0.92, f7 0.88) but 0.53 at f5 and 0.64 at f6 because the attack props differ (raised folding fan vs raised compass disc); mean colour difference 45.7-58.2/255. Source bottom solid rows (pre-shift): run 747, 751, 745, 753, attack 1499, 1499, 1497, 1501 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the feet), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.72/0.66/0.67, f0-f2 0.84, f1-f3 0.86; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the open folding fan held at the belly and the rolled scroll in the other hand, robe hem streaming; f5 raises the fan high and f6 sweeps it across in two swirling blue-yellow wind arcs.",
+    "Scale: built on the source-resolution canvas (cell 617x604, anchor 294,585), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 296x290 (sheet 1184x580); anchor in scaled pixels = round(294 x0.48)=141, round(585 x0.48)=281 (exact 141.12 / 280.8). The same x0.48 factor was used for all Part 10b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b, Part 11a/11b/12a/12b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 35/60/21/9, f1 49/63/8/9, f2 33/59/24/8, f3 50/64/13/9, f4 68/64/22/8, f5 8/49/24/9, f6 9/8/35/9, f7 75/69/19/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f1 cap top reaches top 8 px; f5 raised fan reaches left 8 px; f6 swirling wind arcs reach left 9 px and right 8 px; f0 top 21 px, f2 24 px, f3 13 px, f4 22 px, f7 19 px. No detached specks (dilation gives exactly 8 groups, none dropped). Separate solid core (excluded from the centroid by the largest-core rule): f5 raised fan 6,492 px @ x667-808,y1017-1107 (7.4% of the 87,320 px body core, just below the old 8% union threshold, so the decoded union readback equals the body-core readback on all 8 frames); no other secondary core >= 1,500 px.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 160,786 bytes (157.0 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1184x580 RGBA, alpha==0 px 453,751, semi-transparent 32,150, max alpha 255; bright edge pixels adjacent to transparency 2 / 8,838 (0.02%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (5,973); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "gongminwang_8f",
+  "file": "assets/sprites/gongminwang_8f.webp",
+  "format": "webp",
+  "sheetW": 1108,
+  "sheetH": 572,
+  "cellW": 277,
+  "cellH": 286,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 137,
+  "anchorY": 277,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 137.28 / 276.96; source anchor 286 / 577 x 0.48). Decoded bottom solid rows (alpha>=180) = 276, 276, 276, 276, 276, 276, 277, 276 (anchorY 277 within 1 px rounding).",
+  "baselineY": 277,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 두 주먹을 들어 올려 다리를 벌리고 선 무도가의 준비 자세",
+    "5": "windup - 오른 주먹을 가슴 앞으로 당기고 왼 손바닥을 앞으로 내미는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 왼 손바닥을 앞으로 내질러, 손끝 앞에서 금빛-주황 햇살 고리(원형 광채와 반짝이)가 크게 터지는 자세",
+    "7": "follow_through - 다시 두 주먹을 들어 가드를 올린 여운 자세"
+  },
+  "notes": [
+    "Hero: gongminwang_8f — 공민왕(恭愍王) 8-frame 4x2 sheet (A-rank hero batch Part 10b — 아군 A급 영웅 10종 중 한국 고려~조선 초 20종(Part 10a·10b) 중 후반 10종, by Momo). 한국의 무도가 — 금빛 테두리와 양옆으로 솟은 두 날개 장식·금빛 이마 띠(청록 보석)가 달린 흑색 왕관모, 붉은 제복(금빛 구름 무늬 깃·소매·자락과 금빛 어깨 갑옷 장식), 청록 옥 버클의 갈색 허리띠, 짙은 갈적색 바지, 갈색 장화, 짧은 콧수염과 뾰족한 턱수염, 맨주먹 권법 자세. data/generals.json cross-check: id 332, 한국, tier A급, job 무도가, skill '반원 자주 개혁' (data/a_rank_units_manifest.json id 332 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part10b_10-6148e5abff194c65ab960b11b52b4377.zip -> gongminwang_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 130), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,326,485 px fully transparent, 17,933 px semi-transparent (the artist's own anti-aliased edge and FX), 808,926 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque; the f6 golden sunburst (ring + sparkles) is drawn nearly opaque with only a thin soft fringe (f6 2,757 semi px vs 1,914-2,384 on the other frames; interior semi 0 px on f6 and 24-103 px on the other frames, no interior comp >= 150 px), so on magenta the background hardly shows through the burst; interior semi-transparent 465 px, 6 enclosed transparent holes 7,379 px >=50 px at source resolution (the 2,878 px @ x1430-1501,y468-539 (f2), 2,485 px @ x204-267,y476-543 (f0), 1,012 px @ x852-883,y480-543 (f1) and 794 px @ x2090-2117,y480-535 (f3) plus 160 px @ x962-979,y524-535 (f1) and 50 px @ x2204-2213,y531-539 (f3) are the gaps enclosed by the bent arm and the body on the run frames; no holes on the attack frames); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 9 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 605 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[4, 1, 3, 2, 7, 6, 8, 5]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 1 specks (64 px) [f6: 64 px @ x1600,y1301] (second-nearest frame was always >= 12.57x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=286 and the bottom solid pixel row (foot contact) sits at source anchorY=577 (source-level body-core centroid spread after shift +0.10..+0.50 px vs anchorX=137; decoded body-core centroid spread -0.47..-0.07 px vs anchorX=137; decoded bottom solid rows alpha>=180: 276, 276, 276, 276, 276, 276, 277, 276, anchorY=277). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/robe on all 8 frames, 60,638-81,663 px; no secondary large solid core). Source bottom solid rows (pre-shift): run 747, 751, 747, 751, attack 1501, 1501, 1495, 1501 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the feet), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.7/0.63/0.66, f0-f2 0.84, f1-f3 0.8; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3) with both fists held up in a martial guard; f5 chambers the right fist and extends the left open palm, f6 lunges with a palm strike into a golden sunburst, and f7 recovers the guard.",
+    "Scale: built on the source-resolution canvas (cell 578x596, anchor 286,577), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 277x286 (sheet 1108x572); anchor in scaled pixels = round(286 x0.48)=137, round(577 x0.48)=277 (exact 137.28 / 276.96). The same x0.48 factor was used for all Part 10b sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b, Part 11a/11b/12a/12b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 27/56/17/9, f1 48/68/8/9, f2 23/22/16/9, f3 43/67/11/9, f4 46/57/26/9, f5 39/28/20/9, f6 8/8/33/8, f7 46/51/17/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f1 cap crown reaches top 8 px; f6 robe hem reaches left 8 px and the golden sunburst reaches right 8 px; f0 top 17 px, f2 16 px, f3 11 px, f4 26 px, f5 20 px, f7 17 px. Detached fleck attached to f6: 1 comp (64 px @ x1600,y1301; dilated group 605 px re-attached to f6, second-nearest frame was >=12.57x farther, no near-tie). No separate solid core >= 1,500 px on any frame — decoded body-core readback equals the union readback on all 8 frames.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 153,928 bytes (150.3 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1108x572 RGBA, alpha==0 px 429,250, semi-transparent 31,175, max alpha 255; bright edge pixels adjacent to transparency 0 / 8,337 (0.00%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (4,714); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}
