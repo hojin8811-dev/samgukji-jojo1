@@ -1,0 +1,49 @@
+{
+  "name": "shixie_8f",
+  "file": "assets/sprites/shixie_8f.webp",
+  "format": "webp",
+  "sheetW": 1248,
+  "sheetH": 630,
+  "cellW": 312,
+  "cellH": 315,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 137,
+  "anchorY": 306,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 136.8 / 305.76; source anchor 285 / 637 x 0.48). Decoded bottom solid rows (alpha>=180) = 305, 305, 305, 305, 305, 305, 305, 305 (anchorY 306 within 1 px rounding).",
+  "baselineY": 306,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 검을 왼쪽 위로 비스듬히 세워 두 손으로 쥔 준비 자세",
+    "5": "windup - 검을 머리 위로 높이 치켜들고 왼손을 펼쳐 내민 자세",
+    "6": "strike - 몸을 앞으로 내밀며 검을 오른쪽 아래로 내리쳐, 검끝 앞에서 노란빛-흰 초승달 참격(위쪽에 보랏빛 반짝임)이 크게 솟는 자세",
+    "7": "follow_through - 검을 오른쪽 아래로 길게 뻗어 든 여운 자세"
+  },
+  "notes": [
+    "Hero: shixie_8f — 사섭(士燮) 8-frame 4x2 sheet (A-rank hero batch Part 13 — 아군 A급 영웅 7종 중 23번째 묶음, by Momo). 군웅의 검병 — 금빛 테두리와 가운데 구슬 장식을 두른 청록빛 관, 회색 머리(높이 묶은 상투)와 회색 콧수염·염소수염, 흰 속옷과 흰 속치마, 청록빛 도포(금빛 테두리와 자락 무늬), 금테 두른 황갈색 비늘 어깨 갑옷·앞치마 갑옷, 금빛 버클의 청록 허리띠, 갈색 장화, 은빛 날의 직검(금빛 코등이·청록 자루), 온화한 미소. data/generals.json cross-check: id 480, 군웅, tier A급, job 검병, skill '교지 평화의 통치' (data/a_rank_units_manifest.json has no entry for id 480 (checked by name and id; generals.json is the source of truth)). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part13_7-a210af47ded94ca195539b942afa5d26.zip -> shixie_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,339,801 px fully transparent, 34,226 px semi-transparent (the artist's own anti-aliased edge and FX), 779,317 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque but the cream robe/sleeve, hair and cap carry soft semi-transparent wash patches in every frame (largest interior comps 59-158 px, mean alpha 178-249: e.g. f0 127 px mean 194 @ x144-163,y500-516, f2 90 px mean 189 @ x1374-1388,y484-502, 87 px mean 216 @ x1416-1432,y448-477), and the f6 pale yellow-white crescent slash with purple glints is drawn semi-transparent (f6 8,941 semi px vs 3,049-4,645 on the other frames; interior comps 473 px mean 187 @ x1778-1817,y1083-1215, 254 px mean 174 @ x1750-1772,y1033-1077, 220 px mean 219 @ x1655-1697,y1326-1354, 209 px mean 176 @ x1766-1797,y1217-1268, 192 px mean 158 @ x1745-1777,y1271-1339), so on magenta the background shows faintly through those robe/hair patches and through the slash; interior semi-transparent 8,717 px, 7 enclosed transparent holes 13,621 px >=50 px at source resolution (the 7,819 px @ x818-941,y996-1143 is the gap enclosed by the raised sword and the helmet/arm on f5; 1,868 px @ x1444-1501,y468-525 and 1,756 px @ x212-267,y474-533 are gaps enclosed by the sword arm and the torso on f2/f0; 944 px @ x854-883,y480-533 on f1; 834 px @ x2092-2117,y478-535 on f3; 236 px @ x910-937,y980-997 on f5; 164 px @ x1772-1787,y1068-1087 on f6); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives 9 groups — the 8 frame groups are >= 20,000 px (the others are detached FX specks, dilated sizes 1260 px, re-attached to the nearest frame by Euclidean distance), and each of the 8 frame groups holds one frame body (no group merged two frames, no split needed). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[4, 1, 3, 2, 7, 5, 8, 6]); every foreground pixel belongs to its own dilated group. Detached FX specks went to the nearest frame core: f6 1 specks (196 px) [f6: 196 px @ x1816,y1076] (second-nearest frame was always >= 10.99x farther, no near-tie).",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=285 and the bottom solid pixel row (foot contact) sits at source anchorY=637 (source-level body-core centroid spread after shift -0.44..+0.01 px vs anchorX=137; decoded body-core centroid spread -0.45..-0.13 px vs anchorX=137; decoded bottom solid rows alpha>=180: 305, 305, 305, 305, 305, 305, 305, 305, anchorY=306). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/body on all 8 frames, 55,317-72,821 px — the f6 crescent slash is the only other core >= 1,500 px and the f4 raised blade 1,318 px and f7 blade tip 1,371 px sit just below it; all excluded). Pose note: its own sword-swing layout — not the luju_8f/wuyan_8f skeleton (anchor-aligned mask IoU mean 0.62 vs luju_8f, 0.63 vs wuyan_8f; best same-batch match caimao_8f mean 0.65, 0.56-0.69 by frame) — the scholar-general stance with the cream robe skirt, the forward-pointing hand on f2 and a pale yellow-white crescent slash with purple glints on f6. Source bottom solid rows (pre-shift): run 747, 751, 747, 751, attack 1501, 1501, 1495, 1501 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the feet), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.7/0.63/0.66, f0-f2 0.84, f1-f3 0.84; all 8 run/attack frames distinct). run cycle alternates forward-leaning stride (f0/f2) and upright step (f1/f3), the straight sword carried low in one hand, the cream robe skirt flowing; f2 reaches forward with an open hand; f5 raises the sword overhead and f6 brings it down in a pale yellow-white crescent slash with purple glints.",
+    "Scale: built on the source-resolution canvas (cell 649x656, anchor 285,637), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 312x315 (sheet 1248x630); anchor in scaled pixels = round(285 x0.48)=137, round(637 x0.48)=306 (exact 136.8 / 305.76). The same x0.48 factor was used for all Part 13 sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b/10a/10b/11a/11b/12a/12b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 38/91/44/9, f1 54/103/35/9, f2 35/57/44/9, f3 56/104/38/9, f4 8/101/53/9, f5 41/78/8/9, f6 34/8/59/8, f7 78/39/45/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f4 raised sword blade reaches left 8 px; f5 raised sword blade reaches top 8 px; f6 pale yellow-white crescent slash reaches right 8 px; f2 forward-pointing hand reaches right 57 px; top margins f0 44 px, f1 35 px, f2 44 px, f3 38 px, f4 53 px, f6 59 px, f7 45 px. Detached flecks attached to f6: 1 comp (196 px @ x1816,y1076; dilated group 1,260 px re-attached to f6, second-nearest frame was >=10.99x farther, no near-tie). Separate solid cores (excluded from the body centroid by the largest-core rule): the f6 crescent slash 11,312 px @ x1688-1837,y1153-1417 (17.6% of 64,236 — above the old 8% union threshold; under the old >=8% union rule the f6 centroid would have been pulled +20.0 scaled px, union readback 156.95 vs anchorX=137); the raised sword blade f4 1,318 px @ x93-184,y1062-1190 (2.0% of 65,009); the sword blade tip f7 1,371 px @ x2265-2410,y1359-1415 (2.5% of 55,317). No secondary core on f0-f3 and f5.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 163,446 bytes (159.6 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1248x630 RGBA, alpha==0 px 584,326, semi-transparent 34,030, max alpha 255; bright edge pixels adjacent to transparency 77 / 8,231 (0.94%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (5,773); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}

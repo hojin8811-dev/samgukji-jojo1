@@ -1,0 +1,49 @@
+{
+  "name": "kuaiyue_8f",
+  "file": "assets/sprites/kuaiyue_8f.webp",
+  "format": "webp",
+  "sheetW": 1160,
+  "sheetH": 580,
+  "cellW": 290,
+  "cellH": 290,
+  "cols": 4,
+  "rows": 2,
+  "frames": 8,
+  "frameOrder": "row-major: index = row * cols + col",
+  "anchorX": 129,
+  "anchorY": 281,
+  "anchorNote": "Pixel coordinates inside a cell (top-left origin). (anchorX, anchorY) is the foot contact point: the horizontal center of the body (eroded solid-pixel centroid) and the shared foot baseline. Draw the cell at (unitX - anchorX, unitY - anchorY) so every frame stands on the same ground line and pivot. anchorX/anchorY are the scaled anchor rounded to whole pixels (exact 128.64 / 280.8; source anchor 268 / 585 x 0.48). Decoded bottom solid rows (alpha>=180) = 280, 280, 281, 280, 280, 280, 280, 280 (anchorY 281 within 1 px rounding).",
+  "baselineY": 281,
+  "anims": {
+    "walk": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "attack": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "idle": [
+      0
+    ]
+  },
+  "attackStages": {
+    "4": "ready - 청동 원반을 가슴 앞에 들고 두루마리를 다른 손에 쥔 준비 자세",
+    "5": "windup - 청동 원반을 왼쪽 위로 높이 치켜들고 두루마리를 쥔 채 몸을 앞으로 기울이는 자세",
+    "6": "strike - 몸을 앞으로 내밀며 원반을 앞으로 내질러, 앞쪽에 금빛-청록 팔괘 문양 고리와 청동 원반(태극 무늬)이 크게 떠오르는 자세",
+    "7": "follow_through - 청동 원반을 다시 가슴 앞에 들고 두루마리를 쥔 차분한 여운 자세"
+  },
+  "notes": [
+    "Hero: kuaiyue_8f — 괴월(蒯越) 8-frame 4x2 sheet (A-rank hero batch Part 13 — 아군 A급 영웅 7종 중 23번째 묶음, by Momo). 군웅의 풍수사 — 금테 이마 장식(청록 구슬)이 있는 짙은 청록빛 관모(왼쪽으로 늘어뜨린 청록 술), 청록빛 도포(금빛 테두리와 자락 무늬), 흰 속옷과 흰 속치마, 금빛 버클의 짙은 청록 허리띠, 짙은 갈색 장화, 검은 콧수염·짧은 턱수염, 한 손에 청동 원반(동심원 문양 청동 거울), 다른 손에 돌돌 만 두루마리. data/generals.json cross-check: id 496, 군웅, tier A급, job 풍수사, skill '호족 회유 외교' (data/a_rank_units_manifest.json id 496 matches). Row 0 (frames 0-3) = run cycle; row 1 (frames 4-7) = attack (ready, windup, strike + FX, follow-through). idle = [0] per spec.",
+    "Source: attachments/2026-12-27/a_part13_7-a210af47ded94ca195539b942afa5d26.zip -> kuaiyue_8f.png (2496x1664 RGBA PNG, 4x2 grid, straight alpha). Momo delivered this batch already cut out on a transparent background (alpha==0 background, RGB 0,0,0 under alpha 0, min non-zero alpha 131), so the source alpha channel was used directly: no border flood-fill / white-to-alpha matting was needed, and interior whites/light art (eye whites, white robes, fur trim, feathers, blades, scrolls, FX glow cores) stay opaque exactly as drawn. Source alpha: 3,199,994 px fully transparent, 34,050 px semi-transparent (the artist's own anti-aliased edge and FX), 919,300 px opaque; no alpha values below 128 (alpha_lt128 = 0); nothing touches the source image border (border alpha max 0). SOURCE ALPHA CAVEAT: the body is opaque but the teal robe/sleeve hem carries scattered soft semi-transparent slivers in every frame (55-97 comps per frame on the non-FX frames, up to 145 px, mean alpha 224-248: e.g. f0 145 px mean 224 @ x468-494,y623-662, f2 143 px mean 242 @ x1641-1675,y474-516), and the f6 golden-teal bagua ring with the bronze disc in its centre is drawn semi-transparent (f6 12,835 semi px vs 2,404-3,346 on the other frames; interior 2,689 px, comps 188 px mean 184 @ x1690-1710,y1146-1175, 187 px mean 197 @ x1788-1811,y1207-1252, 131 px mean 207 @ x1640-1672,y1289-1309, 116 px mean 185 @ x1706-1722,y1259-1274, 114 px mean 199 @ x1795-1820,y1153-1175), so on magenta the background shows faintly through the robe slivers and clearly through the bagua ring; interior semi-transparent 5,402 px, 5 enclosed transparent holes 4,330 px >=50 px at source resolution (the 3,895 px @ x830-917,y1046-1153 is the gap enclosed by the raised bronze disc and the sleeve/arm on f5; 136 px @ x1476-1497,y486-499 is a gap between the scroll and sleeve on f2; 118 px @ x1746-1759,y1195-1218, 109 px @ x1650-1667,y1114-1141 and 72 px @ x1664-1675,y1296-1307 are small openings between the segments of the f6 bagua ring); kept exactly as delivered (same policy as sunqian in Part 1b).",
+    "Frames: located as connected sprite groups, not by blind grid slicing: dilation radius 8 on alpha > 16 gives exactly 8 groups >= 20,000 px, each holding one frame body (no group merged two frames, no split needed, and there are no detached specks). Row-major order (row 0 = x-sorted top groups, row 1 = x-sorted bottom groups; pre-remap ids order rho=[3, 1, 4, 2, 7, 6, 8, 5]); every foreground pixel belongs to its own dilated group. No detached FX pixels exist in this sheet.",
+    "Alignment: each source frame sat at a different offset. All 8 were re-aligned (integer shift at source resolution) so the eroded body-core centroid sits at source anchorX=268 and the bottom solid pixel row (foot contact) sits at source anchorY=585 (source-level body-core centroid spread after shift -0.60..-0.17 px vs anchorX=129; decoded body-core centroid spread -0.87..+0.36 px vs anchorX=129; decoded bottom solid rows alpha>=180: 280, 280, 281, 280, 280, 280, 280, 280, anchorY=281). The anchor centroid is the eroded BODY core for every frame (solid alpha >= 180 eroded with a 14-px disk; the largest eroded component = the torso/robe on all 8 frames, 73,520-95,151 px; no secondary large solid core — the largest other is f5 129 px). Pose note: shares the scholar run/attack pose skeleton with kuailiang_8f in this same batch (Part 13) — anchor-aligned mask IoU (masks shifted to the shared anchor, alpha > 16) 0.97-0.98 on the run frames (f0 0.98), 0.81 on f4/f5, 0.73 on f6 (different FX), 0.92 on f7, mean 0.90; mean colour difference 23.9-53.0/255 — the same scholar template re-drawn with a bronze disc (kuaiyue) vs a folding fan (kuailiang). Source bottom solid rows (pre-shift): run 747, 751, 745, 753, attack 1493, 1497, 1493, 1497 — every frame's lowest solid row (f0-f7, including f6) is a boot sole (checked on the view_bottom/ f4-f7 crops with the baseline drawn; no f6 FX pixel sits below the feet), so no ground-FX baseline override was needed on this sheet (run mask IoU f0-1/f1-2/f2-3 = 0.65/0.58/0.61, f0-f2 0.76, f1-f3 0.79; all 8 run/attack frames distinct). scholar's run with the robe hem flying (f0/f2 forward-leaning, f1/f3 upright step), the round bronze disc held at the chest and the scroll in the other hand; f5 raises the disc high and f6 thrusts it forward, conjuring a gold-teal bagua ring around the bronze disc.",
+    "Scale: built on the source-resolution canvas (cell 604x604, anchor 268,585), auto-sized per sheet to the content extents (alpha>0) + 16 source-px padding on every side, with premultiplied LANCZOS downscale x0.48 -> cell 290x290 (sheet 1160x580); anchor in scaled pixels = round(268 x0.48)=129, round(585 x0.48)=281 (exact 128.64 / 280.8). The same x0.48 factor was used for all Part 13 sheets (and Part 1a/1b/2a/2b/3a/3b/4a/4b/5a/5b/6a/6b/7a/7b/8a/8b/9a/9b/10a/10b/11a/11b/12a/12b and the earlier A-rank hero batches) so the heroes keep an identical on-screen scale. No frame pixels are clipped: per-frame decoded margins L/R/T/B (alpha>=128 px) = f0 24/62/28/9, f1 41/69/8/9, f2 13/61/32/8, f3 46/75/18/9, f4 30/93/36/9, f5 28/53/29/9, f6 8/8/38/9, f7 58/80/25/9; minimum margins left 8 px, right 8 px, top 8 px, bottom 8 px (the 16 source-px padding = 7.7 px scaled); every cell border row/column is fully transparent.",
+    "FX: f1 tall hat crown reaches top 8 px; f2 trailing sleeve reaches left 13 px; f5 raised bronze disc reaches left 28 px (top 29 px); f6 trailing robe reaches left 8 px and the bagua ring reaches right 8 px; top margins f0 28 px, f2 32 px, f3 18 px, f4 36 px, f7 25 px. No detached specks (dilation gives exactly 8 groups, none dropped). No separate solid core >= 1,500 px on any frame (largest below the threshold: f5 129 px) — decoded body-core readback equals the union readback on all 8 frames.",
+    "Encoded lossy WebP (quality 88, alpha_quality 100, method 6, exact=False), 169,230 bytes (165.3 KiB). The source had RGB 0,0,0 under every alpha=0 pixel, so transparent pixels were colour-bled from the nearest sprite pixel (before the downscale and again after it) before encoding, which keeps lossy compression from adding a dark/white halo. Decoded back and verified: 1160x580 RGBA, alpha==0 px 438,230, semi-transparent 34,577, max alpha 255; bright edge pixels adjacent to transparency 134 / 8,189 (1.64%) are the source's own light anti-aliased edge pixels (white cloth / paper / blades / FX glow), dark edge pixels are the source's dark outline (6,525); visual checks on green field (120,160,120), dark navy (22,26,40) and magenta (255,0,255) at 1x and 2x zoom show no white halo, no clipping and intact FX; anchor lines drawn on the previews confirm the body sits centered on anchorX and the feet/hooves/cart wheels on anchorY in every frame."
+  ]
+}
