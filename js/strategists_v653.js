@@ -89,7 +89,7 @@
       quote: '“밥은 먹고 싸워야지. 장부는 내가 볼 테니, 군주님은 사람이나 챙겨요.”',
     },
     {
-      id: 'hayeon', name: '하연', hanja: '夏娟', role: '백성 서기', tier: '특별',
+      id: 'hayeon', name: '하연', hanja: '夏娟', role: '백성 사기', tier: '특별',
       keys: { gold: 5, food: 5 },
       fx: '세금·군량 +5%',
       lines: ['세금(금 수입) +5%', '군량 수확·농원 생산 +5%'],
