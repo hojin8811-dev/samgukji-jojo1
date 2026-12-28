@@ -7779,6 +7779,9 @@
     ensureSlots(cs, c);
     const sl = cs.slots[idx];
     if (!sl || sl.key) return false;
+    /* v7.67 — 첫 5분 1/3: [내성 시설 보기 · 건설/증축]을 눌러 공터 건설 창까지 들어왔을 때
+       다음 한 줄(기본 추천 건물부터)을 이어 주고, 첫 추천 줄을 점선으로 짚는다 */
+    const obStep1 = !!(SK.onb && SK.onb.isActive && SK.onb.isActive() && Number(SK.onb.step && SK.onb.step()) === 1);
     /* v6.65 — 공터 건설 창: 기본 6종(시장·농원·병영·주점·연병장·순찰소) 중
        이 성에 아직 없는 건물을 맨 위에 모으고 '기본 추천' 배지를 단다.
        (사용자 지시 2026-12-07 — 입문에서 무엇부터 지을지 한눈에) */
@@ -7790,12 +7793,15 @@
       const has = cs.slots.some((x) => x && x.key === k);
       return (i < 0 ? 2 : (has ? 1 : 0)) * 10 + (i < 0 ? 0 : i);
     };
+    let obRecPicked = false;
     const rows = Object.keys(SLOT_DEFS).slice().sort((a, b) => rankOf(a) - rankOf(b)).map((k) => {
       const def = SLOT_DEFS[k];
       const same = cs.slots.filter((x) => x.key === k).length;
       const basic = BASE6.indexOf(k) >= 0;
       const rec = basic && !same;
-      return `<button class="build-row${rec ? ' rec' : ''}" data-k="${k}">
+      const recOb = rec && obStep1 && !obRecPicked;
+      if (recOb) obRecPicked = true;
+      return `<button class="build-row${rec ? ' rec' : ''}${recOb ? ' ob-rec' : ''}" data-k="${k}">
         <img src="${bldSrc(def.icon, 1)}" onerror="${bldFallback(def.icon)}" alt="">
         <div><b>${def.name}${rec ? ' <em class="br-rec">기본 추천</em>' : ''}${same ? ` <em>이미 ${same}곳</em>` : ''}</b><span>${def.desc}</span>
           <span class="br-fx">Lv.1 기대 효과 — ${slotBuildFx(cityId, k)}</span></div>
@@ -7803,7 +7809,7 @@
     }).join('');
     const m = SK.modal({
       kicker: `${c.name} · 공터 ${idx + 1}번째 · 남은 공터 ${freeN}곳`, title: '무엇을 지을까',
-      body: `<p class="br-rec-note">기본 건물 <b>${baseHave.length}/6</b>${baseHave.length < 6 ? ` · 추천: <b>${BASE6.filter((k) => baseHave.indexOf(k) < 0).map((k) => SLOT_DEFS[k].name).join(' · ')}</b>` : ''}${freeN > 1 ? ' — 지은 뒤 <b>다음 공터</b>가 이어서 열립니다' : ''}</p>
+      body: `${obStep1 ? '<p class="ob-modal-hint">👉 아래 <b>기본 추천</b> 건물을 눌러 공터(+)에 지으면 1단계 완료!</p>' : ''}<p class="br-rec-note">기본 건물 <b>${baseHave.length}/6</b>${baseHave.length < 6 ? ` · 추천: <b>${BASE6.filter((k) => baseHave.indexOf(k) < 0).map((k) => SLOT_DEFS[k].name).join(' · ')}</b>` : ''}${freeN > 1 ? ' — 지은 뒤 <b>다음 공터</b>가 이어서 열립니다' : ''}</p>
         <p class="talent-note">대부분의 건물은 담당자가 없어도 기본 효과의 50%를 냅니다. <b>첩보소는 담당이 있어야만 돌고, 공방은 담당이 있어야 보물을 만듭니다.</b> 담당 장수를 앉히면 정치·통솔·매력에 따라 100~150%까지 오르고, 그 장수는 그달 건물 일을 맡습니다.</p>
         ${freeN > 0 ? `<label class="br-skip"><input type="checkbox" id="br-skip"${buildSkipConfirm ? ' checked' : ''}><span class="br-skip-tx"><b>확인 없이 바로 짓기 (연속 건설)</b><em>공터를 한 번에 채울 때 — 확인 창 없이 짓고 다음 공터로 넘어갑니다</em></span></label>` : ''}
         <div class="build-list">${rows}</div>`, wide: true, actions: [{ label: '닫기' }],
@@ -7856,7 +7862,7 @@
     }).join('');
     const m = SK.modal({
       kicker: `${c.name} · 시설 ${built.length}/${(cs.slots || []).length}`, title: '지은 건물 · 증축',
-      body: `<p class="br-rec-note">공터 <b>${freeN}</b>곳 · 지은 건물 <b>${built.length}</b>곳${ups.length ? ` — 지금 증축할 수 있는 시설 <b>${ups.length}</b>곳` : ''}</p>
+      body: `${(SK.onb && SK.onb.isActive && SK.onb.isActive() && Number(SK.onb.step && SK.onb.step()) === 1) ? `<p class="ob-modal-hint">👉 ${freeN ? '공터(+)를 눌러 건설하세요' : '지금은 공터가 없어요 — 아래 건물을 눌러 <b>증축</b>하거나 [닫기] 뒤 [다음 달]로 넘어가 보세요'}</p>` : ''}<p class="br-rec-note">공터 <b>${freeN}</b>곳 · 지은 건물 <b>${built.length}</b>곳${ups.length ? ` — 지금 증축할 수 있는 시설 <b>${ups.length}</b>곳` : ''}</p>
         <p class="talent-note">건물을 누르면 <b>증축·담당 장수</b>를 고르는 창이 열립니다. 시설 경험은 담당 장수가 그 달 일할 때 쌓입니다.</p>
         <div class="build-list">${rows || '<p class="cp-empty">아직 지은 건물이 없습니다.</p>'}</div>`,
       wide: true, actions: [{ label: '닫기' }],
@@ -8361,7 +8367,12 @@
     SK.save();
     SK.openCity(cityId);
     SK.sfx.play('ui');
-    if (!r.emptyCount) { SK.toast(`${CITY[cityId].name} — 빈 시설 자리가 없습니다. 모든 시설에 담당이 있습니다.`); return; }
+    /* v7.67 — 첫 5분 2/3: [＋ 빈 자리 자동 배치]를 누르면 빈 자리가 이미 0곳이어도
+       토스트를 띄우고 3/3 으로 넘어간다(토스트만 뜨고 막히던 소프트락 수정) */
+    const obAdv = !!(SK.onb && SK.onb.dutyDone && SK.onb.dutyDone());
+    if (!r.emptyCount) { SK.toast(obAdv
+      ? `${CITY[cityId].name} — 모든 시설에 담당이 이미 배치되어 있어요 — 다음 단계로 넘어갑니다!`
+      : `${CITY[cityId].name} — 빈 시설 자리가 없습니다. 모든 시설에 담당이 있습니다.`); return; }
     if (!r.filled.length) { SK.toast(`${CITY[cityId].name} — 빈 자리 ${r.emptyCount}곳 · 앉힐 대기 장수가 없습니다. [인재]·[탐색]으로 장수를 늘리세요.`); return; }
     const shown = r.filled.slice(0, 3).map((x) => `${x.slot} ${x.name}`).join(' · ');
     SK.toast(`빈 자리 ${r.filled.length}곳 배치 — ${shown}${r.filled.length > 3 ? ' 외' : ''}${r.left ? ` · 대기 장수 부족 ${r.left}곳` : ''} (효과 100%)`);
@@ -9892,6 +9903,16 @@
         toast: '수련관 건설 필요 — [시설 관리]에서 공터에 수련관을 지으면 장수를 수련시킬 수 있습니다.',
       },
     };
+    /* v7.67 — 🚀 첫 5분 가이드가 도는 동안 메뉴 창 안에서도 흐름이 끊기지 않게:
+       1/3(시설 관리)이면 [내성 시설 보기 · 건설/증축] 줄에 배지·점선 강조·한 줄 안내,
+       3/3 에서 아직 출진 전이면 [군사] 창의 [출진] 줄에 같은 강조를 단다.
+       (창이 열리면 떠 있는 말풍선은 v7.29 규칙대로 숨으므로, 안내를 창 안에 직접 그린다) */
+    const obOn = !!(SK.onb && SK.onb.isActive && SK.onb.isActive());
+    const obStep = obOn && SK.onb.step ? Number(SK.onb.step() || 0) : 0;
+    const obSortie = obOn && obStep === 3 && SK.onb.marchDone && !SK.onb.marchDone();
+    const obRecKey = (grp === 'facility' && obStep === 1) ? 'build' : (grp === 'military' && obSortie) ? 'sortie' : null;
+    const obHint = obRecKey === 'build' ? '👉 여기 눌러 공터에 시설을 짓거나 키우면 1단계 완료!'
+      : obRecKey === 'sortie' ? '👉 여기 눌러 첫 전투에 나가 보세요!' : '';
     const rows = g.items.map((it) => {
       const lock = LOCK[it.key] || null;
       const off = !!lock;
@@ -9900,8 +9921,24 @@
       const desc = (grp === 'diplomacy' && it.key === 'scout')
         ? `${scoutPriceLabel()} · 대기 장수 1명 — ${SK.SCOUT_SPAN} 동안 적성 내부를 봅니다`
         : it.desc;
-      return `<button class="grp-row${off ? ' disabled' : ''}" data-k="${it.key}"${off ? ` data-off="${it.key}"` : ''}>
-      <div><b>${it.label}</b><span>${off ? lock.hint : desc}</span></div><span class="grp-go">${off ? lock.badge : '▸'}</span></button>`;
+      /* v7.67 — 성 증축 조건 미달: 흐리게(0.6) + 부족 조건을 작게 적는다.
+         (누르면 기존 조건 창 openCityUpgrade 가 그대로 열린다 — 막지 않는다) */
+      let lackTx = '';
+      if (grp === 'facility' && it.key === 'upgrade' && !off && SK.canUpgradeCity) {
+        try {
+          const ck = SK.canUpgradeCity(cityId);
+          if (ck && !ck.ok && ck.rule) {
+            const need = [];
+            if (ck.gold < ck.rule.cost) need.push(`금 ${fmt(ck.rule.cost - ck.gold)} 부족`);
+            if (ck.pop < ck.rule.minPop) need.push(`인구 ${fmt(ck.rule.minPop - ck.pop)} 부족`);
+            if (ck.dev < ck.rule.minDev) need.push(`발전도 ${ck.rule.minDev - ck.dev} 부족`);
+            lackTx = need.join(' · ');
+          }
+        } catch (e) { lackTx = ''; }
+      }
+      const rec = it.key === obRecKey;
+      return `<button class="grp-row${off ? ' disabled' : ''}${lackTx ? ' ob-lack' : ''}${rec ? ' ob-rec' : ''}" data-k="${it.key}"${off ? ` data-off="${it.key}"` : ''}>
+      <div><b>${it.label}${rec ? ' <em class="ob-rec-badge">추천 · 여기부터</em>' : ''}</b><span>${off ? lock.hint : desc}</span>${rec ? `<span class="ob-rec-hint">${obHint}</span>` : ''}${lackTx ? `<span class="ob-lack-tx">⚠ ${lackTx}</span>` : ''}</div><span class="grp-go">${off ? lock.badge : (lackTx ? '조건 보기' : '▸')}</span></button>`;
     }).join('');
     const m = SK.modal({
       kicker: `${CITY[cityId].name} · ${g.name}`, title: g.sub,

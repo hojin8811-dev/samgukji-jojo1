@@ -4870,3 +4870,35 @@ body #ult-cutin.wide[data-tier="A"] .ult-face{width:46px;height:46px;border-radi
 body #ult-cutin.wide[data-tier="A"] .ult-lines strong{font-size:20px;text-shadow:0 0 10px rgba(var(--ult-c,255,220,140),.35),0 1px 0 #1d1810}
 body #ult-cutin.wide[data-tier="A"] .ult-lines b{font-size:12px}
 body #ult-cutin.wide[data-tier="A"]::before{opacity:.55}
+
+/* ═══ v7.67 — 🚀 첫 5분 온보딩: 메뉴 창 안 강조 · 성 증축 조건 부족 표시 ═══
+   (창이 열리면 떠 있는 말풍선은 숨으므로, 지금 누를 줄에 점선 펄스·배지·한 줄 안내를 직접 단다) */
+#modal-root .grp-row.ob-rec,
+#modal-root .build-row.ob-rec{
+  position:relative;
+  border:2px dashed #E08A1E !important;
+  background:#FFF6DC !important;
+  animation:obRecPulse 1.35s ease-in-out infinite;
+}
+@keyframes obRecPulse{
+  0%,100%{box-shadow:0 0 0 2px rgba(242,176,28,.22), 0 0 6px rgba(242,176,28,.20)}
+  50%{box-shadow:0 0 0 5px rgba(242,176,28,.46), 0 0 16px rgba(242,176,28,.55)}
+}
+#modal-root .grp-row .ob-rec-badge{
+  display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;
+  background:#E05A1E;color:#FFFBF0;font-size:9.5px;font-style:normal;font-weight:900;
+  letter-spacing:-0.02em;line-height:1.35;vertical-align:middle;white-space:nowrap;
+}
+#modal-root .grp-row .ob-rec-hint{
+  display:block;margin-top:3px;color:#B4420E !important;font-size:10.5px;font-weight:800;line-height:1.35;
+}
+#modal-root .grp-row.ob-lack{opacity:.6}
+#modal-root .grp-row.ob-lack .ob-lack-tx{
+  display:block;margin-top:2px;color:#B4420E !important;font-size:10px;font-weight:800;line-height:1.35;
+}
+#modal-root .grp-row.ob-lack .grp-go{font-size:9.5px;font-weight:800;white-space:nowrap}
+.ob-modal-hint{
+  margin:0 0 7px;padding:6px 9px;border-radius:9px;border:1.5px dashed #E08A1E;
+  background:#FFF6DC;color:#8A3E0A;font-size:11.5px;font-weight:800;line-height:1.4;word-break:keep-all;
+}
+.ob-modal-hint b{color:#C2540A}

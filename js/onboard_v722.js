@@ -130,11 +130,34 @@
     if (!m.b3 && turnOf(s) > 1) m.b3 = 1;
     return m;
   }
+  /* v7.67 — 2/3 담당 배치 판정 도우미
+     · emptyDutyCount : 이 성에서 담당이 비어 있는 건물 수(수련관 제외 · 떠난 장수 uid 는 빈 자리로)
+     · marchDone      : 출진(행군·전투)을 이미 했는가 */
+  function emptyDutyCount(s) {
+    var id = s && (s.lastCity || s.playerCapital);
+    var cs = s && s.cities && s.cities[id];
+    if (!cs || !cs.slots) return 0;
+    var here = {};
+    (s.heroes || []).forEach(function (h) {
+      if (h && h.city === id && !h.marchId && !h.rfgTo && !h.captured && !h.transitTo) here[h.uid] = 1;
+    });
+    var n = 0;
+    cs.slots.forEach(function (sl) {
+      if (sl && sl.key && sl.key !== 'academy' && (!sl.uid || !here[sl.uid])) n += 1;
+    });
+    return n;
+  }
+  function marchDone(s) {
+    var o = onb(s || S());
+    return !!(o && o.m && o.m.b2);
+  }
   function stepOf(s) {
     var m = ensureMarks(s);
     if (!m) return 0;
     if (!m.b1) return 1;
-    if (!m.b2) return 2;
+    /* v7.67 — 2/3 담당 배치를 누르면(빈 자리 0곳이어도) m.d2 로 표시해 3/3 으로 넘어간다.
+       출진(행군·전투)을 이미 했으면 m.b2 로 바로 3/3. */
+    if (!m.b2 && !m.d2) return 2;
     if (!m.b3) return 3;
     return 0;                            /* 다 했다 */
   }
@@ -145,6 +168,7 @@
     var n = stepOf(s);
     if (!n) return null;
     var scr = screenNow();
+    var sortied = marchDone(s);
 
     /* ① 지금 열려 있는 창 안의 '다음 한 곳' */
     if (n === 1) {
@@ -163,10 +187,15 @@
       /* [다음 달]을 눌렀을 때 뜨는 '대기 장수가 있습니다' 확인 창에서도 같은 곳을 짚는다 */
       var nm0 = byText('#modal-root .modal-actions .btn', '다음 달');
       if (nm0) return { n: n, el: nm0, text: '한 번 더 <b>[다음 달]</b>을 누르면 <b>전투</b>가 시작됩니다!' };
+      /* v7.67 — 담당 배치를 마치고 3/3 이 됐는데 아직 출진 전이면 [군사 → 출진]을 안내한다 */
+      if (!sortied && scr === 'city') {
+        return { n: n, el: document.querySelector('#screen-city .city-commands .cmd[data-grp="military"]'),
+          text: '이제 <b>[군사 → 출진]</b>으로 첫 전투에 나서 보세요!' };
+      }
     }
 
     if (scr === 'map') {
-      if (n === 3) {
+      if (n === 3 && sortied) {
         var nm = document.getElementById('btn-next-month');
         if (nm && visible(nm)) return { n: n, el: nm, text: '<b>[다음 달]</b>을 누르면 <b>바로 전투</b>가 시작됩니다!' };
       }
@@ -174,7 +203,7 @@
       var mk = cap ? document.querySelector('#city-markers .marker[data-id="' + cap + '"]') : null;
       var txt = n === 1 ? '지도에서 <b>내 성</b>을 눌러 시작하세요'
         : n === 2 ? '내 성을 눌러 <b>[시설]</b> 탭의 <b>[＋ 빈 자리 자동 배치]</b>로 장수를 앉히고 <b>[군사 → 출진]</b>으로 가세요'
-          : '내 성을 눌러 <b>[다음 달]</b>을 누르세요';
+          : (sortied ? '내 성을 눌러 <b>[다음 달]</b>을 누르세요' : '내 성을 눌러 <b>[군사 → 출진]</b>으로 첫 전투에 나가 보세요');
       return { n: n, el: mk || document.getElementById('go-capital'), text: txt };
     }
     if (scr !== 'city') return null;
@@ -192,6 +221,12 @@
           text: '<b>[시설]</b> 탭에서 <b>[＋ 빈 자리 자동 배치]</b>로 장수를 앉힌 뒤 <b>[군사 → 출진]</b>으로 나가 보세요' };
       }
       if (autoD && visible(autoD)) {
+        /* v7.67 — 이미 모든 시설에 담당이 있으면(빈 자리 0곳) 문구를 바꾼다.
+           눌러도 '빈 시설 자리가 없습니다' 토스트만 뜨고 막히던 2/3 소프트락 수정 — 누르면 3/3 으로 넘어간다. */
+        if (!emptyDutyCount(s)) {
+          return { n: n, el: autoD,
+            text: '모든 시설 배치 완료! <b>[＋ 빈 자리 자동 배치]</b>를 눌러 다음으로' };
+        }
         return { n: n, el: autoD,
           text: '<b>[＋ 빈 자리 자동 배치]</b>를 누르면 빈 건물에 장수가 한 번에 앉습니다' };
       }
@@ -559,6 +594,22 @@
     isNewGame: function (s) { return !!onb(s || S()); },
     locks: function (s) { return lockState(s || S()); },
     skip: skip,
+    /* v7.67 — 2/3 [＋ 빈 자리 자동 배치] 클릭 뒤(app.js doFillEmptyDuty) 호출:
+       빈 자리가 0곳이거나 다 채워졌으면 담당 배치 단계를 완료 표시(m.d2)하고 3/3 으로 넘긴다. */
+    dutyDone: function () {
+      var s = S();
+      var o = onb(s);
+      if (!o || o.sk || o.fin || !fresh(s)) return false;
+      if (stepOf(s) !== 2) return false;
+      o.m = o.m || {};
+      if (o.m.d2) return false;
+      o.m.d2 = 1;
+      try { if (SK.save) SK.save(); } catch (e) { /* ignore */ }
+      try { paint(); } catch (e) { /* ignore */ }
+      return true;
+    },
+    marchDone: function (s) { return marchDone(s); },
+    emptyDuty: function (s) { return emptyDutyCount(s || S()); },
     _state: function () {
       var s = S();
       var o = onb(s);
