@@ -667,9 +667,9 @@
     return s.heroes.reduce((a, h) => a + heroSalary(h), 0);
   }
   SK.payrollOf = payrollOf;
-  /* v7.01 — 거병 초기 봉급 감면: 1년차 1~6월은 장수 봉급을 50%만 낸다.
+  /* v7.01 — 거병 초기 봉급 감면: 1년차 1~3월은 장수 봉급의 75%만 낸다 (25% 감면).
      (초반 금 가뭄으로 병력·충성이 무너지는 판을 줄인다 — 월정산 시트에 감면 안내를 적는다) */
-  const EARLY_PAY_CUT_MONTHS = 3, EARLY_PAY_CUT_RATE = 0.75;
+  const EARLY_PAY_CUT_MONTHS = 3, EARLY_PAY_CUT_RATE = 0.25;
   function payrollCutOf(s) {
     s = s || SK.state;
     if (!s) return 0;
@@ -5020,7 +5020,7 @@
         <div class="ec-line"><span>시장 · 공방</span><b class="plus">+${fmt(eco.market)}</b></div>
         <div class="ec-line"><span>군주 녹봉 · ${SK.rankFor(s.fame).title}</span><b class="plus">+${fmt(eco.rank)}</b></div>
         <div class="ec-line"><span>장수 봉급 ${eco.heroes}명</span><b class="minus">−${fmt(eco.payroll)}</b></div>
-        ${eco.payCut ? `<div class="ec-line ec-paycut"><span>거병 초기 봉급 50% 감면 <em>1년차 1~6월</em></span><b class="plus">+${fmt(Math.round(eco.payrollGross) - Math.round(eco.payroll))}</b></div>` : ''}
+        ${eco.payCut ? `<div class="ec-line ec-paycut"><span>거병 초기 봉급 ${Math.round(eco.payCut * 100)}% 감면 <em>1년차 1~3월</em></span><b class="plus">+${fmt(Math.round(eco.payrollGross) - Math.round(eco.payroll))}</b></div>` : ''}
         <div class="ec-line sum"><span>이번 달 세수 − 봉급</span><b class="${eco.goldNet >= 0 ? 'plus' : 'minus'}">${sign(eco.goldNet)}</b></div>
         <p class="ec-note" style="margin:-2px 0 2px">축제·상단·구제 같은 그 달의 지출은 빠지지 않은 예상치입니다. 실제 금고 증감은 달이 바뀔 때 월정산에 표시됩니다.</p>
         <div class="ec-head"><span>군량</span><em>창고 <b>${fmt(totalF)}</b> · 약 ${monthsOfFood}개월치</em></div>
