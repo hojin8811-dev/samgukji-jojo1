@@ -4219,7 +4219,10 @@
      밖에는 물기가 밴 흙점과 풀포기로 경계를 부순다. */
   function ctWaterWash(c, X, Y, x, y) {
     const T = TILE;
-    const land = (ch) => !ctWet(ch);
+    /* v7.70 — 물(W) 칸이 선착장 포구(O)와 맞닿은 변은 뭍처럼 물가 곡선을 그린다.
+       (예전에는 O 를 물로 보아 그 자리만 사각 물웅덩이처럼 뚝 잘려 보였다) */
+    const selfW = ctAt(x, y) === 'W';
+    const land = (ch) => !ctWet(ch) || (selfW && ch === 'O');
     const up = land(ctAt(x, y - 1)), dn = land(ctAt(x, y + 1));
     const lf = land(ctAt(x - 1, y)), rt = land(ctAt(x + 1, y));
     /* 물가 곡선 — 화면(월드) 좌표 X·Y 로만 정해져 이웃 칸의 곡선과 정확히 이어진다 */
@@ -6235,8 +6238,26 @@
     if (vertical) c.fillRect(x0, Y + T - 4, x1 - x0, 3);
   }
 
+  /* v7.70 — 이어 붙은 포구(O) 칸 묶음인가 (2칸 이상 항구) */
+  function portInCluster(x, y) {
+    return ctAt(x - 1, y) === 'O' || ctAt(x + 1, y) === 'O' || ctAt(x, y - 1) === 'O' || ctAt(x, y + 1) === 'O';
+  }
   /* 포구 — 물가에 놓인 나무 선착장 */
   function ntPort(c, X, Y, x, y) {
+    /* v7.70 — 45° 사선 수채화 선착장(dock_iso_v2) 한 장으로 교체.
+       이어진 포구(O) 칸 묶음에서는 마지막 칸(앵커)에만 얹고 나머지 칸은 물빛 바탕만 남긴다.
+       · 물이 바로 위(남안 포구)면 부두를 강 쪽으로 올려 얹고, 아래(북안)면 물가에 내려 얹는다.
+       그림이 늦게 오거나 없으면 아래 v7.69 코드 그림으로 폴백. */
+    const dimg = bldgArt('dock');
+    if (dimg) {
+      const cl = polishBridgeCluster(x, y, 'O');
+      if (cl.ax !== x || cl.ay !== y) return;
+      const wUp = ctWet(ctAt(x, y - 1)), wDn = ctWet(ctAt(x, y + 1));
+      const hT = 1.26, by = (wUp && !wDn) ? 0.86 : 1.04;
+      const hh = TILE * hT, ww = hh * (dimg.naturalWidth / dimg.naturalHeight);
+      c.drawImage(dimg, X + TILE / 2 - ww / 2, Y + TILE * by - hh, ww, hh);
+      return;
+    }
     /* v7.68 — 수채화 바탕 전장에서는 바탕 칠 단계(L/O 칸)가 물빛을 이미 칠했으므로 사각 채우기를 생략 */
     if (!fieldMapCur) {
       c.fillStyle = fieldSoftColor(CT.water, 0.52); c.fillRect(X, Y, TILE, TILE);
@@ -6358,7 +6379,9 @@
   /* 2.5D — 지형이 다음 칸 위로 떨어뜨리는 그림자 (남쪽으로) */
   const CT_CAST = {
     C: [20, 0.36], G: [20, 0.38], H: [20, 0.36], K: [16, 0.34], T: [16, 0.32],
-    Q: [13, 0.32], Y: [13, 0.32], N: [10, 0.26], O: [8, 0.20], U: [10, 0.24], M: [9, 0.22],
+    /* v7.70 — 포구(O)는 선착장 그림(dock_iso_v2)이 물가·그림자를 직접 그리므로
+       칸 아래로 띠지던 사각 그림자(ctShadow)를 걷어 낸다. */
+    Q: [13, 0.32], Y: [13, 0.32], N: [10, 0.26], U: [10, 0.24], M: [9, 0.22],
     I: [9, 0.22], Z: [10, 0.24],
   };
   /* v7.61 — 방향성 지면 그림자: 광원은 왼쪽 위 → 그늘은 구조물 남쪽·오른쪽으로 비스듬히 넘긴다.
@@ -6620,7 +6643,9 @@
     granary: 'assets/bg/bldg_granary_v2.webp?v=340',
     armory: 'assets/bg/bldg_armory_v2.webp?v=340',
     hq: 'assets/bg/bldg_hq_v2.webp?v=340',
-    village: 'assets/battle/village.webp?v=313',
+    /* v7.70 — 45° 사선 수채화 마을(bldg_village_v2)·선착장(dock_iso_v2)으로 교체 */
+    village: 'assets/bg/bldg_village_v2.webp?v=342',
+    dock: 'assets/bg/dock_iso_v2.webp?v=342',
     /* v7.66 — 통일 수채화 소품: 성내 관아·민가(H 블록)·야전 군막·충차·공성탑 */
     hcluster: 'assets/bg/h_house_cluster.webp?v=338',
     camp_tent: 'assets/bg/camp_tent.webp?v=338',
@@ -8204,8 +8229,11 @@
         if (ch === 'P') ctGrass(c, X, Y, x, y);
         else if (ch === 'R') { ctGrass(c, X, Y, x, y); ctRoad(c, X, Y, x, y); }
         else if (ch === 'W') ctWaterTile(c, X, Y, x, y);
-        /* v7.68 — 부교(L)·포구(O) 밑도 같은 수채화 물빛으로 먼저 칠해 물길이 끊기지 않게 */
-        else if (ch === 'L' || ch === 'O') ctWaterTile(c, X, Y, x, y);
+        /* v7.68 — 부교(L)·포구(O) 밑도 같은 수채화 물빛으로 먼저 칠해 물길이 끊기지 않게
+           v7.70 — 외딴 포구(O)는 선착장 그림(dock_iso_v2)이 물가를 그리므로 풀밭 바탕으로 두어
+           물빛 사각 타일이 뭍에 드러나지 않게 한다(이어진 항구 칸은 그대로 물빛). */
+        else if (ch === 'L') ctWaterTile(c, X, Y, x, y);
+        else if (ch === 'O') { if (portInCluster(x, y)) ctWaterTile(c, X, Y, x, y); else ctGrass(c, X, Y, x, y); }
         else if (ch === 'S') ctShallow(c, X, Y, x, y);
         else if (ch === 'B') ctBridge(c, X, Y, x, y);
         else if (ch === 'F') ctForest(c, X, Y, x, y);
@@ -8774,12 +8802,15 @@
       }
       /* v7.64 — 그림은 원본 비율 그대로(예전에는 정사각에 밀어 넣어 마을이 홀쭉해졌다).
          본진은 새 수채화 본진(bldg_hq) → 없으면 옛 그림(hq_ally/hq_enemy) 폴백. */
-      let img = null, by = 0.95, hT = isHQ ? 1.24 : 0.86;
+      let img = null, by = 0.95, hT = isHQ ? 1.24 : 1.00;
       if (isHQ) {
         img = bldgArt('hq');
         if (!img) { img = loadImg(`assets/battle/${s.type === 'allyHQ' ? 'hq_ally' : 'hq_enemy'}.webp?v=313`); by = 1.0; hT = 1.45; }
       } else {
-        img = bldgArt('village') || loadImg('assets/battle/village.webp?v=313');
+        img = bldgArt('village');
+        /* v7.70 — 새 45° 사선 마을(bldg_village_v2)은 폭 1.55칸·바닥 중심을 칸 가운데에 맞춘다.
+           그림이 없을 때만 옛 정면 마을(village.webp)과 옛 비율(0.86)로 폴백. */
+        if (!img) { img = loadImg('assets/battle/village.webp?v=313'); hT = 0.86; }
       }
       if (img && img.complete && img.naturalWidth) {
         const hh = TILE * hT, ww = hh * (img.naturalWidth / img.naturalHeight);
