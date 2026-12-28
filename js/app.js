@@ -2982,7 +2982,8 @@
     if (SK._flushBusy && now < SK._flushBusy) return true;
     if (document.querySelector('#modal-root .modal-layer')) return false;
     const item = SK.popupQueue.shift();
-    if (!item) return false;
+    /* v7.71 — 연속 창이 모두 닫히면 달 전환 잠금을 풀어 '다음 달 ▸'이 멈추지 않게 한다 */
+    if (!item) { if (SK.monthBusy) SK.monthBusy(false); return false; }
     SK._flushBusy = now + 900;
     setTimeout(() => {
       SK._flushBusy = 0;
