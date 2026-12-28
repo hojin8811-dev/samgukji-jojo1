@@ -669,7 +669,7 @@
   SK.payrollOf = payrollOf;
   /* v7.01 — 거병 초기 봉급 감면: 1년차 1~6월은 장수 봉급을 50%만 낸다.
      (초반 금 가뭄으로 병력·충성이 무너지는 판을 줄인다 — 월정산 시트에 감면 안내를 적는다) */
-  const EARLY_PAY_CUT_MONTHS = 6, EARLY_PAY_CUT_RATE = 0.5;
+  const EARLY_PAY_CUT_MONTHS = 3, EARLY_PAY_CUT_RATE = 0.75;
   function payrollCutOf(s) {
     s = s || SK.state;
     if (!s) return 0;
@@ -2982,8 +2982,7 @@
     if (SK._flushBusy && now < SK._flushBusy) return true;
     if (document.querySelector('#modal-root .modal-layer')) return false;
     const item = SK.popupQueue.shift();
-    /* v7.71 — 연속 창이 모두 닫히면 달 전환 잠금을 풀어 '다음 달 ▸'이 멈추지 않게 한다 */
-    if (!item) { if (SK.monthBusy) SK.monthBusy(false); return false; }
+    if (!item) return false;
     SK._flushBusy = now + 900;
     setTimeout(() => {
       SK._flushBusy = 0;
