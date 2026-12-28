@@ -896,7 +896,7 @@
     const cap = fillCap(cs);
     const troops = cs.troops || 0;
     /* advanceMonth — 매달 자동 징집 130 × 도시 배율 × 관아 통솔 가산 (아래 draftAll 과 같은 식) */
-    const draftAll = Math.round(130 * econMul(c) * (1 + officeBonusOf(c.id).tong) * (1 + (mine ? cityAdminPct(c.id, 'conscript') : 0)));
+    const draftAll = Math.round(85 * econMul(c) * (1 + officeBonusOf(c.id).tong) * (1 + (mine ? cityAdminPct(c.id, 'conscript') : 0)));
     const afterDraft = clamp(troops + draftAll, 0, cap);
     const barracks = Math.max(0, Math.round(Math.min(cap - afterDraft, (slot && slot.troops) || 0)));
     const foodCut = mine ? Math.min(0.4, cityTfx(c.id, 'supply', 40) / 100) : 0;
@@ -924,7 +924,7 @@
     const full = troops >= cap;
     /* advanceMonth — 매달 자동 징집 130 × 도시 배율 × 관아 통솔 가산, 그 뒤 병영 징병 */
     /* v5.81 — 모병 특기(adm.conscript): 자동 징집량 +N% */
-    const draftAll = Math.round(130 * econMul(c) * (1 + officeBonusOf(cityId).tong) * (1 + cityAdminPct(cityId, 'conscript')));
+    const draftAll = Math.round(85 * econMul(c) * (1 + officeBonusOf(cityId).tong) * (1 + cityAdminPct(cityId, 'conscript')));
     const afterDraft = clamp(troops + draftAll, 0, cap);
     const draft = Math.max(0, Math.round(afterDraft - troops));
     const barracks = Math.max(0, Math.round(Math.min(cap - afterDraft, slot.troops || 0)));
