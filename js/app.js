@@ -25497,6 +25497,11 @@
   }
   SK.monthBusy = monthBusy;
   function advanceMonth(opts) {
+    /* v7.71 P0 — 달 전환이 중간에 끊겨도 전환 토스트와 입력 잠금을 반드시 해제한다 */
+    try { return advanceMonthCore(opts); }
+    finally { try { monthBusy(false); } catch (e) { /* ignore */ } }
+  }
+  function advanceMonthCore(opts) {
     const s = SK.state;
     if (!s || s.over) return;
     /* v7.27 — '방금 요격한 성 바로 공격'은 **그 달 안에서만** 쓸 수 있다 */
