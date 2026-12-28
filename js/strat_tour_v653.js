@@ -337,7 +337,7 @@
   function allDone(s) { return firstTodo(s) < 0; }
 
   /* ───────────── 보상 (초보 퀘스트) — 단계가 끝나면 자동 지급 ─────────────
-     1단계 금 +1,000 · 3단계 쌀 +2,000 · 5단계 보물 1개(없으면 금·쌀 1,500).
+     1단계 금 +300 · 3단계 쌀 +2,000 · 5단계 보물 1개(없으면 금·쌀 1,500).
      배너(js/novice_v639.js)가 따로 [받기]를 두지 않고 여기서 한 번만 지급해
      두 안내가 서로 다른 보상을 약속하는 일이 없다. */
   function grantTreasure(s) {
@@ -368,8 +368,8 @@
     if (!st) return;
     var give = [];
     if (st.done[1] && !o.rw[1]) {
-      o.rw[1] = st.turn; s.gold += 1000;
-      give.push('금 +1,000');
+      o.rw[1] = st.turn; s.gold += 300;
+      give.push('금 +300');
     }
     if (st.done[3] && !o.rw[3]) {
       o.rw[3] = st.turn; s.food += 2000;
