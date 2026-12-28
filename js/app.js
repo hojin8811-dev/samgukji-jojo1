@@ -855,7 +855,7 @@
     if (sl.key === 'market') return { gold: Math.round(ECON.marketGold[clamp(lv, 1, 5)] * mul * m.goldM * m.obProdM) };
     if (sl.key === 'workshop') return { gold: Math.round((36 + lv * 36) * mul * m.goldM * m.obProdM) };
     if (sl.key === 'farm') return { food: Math.round(ECON.farmTrickle * lv * mul * econMul(c) * m.foodM * m.obProdM) };
-    if (sl.key === 'barracks') return { troops: Math.round((110 + lv * 80) * mul * m.recM * m.obProdM * m.obTrainM) };   // v6.67 — 140+100Lv → 110+80Lv
+    if (sl.key === 'barracks') return { troops: Math.round((110 + lv * 80) * 0.65 * mul * m.recM * m.obProdM * m.obTrainM) };   // v6.67 — 140+100Lv → 110+80Lv
     return {};
   }
   /* 이 성 시설 전체의 한 달 생산 합계 */
