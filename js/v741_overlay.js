@@ -25,7 +25,7 @@
   /* 사건 한 번의 기준 금액: 지금 가진 금의 6% (최소 80 · 최대 600) */
   function unit() {
     var t = 0; try { t = SK.totalGold ? SK.totalGold() : 0; } catch (e) { t = 0; }
-    return clamp(Math.round(t * 0.06 / 10) * 10, 80, 600);
+    return clamp(Math.round(t * 0.06 / 10) * 10, 80, 400);
   }
   function addGold(n) { var c = richest('gold'); if (!c) return 0; c.cs.gold = Math.max(0, Math.round((c.cs.gold || 0) + n)); return n; }
   function addFood(n) { var c = richest('food'); if (!c) return 0; c.cs.food = Math.max(0, Math.round((c.cs.food || 0) + n)); return n; }
