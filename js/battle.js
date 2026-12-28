@@ -24193,7 +24193,7 @@
     if (SK.noteCapture) SK.noteCapture(B.targetId, prevOwner, SK.playerFaction());   // v6.14a — 멸망 속보용
     st.owner = SK.playerFaction();
     st.genIds = [];
-    st.wounded = 0;
+    st.wounded = 0; /* v7.76 — 국고 인수: 함락 도시의 금·군량 절반을 세력 금고로 옮긴다 (100% → 50%) */ const _tg = Math.round((st.gold || 0) * 0.5), _tf = Math.round((st.food || 0) * 0.5); st.gold = (st.gold || 0) - _tg; st.food = (st.food || 0) - _tf; s.gold += _tg; s.food += _tf; if (_tg > 0 || _tf > 0) SK.toast(`국고 인수: 금 +${_tg} · 군량 +${_tf}`);
     const woundedAdd = lostN && SK.addWounded ? SK.addWounded(B.targetId, lostN, { ratio: SK.woundedRatio(B.origin) }) : 0;
     st.troops = Math.max(1200, Math.round(troopsLeft));
     st.def = Math.max(30, Math.round(st.def * 0.8));
