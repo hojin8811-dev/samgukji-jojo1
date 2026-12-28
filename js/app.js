@@ -16570,9 +16570,10 @@
         /* v6.92 — 미정찰이면 성벽 수치를 적지 않고 겹 수·병기 유무만 알린다 */
         const defTxt = scouted ? `성벽 ${Math.round(ts.def)} · ` : '';
         if (gateAble && (!wallRec || siegeN)) {
+          const negOk = ratio >= 1 / 1.5 || (gar > ours * 0.5 && !siegeN);
           gateHint = siegeN
             ? `<div class="dr-gate good"><b>성문 돌파 유리</b><span>포차·발석 ${siegeN}부대 — ${defTxt}문 ${ringN}겹을 두 배 속도로 침니다. 한 문에 집중!</span></div>`
-            : `<div class="dr-gate bad"><b>성문 돌파 불리 — 포차대 없음</b><span>${defTxt}문 ${ringN}겹 — 근접만으로는 턴 제한 퇴각 위험. [병종 부대]의 <b>포차대·발석차대</b> 1~2부대면 문이 두 배 빨리 열립니다.</span></div>`;
+            : !negOk ? '' : `<div class="dr-gate bad"><b>성문 돌파 불리 — 포차대 없음</b><span>${defTxt}문 ${ringN}겹 — 근접만으로는 턴 제한 퇴각 위험. [병종 부대]의 <b>포차대·발석차대</b> 1~2부대면 문이 두 배 빨리 열립니다.</span></div>`;
         }
         /* v7.34 — B-1: 성벽 60 이상이면 '공성 병기 권장' 1줄 + [포차 추천 편성] 단추.
            포차대·발석차대 없이 성벽 높은 성을 치면 문이 늦게 열려 턴 제한으로 퇴각한다(QA 실측:
