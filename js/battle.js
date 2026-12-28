@@ -701,6 +701,22 @@
       else raw = per * ENEMY_FRAC[i % 8];
       troops.push(shape(raw, i === 0));
     }
+    /* v7.69 — 요격·길목전(intercept)은 경고창에 적힌 요격대 병력(intercept.troops)과
+       실제 부대 병력 합계를 맞춘다. 예전에는 9,000이라 적어 놓고 등급·상한 배율을 거치며
+       8,349로 줄어, 동수 출발처럼 보이는 싸움이 시작부터 7% 열세로 시작했다.
+       비율은 그대로 두고 합계만 want 에 맞춘다(부대 수·순서·등급 분배는 불변). */
+    if (intercept) {
+      const wantT = Math.max(120, Math.round(Number(intercept.troops) || 0));
+      const haveT = troops.reduce((a, b) => a + b, 0);
+      if (wantT > 0 && haveT > 0 && wantT !== haveT) {
+        const kT = wantT / haveT;
+        let accT = 0;
+        for (let ii = 0; ii < troops.length; ii++) {
+          if (ii === troops.length - 1) troops[ii] = Math.max(1, wantT - accT);
+          else { const vT = Math.max(1, Math.round(troops[ii] * kT)); troops[ii] = vT; accT += vT; }
+        }
+      }
+    }
     /* v7.20 — 인접 성 원군도 같은 식으로 미리 계산한다 (모달의 숫자 = 전장의 숫자) */
     const supportTroops = [];
     (opt.support || []).forEach((sp) => {
@@ -1856,8 +1872,9 @@
     /* v7.20 — 병력은 enemyPlan 이 정한 값(등급·난이도·회차·상한 반영)을 그대로 쓴다 */
     const troops = troopsExact != null ? Math.max(1, Math.round(troopsExact)) : Math.round(per * mul);
     const lvMul = 1 + LV_GROW * (lv - 1);
-    /* v6.37 — AI 정예 장비 보정 (js/app.js aiGearOf). 연무장·열전은 값을 넘기지 않아 0이다. */
-    const gear = clamp(Number(g._gear) || 0, 0, 0.12);
+    /* v6.37 — AI 정예 장비 보정 (js/app.js aiGearOf). 연무장·열전은 값을 넘기지 않아 0이다.
+       v7.69 — 보정치 상향(aiGearOf: S 0.58 · A 0.54 · B·C 0.35)에 맞춰 상한을 0.12 → 0.50으로 올렸다. */
+    const gear = clamp(Number(g._gear) || 0, 0, 0.50);
     return {
       id: 'ng' + g.id, side: 'enemy', name: g.name, hanja: '', cls, lv, genId: g.id,
       hp: troops, maxHp: troops, mp: maxMpBase(C.mp + lv * 2, cls), maxMp: maxMpBase(C.mp + lv * 2, cls),
