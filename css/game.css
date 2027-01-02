@@ -17031,3 +17031,6 @@ body.ob-first #btn-corps-pill { display: none !important; }
 .deploy-keep span { font-weight: 600; color: #6a5230; font-size: 9.5px; }
 .ap-row.tac b { font-family: var(--sans); font-size: 10.5px; color: #2c5a8c; margin-left: auto; text-align: right; }
 .ap-note.gate-rule { text-align: left; margin-top: 3px; font-weight: 800; color: #7a3a1c; }
+
+/* v7.77 — 전장 변수 토스트 축소 */
+#toast[data-var]{max-width:min(300px,82vw);font-size:12px;line-height:1.35;padding:6px 10px;}
