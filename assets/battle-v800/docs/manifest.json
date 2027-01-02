@@ -1,0 +1,50 @@
+{
+  "pack": "samgukji_battle_maps_v801",
+  "version": "v8.0.1",
+  "maps": [
+    {
+      "file": "map_plain_v801.webp",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 166662
+    },
+    {
+      "file": "map_cliff_v801.webp",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 168554
+    },
+    {
+      "file": "map_river_v801.webp",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 155100
+    },
+    {
+      "file": "map_castle_v801.webp",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "bytes": 174728
+    }
+  ],
+  "vfx_patch": [
+    {
+      "file": "vfx_fire_3.png",
+      "width": 1024,
+      "height": 256,
+      "mode": "RGBA",
+      "bytes": 205967
+    }
+  ],
+  "preview": "preview_maps_v801.png",
+  "defringe": {
+    "lime_halo_before": 2692,
+    "lime_halo_after": 0,
+    "cyan_green_halo_before": 1381,
+    "cyan_green_halo_after": 306
+  }
+}
