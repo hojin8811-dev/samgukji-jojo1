@@ -68,26 +68,27 @@
     var s = sheets[path] = { ready: false, meta: null, img: null, bodyH: 0 };
     fetch(path + '.json?v=' + VER).then(function (r) { if (!r.ok) throw new Error('sheet ' + r.status); return r.json(); }).then(function (m) {
       var img = new Image();
-      img.onload = function () { s.meta = m; s.img = img; s.bodyH = m.bodyH || measure(img, m); s.ready = true; };
+      img.onload = function () { s.meta = m; s.img = img; var bb = measure(img, m); s.bodyH = bb.h; s.footY = bb.footY; s.ready = true; };
       img.src = path + '.webp?v=' + VER;
     }).catch(function () { /* 실패하면 기존 그림 유지 */ });
     return s;
   }
-  /* 대기 동작 첫 칸에서 머리끝~발 기준선 높이를 잰다 (못 재면 셀 높이의 80%) */
+  /* v7.77 — 대기 첫 칸에서 투명 여백을 뺀 실제 그림 영역(bbox)을 잰다. 결과는 시트마다 한 번만 재어 s 에 둔다. */
   function measure(img, m) {
     try {
-      var i = (m.anims.walk || m.anims.idle)[0];
+      var i = (m.anims.idle || m.anims.walk)[0];
       var cv = document.createElement('canvas'); cv.width = m.cellW; cv.height = m.cellH;
       var g = cv.getContext('2d');
       g.drawImage(img, (i % m.cols) * m.cellW, Math.floor(i / m.cols) * m.cellH, m.cellW, m.cellH, 0, 0, m.cellW, m.cellH);
-      var d = g.getImageData(0, 0, m.cellW, m.cellH).data;
+      var d = g.getImageData(0, 0, m.cellW, m.cellH).data, top = -1, bot = -1;
       for (var y = 0; y < m.cellH; y++) {
         var n = 0;
-        for (var x = Math.round(m.anchorX - m.cellW * 0.12); x < m.anchorX + m.cellW * 0.12; x++) if (d[(y * m.cellW + x) * 4 + 3] > 60) n++;
-        if (n > 6) return m.anchorY - y;
+        for (var x = 0; x < m.cellW; x++) if (d[(y * m.cellW + x) * 4 + 3] > 40) n++;
+        if (n > 2) { if (top < 0) top = y; bot = y; }
       }
+      if (top >= 0) return { h: bot - top + 1, footY: bot + 1 };
     } catch (e) { /* 캔버스를 읽을 수 없음 */ }
-    return m.cellH * 0.8;
+    return { h: m.bodyH || m.cellH * 0.8, footY: m.anchorY };
   }
   /* 전용 영웅 → 황건·근위 이름 → 병종 → 검병 (병과가 있는 부대는 예외 없이 시트) */
   function pathFor(u) {
@@ -132,7 +133,7 @@
   function cell(ctx, s, i, x, y, sc) {
     var m = s.meta;
     ctx.drawImage(s.img, (i % m.cols) * m.cellW, Math.floor(i / m.cols) * m.cellH, m.cellW, m.cellH,
-      x - m.anchorX * sc, y - m.anchorY * sc, m.cellW * sc, m.cellH * sc);
+      x - m.anchorX * sc, y - s.footY * sc, m.cellW * sc, m.cellH * sc);
   }
   /* (x, y) = 발밑, h = 화면에서의 몸 높이 */
   function draw(ctx, f, x, y, h) {

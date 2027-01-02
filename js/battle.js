@@ -3440,6 +3440,7 @@
     drawFires();              // v6.0 — 연소하는 갈대밭 불꽃
     drawGateTorches();        // v6.56 — 성문 횃불(불꽃 흔들림)
     drawUnits();
+    flushLabels();            // v7.77 — 본진·군량고 이름표는 부대 배지 위 층
     drawFx();
     /* v7.17 — al-office VFX 스프라이트(참격·타격·폭발·화염·치유·승급) */ 
     try { if (window.SKAloFx) SKAloFx.draw(ctx); } catch (e) { /* ignore */ }
@@ -8111,6 +8112,7 @@
       }
       /* 이름표 — 지붕 위 가운데 (위가 막혔으면 건물 아래로) */
       const label = o.name || '';
+      labelQ.push(() => { ctx.save();
       ctx.font = `bold ${Math.round(9.2 * k)}px "Noto Sans CJK KR", sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const tw = ctx.measureText(label).width + 11 * k, th = Math.round(14 * k);
@@ -8126,6 +8128,7 @@
       if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(bx, byy, tw, th, th / 2); ctx.stroke(); }
       ctx.fillStyle = '#f6ecd6';
       ctx.fillText(label, X + TILE / 2, byy + th / 2 + 0.5);
+      ctx.restore(); });
       ctx.restore();
       return;
     }
@@ -8837,6 +8840,7 @@
       const base = s.type === 'allyHQ' ? '본진' : s.type === 'enemyHQ' ? '적 본진'
         : (s.owner === 'ally' ? '마을 · 아군' : s.owner === 'enemy' ? '마을 · 적' : '마을');
       const label = cap ? `${base} · 점령` : base;
+      labelQ.push(() => { ctx.save();
       ctx.font = `800 ${Math.round(9.4 * k)}px "Noto Sans CJK KR", "Apple SD Gothic Neo", sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const tw = ctx.measureText(label).width + 11 * k;
@@ -8849,6 +8853,7 @@
       else ctx.fillRect(x + TILE / 2 - tw / 2, ly, tw, th);
       ctx.fillStyle = s.type === 'village' && !s.owner ? '#cfeccf' : (cap ? '#ffffff' : '#fff3d8');
       ctx.fillText(label, x + TILE / 2, ly + th / 2 + 0.5);
+      ctx.restore(); });
       ctx.restore();
     });
   }
@@ -9621,7 +9626,10 @@
       const showVar = () => {
         if (!B || B.over) return;
         if (!B.introDone && tries++ < 40) { wait(showVar, 900); return; }
-        SK.toast('⚙ 전장 변수 — ' + gim.join(' · ') + ' · 군량고를 뺏으면 상대 사기가 급락합니다');
+        const names = gim.filter((g) => !/^\s*군량고/.test(String(g)));
+        SK.toast('⚙ 전장 변수' + (names.length ? ' — ' + names.join(' · ') : '') + ' · 군량고를 뺏으면 적 사기 급락');
+        const tEl = document.getElementById('toast');
+        if (tEl) { tEl.dataset.var = '1'; setTimeout(() => { delete tEl.dataset.var; }, 2600); }
       };
       wait(showVar, 1800);
     }
@@ -10165,15 +10173,16 @@
   };
 
   /* v6.6 — 부대 스프라이트의 화면 배치 (drawUnit 과 쓰러짐 그림이 같은 값을 쓴다) */
+  /* v7.77 — 병종별 표시 높이: 탈것·맹수 병종 92%, 나머지 82% (타일 기준, 투명 여백 제외) */
+  function unitBodyH(u) { const c = SK.CLASSES && SK.CLASSES[u.cls]; return TILE * ((u.cls === 'yasubyung' || (c && c.mount)) ? 0.92 : 0.82); }
+  let labelQ = [];
+  function flushLabels() { const q = labelQ; labelQ = []; q.forEach((f) => f()); }
+
   function unitSpriteGeo(u) {
     const img = unitImgFor(u);
     const ready = img.complete && img.naturalWidth;
     const box = ready ? unitBox(img) : { x: 0, y: 0, w: 3, h: 4 };
-    const tier = clamp(Number(u.tier) || 0, 0, 3);
-    const targetH = TILE * (0.9 + 0.022 * tier);
-    let sc = targetH / Math.max(1, box.h);
-    const ar = box.w / Math.max(1, box.h);
-    if (ar > 0.82) sc *= Math.max(0.76, 0.82 / ar);
+    const sc = unitBodyH(u) / Math.max(1, box.h);
     const dh = box.h * sc, dw = box.w * sc;
     const bx = ((u.rx == null ? u.x : u.rx) + 0.5) * TILE;
     const by = ((u.ry == null ? u.y : u.ry) + 1) * TILE - 4;
@@ -10593,14 +10602,7 @@
     const box = ready ? unitBox(img) : { x: 0, y: 0, w: 3, h: 4 };
     /* v5.17 — 전직 단계마다 SD가 조금씩 커진다 */
     const tier = clamp(Number(u.tier) || 0, 0, 3);
-    const targetH = TILE * (0.9 + 0.022 * tier);
-    let sc = targetH / Math.max(1, box.h);
-    const ar = box.w / Math.max(1, box.h);
-    /* v6.50 — 공격·시전 포즈 그림은 무기가 앞뒤로 길게 뻗어 가로가 넓어진다.
-       대기 그림과 같은 하한(0.76)을 그대로 쓰면 창·쌍검처럼 긴 병과가 공격 순간만
-       24% 작아져 덩치가 튄다. 포즈 그림만 하한을 0.84로 낮춰 몸 크기가 덜 흔들리게 한다. */
-    const poseImg = !!(u.animPose && attackImgOf(u, u.animPose) === img);
-    if (ar > 0.82) sc *= Math.max(poseImg ? 0.84 : 0.76, 0.82 / ar);
+    const sc = unitBodyH(u) / Math.max(1, box.h);
     const dh = box.h * sc, dw = box.w * sc;
     const dx = bx - dw / 2;
     /* v5.31 — 조각배는 물결 위에 떠서 천천히 흔들린다 */
@@ -10842,19 +10844,29 @@
     const bh = 6;
     const bw = Math.max(TILE * 0.66, 0);
     /* 밀집 시 한 칸씩 엇갈려 세로로도 덜 부딪히게 (v5.27 — 엇갈림 폭 4→6) */
-    const stair = dense && (((u.x * 2 + u.y) % 3) === 1) ? Math.round(6 * kNum) : 0;
-    const barY = topY - 8 - bh - stair;
+    /* v7.77 — 바로 위 칸에 부대가 있으면 라벨을 머리 쪽으로 붙여 위 부대를 덜 가린다 */
+    const above = B.units.some((o) => o.alive && o !== u && o.x === u.x && o.y === u.y - 1);
+    const barY = topY - (above ? 2 : 6) - bh;
     const fsz = Math.round(9 * kNum * (veryDense ? 0.84 : dense ? 0.93 : 1));
     ctx.font = `800 ${fsz}px "Noto Sans CJK KR", "Apple SD Gothic Neo", sans-serif`;
     const numW = showNum ? ctx.measureText(num).width : 0;
     /* v5.27 — 밀집하면 아/적 글자 칩을 색 점으로 줄여 라벨 폭을 한 칸 안으로 줄인다 */
-    const showChip = !dense && showNum && !tinyView;
-    const dotW = dense && showNum ? Math.round(5 * kNum) : 0;
-    const chipW = showChip ? Math.round(11 * kNum) : dotW;
+    /* v7.77 — 병과 배지를 병력 알약 한 줄에 합친다. 병과는 언제나 두 글자, 진영은 색으로 구분 */
+    const dlcBadge = (SK.DLC && SK.DLC.badgeOf) ? SK.DLC.badgeOf(u.cls) : null;
+    const badge = CLASS_BADGE[u.cls] || dlcBadge || ['', SK.CLASSES[u.cls] ? SK.CLASSES[u.cls].name : ''];
+    const btxt = String(badge[1] || '').slice(0, 2);
+    const showChip = showNum && !tinyView && !!btxt;
+    const csz = Math.max(6.5, Math.round(fsz * 0.85));
+    ctx.font = `800 ${csz}px "Noto Sans CJK KR", sans-serif`;
+    const dotW = 0;
+    const chipW = showChip ? Math.ceil(ctx.measureText(btxt).width) + 5 : 0;
     const padW = Math.round((dense ? 7 : 9) * kNum);
     const pillW = showNum ? chipW + numW + padW : 0;
     const pillH = Math.round((dense ? 12 : 13) * kNum);
-    const pillX = bx - pillW / 2;
+    /* 화면·전장 가장자리에서 잘리지 않게 좌우를 안쪽으로 당긴다 */
+    let pillX = bx - pillW / 2;
+    const vx0 = Math.max(0, -cam.x / cam.s), vx1 = Math.min(WORLD_W, (stage.clientWidth - cam.x) / cam.s);
+    if (bx > vx0 && bx < vx1) pillX = clamp(pillX, vx0 + 2, Math.max(vx0 + 2, vx1 - pillW - 2));
     const pillY = barY - pillH - Math.round(2 * kNum);
     /* v5.98 — 부대 선택 힟박스 확장: 스프라이트뿐 아니라 머리 위 병력 숫자·병력 바·병과 배지까지
        탭하면 그 부대가 선택되게, 지금 그린 라벨 영역을 월드 좌표로 적어 둔다.
@@ -10889,8 +10901,8 @@
       ctx.fillStyle = '#fff6e2';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = `800 ${Math.round(fsz * 0.82)}px "Noto Sans CJK KR", sans-serif`;
-      ctx.fillText(tint.label, pillX + 1 + chipW / 2, pillY + pillH / 2 + 0.5);
+      ctx.font = `800 ${csz}px "Noto Sans CJK KR", sans-serif`;
+      ctx.fillText(btxt, pillX + 1 + chipW / 2, pillY + pillH / 2 + 0.5);
     } else if (dotW) {
       ctx.fillStyle = tint.chip;
       ctx.beginPath();
@@ -10905,32 +10917,6 @@
       ctx.fillText(num, chipW ? pillX + chipW + Math.round(3 * kNum) : pillX + pillW / 2, pillY + pillH / 2 + 0.5);
     }
     ctx.restore();
-    // 병과 배지 — [🐎 기병] 형태의 작은 칩을 HP 배지 왼쪽에 붙인다 (밀집하면 생략)
-    const dlcBadge = (SK.DLC && SK.DLC.badgeOf) ? SK.DLC.badgeOf(u.cls) : null;
-    const badge = CLASS_BADGE[u.cls] || dlcBadge || ['', SK.CLASSES[u.cls] ? SK.CLASSES[u.cls].name.slice(0, 2) : ''];
-    /* v5.40 — 병과 배지를 HP 알약 '위 줄'에 따로 세운다.
-       예전에는 알약 옆에 붙여, 부대가 나란히 서면(mid 부대) 옆 칸과 부딪혀 통째로 생략됐다.
-       밀집·축소 시에는 한 글자(기·궁·창·군)로 줄여 언제나 병과가 보이게 한다. */
-    if (badge[1] && !veryDense) {
-      const btxt = (dense || veryDense || tinyView) ? String(badge[1]).slice(0, 1) : badge[1];
-      const bsz = Math.max(6.5, Math.round((dense || veryDense ? 6.6 : 7.2) * k));
-      ctx.save();
-      ctx.font = `800 ${bsz}px "Noto Sans CJK KR", "Apple SD Gothic Neo", sans-serif`;
-      const bw2 = ctx.measureText(btxt).width + Math.round(7 * k);
-      const bh2 = Math.round((dense || veryDense ? 10 : 11) * k);
-      const bx2 = bx - bw2 / 2;
-      const by2 = pillY - bh2 - Math.round(2 * k);
-      ctx.fillStyle = BADGE_BG[u.side] || BADGE_BG.enemy;
-      ctx.strokeStyle = u.side === 'ally' ? 'rgba(150,190,255,0.6)' : 'rgba(255,170,150,0.55)';
-      ctx.lineWidth = 1;
-      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(bx2, by2, bw2, bh2, bh2 / 2); ctx.fill(); ctx.stroke(); }
-      else { ctx.fillRect(bx2, by2, bw2, bh2); ctx.strokeRect(bx2, by2, bw2, bh2); }
-      ctx.fillStyle = '#f4ead2';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(btxt, bx2 + bw2 / 2, by2 + bh2 / 2 + 0.5);
-      ctx.restore();
-    }
     /* v7.16 — AI 의도 칩: 이 부대가 이번 턴 무엇을 하려는지 (점사 / 성문).
        아이콘 글리프가 없는 기기에서도 읽히도록 글자 칩으로 그린다. */
     const intentNow = (B && B.aiIntents) ? B.aiIntents[focusKeyOf(u)] : null;
@@ -10942,7 +10928,7 @@
       const iw2 = ctx.measureText(itxt).width + Math.round(9 * k);
       const ih2 = Math.round(12 * k);
       const ix2 = bx - iw2 / 2;
-      const iy2 = pillY - Math.round(14 * k) - ih2;
+      const iy2 = pillY - Math.round(2 * k) - ih2;
       ctx.fillStyle = intentNow === 'focus' ? 'rgba(120,26,18,0.94)' : 'rgba(58,42,16,0.94)';
       ctx.strokeStyle = intentNow === 'focus' ? 'rgba(255,168,120,0.95)' : 'rgba(227,189,99,0.95)';
       ctx.lineWidth = 1.1;
