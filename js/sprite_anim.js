@@ -96,8 +96,9 @@
     if (u.dlcKey && /^dlc_\d\d$/.test(u.dlcKey)) return P + u.dlcKey + '_8f';
     if (REG[u.name]) return REG[u.name];
     if (!u.cls) return null;
-    if (/황건/.test(u.name || '')) return P + 'yellowturban_8f';
-    if (/근위|금군|어림/.test(u.name || '')) return P + 'imperial_8f';
+    var ride = u.cls === 'gibi' || u.cls === 'gunggi';   /* v7.77 — 기병·궁기는 이름이 황건·근위여도 말 탄 시트 */
+    if (!ride && /황건/.test(u.name || '')) return P + 'yellowturban_8f';
+    if (!ride && /근위|금군|어림/.test(u.name || '')) return P + 'imperial_8f';
     return P + (CLS[u.cls] || 'swordman') + '_8f';
   }
 
@@ -193,5 +194,8 @@
     ctx.restore();
   }
 
-  SK.SpriteAnim = { register: function (key, path) { REG[key] = path; load(path); }, has: function (u) { var p = pathFor(u); return !!(p && !u.aboard && load(p).ready); }, frame: frame, draw: draw, effects: effects };
+  /* v7.77 — 말·맹수가 아직 그려져 있지 않은 시트: 92% 로 키우지 않는다 (그림이 들어오면 이름을 뺀다) */
+  var NO_MOUNT = 'xiahoudun_8f zhangliao_8f caoren_8f guanyu_v2_8f zhaoyun_8f machao_8f jiangwei_8f sunce_8f lubu_8f yanliang_8f huaxiong_8f kimyushin_8f muryeong_8f yibangwon_8f kimjwajin_8f xiahouyuan_8f huangzhong_8f taishici_8f wenchou_8f sunshangxiang_8f gongsunzan_8f dongmyeong_8f yiseonggye_8f menghuo_8f zhurong_8f zhangyi_8f duosi_8f muludawang_8f mazhong_8f lvdai_8f taohuang_8f swordman_8f'.split(' ');
+  function noMount(u) { var p = pathFor(u); return !!p && NO_MOUNT.indexOf(p.slice(P.length)) >= 0; }
+  SK.SpriteAnim = { noMount: noMount, register: function (key, path) { REG[key] = path; load(path); }, has: function (u) { var p = pathFor(u); return !!(p && !u.aboard && load(p).ready); }, frame: frame, draw: draw, effects: effects };
 })();

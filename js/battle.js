@@ -10174,7 +10174,7 @@
 
   /* v6.6 — 부대 스프라이트의 화면 배치 (drawUnit 과 쓰러짐 그림이 같은 값을 쓴다) */
   /* v7.77 — 병종별 표시 높이: 탈것·맹수 병종 92%, 나머지 82% (타일 기준, 투명 여백 제외) */
-  function unitBodyH(u) { const c = SK.CLASSES && SK.CLASSES[u.cls]; return TILE * ((u.cls === 'yasubyung' || (c && c.mount)) ? 0.92 : 0.82); }
+  function unitBodyH(u) { const c = SK.CLASSES && SK.CLASSES[u.cls]; const ride = (u.cls === 'yasubyung' || (c && c.mount)) && !(SK.SpriteAnim && SK.SpriteAnim.noMount(u)); return TILE * (ride ? 0.92 : 0.82); }
   let labelQ = [];
   function flushLabels() { const q = labelQ; labelQ = []; q.forEach((f) => f()); }
 
